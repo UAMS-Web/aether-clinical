@@ -1,0 +1,14 @@
+title: 'uamsweb_post_cover_image (stand-in for the host fieldset)'
+fields:
+  -
+    handle: featured_image_16_9
+    field:
+      type: text
+  -
+    handle: featured_image_1_1
+    field:
+      type: text
+  -
+    handle: featured_image_4_3
+    field:
+      type: text

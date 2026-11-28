@@ -1,0 +1,14 @@
+title: 'uamsweb_common_images (stand-in for the host fieldset)'
+fields:
+  -
+    handle: image_1200x675
+    field:
+      type: text
+  -
+    handle: image_1200x675_16_9_recommended
+    field:
+      type: text
+  -
+    handle: image_1280x720_16_9_recommended
+    field:
+      type: text

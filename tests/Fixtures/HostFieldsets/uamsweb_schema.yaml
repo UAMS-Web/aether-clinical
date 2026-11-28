@@ -1,0 +1,74 @@
+title: 'uamsweb_schema (stand-in for the host fieldset)'
+fields:
+  -
+    handle: additional_type
+    field:
+      type: text
+  -
+    handle: alternate_name
+    field:
+      type: text
+  -
+    handle: brand_organization
+    field:
+      type: text
+  -
+    handle: brand_organization_query
+    field:
+      type: text
+  -
+    handle: brand_organizations
+    field:
+      type: text
+  -
+    handle: drug
+    field:
+      type: text
+  -
+    handle: infectious_agent
+    field:
+      type: text
+  -
+    handle: keywords
+    field:
+      type: text
+  -
+    handle: medical_code
+    field:
+      type: text
+  -
+    handle: medical_device
+    field:
+      type: text
+  -
+    handle: medical_imaging_technique
+    field:
+      type: text
+  -
+    handle: medical_procedure_type
+    field:
+      type: text
+  -
+    handle: medical_specialty_multiple
+    field:
+      type: text
+  -
+    handle: medical_specialty_single
+    field:
+      type: text
+  -
+    handle: medicine_system_multiple
+    field:
+      type: text
+  -
+    handle: same_as
+    field:
+      type: text
+  -
+    handle: tissue_sample
+    field:
+      type: text
+  -
+    handle: url
+    field:
+      type: text

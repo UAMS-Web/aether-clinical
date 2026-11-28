@@ -1,0 +1,6 @@
+title: 'uamsweb_header_selector_basic (stand-in for the host fieldset)'
+fields:
+  -
+    handle: title_options
+    field:
+      type: text

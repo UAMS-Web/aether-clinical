@@ -1,0 +1,144 @@
+fields:
+  -
+    handle: podcast_guest_name_uams_health_talk
+    field: 'aether-clinical::uamsweb_common_fad.podcast_guest_name_uams_health_talk'
+    tab: associated_media
+    section: 'UAMS Health Talk Podcast'
+    after: null
+    config:
+      localizable: false
+  -
+    handle: clinical_specializations
+    field: 'aether-clinical::uamsweb_common_fad.clinical_specializations'
+    tab: clinical_role
+    section: 'Clinical Provider Details'
+    after: epic_ser_id
+    config:
+      display: 'Clinical Specialization'
+      instructions: |-
+        The person's clinical occupation title is defined based on the person's clinical specialization.
+
+        The person's clinical specialization should be defined according to the primary taxonomy code currently defined by the person on their National Provider Identifier record in the National Plan and Provider Enumeration System.
+
+        The person's NPI record can be found at <a href='https://npiregistry.cms.hhs.gov/search' target='_blank'>https://npiregistry.cms.hhs.gov/search</a>. The taxonomy code(s) will be found at the bottom of the person's record. The primary taxonomy code will be indicated with a "Yes" in the "Primary Taxonomy" column.
+
+        If the primary taxonomy does not reflect the person's current classification or specialization, contact UAMS Provider Enrollment at <a href='mailto:enrollment@uams.edu'>enrollment@uams.edu</a>.
+
+        Copy the 10-character code for the primary taxonomy from the "Selected Taxonomy" column. Switch back to this person profile editor. Click this field to open the dropdown. Click the text input area at the top of the dropdown. Paste the primary taxonomy code into that input. Select the clinical specialization that is returned.
+
+        If no clinical specialization is returned using the primary taxonomy code, it may be that the primary taxonomy is not valid for our purposes (e.g., it is the taxonomy for a student or for a hospital). Contact UAMS Web Services for guidance.
+
+        <a href='https://communications.uams.edu/web/kb/provider-titles/#clinical-title' target='_blank' title='UAMS Web Services Knowledge Base, Provider Titles, Clinical Title'>Find more information about the Clinical Specialization and Occupation Title.</a>
+      localizable: false
+      if:
+        clinical_role_query: 'equals true'
+        direct_patient_care_query: 'equals true'
+        trainee_type:
+          - 'not resident'
+          - 'not fellow'
+      validate:
+        - 'required_unless:clinical_separated_query,true'
+        - sometimes
+  -
+    handle: service_line
+    field: 'aether-clinical::uamsweb_common_fad.service_line'
+    tab: clinical_role
+    section: 'Clinical Provider Details'
+    after: clinical_specializations
+    config:
+      instructions: 'If the provider does not belong to a UAMS Health service line, select the relevant option that begins with "None."'
+      localizable: false
+      if:
+        clinical_role_query: 'equals true'
+        direct_patient_care_query: 'equals true'
+        trainee_type:
+          - 'not resident'
+          - 'not fellow'
+      validate:
+        - 'required_unless:clinical_separated_query,true'
+        - sometimes
+  -
+    handle: clinical_locations
+    field: 'aether-clinical::uamsweb_common_fad.clinical_locations'
+    tab: clinical_role
+    section: Locations
+    after: null
+    config:
+      instructions: "These locations will be displayed in the order they are arranged. You may click and drag to rearrange. Put the person's primary location first."
+      localizable: false
+      if:
+        clinical_role_query: 'equals true'
+        direct_patient_care_query: 'equals true'
+      validate:
+        - 'required_unless:clinical_separated_query,true'
+        - sometimes
+  -
+    handle: expertise
+    field: 'aether-clinical::uamsweb_common_fad.expertise'
+    tab: clinical_role
+    section: 'Areas of Expertise'
+    after: primary_care_query
+    config:
+      localizable: false
+      if:
+        clinical_role_query: 'equals true'
+        direct_patient_care_query: 'equals true'
+  -
+    handle: special_interest_clinical_conditions
+    field: 'aether-clinical::uamsweb_common_fad.special_interest_clinical_conditions'
+    tab: clinical_role
+    section: 'Areas of Expertise'
+    after: expertise
+    config:
+      localizable: false
+      if:
+        clinical_role_query: 'equals true'
+        direct_patient_care_query: 'equals true'
+  -
+    handle: special_interest_clinical_services
+    field: 'aether-clinical::uamsweb_common_fad.special_interest_clinical_services'
+    tab: clinical_role
+    section: 'Areas of Expertise'
+    after: special_interest_clinical_conditions
+    config:
+      localizable: false
+      if:
+        clinical_role_query: 'equals true'
+        direct_patient_care_query: 'equals true'
+  -
+    handle: conditions
+    field: 'aether-clinical::uamsweb_common_fad.conditions'
+    tab: clinical_role
+    section: Conditions
+    after: null
+    config:
+      display: 'Conditions Treated'
+      instructions: 'Select any conditions this person treats or diagnoses. These items will be displayed in the order they are entered. You may click and drag to rearrange.'
+      localizable: false
+      if:
+        clinical_role_query: 'equals true'
+        direct_patient_care_query: 'equals true'
+  -
+    handle: treatments
+    field: 'aether-clinical::uamsweb_common_fad.treatments'
+    tab: clinical_role
+    section: 'Treatments and Procedures'
+    after: null
+    config:
+      display: 'Treatments and Procedures'
+      instructions: 'Select any treatments or procedures this person performs or prescribes. These items will be displayed in the order they are entered. You may click and drag to rearrange.'
+      localizable: false
+      if:
+        clinical_role_query: 'equals true'
+        direct_patient_care_query: 'equals true'
+  -
+    handle: clinical_resources
+    field: 'aether-clinical::uamsweb_common_fad.clinical_resources'
+    tab: clinical_role
+    section: 'Clinical Resources'
+    after: null
+    config:
+      localizable: false
+      if:
+        clinical_role_query: 'equals true'
+        direct_patient_care_query: 'equals true'
