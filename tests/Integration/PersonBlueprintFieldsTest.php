@@ -1,0 +1,198 @@
+<?php
+
+declare(strict_types=1);
+
+use Statamic\Events\EntryBlueprintFound;
+use Statamic\Fields\Blueprint as StatamicBlueprint;
+use UAMSWeb\Aether\Clinical\Listeners\AddProviderFieldsToPersonBlueprint;
+
+/**
+ * The provider fields are injected into the person blueprint (UAMS-Web/aether-clinical#6).
+ *
+ * `tests/Fixtures/person-sections.json` records the tabs, sections and field handles of
+ * `aether-people`'s `person` blueprint before the ten fields left it. The tests rebuild that
+ * blueprint without the ten, run the listener, and compare with the record.
+ *
+ * @command  vendor/bin/pest tests/Integration/PersonBlueprintFieldsTest.php
+ */
+
+/**
+ * The handles the add-on injects.
+ */
+const INJECTED_HANDLES = [
+    'podcast_guest_name_uams_health_talk',
+    'clinical_specializations',
+    'service_line',
+    'clinical_locations',
+    'expertise',
+    'special_interest_clinical_conditions',
+    'special_interest_clinical_services',
+    'conditions',
+    'treatments',
+    'clinical_resources',
+];
+
+/**
+ * Read the recorded person layout.
+ *
+ * @return array<string, list<array{display: string, fields: list<string>}>> Sections keyed by tab handle.
+ */
+function recordedPersonLayout(): array
+{
+    /** @var array<string, list<array{display: string, fields: list<string>}>> */
+    return json_decode((string) file_get_contents(__DIR__.'/../Fixtures/person-sections.json'), true, flags: JSON_THROW_ON_ERROR);
+}
+
+/**
+ * Build a person blueprint from the recorded layout, leaving out the injected fields.
+ *
+ * @param  string  $namespace  The blueprint namespace.
+ * @param  string  $handle  The blueprint handle.
+ */
+function personBlueprintWithout(string $namespace = 'collections.people', string $handle = 'person'): StatamicBlueprint
+{
+    $tabs = [];
+    foreach (recordedPersonLayout() as $tab => $sections) {
+        $tabs[$tab] = ['display' => $tab, 'sections' => array_map(
+            fn (array $section): array => [
+                'display' => $section['display'],
+                'fields' => array_map(
+                    fn (string $field): array => ['handle' => $field, 'field' => ['type' => 'text']],
+                    array_values(array_diff($section['fields'], INJECTED_HANDLES)),
+                ),
+            ],
+            $sections,
+        )];
+    }
+
+    $blueprint = new StatamicBlueprint;
+    $blueprint->setHandle($handle);
+    $blueprint->setNamespace($namespace);
+    $blueprint->setContents(['tabs' => $tabs]);
+
+    return $blueprint;
+}
+
+/**
+ * Read the tabs of a blueprint's contents.
+ *
+ * @return array<string, array{sections: list<array{display: string, fields: list<array{handle: string, field: mixed, config?: mixed}>}>}> The tabs by handle.
+ */
+function tabsOf(StatamicBlueprint $blueprint): array
+{
+    /** @var array<string, array{sections: list<array{display: string, fields: list<array{handle: string, field: mixed, config?: mixed}>}>}> $tabs */
+    $tabs = $blueprint->contents()['tabs'];
+
+    return $tabs;
+}
+
+/**
+ * Read the layout of a blueprint as the recorded layout is shaped.
+ *
+ * @return array<string, list<array{display: string, fields: list<string>}>> Sections keyed by tab handle.
+ */
+function layoutOf(StatamicBlueprint $blueprint): array
+{
+    $layout = [];
+    foreach (tabsOf($blueprint) as $tab => $contents) {
+        foreach ($contents['sections'] as $section) {
+            $layout[$tab][] = ['display' => $section['display'], 'fields' => array_map(
+                fn (array $field): string => $field['handle'],
+                $section['fields'],
+            )];
+        }
+    }
+
+    return $layout;
+}
+
+it('puts the ten fields back in the tabs, sections and order the person blueprint had', function (): void {
+    $blueprint = personBlueprintWithout();
+
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
+
+    expect(layoutOf($blueprint))->toBe(recordedPersonLayout());
+});
+
+it('keeps the field reference and configuration each field had', function (): void {
+    $blueprint = personBlueprintWithout();
+
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
+
+    $found = [];
+    foreach (tabsOf($blueprint) as $tab) {
+        foreach ($tab['sections'] as $section) {
+            foreach ($section['fields'] as $field) {
+                if (in_array($field['handle'], INJECTED_HANDLES, true)) {
+                    $found[$field['handle']] = json_encode($field, JSON_THROW_ON_ERROR);
+                }
+            }
+        }
+    }
+
+    expect($found)->toHaveCount(10)
+        ->and($found['service_line'] ?? '')->toContain('"field":"aether-clinical::uamsweb_common_fad.service_line"', '"localizable":false')
+        ->and($found['clinical_locations'] ?? '')->toContain('"validate":["required_unless:clinical_separated_query,true","sometimes"]');
+});
+
+it('adds nothing on a second dispatch', function (): void {
+    $blueprint = personBlueprintWithout();
+    $listener = new AddProviderFieldsToPersonBlueprint;
+
+    $listener->handle(new EntryBlueprintFound($blueprint));
+    $listener->handle(new EntryBlueprintFound($blueprint));
+
+    expect(layoutOf($blueprint))->toBe(recordedPersonLayout());
+});
+
+it('leaves a blueprint other than the person blueprint alone', function (string $namespace, string $handle): void {
+    $blueprint = personBlueprintWithout($namespace, $handle);
+    $before = layoutOf($blueprint);
+
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
+
+    expect(layoutOf($blueprint))->toBe($before);
+})->with([
+    'another people blueprint' => ['collections.people', 'people_group'],
+    'another collection' => ['collections.pages', 'person'],
+]);
+
+it('skips a field whose tab is missing and keeps the rest', function (): void {
+    $blueprint = personBlueprintWithout();
+    $tabs = tabsOf($blueprint);
+    unset($tabs['associated_media']);
+    $blueprint->setContents(['tabs' => $tabs]);
+
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
+
+    $handles = collect(layoutOf($blueprint))->flatten()->all();
+    expect($handles)->not->toContain('podcast_guest_name_uams_health_talk')
+        ->and($handles)->toContain('expertise');
+});
+
+it('adds a missing section at the end of its tab', function (): void {
+    $blueprint = personBlueprintWithout();
+    $tabs = tabsOf($blueprint);
+    $tabs['clinical_role']['sections'] = array_values(array_filter(
+        $tabs['clinical_role']['sections'],
+        fn (array $section): bool => $section['display'] !== 'Conditions',
+    ));
+    $blueprint->setContents(['tabs' => $tabs]);
+
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
+
+    $sections = layoutOf($blueprint)['clinical_role'];
+    expect(end($sections))->toBe(['display' => 'Conditions', 'fields' => ['conditions']]);
+});
+
+it('leaves the person blueprint without the fields when the listener is not run', function (): void {
+    $blueprint = personBlueprintWithout();
+
+    foreach (INJECTED_HANDLES as $handle) {
+        expect($blueprint->hasField($handle))->toBeFalse();
+    }
+});
+
+it('registers the listener for the entry blueprint event', function (): void {
+    expect(app('events')->hasListeners(EntryBlueprintFound::class))->toBeTrue();
+});

@@ -1,0 +1,10 @@
+title: 'uamsweb_creativework_location (stand-in for the host fieldset)'
+fields:
+  -
+    handle: geographic_location
+    field:
+      type: text
+  -
+    handle: geographic_location_content
+    field:
+      type: text

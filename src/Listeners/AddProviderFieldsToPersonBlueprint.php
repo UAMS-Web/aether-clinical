@@ -1,0 +1,149 @@
+<?php
+
+declare(strict_types=1);
+
+namespace UAMSWeb\Aether\Clinical\Listeners;
+
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
+use Statamic\Events\EntryBlueprintFound;
+use Statamic\Fields\Blueprint;
+use Symfony\Component\Yaml\Yaml;
+
+/**
+ * Put the provider fields back on the person blueprint, in the sections they had.
+ *
+ * The `people` collection belongs to `aether-people`, and its `person` blueprint no longer
+ * carries the ten fields that read clinical data. This add-on owns the clinical collections
+ * and the `uamsweb_common_fad` fieldset, so it adds those fields to `collections/people`:
+ * with this add-on installed the person blueprint shows them where it did before the move,
+ * and without it the blueprint has none of them (UAMS-Web/aether-clinical#6).
+ *
+ * `resources/person-blueprint-fields.yaml` records, for each field, the tab and section it
+ * sits in, the sibling it follows and the configuration the person blueprint gave it.
+ */
+final class AddProviderFieldsToPersonBlueprint
+{
+    /**
+     * The blueprint namespace the people collection serves its blueprints under.
+     */
+    public const string NAMESPACE = 'collections.people';
+
+    /**
+     * The handle of the person blueprint.
+     */
+    public const string HANDLE = 'person';
+
+    /**
+     * Add the provider fields to the person blueprint.
+     *
+     * A field the blueprint already has is left where it is, so a second dispatch adds nothing.
+     * A field whose tab the blueprint lacks is skipped and logged, never placed elsewhere.
+     *
+     * @param  EntryBlueprintFound  $event  The event Statamic dispatches when it finds an entry blueprint.
+     */
+    public function handle(EntryBlueprintFound $event): void
+    {
+        $blueprint = $event->blueprint;
+
+        // Leave every blueprint but the person blueprint alone
+        if (! $blueprint instanceof Blueprint || $blueprint->namespace() !== self::NAMESPACE || $blueprint->handle() !== self::HANDLE) {
+            return;
+        }
+
+        // Read the contents once and place each field into them
+        $contents = $blueprint->contents();
+        foreach (self::fields() as $field) {
+            $contents = self::place($contents, $field);
+        }
+
+        $blueprint->setContents($contents);
+    }
+
+    /**
+     * The fields to add, in the order the person blueprint showed them.
+     *
+     * @return list<array{handle: string, field: string, tab: string, section: string, after: string|null, config?: array<string, mixed>}> The field definitions.
+     */
+    public static function fields(): array
+    {
+        $parsed = Yaml::parseFile(\dirname(__DIR__, 2).'/resources/person-blueprint-fields.yaml');
+        if (! \is_array($parsed) || ! \is_array($parsed['fields'] ?? null)) {
+            throw new RuntimeException('resources/person-blueprint-fields.yaml has no fields list.');
+        }
+
+        /** @var list<array{handle: string, field: string, tab: string, section: string, after: string|null, config?: array<string, mixed>}> */
+        return array_values($parsed['fields']);
+    }
+
+    /**
+     * Place one field into blueprint contents.
+     *
+     * @param  array<mixed>  $contents  The blueprint's contents.
+     * @param  array{handle: string, field: string, tab: string, section: string, after: string|null, config?: array<string, mixed>}  $field  The field to place.
+     * @return array<mixed> The contents with the field placed, or unchanged.
+     */
+    private static function place(array $contents, array $field): array
+    {
+        // Find the tab, or log and stop when the blueprint has none
+        /** @var array<string, array{display?: string, sections?: list<array{display?: string, fields?: list<array<string, mixed>>}>}> $tabs */
+        $tabs = \is_array($contents['tabs'] ?? null) ? $contents['tabs'] : [];
+        if (! isset($tabs[$field['tab']])) {
+            Log::warning("The person blueprint has no {$field['tab']} tab, so the {$field['handle']} field was not added.");
+
+            return $contents;
+        }
+
+        // Skip a field the blueprint already has
+        foreach ($tabs as $tab) {
+            foreach ($tab['sections'] ?? [] as $section) {
+                foreach ($section['fields'] ?? [] as $existing) {
+                    if (($existing['handle'] ?? null) === $field['handle']) {
+                        return $contents;
+                    }
+                }
+            }
+        }
+
+        // Find the section by its display name, or add it at the end of the tab
+        $sections = $tabs[$field['tab']]['sections'] ?? [];
+        $index = null;
+        foreach ($sections as $position => $section) {
+            if (($section['display'] ?? null) === $field['section']) {
+                $index = $position;
+                break;
+            }
+        }
+
+        if ($index === null) {
+            $sections[] = ['display' => $field['section'], 'fields' => []];
+            $index = array_key_last($sections);
+        }
+
+        // Build the entry the way the person blueprint wrote it
+        $entry = ['handle' => $field['handle'], 'field' => $field['field']];
+        if (isset($field['config'])) {
+            $entry['config'] = $field['config'];
+        }
+
+        // Insert it first when it had no sibling, and after its sibling otherwise, or last when that sibling is gone
+        $fields = $sections[$index]['fields'] ?? [];
+        $at = $field['after'] === null ? 0 : \count($fields);
+        if ($field['after'] !== null) {
+            foreach ($fields as $position => $existing) {
+                if (($existing['handle'] ?? null) === $field['after']) {
+                    $at = $position + 1;
+                    break;
+                }
+            }
+        }
+
+        array_splice($fields, $at, 0, [$entry]);
+        $sections[$index]['fields'] = $fields;
+
+        $tabs[$field['tab']]['sections'] = $sections;
+        $contents['tabs'] = $tabs;
+
+        return $contents;
+    }
+}

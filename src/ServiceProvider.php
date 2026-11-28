@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical;
 
+use Statamic\Events\EntryBlueprintFound;
 use Statamic\Facades\Blueprint;
 use Statamic\Providers\AddonServiceProvider;
+use UAMSWeb\Aether\Clinical\Listeners\AddProviderFieldsToPersonBlueprint;
 
 /**
  * Service provider for the add-on.
@@ -38,6 +40,15 @@ class ServiceProvider extends AddonServiceProvider
         'clinical_services',
         'clinical_specializations',
         'patient_types',
+    ];
+
+    /**
+     * The listeners Statamic registers for this add-on.
+     *
+     * @var array<class-string, list<class-string>>
+     */
+    protected $listen = [
+        EntryBlueprintFound::class => [AddProviderFieldsToPersonBlueprint::class],
     ];
 
     /**

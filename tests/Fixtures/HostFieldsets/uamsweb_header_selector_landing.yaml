@@ -1,0 +1,18 @@
+title: 'uamsweb_header_selector_landing (stand-in for the host fieldset)'
+fields:
+  -
+    handle: header_graphic
+    field:
+      type: text
+  -
+    handle: header_hero
+    field:
+      type: text
+  -
+    handle: header_marketing_landing_page
+    field:
+      type: text
+  -
+    handle: title_options
+    field:
+      type: text

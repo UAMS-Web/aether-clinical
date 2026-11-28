@@ -45,3 +45,13 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Rejected.** Copying the blueprints into the host: the add-on would not own them. Registering one namespace for all seven collections: a collection lists blueprints by its own `collections.<handle>` namespace, so each needs its own.
 
 **Companion.** `UAMS-Web/uams-statamic#1606`, `UAMS-Web/uams-statamic#1607` and `UAMS-Web/uams-statamic#1608`.
+
+## 2026-11-28: The add-on ships `uamsweb_common_fad` and puts the provider fields on the person blueprint (UAMS-Web/aether-clinical#6)
+
+**Decision.** The 16 clinical blueprints and nine fieldsets move here with their handles and field handles unchanged: `uamsweb_common_fad`, the three Find a Doc block fieldsets (`uamsweb_block_fad_clinical_resources`, `uamsweb_block_fad_expertise`, `uamsweb_block_fad_locations`) and five fieldsets only the clinical blueprints reach (`uamsweb_audio_segment_remote_url`, `uamsweb_clinical_resource_related`, `uamsweb_clinical_resource_subject_matter`, `uamsweb_entry_search`, `uamsweb_publish_dependency`). They import one another as `aether-clinical::<handle>` and the host's fieldsets by bare handle. A listener on `EntryBlueprintFound` adds the ten provider fields to `collections/people` `person`, each in its recorded tab and section, after the sibling it followed (`resources/person-blueprint-fields.yaml`).
+
+**Why.** `aether-people` no longer imports `uamsweb_common_fad`, so it stops depending on a host fieldset that only the clinical side needs. Without this add-on the person blueprint has none of the ten fields.
+
+**Rejected.** Keeping `uamsweb_common_fad` in the host with both add-ons importing it: the person blueprint would keep ten relation fields pointing at collections that do not exist in a host without this add-on.
+
+**Companion.** `UAMS-Web/uams-statamic#1606`, `UAMS-Web/uams-statamic#1607` and `UAMS-Web/uams-statamic#1608`.
