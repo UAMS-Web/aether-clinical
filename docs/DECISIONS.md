@@ -28,7 +28,7 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 
 ## 2026-11-28: The clinical code is its own add-on (UAMS-Web/uams-statamic#1606)
 
-**Decision.** This add-on, `uams-web/aether-clinical` (namespace `UAMSWeb\Aether\Clinical`), holds the clinical collections, the clinical provider layer and the Find a Doc blocks. It started from `UAMS-Web/statamic-addon-template` at `2b72202`, carries no synced files until the first sync and no `LICENSE` until UAMS legal decides (`UAMS-Web/uams-statamic#261`).
+**Decision.** This add-on, `uams-web/aether-clinical` (namespace `UAMSWeb\Aether\Clinical`), holds the clinical collections, the clinical provider layer and the Find a Doc blocks. It started from `UAMS-Web/statamic-addon-template` at `2b72202`, carries no synced files until the first sync. It is MIT licensed (`LICENSE`, `"license": "MIT"`), as the other add-ons are, ahead of UAMS legal's general decision in `UAMS-Web/uams-statamic#261`.
 
 **Why.** The clinical code is a coherent unit that ships on its own cadence, apart from the host site's release train. Isolating it makes its tests, mutation runs and releases independent of the host, and lets other UAMS sites install it.
 
