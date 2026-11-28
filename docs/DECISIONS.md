@@ -35,3 +35,13 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Rejected.** Leaving the code in the host site: every clinical change would ride the host's release and gate. Folding it into an existing add-on: the clinical collections and blocks share nothing with that add-on's concerns, so the two would couple unrelated changes.
 
 **Companion.** `UAMS-Web/uams-statamic#1606` and `UAMS-Web/uams-statamic#1608`.
+
+## 2026-11-28: The clinical blueprints are served from the add-on, and the host carries a patch (UAMS-Web/aether-clinical#5)
+
+**Decision.** The seven clinical collections (`clinical_conditions`, `clinical_expertise`, `clinical_locations`, `clinical_resources`, `clinical_services`, `clinical_specializations` and `patient_types`) read their blueprints from `resources/collection-blueprints/<handle>/` through a `collections.<handle>` blueprint namespace, with their handles unchanged. The add-on's fieldsets are served as `aether-clinical::<handle>`. A host must carry the `statamic-blueprint-namespace-slash` patch from `uams-web/patches-statamic-cms`; this repository carries it as a dev patch so its own tests can list the blueprints.
+
+**Why.** Statamic reads a collection's blueprints from the host's `resources/blueprints/collections/<handle>/`, which the add-on cannot ship. An added namespace moves them into the add-on, and `aether-people` does the same. Unpatched, Statamic fails with "Undefined array key 0" when a collection lists blueprints from an added namespace, so the patch is a host requirement and not an option.
+
+**Rejected.** Copying the blueprints into the host: the add-on would not own them. Registering one namespace for all seven collections: a collection lists blueprints by its own `collections.<handle>` namespace, so each needs its own.
+
+**Companion.** `UAMS-Web/uams-statamic#1606`, `UAMS-Web/uams-statamic#1607` and `UAMS-Web/uams-statamic#1608`.

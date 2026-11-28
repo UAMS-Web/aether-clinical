@@ -18,6 +18,10 @@ The add-on's service provider is discovered through `extra.laravel.providers` in
 php artisan vendor:publish --tag=aether-clinical-config
 ```
 
+## Host requirements
+
+The add-on serves its collection blueprints from its own directories, which needs the `statamic-blueprint-namespace-slash` patch for `statamic/cms` from [`uams-web/patches-statamic-cms`](https://github.com/UAMS-Web/patches-statamic-cms). Without it, a collection that lists its blueprints fails with "Undefined array key 0". A host application requires that package and lists the patch in its own patch configuration; this repository applies it as a dev patch for its tests. The reasoning is in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+
 ## Development
 
 Developing against a host application is covered in [the development guide](docs/DEVELOPMENT.md), and the Packagist and Marketplace steps in [the submission checklist](docs/SUBMISSION.md). Decisions are recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md).

@@ -1,6 +1,18 @@
 {
-    "_hash": "a61038649ad339bc846de3af9afc9ba31e893f208733dd8192863b7af402b85c",
+    "_hash": "0414276ee9ef54e10936df781fa500f543e88edeb95b730532b1a8e7f9a9a484",
     "patches": {
+        "statamic/cms": [
+            {
+                "package": "statamic/cms",
+                "description": "Resolve a collection blueprint served from an add-on directory by normalizing the namespace in makeBlueprintFromFile() (temporary; see UAMS-Web/uams-statamic#281; upstream: statamic/cms#15880, statamic/cms#15881)",
+                "url": "vendor/uams-web/patches-statamic-cms/patches/statamic-blueprint-namespace-slash.patch",
+                "sha256": "0b15638367a8a3fc3a6bd95ac840edea2c07887234d36e06cdca1ef91379ae11",
+                "depth": 1,
+                "extra": {
+                    "provenance": "patches-file:patches.json"
+                }
+            }
+        ],
         "orchestra/testbench-core": [
             {
                 "package": "orchestra/testbench-core",
