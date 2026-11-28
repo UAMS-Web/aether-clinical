@@ -26,12 +26,12 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 
 ---
 
-## 2026-10-14: Started from the add-on template (repository setup)
+## 2026-11-28: The clinical code is its own add-on (UAMS-Web/uams-statamic#1606)
 
-**Decision.** This repository started from `UAMS-Web/statamic-addon-template`. It carries no synced files (`.agents/`, `.claude/`, `.cursor/`) and no `LICENSE`, and `composer.json` has no `license` field.
+**Decision.** This add-on, `uams-web/aether-clinical` (namespace `UAMSWeb\Aether\Clinical`), holds the clinical collections, the clinical provider layer and the Find a Doc blocks. It started from `UAMS-Web/statamic-addon-template` at `2b72202`, carries no synced files until the first sync and no `LICENSE` until UAMS legal decides (`UAMS-Web/uams-statamic#261`).
 
-**Why.** The shared rules and skills reach a repository by onboarding it to the sync in `UAMS-Web/uams-claude-skills`, not by copying a snapshot that goes stale. The license waits on the general decision from UAMS legal in `UAMS-Web/uams-statamic#261`.
+**Why.** The clinical code is a coherent unit that ships on its own cadence, apart from the host site's release train. Isolating it makes its tests, mutation runs and releases independent of the host, and lets other UAMS sites install it.
 
-**Rejected.** Snapshotting the synced files into the template: every new add-on would begin with a stale copy that conflicts with its first sync pull request. Copying a license from an existing add-on: legal has not decided which license applies.
+**Rejected.** Leaving the code in the host site: every clinical change would ride the host's release and gate. Folding it into an existing add-on: the clinical collections and blocks share nothing with that add-on's concerns, so the two would couple unrelated changes.
 
-**Companion.** `UAMS-Web/uams-statamic#261`.
+**Companion.** `UAMS-Web/uams-statamic#1606` and `UAMS-Web/uams-statamic#1608`.
