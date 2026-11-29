@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+use Statamic\Facades\Antlers;
+use Statamic\Facades\Stache;
+use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
+
+/**
+ * The provider card takes an optional class for its `div.card` (UAMS-Web/aether-people#179).
+ *
+ * The partial is rendered with and without the parameter, and the two `card-list-doctors` callers
+ * are read for the argument they pass.
+ *
+ * @command  vendor/bin/pest tests/Integration/Views/FadProviderCardClassTest.php
+ */
+beforeEach(function (): void {
+    Stache::clear();
+    app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartials');
+    app('statamic.modifiers')->put('sanitize', SanitizeStandIn::class);
+});
+
+/**
+ * Render the provider card partial with the given arguments.
+ *
+ * @param  string  $arguments  Extra partial arguments, as written in a template.
+ * @return string The rendered card.
+ */
+function renderProviderCard(string $arguments = ''): string
+{
+    return (string) Antlers::parse(
+        '{{ partial:page_builder/components/fad_provider_card '.$arguments.' }}',
+        ['url' => '/people/jane-doe', 'clinical_locations' => []],
+        true,
+    );
+}
+
+/**
+ * A view file's text, with line endings normalized.
+ *
+ * @param  string  $path  Path relative to the package root.
+ * @return string The file's contents.
+ */
+function providerCardCaller(string $path): string
+{
+    return str_replace("\r\n", "\n", (string) file_get_contents(dirname(__DIR__, 3).'/'.$path));
+}
+
+it('renders the card with a bare class attribute when no class is passed', function (): void {
+    expect(renderProviderCard())->toContain('<div class="card">');
+});
+
+it('renders the card with a bare class attribute when the class is empty', function (): void {
+    expect(renderProviderCard('card_class=""'))->toContain('<div class="card">');
+});
+
+it('adds the passed class after card and changes nothing else', function (): void {
+    $without = renderProviderCard();
+    $with = renderProviderCard('card_class="provider-card"');
+
+    expect($with)->toContain('<div class="card provider-card">')
+        ->and(str_replace(' provider-card', '', $with))->toBe($without);
+});
+
+it('keeps the facet attributes beside the class', function (): void {
+    expect(renderProviderCard('fad_facet="true" card_class="provider-card"'))
+        ->toContain('<div class="card provider-card" data-fad-card');
+});
+
+it('escapes the class so it cannot break out of the attribute', function (): void {
+    $html = renderProviderCard('card_class=\'x" onclick="y\'');
+
+    expect($html)->not->toContain('onclick="y"');
+});
+
+it('passes the class from the providers block, in both of its lists', function (): void {
+    $block = providerCardCaller('resources/views/page_builder/_uamsweb_block_fad_providers.antlers.html');
+
+    expect(substr_count($block, 'fad_provider_card fad_facet="true" card_class="provider-card"'))->toBe(1)
+        ->and(substr_count($block, 'fad_provider_card card_class="provider-card"'))->toBe(1)
+        ->and(substr_count($block, 'partial:page_builder/components/fad_provider_card'))->toBe(2);
+});
+
+it('passes the class from the directory listing', function (): void {
+    $listing = providerCardCaller('resources/views/people/provider/_listing.antlers.html');
+
+    expect($listing)->toContain('fad_directory="true"'."\n".str_repeat("\t", 9).'card_class="provider-card"')
+        ->and(substr_count($listing, 'partial:page_builder/components/fad_provider_card'))->toBe(1);
+});

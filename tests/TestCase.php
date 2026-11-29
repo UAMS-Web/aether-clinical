@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\Clinical\Tests;
 
 use Illuminate\Foundation\Application;
+use Statamic\Facades\Fieldset;
 use Statamic\Testing\AddonTestCase;
 use UAMSWeb\Aether\Campus\ServiceProvider as CampusServiceProvider;
 use UAMSWeb\Aether\Clinical\ServiceProvider;
 use UAMSWeb\Aether\Clinical\Tests\Support\HidesPrivateEntries;
+use UAMSWeb\Aether\Clinical\Tests\Support\PeopleProviderWithoutProviderLayer;
 use UAMSWeb\Aether\Fieldtypes\ServiceProvider as FieldtypesServiceProvider;
-use UAMSWeb\Aether\People\ServiceProvider as PeopleServiceProvider;
+use UAMSWeb\Aether\PageBuilder\BlockRegistry;
 use UAMSWeb\Aether\Search\Contracts\EntryVisibility;
 use UAMSWeb\Aether\Search\Contracts\ResponseAllowance;
 use UAMSWeb\Aether\Search\Contracts\SiteTree;
@@ -44,6 +46,10 @@ abstract class TestCase extends AddonTestCase
     {
         parent::setUp();
 
+        // Neither the page builder nor the people add-on is in the test manifest, so their fieldset namespaces are added here
+        Fieldset::addNamespace('aether-page-builder', __DIR__.'/../vendor/uams-web/aether-page-builder/resources/fieldsets');
+        Fieldset::addNamespace('aether-people', __DIR__.'/../vendor/uams-web/aether-people/resources/fieldsets');
+
         self::$running = $this;
     }
 
@@ -71,7 +77,7 @@ abstract class TestCase extends AddonTestCase
             ...parent::getPackageProviders($app),
             CampusServiceProvider::class,
             FieldtypesServiceProvider::class,
-            PeopleServiceProvider::class,
+            PeopleProviderWithoutProviderLayer::class,
             SearchServiceProvider::class,
         ];
     }
@@ -107,6 +113,17 @@ abstract class TestCase extends AddonTestCase
 
         // Stand in for the host's shared partials, such as the no-image placeholder the cards include
         $app['config']->set('view.paths', [...(array) $app['config']->get('view.paths', []), __DIR__.'/Fixtures/views']);
+
+        // The provider layer lives in this add-on, so the people add-on's own copy of it is off, and its
+        // `provider` lens entry is dropped from the config the way the people add-on's next release drops it
+        // (config wins over a registration, so the entry would otherwise shadow this add-on's lens)
+        $app['config']->set('people.features.provider_layer', false);
+        // (set before the people provider merges its own file, whose top-level keys then give way to this one)
+        $peopleLenses = require __DIR__.'/../vendor/uams-web/aether-people/config/people_lenses.php';
+        if (is_array($peopleLenses) && is_array($peopleLenses['lenses'] ?? null)) {
+            unset($peopleLenses['lenses']['provider']);
+            $app['config']->set('people_lenses', $peopleLenses);
+        }
 
         // The host's default index lists the section provider explicitly, as a host must
         $app['config']->set('statamic.search.indexes.default.searchables', ['collection:*', 'clinical_expertise_section:*']);
@@ -183,6 +200,9 @@ abstract class TestCase extends AddonTestCase
      */
     protected function defineEnvironment($app): void
     {
+        // The page builder's registry, which the Find-a-Doc blocks register with at boot
+        $app->singleton(BlockRegistry::class);
+
         // Set an encryption key for the session
         $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('k', 32)));
 

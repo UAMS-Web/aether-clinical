@@ -3,7 +3,7 @@ fields:
   -
     handle: date
     field:
-      type: text
+      type: date
   -
     handle: date_scheduled
     field:

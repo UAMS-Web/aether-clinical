@@ -72,38 +72,50 @@ it('resolves every field of every clinical blueprint', function (string $collect
     return $cases;
 });
 
-it('serves the nine moved fieldsets under the add-on namespace', function (string $handle): void {
+it('serves the eleven moved fieldsets under the add-on namespace', function (string $handle): void {
+    // The people add-on's person blueprint still imports `uamsweb_common_fad` bare, from the host, so the
+    // host stand-in for it is present; every other moved fieldset has no bare copy
+    $bare = $handle === 'uamsweb_common_fad' ? true : Fieldset::find($handle) === null;
+
     expect(Fieldset::find("aether-clinical::{$handle}"))->not->toBeNull()
-        ->and(Fieldset::find($handle))->toBeNull();
+        ->and($bare)->toBeTrue();
 })->with([
     'uamsweb_audio_segment_remote_url',
     'uamsweb_block_fad_clinical_resources',
     'uamsweb_block_fad_expertise',
     'uamsweb_block_fad_locations',
+    'uamsweb_block_fad_providers',
     'uamsweb_clinical_resource_related',
     'uamsweb_clinical_resource_subject_matter',
     'uamsweb_common_fad',
+    'uamsweb_common_people_google_clinical',
     'uamsweb_entry_search',
     'uamsweb_publish_dependency',
 ]);
 
-it('ships exactly the nine fieldsets and no others', function (): void {
+it('ships exactly the eleven fieldsets and no others', function (): void {
     $shipped = array_map(
         fn (string $path): string => basename($path, '.yaml'),
         glob(__DIR__.'/../../resources/fieldsets/*.yaml') ?: [],
     );
     sort($shipped);
 
-    expect($shipped)->toHaveCount(9);
+    expect($shipped)->toHaveCount(11);
 });
 
 it('keeps the host fieldset stand-ins in step with the references', function (): void {
     // Read the host fieldsets the add-on references, with the field handles read from each
     $references = HostFieldsetReferences::read(dirname(__DIR__, 2));
 
-    // Read the stand-ins on disk
+    // Read the stand-ins on disk, other than those the people add-on's person blueprint imports from the
+    // host: no clinical file references them, but the person blueprint the provider tests save does
+    $forPeopleBlueprints = ['uamsweb_common_fad', 'uamsweb_common_link', 'uamsweb_computed', 'uamsweb_schema_basic', 'uamsweb_schema_descriptions'];
     $stubs = [];
     foreach (glob(__DIR__.'/../Fixtures/HostFieldsets/*.yaml') ?: [] as $file) {
+        if (in_array(basename($file, '.yaml'), $forPeopleBlueprints, true)) {
+            continue;
+        }
+
         $stubs[basename($file, '.yaml')] = true;
     }
 
@@ -124,6 +136,8 @@ it('imports no moved fieldset by its bare handle', function (): void {
         'uamsweb_block_fad_clinical_resources',
         'uamsweb_block_fad_expertise',
         'uamsweb_block_fad_locations',
+        'uamsweb_block_fad_providers',
+        'uamsweb_common_people_google_clinical',
     ]))->toBe([]);
 });
 

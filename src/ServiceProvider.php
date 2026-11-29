@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical;
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\View\FileViewFinder;
@@ -25,8 +26,13 @@ use UAMSWeb\Aether\Clinical\Computeds\Registration\ImpliedOntologyCollectionComp
 use UAMSWeb\Aether\Clinical\Computeds\Registration\LocationsInheritedAddressComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\LocationsInheritedGalleryComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\LocationsInheritedParkingComputedsRegistrar;
+use UAMSWeb\Aether\Clinical\Computeds\Registration\ProviderLayerComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\SpecialInterestInverseComputedsRegistrar;
+use UAMSWeb\Aether\Clinical\Http\Controllers\Api\V1\FindADoc\ProviderIndexController;
+use UAMSWeb\Aether\Clinical\Http\Controllers\Api\V1\FindADoc\ProviderShowController;
 use UAMSWeb\Aether\Clinical\Http\Controllers\ClinicalExpertiseSectionController;
+use UAMSWeb\Aether\Clinical\Jobs\RefreshProviderEligibilityForDatedLocations;
+use UAMSWeb\Aether\Clinical\Lenses\Gates\ClinicalProviderLensGate;
 use UAMSWeb\Aether\Clinical\Listeners\AddProviderFieldsToPersonBlueprint;
 use UAMSWeb\Aether\Clinical\Listeners\DeriveSpotlightTitleAndSlug;
 use UAMSWeb\Aether\Clinical\Listeners\MirrorSpotlightFeaturedProviderRelationships;
@@ -37,6 +43,8 @@ use UAMSWeb\Aether\Clinical\Listeners\ValidateClinicalLocationsTree;
 use UAMSWeb\Aether\Clinical\Listeners\ValidateSpecialInterestsScope;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionProvider;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSuggestionPresenter;
+use UAMSWeb\Aether\PageBuilder\BlockRegistry;
+use UAMSWeb\Aether\People\Lenses\PeopleLensRegistry;
 use UAMSWeb\Aether\Search\Contracts\SuggestionPresenter;
 
 /**
@@ -86,6 +94,7 @@ class ServiceProvider extends AddonServiceProvider
         LocationsInheritedAddressComputedsRegistrar::class,
         LocationsInheritedGalleryComputedsRegistrar::class,
         LocationsInheritedParkingComputedsRegistrar::class,
+        ProviderLayerComputedsRegistrar::class,
         SpecialInterestInverseComputedsRegistrar::class,
     ];
 
@@ -129,13 +138,134 @@ class ServiceProvider extends AddonServiceProvider
     ];
 
     /**
-     * Bind the Area of Expertise suggestion presenter, unless the host has bound its own.
+     * Merge the add-on's config and bind the Area of Expertise suggestion presenter, unless the host has bound its own.
      */
     public function register(): void
     {
         parent::register();
 
+        // Merge the add-on's defaults under the keys the code reads
+        $this->mergeConfigFrom(__DIR__.'/../config/clinical_provider_profile.php', 'clinical_provider_profile');
+        $this->mergeConfigFrom(__DIR__.'/../config/find_a_doc_api.php', 'find_a_doc_api');
+
         $this->app->bindIf(SuggestionPresenter::class, AreaOfExpertiseSuggestionPresenter::class);
+    }
+
+    /**
+     * Boot the provider, and register the Find-a-Doc API routes ahead of the host's own routes.
+     */
+    #[\Override]
+    public function boot(): void
+    {
+        parent::boot();
+
+        // The API routes go in now so they match before a host route does
+        $this->registerFindADocApiRoutes();
+
+        // Offer the Find-a-Doc blocks in the page builder, which reads its registry when a field loads
+        $this->registerPageBuilderBlocks();
+    }
+
+    /**
+     * Re-index provider eligibility for the people linked to practice locations whose date has passed.
+     *
+     * A scheduled location counts toward eligibility only from its date, and nothing is saved when that
+     * date arrives, so this job is what re-indexes it. The cadence is
+     * `clinical_provider_profile.location_date_refresh.cron`, read in the display timezone.
+     *
+     * @param  Schedule  $schedule  The application's scheduler.
+     */
+    #[\Override]
+    protected function schedule(Schedule $schedule): void
+    {
+        if (config('clinical_provider_profile.location_date_refresh.enabled') !== true) {
+            return;
+        }
+
+        $schedule->job(new RefreshProviderEligibilityForDatedLocations)
+            ->cron(config()->string('clinical_provider_profile.location_date_refresh.cron'))
+            ->timezone(Statamic::displayTimezone());
+    }
+
+    /**
+     * Serve the Find-a-Doc read API under `/api/v1/find-a-doc`, as the host's API routes do.
+     *
+     * Registered from {@see self::boot()}, which runs while the providers boot, and not from
+     * `bootAddon()`, which Statamic runs once the application has booted. A host loads its own
+     * `routes/web.php` in between, and Laravel takes the first route that matches, so a greedy
+     * front-end route of the host's would otherwise take the index path. The show route has the
+     * same place, and the same order among the API's own.
+     */
+    private function registerFindADocApiRoutes(): void
+    {
+        $rateLimit = config('find_a_doc_api.rate_limit_per_minute', 60);
+        $perMinute = \is_int($rateLimit) ? $rateLimit : 60;
+
+        Route::middleware(['api', \sprintf('throttle:%d,1', $perMinute)])
+            ->prefix('api/v1/find-a-doc')
+            ->group(function (): void {
+                Route::get('providers', ProviderIndexController::class);
+                Route::get('providers/{provider}', ProviderShowController::class);
+            });
+    }
+
+    /**
+     * Register the four Find-a-Doc blocks with the page builder.
+     *
+     * Each takes the display, instructions, icon and group it had in the host's own `page_builder`
+     * fieldset, under the `uams_health` group, so the picker offers the same entries in the same order.
+     * The providers block's fieldset is the one this add-on moved in from the people add-on.
+     */
+    private function registerPageBuilderBlocks(): void
+    {
+        // Read the registry the page builder binds, and fill it
+        $this->registerBlocksWith($this->app->make(BlockRegistry::class));
+    }
+
+    /**
+     * Register the four Find-a-Doc blocks with a block registry.
+     *
+     * The people add-on registered the providers block while it carried the provider layer, and the
+     * registry refuses a second registration of a handle under another fieldset, so this add-on boots
+     * only beside a people release that no longer registers it.
+     *
+     * @param  BlockRegistry  $registry  The registry to fill.
+     */
+    public function registerBlocksWith(BlockRegistry $registry): void
+    {
+        // Register the blocks in the order the host listed them
+        $blocks = [
+            'uamsweb_block_fad_expertise' => ['Areas of Expertise', 'Filtered list of areas of expertise', 'favorite-award', 10],
+            'uamsweb_block_fad_clinical_resources' => ['Clinical Resources', 'Filtered list of clinical resources', 'media-webcam-video', 20],
+            'uamsweb_block_fad_locations' => ['Locations', 'Filtered list of locations', 'home-house', 30],
+            'uamsweb_block_fad_providers' => ['Providers', 'Filtered list of providers', 'user-avatar', 40],
+        ];
+
+        foreach ($blocks as $handle => [$display, $instructions, $icon, $order]) {
+            $registry->registerBlock($handle, "aether-clinical::{$handle}", [
+                'display' => $display,
+                'instructions' => $instructions,
+                'icon' => $icon,
+                'group' => 'uams_health',
+                'order' => $order,
+            ]);
+        }
+    }
+
+    /**
+     * Register the clinical provider lens with the people add-on's lens registry.
+     *
+     * The people add-on routes every registered lens at its own URL, so `provider/{slug}` on
+     * `health` is unchanged. A host's `people_lenses.lenses.provider` entry still wins over this one.
+     */
+    private function registerProviderLens(): void
+    {
+        $this->app->make(PeopleLensRegistry::class)->register('provider', [
+            'template' => 'people/provider/show',
+            'gate' => ClinicalProviderLensGate::class,
+            'route' => 'provider/{slug}',
+            'sites' => ['health'],
+        ]);
     }
 
     /**
@@ -154,6 +284,9 @@ class ServiceProvider extends AddonServiceProvider
 
         // Serve the clinical search cards, after a host's override of them
         $this->addViewsAfterHostOverrides(__DIR__.'/../resources/search-views', 'aether-search');
+
+        // Offer the clinical provider lens to the people add-on
+        $this->registerProviderLens();
 
         // Index the Area of Expertise sections in search
         Search::registerSearchableProvider(AreaOfExpertiseSectionProvider::class);
