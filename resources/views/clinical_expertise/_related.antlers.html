@@ -1,0 +1,72 @@
+{{#
+	@name Area of Expertise related entities
+	@desc Related-entity blocks on the AoE overview (UAMS-Web/uams-statamic-archive#573): related clinical
+	      providers, locations, conditions, treatments/services, and clinical
+	      resources. Rendered from the augmented `clinical_expertise` entry — each
+	      block appears only when its relationship is populated, and each item links
+	      to its own page. The full, standalone per-section pages live at the routed
+	      `/{entry}/{section}` URLs (UAMS-Web/uams-statamic-archive#1058); the AoE primary nav links to them.
+
+	      UAMS-Web/uams-statamic#1581, matching Find-a-Doc's single-expertise page:
+	      - Related Areas of Expertise render as a linked list with each area's short
+	        description, alphabetical by title (`uamswp_expertise_associated()`).
+	      - Related Resources render as cards, the four newest by publish date. When
+	        there are more than four, a "View the Full List" link reaches the routed
+	        `{entry}/resources` section page, which lists them all
+	        (`templates/blocks/clinical-resources.php`).
+#}}
+
+{{# Capture the entry's own url and title: the relationship loops below rebind both. #}}
+{{ $aoe_url = url }}
+{{ $aoe_title = title }}
+
+{{# UAMS-Web/uams-statamic-archive#919: narrow the provider relationship to clinical-provider-eligible, searchable people before it drives the gate and the list. #}}
+{{ eligible_providers = clinical_providers | clinical_provider_eligible }}
+{{ if eligible_providers || clinical_locations || clinical_expertise_related || clinical_conditions || clinical_services || clinical_resources }}
+	<div class="aoe-related">
+		{{ partial:related_list :entries="eligible_providers" heading="Related Clinical Providers" jump_link="Providers" section_class="aoe-related-section aoe-related-providers" heading_class="aoe-related-title" list_class="aoe-related-list" }}
+
+		{{# `id="locations"` is the target of the default appointment band's "contacting a clinic directly" link (UAMS-Web/uams-statamic#1584). #}}
+		{{ partial:related_list :entries="clinical_locations" heading="Related Clinical Locations" jump_link="Locations" section_class="aoe-related-section aoe-related-locations" section_id="locations" heading_class="aoe-related-title" list_class="aoe-related-list" }}
+
+		{{ if clinical_expertise_related }}
+			<section class="aoe-related-section aoe-related-expertise" id="related-expertise" aria-labelledby="related-expertise-title">
+				<h2 class="aoe-related-title" id="related-expertise-title" data-jump-link="Related Areas">Related Areas of Expertise</h2>
+				<ul class="aoe-related-list">
+					{{ clinical_expertise_related sort="title:asc" }}
+						{{# The excerpt is capped at 160 characters by the blueprint, shorter than
+							Find-a-Doc's 30-word trim, so it renders whole. Editor text is escaped. #}}
+						<li class="item">
+							<h3 class="h5"><a href="{{ url }}" aria-label="Go to Area of Expertise page for {{ title | striptags | sanitize }}">{{ title | sanitize }}</a></h3>
+							{{ if excerpt }}<p>{{ excerpt | sanitize }}</p>{{ /if }}
+						</li>
+					{{ /clinical_expertise_related }}
+				</ul>
+			</section>
+		{{ /if }}
+
+		{{ partial:related_list :entries="clinical_conditions" heading="Related Clinical Conditions" jump_link="Conditions" section_class="aoe-related-section aoe-related-conditions" heading_class="aoe-related-title" list_class="aoe-related-list" }}
+
+		{{ partial:related_list :entries="clinical_services" heading="Related Treatments and Procedures" jump_link="Treatments & Procedures" section_class="aoe-related-section aoe-related-services" heading_class="aoe-related-title" list_class="aoe-related-list" }}
+
+		{{ if clinical_resources }}
+			{{ $resource_count = clinical_resources | count }}
+			<section class="aoe-related-section aoe-related-resources" id="related-resources" aria-labelledby="related-resources-title">
+				<h2 class="aoe-related-title" id="related-resources-title" data-jump-link="Resources">Related Resources</h2>
+				<div class="card-list">
+					{{ clinical_resources sort="date:desc" limit="4" }}
+						{{ partial:clinical_resources/card card_align="left" }}
+					{{ /clinical_resources }}
+				</div>
+				{{ if $resource_count > 4 }}
+					<div class="more">
+						<p class="lead">Want to find more resources related to {{ $aoe_title | sanitize }}?</p>
+						<div class="cta-container">
+							<a href="{{ $aoe_url }}/resources" class="btn btn-outline-primary" aria-label="View the full list of clinical resources related to {{ $aoe_title | striptags | sanitize }}">View the Full List</a>
+						</div>
+					</div>
+				{{ /if }}
+			</section>
+		{{ /if }}
+	</div>
+{{ /if }}
