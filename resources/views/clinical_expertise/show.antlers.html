@@ -1,0 +1,46 @@
+{{#
+	@name Area of Expertise entry page
+	@desc The clinical_expertise overview (subsite landing) template (UAMS-Web/uams-statamic-archive#1058). Renders
+	      the curated page-builder body; the marketing-block palette (UAMS-Web/uams-statamic-archive#1059) and the
+	      related-entity blocks (UAMS-Web/uams-statamic-archive#573) layer onto this same overview.
+	@set clinical_expertise.show
+#}}
+{{ partial:layout/article }}
+	{{
+		partial:layout/entry-content
+		content_width="false"
+	}}
+		{{# "Also called" with the alternate names, above the content as on Find-a-Doc (UAMS-Web/uams-statamic#1580). #}}
+		{{ partial:clinical_expertise/also_called }}
+
+		{{ page_builder scope="block" }}
+			{{ partial src="page_builder/{type}" }}
+		{{ /page_builder }}
+
+		{{# The Featured Video, after the content as on Find-a-Doc (UAMS-Web/uams-statamic#1580). #}}
+		{{ partial:clinical_expertise/featured_video }}
+
+		{{# The "On this page" nav (UAMS-Web/uams-statamic#1575), after the page content as on
+			Find-a-Doc: the tag lists the sections below whose heading carries `data-jump-link`,
+			once at least two rendered, and puts the nav before them. #}}
+		{{ jump_links }}
+		{{# "Areas Within" cards: the entry's child areas, unless hidden (UAMS-Web/uams-statamic#1581). #}}
+		{{ partial:clinical_expertise/areas_within }}
+
+		{{# Related-entity blocks (providers / locations / conditions / treatments /
+			clinical resources) surfaced on the AoE overview (UAMS-Web/uams-statamic-archive#573). #}}
+		{{ partial:clinical_expertise/related }}
+
+		{{# Appointment CTA (UAMS-Web/uams-statamic-archive#1059, UAMS-Web/uams-statamic#1584): the entry's own
+			authored CTA bar(s), else the default "Make an Appointment" band, unless
+			`cta_inherit_disabled` is on. `{{ cta }}` is the entry's own augmented
+			field, so its nested Bard/action fields render correctly.
+
+			The INHERITED effective CTA (nearest ancestor's, unless opted out) ships as
+			the tested `aoe_effective_cta` computed; rendering it needs cross-entry
+			augmentation of the ancestor's replicator and is a follow-up (a computed's
+			raw value does not augment). #}}
+		{{ partial:clinical_expertise/appointment }}
+		{{ /jump_links }}
+	{{ /partial:layout/entry-content }}
+{{ /partial:layout/article }}

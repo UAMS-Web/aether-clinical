@@ -1,0 +1,6 @@
+title: 'uamsweb_common_contact (stand-in for the host fieldset)'
+fields:
+  -
+    handle: phone
+    field:
+      type: text

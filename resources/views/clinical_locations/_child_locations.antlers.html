@@ -1,0 +1,24 @@
+{{#
+	@name Clinical Location Child Locations
+	@desc "Additional Clinics Within" on a `clinical_locations` profile
+	      (UAMS-Web/uams-statamic#1578), ported from Find-a-Doc's child-locations section.
+	      Rendered within the location entry's scope by `clinical_locations/show`.
+#}}
+
+{{# Additional Clinics Within (UAMS-Web/uams-statamic#1578), ported from Find-a-Doc's
+	child-locations section: the published locations nested directly under this one, in
+	title order, as directory cards. A child excluded from the location list
+	(`hidden_query`) is left out, as Find-a-Doc leaves out a hidden child, and so are
+	non-location pages in the tree. #}}
+{{ collection:clinical_locations :parent:is="id" blueprint:is="location" hidden_query:isnt="true" sort="title:asc" as="child_locations" }}
+	{{ unless no_results }}
+		<section class="location-list location-child-locations" id="sub-clinics" aria-labelledby="sub-location-title">
+			<h2 id="sub-location-title" data-jump-link="Clinics Within This Location">Additional Clinics Within {{ title | sanitize }}</h2>
+			<div class="card-list">
+				{{ child_locations }}
+					{{ partial:clinical_locations/card card_align="left" }}
+				{{ /child_locations }}
+			</div>
+		</section>
+	{{ /unless }}
+{{ /collection:clinical_locations }}

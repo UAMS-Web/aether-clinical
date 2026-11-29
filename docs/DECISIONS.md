@@ -26,12 +26,42 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 
 ---
 
-## 2026-10-14: Started from the add-on template (repository setup)
+## 2026-11-28: The clinical code is its own add-on (UAMS-Web/uams-statamic#1606)
 
-**Decision.** This repository started from `UAMS-Web/statamic-addon-template`. It carries no synced files (`.agents/`, `.claude/`, `.cursor/`) and no `LICENSE`, and `composer.json` has no `license` field.
+**Decision.** This add-on, `uams-web/aether-clinical` (namespace `UAMSWeb\Aether\Clinical`), holds the clinical collections, the clinical provider layer and the Find a Doc blocks. It started from `UAMS-Web/statamic-addon-template` at `2b72202`, carries no synced files until the first sync. It is MIT licensed (`LICENSE`, `"license": "MIT"`), as the other add-ons are, ahead of UAMS legal's general decision in `UAMS-Web/uams-statamic#261`.
 
-**Why.** The shared rules and skills reach a repository by onboarding it to the sync in `UAMS-Web/uams-claude-skills`, not by copying a snapshot that goes stale. The license waits on the general decision from UAMS legal in `UAMS-Web/uams-statamic#261`.
+**Why.** The clinical code is a coherent unit that ships on its own cadence, apart from the host site's release train. Isolating it makes its tests, mutation runs and releases independent of the host, and lets other UAMS sites install it.
 
-**Rejected.** Snapshotting the synced files into the template: every new add-on would begin with a stale copy that conflicts with its first sync pull request. Copying a license from an existing add-on: legal has not decided which license applies.
+**Rejected.** Leaving the code in the host site: every clinical change would ride the host's release and gate. Folding it into an existing add-on: the clinical collections and blocks share nothing with that add-on's concerns, so the two would couple unrelated changes.
 
-**Companion.** `UAMS-Web/uams-statamic#261`.
+**Companion.** `UAMS-Web/uams-statamic#1606` and `UAMS-Web/uams-statamic#1608`.
+
+## 2026-11-28: The clinical blueprints are served from the add-on, and the host carries a patch (UAMS-Web/aether-clinical#5)
+
+**Decision.** The seven clinical collections (`clinical_conditions`, `clinical_expertise`, `clinical_locations`, `clinical_resources`, `clinical_services`, `clinical_specializations` and `patient_types`) read their blueprints from `resources/collection-blueprints/<handle>/` through a `collections.<handle>` blueprint namespace, with their handles unchanged. The add-on's fieldsets are served as `aether-clinical::<handle>`. A host must carry the `statamic-blueprint-namespace-slash` patch from `uams-web/patches-statamic-cms`; this repository carries it as a dev patch so its own tests can list the blueprints.
+
+**Why.** Statamic reads a collection's blueprints from the host's `resources/blueprints/collections/<handle>/`, which the add-on cannot ship. An added namespace moves them into the add-on, and `aether-people` does the same. Unpatched, Statamic fails with "Undefined array key 0" when a collection lists blueprints from an added namespace, so the patch is a host requirement and not an option.
+
+**Rejected.** Copying the blueprints into the host: the add-on would not own them. Registering one namespace for all seven collections: a collection lists blueprints by its own `collections.<handle>` namespace, so each needs its own.
+
+**Companion.** `UAMS-Web/uams-statamic#1606`, `UAMS-Web/uams-statamic#1607` and `UAMS-Web/uams-statamic#1608`.
+
+## 2026-11-28: The add-on ships `uamsweb_common_fad` and puts the provider fields on the person blueprint (UAMS-Web/aether-clinical#6)
+
+**Decision.** The 16 clinical blueprints and nine fieldsets move here with their handles and field handles unchanged: `uamsweb_common_fad`, the three Find a Doc block fieldsets (`uamsweb_block_fad_clinical_resources`, `uamsweb_block_fad_expertise`, `uamsweb_block_fad_locations`) and five fieldsets only the clinical blueprints reach (`uamsweb_audio_segment_remote_url`, `uamsweb_clinical_resource_related`, `uamsweb_clinical_resource_subject_matter`, `uamsweb_entry_search`, `uamsweb_publish_dependency`). They import one another as `aether-clinical::<handle>` and the host's fieldsets by bare handle. A listener on `EntryBlueprintFound` adds the ten provider fields to `collections/people` `person`, each in its recorded tab and section, after the sibling it followed (`resources/person-blueprint-fields.yaml`).
+
+**Why.** `aether-people` no longer imports `uamsweb_common_fad`, so it stops depending on a host fieldset that only the clinical side needs. Without this add-on the person blueprint has none of the ten fields.
+
+**Rejected.** Keeping `uamsweb_common_fad` in the host with both add-ons importing it: the person blueprint would keep ten relation fields pointing at collections that do not exist in a host without this add-on.
+
+**Companion.** `UAMS-Web/uams-statamic#1606`, `UAMS-Web/uams-statamic#1607` and `UAMS-Web/uams-statamic#1608`.
+
+## 2026-11-28: The clinical templates are served after the host's views, and the section route registers here (UAMS-Web/aether-clinical#8)
+
+**Decision.** The 35 templates of `clinical_expertise`, `clinical_locations` and `clinical_resources` live in `resources/views/` under their original names, added with `View::addLocation()` after the host's own views, so a host copy of a template still wins and the collections' `template` settings and the host layout's names do not change. The four search cards live in `resources/search-views/cards/` and are added to the `aether-search` namespace after a host's `vendor/aether-search` overrides. The `{entry}/{section}` route, its controller and its resolver move here and register through `Statamic::pushWebRoutes()`, with the same `statamic.web` middleware and the same constraints as the host route. `patient_types` and its blueprint arrived with #6.
+
+**Why.** Keeping the template names makes the move invisible to the host until it deletes its copies, and the fallback order means a host that overrides a template keeps its override. The route needs its controller and resolver, so they move with it; the resolver has no other dependency on the host.
+
+**Rejected.** Serving the templates from an `aether-clinical::` view namespace: every `template` setting and the host layout's template paths would change. Leaving the route in the host: the add-on's section pages would depend on host code.
+
+**Companion.** `UAMS-Web/uams-statamic#1606`, `UAMS-Web/uams-statamic#1607` and `UAMS-Web/uams-statamic#1608`. The host's copy of the route must be deleted when it deletes its controller and resolver, or two routes serve the same URL.

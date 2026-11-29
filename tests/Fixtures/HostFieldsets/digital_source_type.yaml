@@ -1,0 +1,14 @@
+title: 'digital_source_type (stand-in for the host fieldset)'
+fields:
+  -
+    handle: digital_source_type_document
+    field:
+      type: text
+  -
+    handle: digital_source_type_image
+    field:
+      type: text
+  -
+    handle: digital_source_type_text
+    field:
+      type: text

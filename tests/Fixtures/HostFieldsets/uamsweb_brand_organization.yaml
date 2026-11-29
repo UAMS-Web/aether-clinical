@@ -1,0 +1,6 @@
+title: 'uamsweb_brand_organization (stand-in for the host fieldset)'
+fields:
+  -
+    handle: alternate_name
+    field:
+      type: text

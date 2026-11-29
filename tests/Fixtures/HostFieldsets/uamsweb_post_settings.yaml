@@ -1,0 +1,10 @@
+title: 'uamsweb_post_settings (stand-in for the host fieldset)'
+fields:
+  -
+    handle: excerpt
+    field:
+      type: text
+  -
+    handle: title
+    field:
+      type: text
