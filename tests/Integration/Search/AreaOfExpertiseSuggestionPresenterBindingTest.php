@@ -12,5 +12,7 @@ use UAMSWeb\Aether\Search\Contracts\SuggestionPresenter;
  * @command vendor/bin/pest tests/Integration/Search/AreaOfExpertiseSuggestionPresenterBindingTest.php
  */
 it('resolves the Area of Expertise presenter for the suggestion contract', function (): void {
-    expect(app(SuggestionPresenter::class))->toBeInstanceOf(AreaOfExpertiseSuggestionPresenter::class);
+    $presenter = app()->make(SuggestionPresenter::class);
+
+    expect($presenter::class)->toBe(AreaOfExpertiseSuggestionPresenter::class);
 });
