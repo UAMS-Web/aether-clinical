@@ -185,8 +185,8 @@ it('types the result and keeps a published, current-site subpage past the tag fi
 
 it('dispatches AoE-section hits by result_type to the escaping section card', function (): void {
     // The listing renders each hit through the `_result` partial, which holds the dispatch.
-    $listing = File::get(base_path('vendor/uams-web/aether-search/resources/views/listing/_results.antlers.html'));
-    $result = File::get(base_path('vendor/uams-web/aether-search/resources/views/listing/_result.antlers.html'));
+    $listing = File::get(dirname(__DIR__, 3).'/vendor/uams-web/aether-search/resources/views/listing/_results.antlers.html');
+    $result = File::get(dirname(__DIR__, 3).'/vendor/uams-web/aether-search/resources/views/listing/_result.antlers.html');
 
     expect($listing)->toContain('partial:aether-search::listing/result')
         ->and($result)
