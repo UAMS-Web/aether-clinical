@@ -1,5 +1,6 @@
 /vendor
 /storage/phpstan
+/storage/framework/
 # Statamic's AddonTestCase points its Stache stores here; a test that writes
 # content must use a temporary directory instead, so nothing here is kept.
 /tests/__fixtures__/

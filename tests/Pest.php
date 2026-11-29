@@ -13,4 +13,15 @@ declare(strict_types=1);
 
 use UAMSWeb\Aether\Clinical\Tests\TestCase;
 
-pest()->extend(TestCase::class)->in('Integration');
+require_once __DIR__.'/Support/IsolatedStache.php';
+require_once __DIR__.'/Support/MutateRun.php';
+require_once __DIR__.'/Support/Paths.php';
+require_once __DIR__.'/Support/PendingArtisan.php';
+require_once __DIR__.'/Support/TermRepositoryMock.php';
+require_once __DIR__.'/Support/Throwables.php';
+require_once __DIR__.'/Support/TypeNarrowing.php';
+
+// Every Integration test runs against a throwaway Stache, blueprint directory and stand-in host collections
+pest()->extend(TestCase::class)->beforeEach(function (): void {
+    isolateStacheAndBlueprintsIn('clinical');
+})->in('Integration');
