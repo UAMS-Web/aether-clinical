@@ -1,0 +1,12 @@
+{{#
+	@name Related Entity List (resource and location pages)
+	@desc One related-entities group on the clinical resource and clinical location pages
+	      (UAMS-Web/uams-statamic-archive#577): the shared `related_list` partial with those
+	      pages' class names (UAMS-Web/uams-statamic#1601). Renders nothing when `entries`
+	      holds no published entry.
+	@param entries  An entries-field value (list of related entries).
+	@param heading  The group heading.
+	@param jump_link  Optional link text that lists this group in the page's jump-links nav
+	                  (UAMS-Web/uams-statamic#1575); omit it to leave the group out.
+#}}
+{{ partial:related_list :entries="entries" :heading="heading" :jump_link="jump_link" section_class="clinical-resource-related-group" heading_class="h5" list_class="clinical-resource-related-list" }}

@@ -18,6 +18,12 @@ The add-on's service provider is discovered through `extra.laravel.providers` in
 php artisan vendor:publish --tag=aether-clinical-config
 ```
 
+## Host requirements
+
+The add-on serves its collection blueprints from its own directories, which needs the `statamic-blueprint-namespace-slash` patch for `statamic/cms` from [`uams-web/patches-statamic-cms`](https://github.com/UAMS-Web/patches-statamic-cms). Without it, a collection that lists its blueprints fails with "Undefined array key 0". A host application requires that package and lists the patch in its own patch configuration; this repository applies it as a dev patch for its tests. The reasoning is in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+
+The add-on also adds the ten provider fields (`expertise`, `special_interest_clinical_conditions`, `special_interest_clinical_services`, `clinical_resources`, `conditions`, `treatments`, `clinical_locations`, `service_line`, `clinical_specializations` and `podcast_guest_name_uams_health_talk`) to the `person` blueprint of the `people` collection from `aether-people`, in the tabs and sections they had. Its fieldsets import the host's own fieldsets (`uamsweb_common` and others) by bare handle, so the host must keep them.
+
 ## Development
 
 Developing against a host application is covered in [the development guide](docs/DEVELOPMENT.md), and the Packagist and Marketplace steps in [the submission checklist](docs/SUBMISSION.md). Decisions are recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md).

@@ -4,7 +4,16 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical;
 
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\View;
+use Illuminate\View\FileViewFinder;
+use Statamic\Events\EntryBlueprintFound;
+use Statamic\Facades\Blueprint;
 use Statamic\Providers\AddonServiceProvider;
+use Statamic\Statamic;
+use UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseSectionResolver;
+use UAMSWeb\Aether\Clinical\Http\Controllers\ClinicalExpertiseSectionController;
+use UAMSWeb\Aether\Clinical\Listeners\AddProviderFieldsToPersonBlueprint;
 
 /**
  * Service provider for the add-on.
@@ -16,6 +25,38 @@ use Statamic\Providers\AddonServiceProvider;
  */
 class ServiceProvider extends AddonServiceProvider
 {
+    /**
+     * The collections whose blueprints this add-on serves, each from its own
+     * directory under `resources/collection-blueprints/`.
+     *
+     * The add-on's fieldsets need no registration: Statamic serves its
+     * `resources/fieldsets/` as `aether-clinical::<handle>`.
+     *
+     * @var list<string>
+     */
+    // PCOV attributes no coverage to a constant's initializer, so Pest selects no test for its
+    // mutants and reports them uncovered. Removing any entry, applied by hand, fails that
+    // collection's case of "serves each collection blueprint under the collection's own namespace".
+    // @pest-mutate-ignore: RemoveArrayItem
+    public const array COLLECTION_BLUEPRINT_DIRECTORIES = [
+        'clinical_conditions',
+        'clinical_expertise',
+        'clinical_locations',
+        'clinical_resources',
+        'clinical_services',
+        'clinical_specializations',
+        'patient_types',
+    ];
+
+    /**
+     * The listeners Statamic registers for this add-on.
+     *
+     * @var array<class-string, list<class-string>>
+     */
+    protected $listen = [
+        EntryBlueprintFound::class => [AddProviderFieldsToPersonBlueprint::class],
+    ];
+
     /**
      * The Vite build of the Control Panel assets. `input` and `publicDirectory`
      * must match `vite.config.js`; the built files are committed under
@@ -39,6 +80,116 @@ class ServiceProvider extends AddonServiceProvider
      */
     public function bootAddon(): void
     {
-        // Register the add-on's behavior here
+        // Serve the clinical blueprints as the collections' own, with their handles unchanged
+        foreach (self::COLLECTION_BLUEPRINT_DIRECTORIES as $collection) {
+            Blueprint::addNamespace("collections.{$collection}", self::collectionBlueprintPath($collection));
+        }
+
+        // Serve the clinical templates under their own names, after the host's views: a host that
+        // still carries a copy of one keeps its copy
+        View::addLocation(__DIR__.'/../resources/views');
+
+        // Serve the clinical search cards, after a host's override of them
+        $this->addViewsAfterHostOverrides(__DIR__.'/../resources/search-views', 'aether-search');
+
+        // Route the expertise sections ahead of Statamic's catch-all
+        Statamic::pushWebRoutes(static fn () => self::registerSectionRoute());
+    }
+
+    /**
+     * Route `/{entry}/{section}` to the Area of Expertise section controller.
+     *
+     * One wildcard route renders each relationship-derived section of a `clinical_expertise`
+     * entry at its own URL, at any nesting depth. `{section}` is held to the sections the
+     * resolver knows, so only a URL ending in one reaches the controller, which delegates
+     * any other entry to the front end. `{entry}` never starts with `api/`, because the
+     * Find a Doc read API's `/api/v1/find-a-doc/providers` ends in the section token
+     * `providers`.
+     */
+    private static function registerSectionRoute(): void
+    {
+        Route::get('{entry}/{section}', ClinicalExpertiseSectionController::class)
+            ->middleware('statamic.web')
+            ->where('entry', '(?!api/).*')
+            ->where('section', ClinicalExpertiseSectionResolver::routeConstraint());
+    }
+
+    /**
+     * Add a path to a view namespace, after a host's overrides of it.
+     *
+     * Laravel lists a host's own `resources/views/vendor/<namespace>` ahead of a package's
+     * views, which is how a host overrides a package view. The add-on's views go between
+     * the host's overrides and the rest, so they supply the view and a host's copy still wins.
+     * The same helper is in `uams-web/aether-people`.
+     *
+     * @param  string  $path  The add-on's view directory.
+     * @param  string  $namespace  The view namespace to add it to.
+     */
+    private function addViewsAfterHostOverrides(string $path, string $namespace): void
+    {
+        // Read the namespace's current paths
+        $finder = View::getFinder();
+        // Laravel's view factory always holds a FileViewFinder, so the guard is for PHPStan and the
+        // other branch cannot be reached from a test.
+        // @pest-mutate-ignore: InstanceOfToTrue
+        $hints = $finder instanceof FileViewFinder ? $finder->getHints()[$namespace] ?? [] : [];
+
+        // The override directories Laravel looks for under each of the host's view paths, resolved as the
+        // finder resolves a hint
+        $viewPaths = config('view.paths');
+        $overrides = array_map(
+            // A view path that is not a string names no directory, so any text in its place matches no hint.
+            // @pest-mutate-ignore: EmptyStringToNotEmpty
+            static fn (mixed $viewPath): string => self::resolveViewPath((\is_string($viewPath) ? $viewPath : '')."/vendor/{$namespace}"),
+            \is_array($viewPaths) ? $viewPaths : [],
+        );
+
+        // Keep the host's overrides first, then the add-on's views, then the rest
+        $first = [];
+        $rest = [];
+        foreach ($hints as $hint) {
+            // Resolve the hint too, for a Laravel release that stores hints as given
+            $resolved = \is_string($hint) ? self::resolveViewPath($hint) : $hint;
+
+            // Hints and overrides are both directory paths, which compare the same loosely or strictly.
+            // @pest-mutate-ignore: TrueToFalse
+            if (\in_array($resolved, $overrides, true)) {
+                $first[] = $hint;
+            } else {
+                $rest[] = $hint;
+            }
+        }
+
+        View::replaceNamespace($namespace, [...$first, $path, ...$rest]);
+    }
+
+    /**
+     * Resolve a view directory the way Laravel's view finder resolves a namespace hint.
+     *
+     * @param  string  $path  The directory as configured.
+     * @return string The directory with its symlinks resolved, or as given when it does not exist.
+     */
+    private static function resolveViewPath(string $path): string
+    {
+        return realpath($path) ?: $path;
+    }
+
+    /**
+     * The directory holding a collection's blueprints in this add-on.
+     *
+     * A collection's blueprints are read from here in place of the host's
+     * `resources/blueprints/collections/<collection>/`, which Statamic then no
+     * longer reads. Saving one in the Control Panel writes an override to the
+     * host's `resources/blueprints/vendor/collections/<collection>/`, which wins.
+     *
+     * Listing them needs the `statamic/cms` patch `statamic-blueprint-namespace-slash`
+     * from `uams-web/patches-statamic-cms`: unpatched, a collection listing its
+     * blueprints from an added namespace fails with "Undefined array key 0".
+     *
+     * @param  string  $collection  The collection handle.
+     */
+    public static function collectionBlueprintPath(string $collection): string
+    {
+        return \dirname(__DIR__)."/resources/collection-blueprints/{$collection}";
     }
 }

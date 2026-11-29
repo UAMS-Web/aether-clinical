@@ -67,3 +67,9 @@ it('links the files it points readers to, and they exist', function (): void {
             ->and(dirname(__DIR__, 2).'/'.$path)->toBeFile();
     }
 });
+
+it('names the statamic/cms patch a host must carry to list the add-on blueprints', function (): void {
+    // Expect the patch and the package that ships it, since a collection fails to list its blueprints without it
+    expect(readmeText())->toContain('`statamic-blueprint-namespace-slash`')
+        ->and(readmeText())->toContain('uams-web/patches-statamic-cms');
+});

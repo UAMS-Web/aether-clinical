@@ -1,0 +1,105 @@
+{{#
+	@name Clinical Location Show
+	@desc The `clinical_locations` profile: a closure banner (`clinical_locations/status_banner`,
+	      UAMS-Web/uams-statamic#1576), name, lead description, an interactive map,
+	      external website, related Find-a-Doc entities, and — through
+	      `clinical_locations/profile_details` — eligibility messaging, contact and
+	      appointment detail, interior wayfinding and the modified-hours notice.
+
+	      The address, parking and directions sections were added by UAMS-Web/uams-statamic-archive#2389 and live in that
+	      same details partial, read through the `resolved_*` computeds rather than the
+	      stored fields so an inherited value renders like an owned one.
+
+	      UAMS-Web/uams-statamic#1578 added, from Find-a-Doc's `single-locations.php`, the Get
+	      Directions and parking links, the photo gallery, the About section (lead
+	      description, video and description sections) and the list of child locations.
+
+	      STILL NOT RENDERED HERE: the regular opening hours. `hours_of_operation` exists on
+	      the blueprint and is emitted as JSON-LD, and only the UAMS-Web/uams-statamic-archive#1328 modified-hours NOTICE
+	      reaches a reader -- so a location can say its hours are different this week without
+	      ever saying what they are. That is UAMS-Web/uams-statamic-archive#2390.
+
+	      This paragraph previously deferred them to "Group HH's charter (Waves 100/101/102)"
+	      and signed off UAMS-Web/uams-statamic-archive#575. Both pointers are dead: Group HH is marked shipped, via UAMS-Web/uams-statamic-archive#1462
+	      and UAMS-Web/uams-statamic-archive#1470, without these sections, and UAMS-Web/uams-statamic-archive#575 is closed completed although its first
+	      acceptance criterion names address and hours. A reader checking whether this gap was
+	      owned therefore found a charter and moved on, which is how it went unfiled for two
+	      months. Do not restore a forward pointer here without a ticket that is open.
+#}}
+
+{{ partial:layout/article }}
+	{{
+		partial:layout/entry-content
+		content_width="true"
+	}}
+		{{# Closure and telemedicine banner, above the rest of the profile (UAMS-Web/uams-statamic#1576). #}}
+		{{ partial:clinical_locations/status_banner }}
+
+		{{# The "On this page" nav (UAMS-Web/uams-statamic#1575): the tag lists the sections below
+			whose heading carries `data-jump-link`, once at least two rendered, and places the nav
+			at the marker, after the map, where Find-a-Doc's sits below the page header. #}}
+		{{ jump_links }}
+
+		{{# Lead description. #}}
+		{{ if short_desc }}
+			<div class="location-lead" itemprop="https://schema.org/description">{{ short_desc }}</div>
+		{{ /if }}
+		{{ if intro }}
+			<div class="location-intro">{{ intro }}</div>
+		{{ /if }}
+
+		{{# Interactive map from the location's coordinate (the shared viewer
+			renders nothing when the coordinate or tile provider is absent).
+			`resolved_map` rather than the stored `map`: a child that does not own its
+			map group shows its parent's pin, and a location inside a facility shows
+			none (UAMS-Web/uams-statamic-archive#2608). #}}
+		{{ if resolved_map }}
+			<section class="location-map">
+				{{ partial:map :coordinate="resolved_map" :label="title" height="360" }}
+			</section>
+		{{ /if }}
+
+		<!--jump-links-->
+
+		{{# Get Directions and parking links, the photo gallery and the About section (UAMS-Web/uams-statamic#1578). #}}
+		{{ partial:clinical_locations/profile_overview }}
+
+		{{# External website. #}}
+		{{ if external_website_url }}
+			<p class="location-website">
+				<a href="{{ external_website_url }}" rel="noopener noreferrer">{{ external_website_label ? external_website_label : 'Visit website' }}</a>
+			</p>
+		{{ /if }}
+
+		{{# The Group HH profile detail sections (eligibility, contact, appointment
+			guidance, modified hours, wayfinding) — each optional, rendered only
+			when its field has a value. #}}
+		{{ partial:clinical_locations/profile_details }}
+
+		{{# The child locations nested under this one (UAMS-Web/uams-statamic#1578). #}}
+		{{ partial:clinical_locations/child_locations }}
+
+		{{# Related Find-a-Doc entities. `clinical_resources/related_list` is a
+			generic (entries + heading) linked-list partial reused here. Related
+			Conditions/Services are the D9 transitive sets (`implied_conditions` /
+			`implied_services`), inferred from the location's specialties — not the
+			deprecated direct `conditions` / `treatments` edges. #}}
+		{{# UAMS-Web/uams-statamic-archive#919: filter providers at this location to clinical-provider-eligible, searchable people once, then reuse. #}}
+		{{ eligible_providers = physician_locations | clinical_provider_eligible }}
+		{{# `expertise` and `clinical_resources` are RAW augmented `entries` values,
+			a query builder that is truthy even when empty, so they gate on a count.
+			`| count` counts the published entries the lists emit (UAMS-Web/uams-statamic-archive#1693, UAMS-Web/uams-statamic-archive#2422).
+			The other three are already plain arrays: the implied ontologies are
+			computed, and `clinical_provider_eligible` returns an array. #}}
+		{{ if ( expertise | count ) || ( implied_conditions | length ) || ( implied_services | length ) || ( eligible_providers | length ) || ( clinical_resources | count ) }}
+			<aside class="location-related" aria-label="Related">
+				{{ partial:clinical_resources/related_list :entries="eligible_providers" heading="Providers at This Location" jump_link="Providers" }}
+				{{ partial:clinical_resources/related_list :entries="expertise" heading="Areas of Expertise" jump_link="Areas of Expertise" }}
+				{{ partial:clinical_resources/related_list :entries="implied_conditions" heading="Conditions" jump_link="Conditions" }}
+				{{ partial:clinical_resources/related_list :entries="implied_services" heading="Treatments" jump_link="Treatments & Procedures" }}
+				{{ partial:clinical_resources/related_list :entries="clinical_resources" heading="Clinical Resources" jump_link="Resources" }}
+			</aside>
+		{{ /if }}
+		{{ /jump_links }}
+	{{ /partial:layout/entry-content }}
+{{ /partial:layout/article }}
