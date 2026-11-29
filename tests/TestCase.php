@@ -6,7 +6,17 @@ namespace UAMSWeb\Aether\Clinical\Tests;
 
 use Illuminate\Foundation\Application;
 use Statamic\Testing\AddonTestCase;
+use UAMSWeb\Aether\Campus\ServiceProvider as CampusServiceProvider;
 use UAMSWeb\Aether\Clinical\ServiceProvider;
+use UAMSWeb\Aether\Clinical\Tests\Support\HidesPrivateEntries;
+use UAMSWeb\Aether\Fieldtypes\ServiceProvider as FieldtypesServiceProvider;
+use UAMSWeb\Aether\People\ServiceProvider as PeopleServiceProvider;
+use UAMSWeb\Aether\Search\Contracts\EntryVisibility;
+use UAMSWeb\Aether\Search\Contracts\ResponseAllowance;
+use UAMSWeb\Aether\Search\Contracts\SiteTree;
+use UAMSWeb\Aether\Search\External\NoAllowance;
+use UAMSWeb\Aether\Search\ServiceProvider as SearchServiceProvider;
+use UAMSWeb\Aether\Search\Support\FlatSiteTree;
 
 /**
  * Base class for the Integration suite: boots a minimal Statamic through
@@ -20,6 +30,51 @@ abstract class TestCase extends AddonTestCase
      * @var string Class name of this add-on's service provider.
      */
     protected string $addonServiceProvider = ServiceProvider::class;
+
+    /**
+     * The test that is executing, for helpers that need its Artisan runner (`pendingArtisan()`).
+     */
+    public static ?self $running = null;
+
+    /**
+     * Record this test as the one that is executing.
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        self::$running = $this;
+    }
+
+    /**
+     * Forget the finished test, so a helper cannot reach into a later one's state.
+     */
+    #[\Override]
+    protected function tearDown(): void
+    {
+        self::$running = null;
+
+        parent::tearDown();
+    }
+
+    /**
+     * Register the add-ons this one requires, as a host application does through package discovery.
+     *
+     * @param  Application  $app  The application being configured.
+     * @return list<class-string> The providers Orchestra Testbench registers.
+     */
+    #[\Override]
+    protected function getPackageProviders($app)
+    {
+        return [
+            ...parent::getPackageProviders($app),
+            CampusServiceProvider::class,
+            FieldtypesServiceProvider::class,
+            PeopleServiceProvider::class,
+            SearchServiceProvider::class,
+        ];
+    }
 
     /**
      * Give each parallel worker its own license-check cache, after Statamic's
@@ -49,6 +104,33 @@ abstract class TestCase extends AddonTestCase
         if ($path !== null) {
             $app['config']->set('cache.stores.outpost.path', $path);
         }
+
+        // Stand in for the host's shared partials, such as the no-image placeholder the cards include
+        $app['config']->set('view.paths', [...(array) $app['config']->get('view.paths', []), __DIR__.'/Fixtures/views']);
+
+        // The host's default index lists the section provider explicitly, as a host must
+        $app['config']->set('statamic.search.indexes.default.searchables', ['collection:*', 'clinical_expertise_section:*']);
+
+        // aether-search is not in the test manifest, so its own view namespace is added here
+        $app['view']->addNamespace('aether-search', __DIR__.'/../vendor/uams-web/aether-search/resources/views');
+
+        // Stand in for the host's visibility binding
+        $app->bind(EntryVisibility::class, HidesPrivateEntries::class);
+        $app->bind(SiteTree::class, FlatSiteTree::class);
+        $app->bind(ResponseAllowance::class, NoAllowance::class);
+
+        // Allow the add-on's own tags in a string parsed by `Antlers::parse()`, which Statamic treats as user content
+        $app['config']->set('statamic.antlers.allowedContentTags', [
+            '@default',
+            'location_regular_hours',
+            'location_regular_hours:*',
+            'location_modified_hours_notice',
+            'location_modified_hours_notice:*',
+            'clinical_resource_facets',
+            'clinical_resource_facets:*',
+            'clinical_resource_filter',
+            'clinical_resource_filter:*',
+        ]);
     }
 
     /**
@@ -61,6 +143,36 @@ abstract class TestCase extends AddonTestCase
     public static function outpostCachePath(mixed $token): ?string
     {
         return is_string($token) || is_int($token) ? storage_path("framework/cache/outpost-data-{$token}") : null;
+    }
+
+    /**
+     * Give each parallel worker a bootstrap cache directory of its own.
+     *
+     * Every worker rebuilds the package and add-on manifests into the skeleton's single
+     * `bootstrap/cache`, and on Windows a worker renaming a file over one another worker holds
+     * open fails with "Access is denied", which fails whichever test was booting.
+     *
+     * @param  Application  $app  The application being resolved.
+     */
+    #[\Override]
+    protected function resolveApplicationCore($app): void
+    {
+        // Name the testing environment, as Testbench does
+        $app->detectEnvironment(static fn (): string => 'testing');
+
+        // Outside a parallel run the skeleton's own directory is fine
+        $token = $_SERVER['TEST_TOKEN'] ?? null;
+        if (! is_string($token) && ! is_int($token)) {
+            return;
+        }
+
+        // Point this worker's package manifests at a directory only it writes
+        $path = dirname(__DIR__)."/storage/framework/testing/bootstrap-{$token}";
+        if (! is_dir($path.'/cache')) {
+            mkdir($path.'/cache', 0777, true);
+        }
+
+        $app->useBootstrapPath($path);
     }
 
     /**

@@ -7,13 +7,37 @@ namespace UAMSWeb\Aether\Clinical;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\View\FileViewFinder;
+use Statamic\Events\CollectionTreeSaving;
 use Statamic\Events\EntryBlueprintFound;
+use Statamic\Events\EntryDeleted;
+use Statamic\Events\EntrySaved;
+use Statamic\Events\EntrySaving;
 use Statamic\Facades\Blueprint;
+use Statamic\Facades\Search;
 use Statamic\Providers\AddonServiceProvider;
 use Statamic\Statamic;
 use UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseSectionResolver;
+use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalExpertiseCollectionComputedsRegistrar;
+use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalExpertiseStructureComputedsRegistrar;
+use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalLocationsStructureComputedsRegistrar;
+use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalResourcesProviderSpotlightComputedsRegistrar;
+use UAMSWeb\Aether\Clinical\Computeds\Registration\ImpliedOntologyCollectionComputedsRegistrar;
+use UAMSWeb\Aether\Clinical\Computeds\Registration\LocationsInheritedAddressComputedsRegistrar;
+use UAMSWeb\Aether\Clinical\Computeds\Registration\LocationsInheritedGalleryComputedsRegistrar;
+use UAMSWeb\Aether\Clinical\Computeds\Registration\LocationsInheritedParkingComputedsRegistrar;
+use UAMSWeb\Aether\Clinical\Computeds\Registration\SpecialInterestInverseComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Http\Controllers\ClinicalExpertiseSectionController;
 use UAMSWeb\Aether\Clinical\Listeners\AddProviderFieldsToPersonBlueprint;
+use UAMSWeb\Aether\Clinical\Listeners\DeriveSpotlightTitleAndSlug;
+use UAMSWeb\Aether\Clinical\Listeners\MirrorSpotlightFeaturedProviderRelationships;
+use UAMSWeb\Aether\Clinical\Listeners\SyncAreaOfExpertiseSectionSearchIndex;
+use UAMSWeb\Aether\Clinical\Listeners\ValidateClinicalExpertiseTree;
+use UAMSWeb\Aether\Clinical\Listeners\ValidateClinicalLocationsEntry;
+use UAMSWeb\Aether\Clinical\Listeners\ValidateClinicalLocationsTree;
+use UAMSWeb\Aether\Clinical\Listeners\ValidateSpecialInterestsScope;
+use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionProvider;
+use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSuggestionPresenter;
+use UAMSWeb\Aether\Search\Contracts\SuggestionPresenter;
 
 /**
  * Service provider for the add-on.
@@ -49,12 +73,41 @@ class ServiceProvider extends AddonServiceProvider
     ];
 
     /**
+     * The classes that register the clinical computed values, each with a `register()` method.
+     *
+     * @var list<class-string<object>>
+     */
+    private const array COMPUTED_REGISTRARS = [
+        ClinicalExpertiseCollectionComputedsRegistrar::class,
+        ClinicalExpertiseStructureComputedsRegistrar::class,
+        ClinicalLocationsStructureComputedsRegistrar::class,
+        ClinicalResourcesProviderSpotlightComputedsRegistrar::class,
+        ImpliedOntologyCollectionComputedsRegistrar::class,
+        LocationsInheritedAddressComputedsRegistrar::class,
+        LocationsInheritedGalleryComputedsRegistrar::class,
+        LocationsInheritedParkingComputedsRegistrar::class,
+        SpecialInterestInverseComputedsRegistrar::class,
+    ];
+
+    /**
      * The listeners Statamic registers for this add-on.
      *
      * @var array<class-string, list<class-string>>
      */
     protected $listen = [
         EntryBlueprintFound::class => [AddProviderFieldsToPersonBlueprint::class],
+        EntrySaving::class => [
+            ValidateClinicalLocationsEntry::class,
+            ValidateSpecialInterestsScope::class,
+            MirrorSpotlightFeaturedProviderRelationships::class,
+            DeriveSpotlightTitleAndSlug::class,
+        ],
+        CollectionTreeSaving::class => [
+            ValidateClinicalExpertiseTree::class,
+            ValidateClinicalLocationsTree::class,
+        ],
+        EntrySaved::class => [SyncAreaOfExpertiseSectionSearchIndex::class],
+        EntryDeleted::class => [SyncAreaOfExpertiseSectionSearchIndex::class],
     ];
 
     /**
@@ -76,6 +129,16 @@ class ServiceProvider extends AddonServiceProvider
     ];
 
     /**
+     * Bind the Area of Expertise suggestion presenter, unless the host has bound its own.
+     */
+    public function register(): void
+    {
+        parent::register();
+
+        $this->app->bindIf(SuggestionPresenter::class, AreaOfExpertiseSuggestionPresenter::class);
+    }
+
+    /**
      * Boot the add-on once Statamic has booted.
      */
     public function bootAddon(): void
@@ -91,6 +154,14 @@ class ServiceProvider extends AddonServiceProvider
 
         // Serve the clinical search cards, after a host's override of them
         $this->addViewsAfterHostOverrides(__DIR__.'/../resources/search-views', 'aether-search');
+
+        // Index the Area of Expertise sections in search
+        Search::registerSearchableProvider(AreaOfExpertiseSectionProvider::class);
+
+        // Register the clinical computed values
+        foreach (self::COMPUTED_REGISTRARS as $registrar) {
+            $this->app->make($registrar)->register();
+        }
 
         // Route the expertise sections ahead of Statamic's catch-all
         Statamic::pushWebRoutes(static fn () => self::registerSectionRoute());
