@@ -9,10 +9,10 @@ use Statamic\Assets\Asset;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Asset as AssetFacade;
 use Statamic\Facades\Entry as EntryFacade;
+use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\ClinicalTitleResolver;
+use UAMSWeb\Aether\Clinical\Support\ProviderNarrativeLanguage;
 use UAMSWeb\Aether\Fieldtypes\Services\PhoneUtil;
-use UAMSWeb\Aether\People\ComputedFields\ProviderPeople\ClinicalTitleResolver;
 use UAMSWeb\Aether\People\ComputedFields\ProviderPeople\ProviderPeoplePersonNameComputedValues;
-use UAMSWeb\Aether\People\Support\ProviderNarrativeLanguage;
 use UAMSWeb\Aether\People\Support\TraineeType;
 
 /**

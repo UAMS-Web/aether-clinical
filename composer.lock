@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "772cd741fd3ddb37b5830fdf8d5e2993",
+    "content-hash": "d79500edfa4d68d9ad56837beafc1caf",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -12745,7 +12745,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-19T10:31:11+00:00"
+            "time": "2026-11-19T10:31:11+00:00",
+            "published-time": "2026-11-19T10:31:27+00:00"
         },
         {
             "name": "phpstan/phpstan-mockery",

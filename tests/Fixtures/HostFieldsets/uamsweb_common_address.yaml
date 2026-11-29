@@ -8,3 +8,7 @@ fields:
     handle: regions
     field:
       type: text
+  -
+    handle: country_iso31661_alpha2
+    field:
+      type: text
