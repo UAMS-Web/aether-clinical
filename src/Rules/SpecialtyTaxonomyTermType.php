@@ -113,12 +113,11 @@ class SpecialtyTaxonomyTermType implements ValidationRule
                 return;
             }
 
-            // Narrow the repository result to `LocalizedTerm` or `Term` for analysis
-            \assert(
-                $term instanceof LocalizedTerm
-                || $term instanceof TaxonomyTerm,
-                'Term::find must return a LocalizedTerm or Term instance.'
-            );
+            // Narrow the repository result to `LocalizedTerm` or `Term` for analysis; thrown rather than
+            // asserted so the refusal holds when `zend.assertions` is off, as in a production php.ini
+            if (!$term instanceof LocalizedTerm && !$term instanceof TaxonomyTerm) {
+                throw new \AssertionError('Term::find must return a LocalizedTerm or Term instance.');
+            }
 
             // Resolve the taxonomy handle once for comparison and error text
             /** @var string $taxonomyHandle */
