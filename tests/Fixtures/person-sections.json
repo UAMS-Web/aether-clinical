@@ -1,0 +1,400 @@
+{
+    "main": [
+        {
+            "display": "",
+            "fields": [
+                "title",
+                "sort_text_alpha"
+            ]
+        },
+        {
+            "display": "Person Name",
+            "fields": [
+                "import_aether-people::uamsweb_common_people_name"
+            ]
+        },
+        {
+            "display": "Alternate Names",
+            "fields": [
+                "alternate_name"
+            ]
+        },
+        {
+            "display": "Personal Details",
+            "fields": [
+                "gender",
+                "pronouns",
+                "workday_gender",
+                "language",
+                "nationality"
+            ]
+        },
+        {
+            "display": "Organizational Details",
+            "fields": [
+                "uams_worker_query",
+                "uams_worker_subtype",
+                "uams_employee_subtype",
+                "uams_workday_id",
+                "trainee_type",
+                "job_title",
+                "work_location",
+                "people_groups",
+                "priority"
+            ]
+        },
+        {
+            "display": "Deceased",
+            "fields": [
+                "death_query",
+                "death_date",
+                "death_place_us_query",
+                "death_place_us",
+                "death_place_international"
+            ]
+        }
+    ],
+    "portraits": [
+        {
+            "display": "",
+            "fields": [
+                "portrait",
+                "portrait_wide"
+            ]
+        }
+    ],
+    "hometown": [
+        {
+            "display": "Hometown",
+            "fields": [
+                "home_country_query",
+                "hometown_us",
+                "hometown_canada",
+                "hometown_international"
+            ]
+        }
+    ],
+    "bio": [
+        {
+            "display": "General Biography",
+            "fields": [
+                "bio",
+                "bio_short"
+            ]
+        },
+        {
+            "display": "Institutional Role Biography",
+            "fields": [
+                "bio_institutional",
+                "bio_institutional_short"
+            ]
+        },
+        {
+            "display": "Patient-Focused Clinical Role Biography",
+            "fields": [
+                "bio_clinical",
+                "bio_clinical_short"
+            ]
+        },
+        {
+            "display": "Academic Role Biography",
+            "fields": [
+                "bio_academic",
+                "bio_academic_short"
+            ]
+        },
+        {
+            "display": "Research Role Biography",
+            "fields": [
+                "bio_research",
+                "bio_research_short"
+            ]
+        },
+        {
+            "display": "Creator Biography",
+            "fields": [
+                "bio_creator",
+                "bio_creator_short"
+            ]
+        }
+    ],
+    "associated_media": [
+        {
+            "display": "Featured Videos",
+            "fields": [
+                "clinical_video_url",
+                "clinical_video_link_text",
+                "academic_video_url",
+                "academic_video_link_text",
+                "research_video_url",
+                "research_video_link_text",
+                "institutional_video_url",
+                "institutional_video_link_text"
+            ]
+        },
+        {
+            "display": "UAMS Health Talk Podcast",
+            "fields": [
+                "podcast_guest_name_uams_health_talk"
+            ]
+        },
+        {
+            "display": "Reference Webpages",
+            "fields": [
+                "same_as"
+            ]
+        }
+    ],
+    "contact": [
+        {
+            "display": "",
+            "fields": [
+                "email",
+                "telephone",
+                "mitel_extension",
+                "telephone_mobile",
+                "fax",
+                "location"
+            ]
+        }
+    ],
+    "links": [
+        {
+            "display": "Other Profiles",
+            "fields": [
+                "clinical_profile_url",
+                "clinical_profile_link_text",
+                "academic_profile_url",
+                "academic_profile_link_text",
+                "research_profile_url",
+                "research_profile_link_text"
+            ]
+        },
+        {
+            "display": "Social Media",
+            "fields": [
+                "twitter"
+            ]
+        }
+    ],
+    "professional_background": [
+        {
+            "display": "Education and Training",
+            "fields": [
+                "education",
+                "training"
+            ]
+        },
+        {
+            "display": "Certifications",
+            "fields": [
+                "certifications"
+            ]
+        },
+        {
+            "display": "Professional and Leadership Development Activities",
+            "fields": [
+                "professional_and_leadership_development_activities"
+            ]
+        },
+        {
+            "display": "Professional Memberships",
+            "fields": [
+                "member_of"
+            ]
+        }
+    ],
+    "resident_role": [
+        {
+            "display": "Residency Program Details",
+            "fields": [
+                "resident_academic_department",
+                "resident_chief_query",
+                "resident_academic_year"
+            ]
+        }
+    ],
+    "fellow_role": [
+        {
+            "display": "Fellowship Program Details",
+            "fields": [
+                "fellow_academic_department"
+            ]
+        }
+    ],
+    "institutional_role": [
+        {
+            "display": "",
+            "fields": []
+        }
+    ],
+    "clinical_role": [
+        {
+            "display": "Clinical Role Determination",
+            "fields": [
+                "clinical_role_query",
+                "direct_patient_care_query",
+                "appointments_query",
+                "appointments_individual_query",
+                "clinical_profile_disable_query",
+                "hidden_from_provider_list_query"
+            ]
+        },
+        {
+            "display": "Clinical Provider Details",
+            "fields": [
+                "npi_query",
+                "npi",
+                "epic_ser_id_query",
+                "epic_ser_id",
+                "clinical_specializations",
+                "service_line",
+                "clinical_focus"
+            ]
+        },
+        {
+            "display": "Patient Details",
+            "fields": [
+                "accepting_patients_query",
+                "referral_required",
+                "second_opinions_query",
+                "patient_types"
+            ]
+        },
+        {
+            "display": "Locations",
+            "fields": [
+                "clinical_locations",
+                "clinical_hospital_affiliation"
+            ]
+        },
+        {
+            "display": "Areas of Expertise",
+            "fields": [
+                "primary_care_query",
+                "expertise",
+                "special_interest_clinical_conditions",
+                "special_interest_clinical_services"
+            ]
+        },
+        {
+            "display": "Conditions",
+            "fields": [
+                "conditions"
+            ]
+        },
+        {
+            "display": "Treatments and Procedures",
+            "fields": [
+                "treatments"
+            ]
+        },
+        {
+            "display": "Clinical Resources",
+            "fields": [
+                "clinical_resources"
+            ]
+        },
+        {
+            "display": "Google Business Profile (Clinical Provider)",
+            "fields": [
+                "google_business_profile_clinical_query",
+                "google_business_profile_clinical_cid",
+                "google_business_profile_clinical_exclude_query",
+                "google_business_profile_clinical_category"
+            ]
+        },
+        {
+            "display": "Continuity of Care Details",
+            "fields": [
+                "clinical_separated_query",
+                "separated_new_location",
+                "separated_start_date",
+                "separated_end_date",
+                "separated_active_query",
+                "separated_unpublish_query"
+            ]
+        }
+    ],
+    "academic_role": [
+        {
+            "display": "New Section",
+            "fields": []
+        }
+    ],
+    "research": [
+        {
+            "display": "Research Interests",
+            "fields": [
+                "research_interests",
+                "research_interests_free_text"
+            ]
+        },
+        {
+            "display": "Research Author IDs",
+            "fields": [
+                "pubmed_author_id",
+                "orcid_id",
+                "researcherid",
+                "scopus_author_id",
+                "google_scholar_author_id"
+            ]
+        },
+        {
+            "display": "Publications",
+            "fields": [
+                "research_publication_display_count",
+                "research_publication_exclude",
+                "research_publication_select"
+            ]
+        }
+    ],
+    "recognition_and_awards": [
+        {
+            "display": "Recognition Lists",
+            "fields": [
+                "recognition_lists"
+            ]
+        },
+        {
+            "display": "Awards",
+            "fields": [
+                "awards"
+            ]
+        }
+    ],
+    "computed_fields": [
+        {
+            "display": "Computed Fields",
+            "fields": [
+                "import_aether-people::uamsweb_computed_person"
+            ]
+        }
+    ],
+    "sidebar": [
+        {
+            "display": "Status and Visibility",
+            "fields": [
+                "profile_page_query",
+                "status_and_visibility",
+                "publish_at",
+                "unpublish_at",
+                "password_protected",
+                "visibility_password",
+                "is_password_hashed"
+            ]
+        },
+        {
+            "display": "Sitemap",
+            "fields": [
+                "import_uamsweb_entry_sitemap"
+            ]
+        },
+        {
+            "display": "Meta",
+            "fields": [
+                "slug"
+            ]
+        }
+    ]
+}

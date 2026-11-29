@@ -1,0 +1,338 @@
+{{#
+	@name Clinical Location Profile Details
+	@desc The detail sections of a `clinical_locations` profile that Group HH
+	      builds on top of the foundational show template (Waves 100/101/102):
+	      eligibility messaging, contact/appointment phones, appointment
+	      guidance, modified-hours notice, and interior wayfinding. Each section
+	      is optional and renders only when its backing field has a value, so a
+	      sparsely-filled location stays visually unchanged. Rendered within the
+	      location entry's scope by `clinical_locations/show`.
+
+	      UAMS-Web/uams-statamic#1576 added the Alert, Closing Information, After Hours
+	      and Telemedicine sections, ported from Find-a-Doc's `single-locations.php`; the
+	      closure banner above the profile is `clinical_locations/status_banner`. Their
+	      system-wide copy comes from the Find-a-Doc Settings global, `uams_fad_settings`.
+	      UAMS-Web/uams-statamic#1577 added Appointment Information and Prescription
+	      Information from the same template, with their system-wide copy from that global.
+#}}
+
+{{# Eligibility-restricted access notice (UAMS-Web/uams-statamic-archive#1177). Surfaced first so patients see
+	that access is limited before reading the rest of the profile. Renders only
+	when the location opts in; the message copy is optional within it. #}}
+{{ if restricted_access }}
+	<section class="location-restricted-access" role="note" aria-label="Restricted access">
+		<h2>Restricted Access</h2>
+		{{ if restricted_access_message }}
+			<div class="location-restricted-access-message">{{ restricted_access_message }}</div>
+		{{ /if }}
+	</section>
+{{ /if }}
+
+{{# Closure state, read by the alert, Closing Information and Telemedicine sections below
+	(UAMS-Web/uams-statamic#1576). `clinical_locations/status_banner` computes the same state
+	in its own scope, so the two must change together. A closure is
+	in effect while `closing_query` is on and the closure is permanent or its reopening
+	date has not passed; it is "closed now" once its closing date has arrived. Dates compare
+	as calendar dates (`format_civil_date`) against today in the display timezone. #}}
+{{ $today = 'now' | format('Ymd') }}
+{{ $closing_temporary = closing_permanent_query ? false : true }}
+{{ $closing_reopened = closing_query && $closing_temporary && reopening_date_query && reopening_date && (reopening_date | format_civil_date('Ymd')) <= $today }}
+{{ $closing_display = closing_query && ! $closing_reopened }}
+{{ $closing_closed_now = $closing_display && (closing_date ? ((closing_date | format_civil_date('Ymd')) <= $today) : true) }}
+
+{{# Location alert (UAMS-Web/uams-statamic#1576), ported from Find-a-Doc's Location Alert
+	section. The system alert comes from the Find-a-Doc Settings global
+	(`uams_fad_settings`), and the location's `alert_modification` either keeps it,
+	suppresses it, overrides its heading, body and color, or inserts its own body before or
+	after it. An empty heading reads "Alert" and is visually hidden, as Find-a-Doc does. The
+	section is withheld while the location is closed, where the closure banner speaks
+	instead. #}}
+{{ $alert_override = alert_modification == 'override' }}
+{{ $alert_heading = $alert_override && alert_heading ? alert_heading : uams_fad_settings:location_alert_heading }}
+{{ $alert_color = $alert_override && alert_color && alert_color != 'inherit' ? alert_color : (uams_fad_settings:location_alert_color ? uams_fad_settings:location_alert_color : 'alert-warning') }}
+{{ $alert_local_body = alert_modification == 'override' || alert_modification == 'prepend' || alert_modification == 'append' ? alert_body : '' }}
+{{ $alert_system_body = $alert_override && alert_body ? '' : uams_fad_settings:location_alert_body }}
+{{ if alert_modification != 'suppress' && ! $closing_closed_now && ($alert_heading || $alert_local_body || $alert_system_body) }}
+	<section class="location-alert location-{{ $alert_color | sanitize }}" id="location-alert" role="note" aria-labelledby="location-alert-heading">
+		<h2 id="location-alert-heading" data-jump-link=""{{ if ! $alert_heading }} class="sr-only"{{ /if }}>{{ if $alert_heading }}{{ $alert_heading | sanitize }}{{ else }}Alert{{ /if }}</h2>
+		<div class="location-alert-body">
+			{{ if alert_modification == 'prepend' }}{{ $alert_local_body }}{{ /if }}
+			{{ $alert_system_body }}
+			{{ if alert_modification == 'append' || alert_modification == 'override' }}{{ $alert_local_body }}{{ /if }}
+		</div>
+	</section>
+{{ /if }}
+
+{{# Closing Information (UAMS-Web/uams-statamic#1576): the closure's own explanation, while
+	the closure is in effect. The banner's "Learn more" link targets its id. #}}
+{{ if $closing_display && closing_info }}
+	<section class="location-closing-info" id="closing-info">
+		<h2 data-jump-link="">Closing Information</h2>
+		<div class="location-closing-info-body">{{ closing_info }}</div>
+	</section>
+{{ /if }}
+
+{{# Address (UAMS-Web/uams-statamic-archive#2389). Read entirely through the `resolved_*` computeds, never from the
+	stored `address` value: only a STANDALONE location stores one, so a location inside a
+	facility or nested under a parent would render blank from the field. The computeds walk
+	the three routes (own, facility, parent location) that UAMS-Web/uams-statamic-archive#1269, UAMS-Web/uams-statamic-archive#1225 and this ticket
+	built, so the template does not need to know which case it is in.
+
+	A location contained within a facility shows WHERE IN THE BUILDING: the facility, the
+	level, and the suite. Each comes from whichever location owns its address group (UAMS-Web/uams-statamic-archive#2608),
+	so a child that overrides only its floor and suite shows its own unit inside the parent's
+	facility. `resolved_facility_name` is the facility's title, and `resolved_facility_level`
+	is already the option's label rather than its key.
+
+	`sanitize` on every value: these are editor-entered and Antlers is raw by default. #}}
+{{ if resolved_street_address || resolved_city || resolved_state || resolved_postal_code || resolved_facility_name || resolved_facility_level || resolved_suite }}
+	<section class="location-address">
+		<h2>Address</h2>
+		{{ if resolved_facility_name || resolved_facility_level || resolved_suite }}
+			<p class="location-within-facility">
+				{{ if resolved_facility_name }}<span class="location-facility-name">{{ resolved_facility_name | sanitize }}</span>{{ /if }}
+				{{ if resolved_facility_level }}<span class="location-facility-level">{{ resolved_facility_level | sanitize }}</span>{{ /if }}
+				{{ if resolved_suite }}<span class="location-suite">{{ resolved_suite | sanitize }}</span>{{ /if }}
+			</p>
+		{{ /if }}
+		<p class="location-postal-address">
+			{{ if resolved_street_address }}<span class="location-street">{{ resolved_street_address | sanitize }}</span>{{ /if }}
+			{{ if resolved_city }}<span class="location-city">{{ resolved_city | sanitize }}</span>{{ /if }}
+			{{ if resolved_state }}<span class="location-state">{{ resolved_state | sanitize }}</span>{{ /if }}
+			{{ if resolved_postal_code }}<span class="location-postal-code">{{ resolved_postal_code | sanitize }}</span>{{ /if }}
+		</p>
+	</section>
+{{ /if }}
+
+{{# Parking and directions (UAMS-Web/uams-statamic-archive#2389). The same rule: read the `resolved_*` computeds UAMS-Web/uams-statamic-archive#976
+	registered on this collection, which already walk a wing to its building and a child
+	location to its parent. The facility's name comes from `resolved_parking_facility_name`,
+	resolved in PHP, because an `entries:find` lookup tag renders nothing here (UAMS-Web/uams-statamic-archive#3172).
+	The instructions and directions computeds return the stored value, which the Control Panel
+	saves as Bard (ProseMirror) content, so `bard_html` renders it; a value stored as a string
+	passes through unchanged (UAMS-Web/uams-statamic#1599). #}}
+{{ if resolved_parking_facility_name || resolved_parking_instructions || resolved_directions_from_parking }}
+	<section class="location-parking" id="parking-info">
+		<h2 data-jump-link="Parking Information">Parking and Directions</h2>
+		{{ if resolved_parking_facility_name }}
+			<p class="location-parking-facility">{{ resolved_parking_facility_name | sanitize }}</p>
+		{{ /if }}
+		{{ if resolved_parking_instructions }}
+			<div class="location-parking-instructions">{{ resolved_parking_instructions | bard_html }}</div>
+		{{ /if }}
+		{{ if resolved_directions_from_parking }}
+			<div class="location-directions-from-parking">{{ resolved_directions_from_parking | bard_html }}</div>
+		{{ /if }}
+	</section>
+{{ /if }}
+
+{{# Contact information — phones and fax. Grows across Waves 100/101: the
+	appointment phone (UAMS-Web/uams-statamic-archive#1167), the general-information phone and the Arkansas
+	Children's shared-number logic (UAMS-Web/uams-statamic-archive#1185), and the fax with its purpose-driven
+	label (UAMS-Web/uams-statamic-archive#1187).
+
+	Arkansas Children's remote clinics publish one number for everything: when
+	`shared_phone_number` is on, the single `shared_phone` drives BOTH the
+	Information and Appointments displays; otherwise the separate `phone` and
+	`phone_appointment_new` render as before. (UAMS-Web/uams-statamic-archive#1185) #}}
+{{ $shared_number = shared_phone_number ? shared_phone : '' }}
+{{ $display_info_phone = $shared_number ? $shared_number : phone }}
+{{ $display_appointment_phone = $shared_number ? $shared_number : phone_appointment_new }}
+{{ if $display_info_phone || $display_appointment_phone || fax }}
+	<section class="location-contact">
+		<h2>Contact</h2>
+		<dl class="location-contact-list">
+			{{# General-information phone (UAMS-Web/uams-statamic-archive#1185). #}}
+			{{ if $display_info_phone }}
+				<dt class="location-contact-label">Information</dt>
+				<dd><a href="tel:{{ $display_info_phone }}">{{ $display_info_phone | format_phone }}</a></dd>
+			{{ /if }}
+			{{# Appointment phone — AP-style, dialable. A toll-free appointment number
+				flows through this same field and formats identically to a local one
+				(`format_phone` renders E.164 as national AP style, e.g. `800-111-1000`
+				or `501-686-8998`). (UAMS-Web/uams-statamic-archive#1167) #}}
+			{{ if $display_appointment_phone }}
+				<dt class="location-contact-label">Appointments</dt>
+				<dd><a href="tel:{{ $display_appointment_phone }}">{{ $display_appointment_phone | format_phone }}</a></dd>
+			{{ /if }}
+			{{# Fax — the label reflects its purpose: referrals when `takes_referrals`
+				is on, otherwise medical records. The number is unchanged. (UAMS-Web/uams-statamic-archive#1187) #}}
+			{{ if fax }}
+				<dt class="location-contact-label">{{ takes_referrals ? 'Referrals Fax' : 'Records Fax' }}</dt>
+				<dd>{{ fax | format_phone }}</dd>
+			{{ /if }}
+		</dl>
+	</section>
+{{ /if }}
+
+{{# Appointment Information (UAMS-Web/uams-statamic#1577), ported from Find-a-Doc's Appointment
+	Information section: setting up an appointment, what to bring, and what to expect, in that
+	order, each only when it has text. The heading follows Find-a-Doc: "Appointment Information"
+	over the parts when the setting-up text is present or both other parts are, otherwise the
+	one part's own heading.
+
+	The setting-up text renders only while the location takes appointments and lets patients
+	schedule them (`appointments_required_query`, then `appointments_schedule_query`), the
+	conditions under which the blueprint shows the field, so text left behind after an editor
+	turns scheduling off stays hidden. What to bring falls back to the system-wide copy in the
+	Find-a-Doc Settings global (`location_bring_to_appointment_info`), as the field's
+	instructions say; Find-a-Doc itself has no such fallback. #}}
+{{ $appointment_setup = appointments_required_query && appointments_schedule_query ? setting_up_appointment_info : '' }}
+{{ $appointment_bring = bring_to_appointment_info ? bring_to_appointment_info : uams_fad_settings:location_bring_to_appointment_info }}
+{{ $appointment_expect = expect_at_appointment_info }}
+{{ if $appointment_setup || $appointment_bring || $appointment_expect }}
+	<section class="location-appointment-info" id="appointment-info">
+		{{ if $appointment_setup || ($appointment_bring && $appointment_expect) }}
+			<h2 data-jump-link="">Appointment Information</h2>
+			{{ if $appointment_setup }}
+				<div class="location-appointment-setup">{{ $appointment_setup }}</div>
+			{{ /if }}
+			{{ if $appointment_bring }}
+				<h3>What to Bring to Your Appointment</h3>
+				<div class="location-appointment-bring">{{ $appointment_bring }}</div>
+			{{ /if }}
+			{{ if $appointment_expect }}
+				<h3>What to Expect at Your Appointment</h3>
+				<div class="location-appointment-expect">{{ $appointment_expect }}</div>
+			{{ /if }}
+		{{ elseif $appointment_bring }}
+			<h2>What to Bring to Your Appointment</h2>
+			<div class="location-appointment-bring">{{ $appointment_bring }}</div>
+		{{ else }}
+			<h2>What to Expect at Your Appointment</h2>
+			<div class="location-appointment-expect">{{ $appointment_expect }}</div>
+		{{ /if }}
+	</section>
+{{ /if }}
+
+{{# Prescription Information (UAMS-Web/uams-statamic#1577), ported from Find-a-Doc's
+	prescription text. With `prescription_query` on, `prescription_type` picks the text: the
+	Find-a-Doc Settings global's "call the clinic" copy (`location_prescription_clinic`), its
+	"call your pharmacy" copy (`location_prescription_pharmacy`), or the location's own
+	`prescription` for custom. An unset type is the pharmacy copy, the field's default. With no
+	text the section is omitted, as Find-a-Doc omits it. #}}
+{{ if prescription_query }}
+	{{ if prescription_type == 'custom' }}
+		{{ $prescription_text = prescription }}
+	{{ elseif prescription_type == 'clinic' }}
+		{{ $prescription_text = uams_fad_settings:location_prescription_clinic }}
+	{{ else }}
+		{{ $prescription_text = uams_fad_settings:location_prescription_pharmacy }}
+	{{ /if }}
+	{{ if $prescription_text }}
+		<section class="location-prescription-info" id="prescription-info">
+			<h2 data-jump-link="">Prescription Information</h2>
+			<div class="location-prescription-info-body">{{ $prescription_text }}</div>
+		</section>
+	{{ /if }}
+{{ /if }}
+
+{{# Appointment guidance — post-appointment expectations (UAMS-Web/uams-statamic-archive#1181). #}}
+{{ if what_to_expect_after }}
+	<section class="location-appointment-after">
+		<h2>What to Expect After Your Appointment</h2>
+		<div class="location-appointment-after-body">{{ what_to_expect_after }}</div>
+	</section>
+{{ /if }}
+
+{{# Appointment guidance — no-show / cancellation / late-arrival policy (UAMS-Web/uams-statamic-archive#1189). #}}
+{{ if no_show_cancellation_late_policy }}
+	<section class="location-appointment-policy">
+		<h2>No Show, Cancellation and Late Arrival Policy</h2>
+		<div class="location-appointment-policy-body">{{ no_show_cancellation_late_policy }}</div>
+	</section>
+{{ /if }}
+
+{{# Regular opening hours (UAMS-Web/uams-statamic-archive#2390). The hours a location keeps week to week.
+	`schema_location_hours` has emitted these same rules as `openingHoursSpecification`
+	all along, so a search engine could read a location's hours while a person reading
+	the page could not; this renders the stored values and changes nothing about the
+	structured-data output.
+
+	Two mutually exclusive shapes, mirroring the blueprint's own `if` conditions: a
+	location whose hours vary or follow an irregular schedule describes them in prose
+	and stores no rules, and every other location stores `regular_hours` rules, which
+	`location_regular_hours` expands per day and regroups into consecutive ranges.
+
+	Telemedicine-mode rules render as their own labeled group inside the same section
+	(UAMS-Web/uams-statamic-archive#2405), so the two are read together rather than in separate places -- the blueprint
+	asks for a telemedicine rule only where those hours DIFFER, which makes the contrast
+	the point of storing one. A location with in-person hours alone is unlabeled and
+	renders exactly as it did before, so nothing here changes for most locations.
+
+	The modified-hours notice below renders IN ADDITION to this, never instead of it,
+	so an exception is read against the regular hours it modifies (UAMS-Web/uams-statamic-archive#1328). #}}
+{{ if hours_variable_query }}
+	{{ if variable_hours_description }}
+		<section class="location-hours location-hours-variable" aria-label="Hours">
+			<h2>Hours</h2>
+			<div class="location-hours-variable-description">{{ variable_hours_description }}</div>
+		</section>
+	{{ /if }}
+{{ else }}
+	{{ location_regular_hours :regular_hours="regular_hours" }}
+{{ /if }}
+
+{{# Visitor-facing modified-hours notice (UAMS-Web/uams-statamic-archive#1328). Renders active/upcoming
+	`special_hours` (holidays + temporary changes) as human copy; past entries
+	auto-expire and the section is omitted when none are active. Whole-location
+	closures (Closing tab) and system alerts (Alert tab) are handled elsewhere
+	and are not duplicated here. #}}
+{{ location_modified_hours_notice :special_hours="special_hours" }}
+
+{{# After Hours (UAMS-Web/uams-statamic#1576): what to do when the location is closed. The
+	location's own `after_hours_description` wins; without one, the system-wide copy from the
+	Find-a-Doc Settings global (`location_after_hours_description`) stands in, as Find-a-Doc
+	falls back to its own setting. With neither, no section renders. #}}
+{{ $after_hours = after_hours_description ? after_hours_description : uams_fad_settings:location_after_hours_description }}
+{{ if $after_hours }}
+	<section class="location-after-hours" id="after-hours">
+		<h2>After Hours</h2>
+		<div class="location-after-hours-body">{{ $after_hours }}</div>
+	</section>
+{{ /if }}
+
+{{# Telemedicine (UAMS-Web/uams-statamic#1576), ported from Find-a-Doc's Telemedicine
+	Information section. Renders when the location offers telemedicine. While a closure is in
+	effect without telemedicine during it, the section says telemedicine is unavailable;
+	otherwise it carries the system-wide description from the Find-a-Doc Settings global
+	(`location_telemed_description`), the patients it serves (`telemed_patients`), and the
+	number to call: the appointments number, or the information number when there is none. #}}
+{{ if telemed_query }}
+	<section class="location-telemedicine" id="telemedicine-info">
+		<h2 data-jump-link="">Telemedicine</h2>
+		{{ if $closing_display && ! ($closing_temporary && closing_telemed_available_query) }}
+			<p class="location-telemedicine-unavailable">
+				{{ if $closing_closed_now }}
+					Telemedicine is not available while this location is {{ $closing_temporary ? 'temporarily' : 'permanently' }} closed.
+				{{ else }}
+					Telemedicine will not be available after this location closes {{ $closing_temporary ? 'temporarily beginning' : 'permanently' }} on {{ closing_date | format_civil_date('F j, Y') }}.
+				{{ /if }}
+			</p>
+		{{ else }}
+			{{ if uams_fad_settings:location_telemed_description }}
+				<div class="location-telemedicine-description">{{ uams_fad_settings:location_telemed_description }}</div>
+			{{ /if }}
+			{{ $telemed_phone = $display_appointment_phone ? $display_appointment_phone : $display_info_phone }}
+			{{ if telemed_patients || $telemed_phone }}
+				<p class="location-telemedicine-patients">
+					{{ if telemed_patients == 'all' }}This service is available to both new and existing patients.{{ /if }}
+					{{ if telemed_patients == 'new' }}This service is available to new patients only.{{ /if }}
+					{{ if telemed_patients == 'existing' }}This service is available to existing patients only.{{ /if }}
+					{{ if $telemed_phone }}Patients should call <a href="tel:{{ $telemed_phone }}">{{ $telemed_phone | format_phone }}</a> to schedule a telemedicine appointment.{{ /if }}
+				</p>
+			{{ /if }}
+		{{ /if }}
+	</section>
+{{ /if }}
+
+{{# Interior wayfinding image — navigating once inside the building (UAMS-Web/uams-statamic-archive#1186).
+	Renders independently of the exterior Wayfinding Photo. #}}
+{{ if interior_wayfinding_image }}
+	<section class="location-wayfinding-interior">
+		<h2>Finding Your Way Inside</h2>
+		{{ interior_wayfinding_image }}
+			<img src="{{ url }}" alt="{{ alt }}" class="location-wayfinding-interior-image" loading="lazy">
+		{{ /interior_wayfinding_image }}
+	</section>
+{{ /if }}
