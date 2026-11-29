@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\Clinical\Tests;
 
 use Illuminate\Foundation\Application;
+use Statamic\Facades\Blueprint;
 use Statamic\Facades\Fieldset;
 use Statamic\Testing\AddonTestCase;
 use UAMSWeb\Aether\Campus\ServiceProvider as CampusServiceProvider;
 use UAMSWeb\Aether\Clinical\ServiceProvider;
 use UAMSWeb\Aether\Clinical\Tests\Support\HidesPrivateEntries;
-use UAMSWeb\Aether\Clinical\Tests\Support\PeopleProviderWithoutProviderLayer;
 use UAMSWeb\Aether\Fieldtypes\ServiceProvider as FieldtypesServiceProvider;
 use UAMSWeb\Aether\PageBuilder\BlockRegistry;
+use UAMSWeb\Aether\People\ServiceProvider as PeopleServiceProvider;
 use UAMSWeb\Aether\Search\Contracts\EntryVisibility;
 use UAMSWeb\Aether\Search\Contracts\ResponseAllowance;
 use UAMSWeb\Aether\Search\Contracts\SiteTree;
@@ -50,6 +51,12 @@ abstract class TestCase extends AddonTestCase
         Fieldset::addNamespace('aether-page-builder', __DIR__.'/../vendor/uams-web/aether-page-builder/resources/fieldsets');
         Fieldset::addNamespace('aether-people', __DIR__.'/../vendor/uams-web/aether-people/resources/fieldsets');
 
+        // The people add-on's provider serves its collection blueprints from its own boot step, which runs only
+        // where it is in the add-on manifest, so the namespaces the provider tests save entries into are added here
+        foreach (PeopleServiceProvider::COLLECTION_BLUEPRINT_DIRECTORIES as $collection) {
+            Blueprint::addNamespace("collections.{$collection}", __DIR__."/../vendor/uams-web/aether-people/resources/collection-blueprints/{$collection}");
+        }
+
         self::$running = $this;
     }
 
@@ -77,7 +84,7 @@ abstract class TestCase extends AddonTestCase
             ...parent::getPackageProviders($app),
             CampusServiceProvider::class,
             FieldtypesServiceProvider::class,
-            PeopleProviderWithoutProviderLayer::class,
+            PeopleServiceProvider::class,
             SearchServiceProvider::class,
         ];
     }
@@ -112,7 +119,12 @@ abstract class TestCase extends AddonTestCase
         }
 
         // Stand in for the host's shared partials, such as the no-image placeholder the cards include
-        $app['config']->set('view.paths', [...(array) $app['config']->get('view.paths', []), __DIR__.'/Fixtures/views']);
+        // and the people add-on's own views, which its provider adds on boot only where it is in the add-on manifest
+        $app['config']->set('view.paths', [
+            ...(array) $app['config']->get('view.paths', []),
+            __DIR__.'/Fixtures/views',
+            __DIR__.'/../vendor/uams-web/aether-people/resources/views',
+        ]);
 
         // The provider layer lives in this add-on, so the people add-on's own copy of it is off, and its
         // `provider` lens entry is dropped from the config the way the people add-on's next release drops it

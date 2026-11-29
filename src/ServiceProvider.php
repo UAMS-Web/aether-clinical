@@ -153,6 +153,8 @@ class ServiceProvider extends AddonServiceProvider
 
     /**
      * Boot the provider, and register the Find-a-Doc API routes ahead of the host's own routes.
+     *
+     * The page-builder blocks are registered later, from `bootAddon()`, once every provider has booted.
      */
     #[\Override]
     public function boot(): void
@@ -161,9 +163,6 @@ class ServiceProvider extends AddonServiceProvider
 
         // The API routes go in now so they match before a host route does
         $this->registerFindADocApiRoutes();
-
-        // Offer the Find-a-Doc blocks in the page builder, which reads its registry when a field loads
-        $this->registerPageBuilderBlocks();
     }
 
     /**
@@ -215,6 +214,9 @@ class ServiceProvider extends AddonServiceProvider
      * Each takes the display, instructions, icon and group it had in the host's own `page_builder`
      * fieldset, under the `uams_health` group, so the picker offers the same entries in the same order.
      * The providers block's fieldset is the one this add-on moved in from the people add-on.
+     *
+     * Called from `bootAddon()`, after every provider has booted, so that a people release that still
+     * registers the providers block has done so first (see {@see self::registerBlocksWith()}).
      */
     private function registerPageBuilderBlocks(): void
     {
@@ -225,14 +227,18 @@ class ServiceProvider extends AddonServiceProvider
     /**
      * Register the four Find-a-Doc blocks with a block registry.
      *
-     * The people add-on registered the providers block while it carried the provider layer, and the
-     * registry refuses a second registration of a handle under another fieldset, so this add-on boots
-     * only beside a people release that no longer registers it.
+     * A people release that still carries the provider layer registers the providers block itself,
+     * and the registry refuses a second registration of a handle under another fieldset. A handle the
+     * registry already holds is left as it is, so this add-on boots beside that release, and takes the
+     * block over once the people add-on stops registering it.
      *
      * @param  BlockRegistry  $registry  The registry to fill.
      */
     public function registerBlocksWith(BlockRegistry $registry): void
     {
+        // Read the handles another add-on has already registered
+        $held = $registry->handles(BlockRegistry::BLOCK);
+
         // Register the blocks in the order the host listed them
         $blocks = [
             'uamsweb_block_fad_expertise' => ['Areas of Expertise', 'Filtered list of areas of expertise', 'favorite-award', 10],
@@ -242,6 +248,11 @@ class ServiceProvider extends AddonServiceProvider
         ];
 
         foreach ($blocks as $handle => [$display, $instructions, $icon, $order]) {
+            // Leave a block another add-on holds
+            if (\in_array($handle, $held, true)) {
+                continue;
+            }
+
             $registry->registerBlock($handle, "aether-clinical::{$handle}", [
                 'display' => $display,
                 'instructions' => $instructions,
@@ -287,6 +298,9 @@ class ServiceProvider extends AddonServiceProvider
 
         // Offer the clinical provider lens to the people add-on
         $this->registerProviderLens();
+
+        // Offer the Find-a-Doc blocks in the page builder, which reads its registry when a field loads
+        $this->registerPageBuilderBlocks();
 
         // Index the Area of Expertise sections in search
         Search::registerSearchableProvider(AreaOfExpertiseSectionProvider::class);

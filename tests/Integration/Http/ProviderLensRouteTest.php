@@ -16,8 +16,8 @@ use Statamic\Fields\FieldsetRepository;
 use Statamic\Http\Controllers\FrontendController;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\CspNonceStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeUrlStandIn;
-use UAMSWeb\Aether\Clinical\Tests\Support\PeopleProviderWithoutProviderLayer;
 use UAMSWeb\Aether\People\Http\Controllers\PeopleLensController;
+use UAMSWeb\Aether\People\ServiceProvider as PeopleServiceProvider;
 
 uses(MockeryPHPUnitIntegration::class);
 
@@ -54,7 +54,7 @@ beforeEach(function (): void {
         'default' => ['name' => 'Default', 'locale' => 'en_US', 'url' => '/'],
         'health' => ['name' => 'Health', 'locale' => 'en_US', 'url' => '/health/'],
     ]);
-    $provider = mustBe(PeopleProviderWithoutProviderLayer::class, app()->getProvider(PeopleProviderWithoutProviderLayer::class), 'the people provider');
+    $provider = mustBe(PeopleServiceProvider::class, app()->getProvider(PeopleServiceProvider::class), 'the people provider');
     new ReflectionMethod($provider, 'registerLensRoutes')->invoke($provider);
 
     // Boot registers the lens routes ahead of Statamic's catch-all; routes added now come after it, so put
