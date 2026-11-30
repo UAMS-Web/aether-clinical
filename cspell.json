@@ -14,7 +14,56 @@
         }
     ],
     "dictionaries": ["project-words"],
-    "overrides": [],
+    "overrides": [
+        {
+            // Names in the test fixtures: the Star Trek characters and places the provider fixtures use
+            // as people, and the fixture data (identifiers, abbreviations and test-name wording) that is
+            // not prose in the add-on's own source.
+            "filename": "tests/**",
+            "words": [
+                "authorable", "chekov", "cordrazine", "creds", "hikaru", "killable", "mitel", "neuropressure",
+                "nonced", "nyota", "optout", "orcid", "pavel", "pmid", "pubmed", "radiomd", "researcherid",
+                "renée", "routeless", "scopus", "scotty", "slugless", "starfleet", "streetaddress", "subspec",
+                "uhura", "unasserted", "unrouted", "unstored", "unstubbed", "widont", "wingutzenheimerschmidt"
+            ]
+        },
+        {
+            // Field handles, option values and Bard button names in the collection blueprints and
+            // fieldsets: data keys that Statamic and the site read verbatim, so they cannot be reworded.
+            "filename": "resources/**",
+            "words": [
+                "auracast", "horizontalrule", "medicalorganization", "medicalspecialty", "notapplicable",
+                "offleash", "onetsoc", "orderedlist", "removeformat", "safespace", "unorderedlist"
+            ]
+        },
+        {
+            // Tool and PHP parser token names the repository guard scripts quote.
+            "filename": "scripts/**",
+            "words": ["encapsed", "heredocs", "nparatest", "nullsafe", "paratest's", "reroots", "sitemapamic", "vararg"]
+        },
+        {
+            // Package and organization names in the workflow files, which cannot be reworded.
+            "filename": ".github/**",
+            "words": ["flysystem", "shivammathur", "vitest"]
+        },
+        {
+            // `cweagans/composer-patches` is a package name; the other two are ordinary words in
+            // project-owned prose that the check does not know.
+            "filename": "docs/**",
+            "words": ["cweagans", "relitigating", "repoint"]
+        },
+        {
+            // The host's `uamsnow` site key, which the config file names.
+            "filename": "config/**",
+            "words": ["uamsnow"]
+        },
+        {
+            // `uniqid` is the PHP function the synced AGENTS.md section names; that section is
+            // generated, so the word is admitted for the file rather than the sentence reworded.
+            "filename": "AGENTS.md",
+            "words": ["uniqid"]
+        }
+    ],
     // scripts/spell.mjs reads files with --dot so .github/ and .githooks/ are checked, which also makes
     // every other dot-path reachable. Each exclusion below is deliberate.
     // .claude/, .agents/ and .cursor/ hold the files the sync writes: their spelling is checked at

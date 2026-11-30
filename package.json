@@ -8,10 +8,12 @@
     "scripts": {
         "dev": "vite",
         "build": "vite build",
-        "test:scripts": "vitest run"
+        "test:scripts": "vitest run",
+        "spell": "node scripts/spell.mjs"
     },
     "devDependencies": {
         "@statamic/cms": "file:vendor/statamic/cms/resources/dist-package",
+        "cspell": "^10.5.2",
         "laravel-vite-plugin": "^3.2.1",
         "vite": "^8.3.8",
         "vitest": "^5.1.2",
