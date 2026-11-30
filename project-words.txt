@@ -10,22 +10,98 @@
 # `phpcs` and `phpversion` are the tool and the PHP function the same ci-reusable.yml names (the phpcs job and
 # its inputs, the coverage steps), and `strtolower` is the PHP function inside the Pest mutator name
 # `UnwrapStrtolower` that the pcov-setup skill quotes (UAMS-Web/uams-claude-skills#839).
+# aether-clinical's own words, in the same sorted list. Each is one of: a name that cannot be reworded
+# (american-english-prose, first category): the package and host names `pestphp`, `stillat`, `mitydigital`,
+# `paratest`, `libphonenumber`, `testbench`, `uamsweb` and `uamswp`, the Statamic terms `computeds`, `fieldset`,
+# `fieldsets`, `fieldtypes`, `stache` and `searchables`, `Queueable`, `Augmentable` and `PCRE`, and the field and
+# route identifiers `acgme`, `ahaid`, `creativework`, `fpage`, `isco`, `mychart`, `healthevet`, `cavhs`,
+# `nppes`, `nucc`, `aeiou` and `aefhilmnorsx` (a character class); or clinical vocabulary this add-on's
+# prose and fixtures need that the base dictionary lacks: `arthroplasty`, `crna`, `insipidus`,
+# `interventional`, `lgbtq`, `nephrology`, `nonbinary`, `pulmonology`, `telehealth`, `telemed`, `telemedicine`
+# and `microdata`; or an ordinary engineering word the base dictionary lacks, kept because the comments
+# using it read worse reworded: `dialable`, `disambiguator`, `exposable`, `fatals`, `lede`, `mispredicts`,
+# `misroute`, `narrowings`, `renderable`, `subbrand`, `subheaded`, `subpages`, `subsite`, `subtest`,
+# `targetless`, `unconfigured`, `ungated`, `unioned`, `unparseable`, `unpublishing` and `wayfinding`.
+# Words only the fixtures, the blueprints or the scripts use are overrides in cspell.json, not here.
+acgme
+aefhilmnorsx
+aeiou
+ahaid
 ampcode
+arthroplasty
+augmentable
+cavhs
 cntrl
+computeds
+creativework
+crna
+dialable
+disambiguator
+exposable
+fatals
+fieldset
+fieldsets
+fieldtypes
+fpage
 frontmatter
+headshot
+healthevet
+insipidus
+interventional
+isco
 Larastan
 laravel
+lede
+lgbtq
+libphonenumber
 Livewire
+microdata
+mispredicts
+misroute
+mitydigital
 multisite
+mychart
+narrowings
+nephrology
+nonbinary
+nppes
+nucc
 Packagist
+paratest
 PCOV
+pcre
+pestphp
 phpcs
 phpstan
 phpunit
 phpversion
+pulmonology
+queueable
+renderable
+searchables
 sprintf
+stache
 Statamic
+stillat
 strtolower
+subbrand
+subheaded
+subpages
+subsite
+subtest
+targetless
+telehealth
+telemed
+telemedicine
+testbench
 UAMS
+uamsweb
+uamswp
+unconfigured
+ungated
+unioned
+unparseable
+unpublishing
+wayfinding
 wcag
 worktrees
