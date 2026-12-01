@@ -1,12 +1,15 @@
-Written against v1.4.0.
+Written against v0.1.0.
 
-<The situation, in a sentence.>
+A provider should appear on the `health` site with a clinical profile and in the Find a Doc API, and does not yet.
 
 ## Steps
 
-1. <An action.>
-2. <The next action.>
+1. Open the person in the `people` collection and confirm the base rules hold: `uams_worker_query` is on, `uams_worker_subtype` is `employee`, `uams_employee_subtype` is `regular`, `trainee_type` is neither `resident` nor `fellow`, `clinical_role_query` and `direct_patient_care_query` are on, and `clinical_profile_disable_query` is not on.
+2. Add at least one entry to `clinical_locations` on the person, and publish that location. A scheduled location counts from its date.
+3. Satisfy one of the two paths. Either `appointments_query` and `appointments_individual_query` are both on, or `credentials` holds a clinical credential (`md`, `do`, `dpm`, `od`, `dds`, `dmd` or `cnm`, in either slug form listed in the file).
+4. Save the person. The profile shows at `provider/{slug}` on `health`.
+5. Request `/api/v1/find-a-doc/providers` and confirm the provider is listed. The list is cached, so a change appears after at most `find_a_doc_api.index_cache_ttl` seconds.
 
 ## Reference
 
-- [Reference](Reference.md): <every setting this guide used>.
+- [Reference](Reference.md): `clinical_provider_profile` (the eligibility rules and the scheduled location refresh) and `find_a_doc_api` (the cache and rate limit).

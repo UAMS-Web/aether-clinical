@@ -1,17 +1,15 @@
-Replace this paragraph with what the add-on does and who it is for.
+Aether Clinical is a Statamic add-on for UAMS sites. It holds the clinical collections (areas of expertise, locations, resources, conditions, services, specializations and patient types), the clinical provider layer on the `people` collection, and the Find a Doc blocks for the page builder.
 
-This wiki holds the documentation: a walkthrough, task guides by role, the reference, and troubleshooting. The [README](https://github.com/UAMS-Web/aether-clinical#readme) keeps an overview, the requirements and installation.
-
-The pages in this folder are skeletons, one per page shape the `github-wiki` skill describes. Copy each, fill it in, rename it for its subject, and keep Home, the sidebar and the footer listing the same pages under the same labels.
+This wiki holds the documentation: a walkthrough, a task guide, the reference, and troubleshooting. The [README](https://github.com/UAMS-Web/aether-clinical#readme) keeps an overview, the requirements and installation.
 
 ## Getting started
 
 - [Installation (README)](https://github.com/UAMS-Web/aether-clinical#installation): add the package to a Statamic install.
-- [Walkthrough](Walkthrough.md): a first use of the add-on, from nothing to a visible result.
+- [Walkthrough](Walkthrough.md): from an installed add-on to a Find a Doc block on a page and a provider profile.
 
 ## Guides
 
-- [Task guide](Task-guide.md): one task, the steps, and the reference it used.
+- [Task guide](Task-guide.md): make a provider appear on a clinical profile and in the Find a Doc API.
 
 ## Troubleshooting
 
@@ -19,7 +17,7 @@ The pages in this folder are skeletons, one per page shape the `github-wiki` ski
 
 ## Reference
 
-- [Reference](Reference.md): every setting, tag, command or permission of one area.
+- [Reference](Reference.md): the configuration files, the Antlers tags and modifiers, the routes, the page builder blocks and the command.
 
 ## Project
 
