@@ -33,6 +33,18 @@ const INJECTED_HANDLES = [
 ];
 
 /**
+ * The computed handles the add-on declares in the Computed Fields section, in display order
+ * (UAMS-Web/aether-clinical#31).
+ */
+const COMPUTED_HANDLES = [
+    'clinical_provider_profile_eligible_query',
+    'brand_organizations',
+    'asp_filter',
+    'regions',
+    'clinical_provider_entry',
+];
+
+/**
  * Read the recorded person layout.
  *
  * @return array<string, list<array{display: string, fields: list<string>}>> Sections keyed by tab handle.
@@ -41,6 +53,20 @@ function recordedPersonLayout(): array
 {
     /** @var array<string, list<array{display: string, fields: list<string>}>> */
     return json_decode((string) file_get_contents(__DIR__.'/../Fixtures/person-sections.json'), true, flags: JSON_THROW_ON_ERROR);
+}
+
+/**
+ * The layout the listener leaves: the recorded one, with the computed fields ahead of the import.
+ *
+ * @return array<string, list<array{display: string, fields: list<string>}>> Sections keyed by tab handle.
+ */
+function expectedPersonLayout(): array
+{
+    $layout = recordedPersonLayout();
+    $section = $layout['computed_fields'][0];
+    $layout['computed_fields'][0] = ['display' => $section['display'], 'fields' => [...COMPUTED_HANDLES, ...$section['fields']]];
+
+    return $layout;
 }
 
 /**
@@ -111,7 +137,29 @@ it('puts the ten fields back in the tabs, sections and order the person blueprin
 
     (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
 
-    expect(layoutOf($blueprint))->toBe(recordedPersonLayout());
+    expect(layoutOf($blueprint))->toBe(expectedPersonLayout());
+});
+
+it('declares the five computed fields read-only, with the handles and labels aether-people gave them', function (): void {
+    $blueprint = personBlueprintWithout();
+
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
+
+    $found = [];
+    foreach (tabsOf($blueprint)['computed_fields']['sections'] as $section) {
+        foreach ($section['fields'] as $field) {
+            if (in_array($field['handle'], COMPUTED_HANDLES, true)) {
+                $found[$field['handle']] = json_encode($field, JSON_THROW_ON_ERROR);
+            }
+        }
+    }
+
+    expect(array_keys($found))->toBe(COMPUTED_HANDLES)
+        ->and($found['clinical_provider_profile_eligible_query'] ?? '')->toContain('"display":"Is this person eligible for a UAMS Health clinical provider profile?"', '"visibility":"computed"')
+        ->and($found['brand_organizations'] ?? '')->toContain('"field":"uamsweb_schema.brand_organizations"', '"display":"Third-Party Brand Organization"', '"visibility":"computed"')
+        ->and($found['asp_filter'] ?? '')->toContain('"display":"Ajax Search Pro Search Filter"', '"visibility":"computed"')
+        ->and($found['regions'] ?? '')->toContain('"field":"uamsweb_common_address.regions"', '"visibility":"computed"')
+        ->and($found['clinical_provider_entry'] ?? '')->toContain('"display":"Clinical Provider Entry"', '"max_items":1', '"visibility":"computed"');
 });
 
 it('keeps the field reference and configuration each field had', function (): void {
@@ -135,6 +183,19 @@ it('keeps the field reference and configuration each field had', function (): vo
         ->and($found['clinical_locations'] ?? '')->toContain('"validate":["required_unless:clinical_separated_query,true","sometimes"]');
 });
 
+it('does not add a computed field an imported fieldset already supplies', function (): void {
+    $blueprint = personBlueprintWithout();
+    $tabs = tabsOf($blueprint);
+    $tabs['computed_fields']['sections'][0]['fields'] = [['import' => 'aether-people::uamsweb_computed_person']];
+    $blueprint->setContents(['tabs' => $tabs]);
+
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
+
+    $handles = array_map(fn (array $field): string => is_string($handle = data_get($field, 'handle')) ? $handle : 'import', tabsOf($blueprint)['computed_fields']['sections'][0]['fields']);
+    expect($handles)->toBe(['import'])
+        ->and($blueprint->hasField('clinical_provider_entry'))->toBeTrue();
+});
+
 it('adds nothing on a second dispatch', function (): void {
     $blueprint = personBlueprintWithout();
     $listener = new AddProviderFieldsToPersonBlueprint;
@@ -142,7 +203,7 @@ it('adds nothing on a second dispatch', function (): void {
     $listener->handle(new EntryBlueprintFound($blueprint));
     $listener->handle(new EntryBlueprintFound($blueprint));
 
-    expect(layoutOf($blueprint))->toBe(recordedPersonLayout());
+    expect(layoutOf($blueprint))->toBe(expectedPersonLayout());
 });
 
 it('leaves a blueprint other than the person blueprint alone', function (string $namespace, string $handle): void {

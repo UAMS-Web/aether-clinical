@@ -7,6 +7,7 @@ namespace UAMSWeb\Aether\Clinical\Listeners;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Statamic\Events\EntryBlueprintFound;
+use Statamic\Facades\Fieldset;
 use Statamic\Fields\Blueprint;
 use Symfony\Component\Yaml\Yaml;
 
@@ -14,10 +15,11 @@ use Symfony\Component\Yaml\Yaml;
  * Put the provider fields back on the person blueprint, in the sections they had.
  *
  * The `people` collection belongs to `aether-people`, and its `person` blueprint no longer
- * carries the ten fields that read clinical data. This add-on owns the clinical collections
- * and the `uamsweb_common_fad` fieldset, so it adds those fields to `collections/people`:
- * with this add-on installed the person blueprint shows them where it did before the move,
- * and without it the blueprint has none of them (UAMS-Web/aether-clinical#6).
+ * carries the ten fields that read clinical data, or the five computed fields that report it.
+ * This add-on owns the clinical collections and the `uamsweb_common_fad` fieldset, so it adds
+ * those fields to `collections/people`: with this add-on installed the person blueprint shows
+ * them where it did before the move, and without it the blueprint has none of them
+ * (UAMS-Web/aether-clinical#6 and #31).
  *
  * `resources/person-blueprint-fields.yaml` records, for each field, the tab and section it
  * sits in, the sibling it follows and the configuration the person blueprint gave it.
@@ -63,7 +65,7 @@ final class AddProviderFieldsToPersonBlueprint
     /**
      * The fields to add, in the order the person blueprint showed them.
      *
-     * @return list<array{handle: string, field: string, tab: string, section: string, after: string|null, config?: array<string, mixed>}> The field definitions.
+     * @return list<array{handle: string, field: string|array<string, mixed>, tab: string, section: string, after: string|null, config?: array<string, mixed>}> The field definitions.
      */
     public static function fields(): array
     {
@@ -72,15 +74,38 @@ final class AddProviderFieldsToPersonBlueprint
             throw new RuntimeException('resources/person-blueprint-fields.yaml has no fields list.');
         }
 
-        /** @var list<array{handle: string, field: string, tab: string, section: string, after: string|null, config?: array<string, mixed>}> */
+        /** @var list<array{handle: string, field: string|array<string, mixed>, tab: string, section: string, after: string|null, config?: array<string, mixed>}> */
         return array_values($parsed['fields']);
+    }
+
+    /**
+     * The handles an imported fieldset gives the blueprint.
+     *
+     * `aether-people` still imports `uamsweb_computed_person`, which carries the five computed
+     * fields declared here, until UAMS-Web/aether-people#209 removes them. Adding a field the
+     * import already supplies would make Statamic throw a duplicate field exception.
+     *
+     * @param  array<string, mixed>  $entry  A field entry of a blueprint section.
+     * @return list<string> The handles the entry imports, or none when it imports nothing.
+     */
+    private static function importedHandles(array $entry): array
+    {
+        if (! \is_string($entry['import'] ?? null)) {
+            return [];
+        }
+
+        // Prefix each handle the way the blueprint does
+        $prefix = \is_string($entry['prefix'] ?? null) ? $entry['prefix'] : '';
+        $fieldset = Fieldset::find($entry['import']);
+
+        return $fieldset === null ? [] : array_values($fieldset->fields()->all()->keys()->map(fn (string $handle): string => $prefix.$handle)->all());
     }
 
     /**
      * Place one field into blueprint contents.
      *
      * @param  array<mixed>  $contents  The blueprint's contents.
-     * @param  array{handle: string, field: string, tab: string, section: string, after: string|null, config?: array<string, mixed>}  $field  The field to place.
+     * @param  array{handle: string, field: string|array<string, mixed>, tab: string, section: string, after: string|null, config?: array<string, mixed>}  $field  The field to place.
      * @return array<mixed> The contents with the field placed, or unchanged.
      */
     private static function place(array $contents, array $field): array
@@ -98,7 +123,7 @@ final class AddProviderFieldsToPersonBlueprint
         foreach ($tabs as $tab) {
             foreach ($tab['sections'] ?? [] as $section) {
                 foreach ($section['fields'] ?? [] as $existing) {
-                    if (($existing['handle'] ?? null) === $field['handle']) {
+                    if (($existing['handle'] ?? null) === $field['handle'] || \in_array($field['handle'], self::importedHandles($existing), true)) {
                         return $contents;
                     }
                 }
