@@ -142,3 +142,57 @@ fields:
       if:
         clinical_role_query: 'equals true'
         direct_patient_care_query: 'equals true'
+  -
+    handle: clinical_provider_profile_eligible_query
+    field:
+      type: toggle
+      display: 'Is this person eligible for a UAMS Health clinical provider profile?'
+      visibility: computed
+      localizable: false
+    tab: computed_fields
+    section: 'Computed Fields'
+    after: null
+  -
+    handle: brand_organizations
+    field: uamsweb_schema.brand_organizations
+    tab: computed_fields
+    section: 'Computed Fields'
+    after: clinical_provider_profile_eligible_query
+    config:
+      display: 'Third-Party Brand Organization'
+      instructions: 'The value of this field is automatically defined by the third-party brand organization values of the location entries associated with the provider.'
+      localizable: false
+      visibility: computed
+  -
+    handle: asp_filter
+    field:
+      type: textarea
+      display: 'Ajax Search Pro Search Filter'
+      instructions: 'The value of this field is automatically defined by the title values of the area of expertise entries, condition entries, and treatment entries associated with the provider.'
+      localizable: false
+      visibility: computed
+    tab: computed_fields
+    section: 'Computed Fields'
+    after: brand_organizations
+  -
+    handle: regions
+    field: uamsweb_common_address.regions
+    tab: computed_fields
+    section: 'Computed Fields'
+    after: asp_filter
+    config:
+      instructions: 'The value of this field is automatically defined by the region values of the location entries associated with the provider.'
+      localizable: false
+      visibility: computed
+  -
+    handle: clinical_provider_entry
+    field:
+      type: entries
+      display: 'Clinical Provider Entry'
+      instructions: 'Read-only. The clinical-provider record that wraps this person, if one exists (a one-to-one link).'
+      max_items: 1
+      localizable: false
+      visibility: computed
+    tab: computed_fields
+    section: 'Computed Fields'
+    after: regions

@@ -14,10 +14,11 @@ use Symfony\Component\Yaml\Yaml;
  * Put the provider fields back on the person blueprint, in the sections they had.
  *
  * The `people` collection belongs to `aether-people`, and its `person` blueprint no longer
- * carries the ten fields that read clinical data. This add-on owns the clinical collections
- * and the `uamsweb_common_fad` fieldset, so it adds those fields to `collections/people`:
- * with this add-on installed the person blueprint shows them where it did before the move,
- * and without it the blueprint has none of them (UAMS-Web/aether-clinical#6).
+ * carries the ten fields that read clinical data, or the five computed fields that report it.
+ * This add-on owns the clinical collections and the `uamsweb_common_fad` fieldset, so it adds
+ * those fields to `collections/people`: with this add-on installed the person blueprint shows
+ * them where it did before the move, and without it the blueprint has none of them
+ * (UAMS-Web/aether-clinical#6 and #31).
  *
  * `resources/person-blueprint-fields.yaml` records, for each field, the tab and section it
  * sits in, the sibling it follows and the configuration the person blueprint gave it.
@@ -63,7 +64,7 @@ final class AddProviderFieldsToPersonBlueprint
     /**
      * The fields to add, in the order the person blueprint showed them.
      *
-     * @return list<array{handle: string, field: string, tab: string, section: string, after: string|null, config?: array<string, mixed>}> The field definitions.
+     * @return list<array{handle: string, field: string|array<string, mixed>, tab: string, section: string, after: string|null, config?: array<string, mixed>}> The field definitions.
      */
     public static function fields(): array
     {
@@ -72,7 +73,7 @@ final class AddProviderFieldsToPersonBlueprint
             throw new RuntimeException('resources/person-blueprint-fields.yaml has no fields list.');
         }
 
-        /** @var list<array{handle: string, field: string, tab: string, section: string, after: string|null, config?: array<string, mixed>}> */
+        /** @var list<array{handle: string, field: string|array<string, mixed>, tab: string, section: string, after: string|null, config?: array<string, mixed>}> */
         return array_values($parsed['fields']);
     }
 
@@ -80,7 +81,7 @@ final class AddProviderFieldsToPersonBlueprint
      * Place one field into blueprint contents.
      *
      * @param  array<mixed>  $contents  The blueprint's contents.
-     * @param  array{handle: string, field: string, tab: string, section: string, after: string|null, config?: array<string, mixed>}  $field  The field to place.
+     * @param  array{handle: string, field: string|array<string, mixed>, tab: string, section: string, after: string|null, config?: array<string, mixed>}  $field  The field to place.
      * @return array<mixed> The contents with the field placed, or unchanged.
      */
     private static function place(array $contents, array $field): array
