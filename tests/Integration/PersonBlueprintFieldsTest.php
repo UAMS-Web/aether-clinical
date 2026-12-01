@@ -183,6 +183,19 @@ it('keeps the field reference and configuration each field had', function (): vo
         ->and($found['clinical_locations'] ?? '')->toContain('"validate":["required_unless:clinical_separated_query,true","sometimes"]');
 });
 
+it('does not add a computed field an imported fieldset already supplies', function (): void {
+    $blueprint = personBlueprintWithout();
+    $tabs = tabsOf($blueprint);
+    $tabs['computed_fields']['sections'][0]['fields'] = [['import' => 'aether-people::uamsweb_computed_person']];
+    $blueprint->setContents(['tabs' => $tabs]);
+
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
+
+    $handles = array_map(fn (array $field): string => is_string($handle = data_get($field, 'handle')) ? $handle : 'import', tabsOf($blueprint)['computed_fields']['sections'][0]['fields']);
+    expect($handles)->toBe(['import'])
+        ->and($blueprint->hasField('clinical_provider_entry'))->toBeTrue();
+});
+
 it('adds nothing on a second dispatch', function (): void {
     $blueprint = personBlueprintWithout();
     $listener = new AddProviderFieldsToPersonBlueprint;

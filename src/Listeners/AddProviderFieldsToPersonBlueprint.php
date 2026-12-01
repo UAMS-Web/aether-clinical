@@ -7,6 +7,7 @@ namespace UAMSWeb\Aether\Clinical\Listeners;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Statamic\Events\EntryBlueprintFound;
+use Statamic\Facades\Fieldset;
 use Statamic\Fields\Blueprint;
 use Symfony\Component\Yaml\Yaml;
 
@@ -78,6 +79,29 @@ final class AddProviderFieldsToPersonBlueprint
     }
 
     /**
+     * The handles an imported fieldset gives the blueprint.
+     *
+     * `aether-people` still imports `uamsweb_computed_person`, which carries the five computed
+     * fields declared here, until UAMS-Web/aether-people#209 removes them. Adding a field the
+     * import already supplies would make Statamic throw a duplicate field exception.
+     *
+     * @param  array<string, mixed>  $entry  A field entry of a blueprint section.
+     * @return list<string> The handles the entry imports, or none when it imports nothing.
+     */
+    private static function importedHandles(array $entry): array
+    {
+        if (! \is_string($entry['import'] ?? null)) {
+            return [];
+        }
+
+        // Prefix each handle the way the blueprint does
+        $prefix = \is_string($entry['prefix'] ?? null) ? $entry['prefix'] : '';
+        $fieldset = Fieldset::find($entry['import']);
+
+        return $fieldset === null ? [] : array_values($fieldset->fields()->all()->keys()->map(fn (string $handle): string => $prefix.$handle)->all());
+    }
+
+    /**
      * Place one field into blueprint contents.
      *
      * @param  array<mixed>  $contents  The blueprint's contents.
@@ -99,7 +123,7 @@ final class AddProviderFieldsToPersonBlueprint
         foreach ($tabs as $tab) {
             foreach ($tab['sections'] ?? [] as $section) {
                 foreach ($section['fields'] ?? [] as $existing) {
-                    if (($existing['handle'] ?? null) === $field['handle']) {
+                    if (($existing['handle'] ?? null) === $field['handle'] || \in_array($field['handle'], self::importedHandles($existing), true)) {
                         return $contents;
                     }
                 }
