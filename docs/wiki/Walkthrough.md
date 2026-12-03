@@ -1,4 +1,4 @@
-Written against v0.3.0.
+Written against v0.4.0.
 
 By the end of this page the site will list areas of expertise from a Find a Doc block on a page, and a provider will have a clinical profile at `provider/{slug}` on the `health` site.
 
