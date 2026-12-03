@@ -109,7 +109,7 @@ it('carries the fifteen moved page-builder fields under their unchanged handles'
     foreach ($expected as $handle => $fields) {
         // Read the handles the add-on's copy of the fieldset serves
         $fieldset = Fieldset::find("aether-clinical::{$handle}");
-        $served = $fieldset === null ? [] : $fieldset->fields()->all()->keys()->all();
+        $served = $fieldset?->fields()->all()->keys()->all() ?? [];
 
         expect(array_diff($fields, $served))->toBe([], "{$handle} is missing a moved field");
     }
