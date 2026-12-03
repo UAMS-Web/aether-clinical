@@ -1,0 +1,45 @@
+title: 'UAMSWeb Common Reusable Fields, Clinical'
+fields:
+  -
+    handle: bard_simple_lists_links_h4
+    field:
+      type: bard
+      display: 'Simple Rich Text With Subheading, Lists and Links'
+      replicator_preview: false
+      buttons:
+        - h4
+        - bold
+        - italic
+        - unorderedlist
+        - orderedlist
+        - removeformat
+        - anchor
+      allow_source: false
+      reading_time: true
+      word_count: true
+      remove_empty_nodes: true
+      always_save: false
+      localizable: false
+  -
+    handle: standard_content_modification
+    field:
+      type: radio
+      display: 'Standard Content'
+      instructions: 'How should your content combine with the standard content?'
+      options:
+        -
+          key: inherit
+          value: 'Use the standard content as-is'
+        -
+          key: prepend
+          value: 'Insert my content before the standard content'
+        -
+          key: append
+          value: 'Insert my content after the standard content'
+        -
+          key: override
+          value: 'Replace the standard content with my content'
+      default: inherit
+      validate:
+        - required
+      localizable: false
