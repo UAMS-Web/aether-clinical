@@ -1,5 +1,5 @@
 {
-    "_hash": "ee4aad26236e34c9e019e8ccf944eea2a58b16db56aa1f7a812f8977e82ab937",
+    "_hash": "6580bd9449ce92359b69d383828e787f1ffcfbee5ec2b08f7a70f1926266e487",
     "patches": {
         "statamic/cms": [
             {
@@ -37,18 +37,6 @@
                 "description": "Reset the Stache store's cached file items at the start of warm() so a warm after a query outside a warm does not index from a stale collection (temporary; see UAMS-Web/aether-wordpress-importer#618; upstream: statamic/cms#16022, statamic/cms#16024)",
                 "url": "vendor/uams-web/patches-statamic-cms/patches/statamic-stache-clear-file-items.patch",
                 "sha256": "10227d899f2e517d9d102ce66ada8460c9f59ad57dc7ce893fc49d5740c839f3",
-                "depth": 1,
-                "extra": {
-                    "provenance": "patches-file:patches.json"
-                }
-            }
-        ],
-        "orchestra/testbench-core": [
-            {
-                "package": "orchestra/testbench-core",
-                "description": "Give each parallel test worker its own service manifest (temporary; see UAMS-Web/patches-orchestra-testbench-core#1)",
-                "url": "vendor/uams-web/patches-orchestra-testbench-core/patches/testbench-parallel-services-manifest.patch",
-                "sha256": "8ebdb49bf31fa48b5a9e0b815d2133ab5d7a8155f1b22df340cf8207cef9c6f1",
                 "depth": 1,
                 "extra": {
                     "provenance": "patches-file:patches.json"
