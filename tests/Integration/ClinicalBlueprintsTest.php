@@ -131,7 +131,7 @@ it('keeps the host fieldset stand-ins in step with the references', function ():
 
     // Read the stand-ins on disk, other than those the people add-on's person blueprint imports from the
     // host: no clinical file references them, but the person blueprint the provider tests save does
-    $forPeopleBlueprints = ['uamsweb_common_fad', 'uamsweb_common_link', 'uamsweb_computed', 'uamsweb_schema_basic', 'uamsweb_schema_descriptions'];
+    $forPeopleBlueprints = ['uamsweb_common_address', 'uamsweb_common_fad', 'uamsweb_common_link', 'uamsweb_computed', 'uamsweb_schema_basic', 'uamsweb_schema_descriptions'];
     $stubs = [];
     foreach (glob(__DIR__.'/../Fixtures/HostFieldsets/*.yaml') ?: [] as $file) {
         if (in_array(basename($file, '.yaml'), $forPeopleBlueprints, true)) {
@@ -149,6 +149,9 @@ it('imports no moved fieldset by its bare handle', function (): void {
     $bare = array_keys(HostFieldsetReferences::read(dirname(__DIR__, 2)));
 
     expect(array_intersect($bare, [
+        'uamsweb_common_address',
+        'uamsweb_common_block',
+        'uamsweb_common_block_footer_link',
         'uamsweb_common_fad',
         'uamsweb_entry_search',
         'uamsweb_publish_dependency',

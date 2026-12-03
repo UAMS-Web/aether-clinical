@@ -47,9 +47,10 @@ abstract class TestCase extends AddonTestCase
     {
         parent::setUp();
 
-        // Neither the page builder nor the people add-on is in the test manifest, so their fieldset namespaces are added here
+        // Neither the page builder, the people add-on nor the shared add-on is in the test manifest, so their fieldset namespaces are added here
         Fieldset::addNamespace('aether-page-builder', __DIR__.'/../vendor/uams-web/aether-page-builder/resources/fieldsets');
         Fieldset::addNamespace('aether-people', __DIR__.'/../vendor/uams-web/aether-people/resources/fieldsets');
+        Fieldset::addNamespace('aether-shared', __DIR__.'/../vendor/uams-web/aether-shared/resources/fieldsets');
 
         // The people add-on's provider serves its collection blueprints from its own boot step, which runs only
         // where it is in the add-on manifest, so the namespaces the provider tests save entries into are added here

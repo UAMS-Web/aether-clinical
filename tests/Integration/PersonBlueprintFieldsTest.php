@@ -158,7 +158,7 @@ it('declares the five computed fields read-only, with the handles and labels aet
         ->and($found['clinical_provider_profile_eligible_query'] ?? '')->toContain('"display":"Is this person eligible for a UAMS Health clinical provider profile?"', '"visibility":"computed"')
         ->and($found['brand_organizations'] ?? '')->toContain('"field":"uamsweb_schema.brand_organizations"', '"display":"Third-Party Brand Organization"', '"visibility":"computed"')
         ->and($found['asp_filter'] ?? '')->toContain('"display":"Ajax Search Pro Search Filter"', '"visibility":"computed"')
-        ->and($found['regions'] ?? '')->toContain('"field":"uamsweb_common_address.regions"', '"visibility":"computed"')
+        ->and($found['regions'] ?? '')->toContain('"field":"aether-shared::uamsweb_common_address.regions"', '"visibility":"computed"')
         ->and($found['clinical_provider_entry'] ?? '')->toContain('"display":"Clinical Provider Entry"', '"max_items":1', '"visibility":"computed"');
 });
 

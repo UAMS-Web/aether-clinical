@@ -176,7 +176,7 @@ fields:
     after: brand_organizations
   -
     handle: regions
-    field: uamsweb_common_address.regions
+    field: aether-shared::uamsweb_common_address.regions
     tab: computed_fields
     section: 'Computed Fields'
     after: asp_filter

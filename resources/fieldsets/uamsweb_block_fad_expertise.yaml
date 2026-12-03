@@ -2,20 +2,20 @@ title: 'UAMSWeb Block, Find-a-Doc, Areas of Expertise'
 fields:
   -
     handle: block_heading
-    field: uamsweb_common_block.block_heading
+    field: aether-page-builder::uamsweb_common_block.block_heading
     config:
       display: 'Block Heading'
       validate:
         - required
   -
     handle: hide_block_heading
-    field: uamsweb_common_block.hide_block_heading
+    field: aether-page-builder::uamsweb_common_block.hide_block_heading
     config:
       validate:
         - required
   -
     handle: block_description
-    field: uamsweb_common_block.description_textarea_centered
+    field: aether-page-builder::uamsweb_common_block.description_textarea_centered
     config:
       display: 'Block Description'
       validate:
@@ -28,7 +28,7 @@ fields:
       localizable: false
   -
     handle: regions
-    field: uamsweb_common_address.regions
+    field: aether-shared::uamsweb_common_address.regions
   -
     handle: clinical_locations
     field: aether-clinical::uamsweb_common_fad.clinical_locations
@@ -47,17 +47,17 @@ fields:
       localizable: false
   -
     handle: background_color
-    field: uamsweb_common_block.background_color_simple
+    field: aether-page-builder::uamsweb_common_block.background_color_simple
     config:
       display: 'Background Color'
       validate:
         - required
   -
     handle: more_query
-    field: uamsweb_common_block.more_query
+    field: aether-page-builder::uamsweb_common_block.more_query
   -
     handle: more_heading
-    field: uamsweb_common_block_footer_link.more_heading
+    field: aether-shared::uamsweb_common_block_footer_link.more_heading
     config:
       validate:
         - required
@@ -66,7 +66,7 @@ fields:
         more_query: 'equals true'
   -
     handle: more_button_text
-    field: uamsweb_common_block_footer_link.more_button_text
+    field: aether-shared::uamsweb_common_block_footer_link.more_button_text
     config:
       validate:
         - required
@@ -75,7 +75,7 @@ fields:
         more_query: 'equals true'
   -
     handle: more_button_url
-    field: uamsweb_common_block_footer_link.more_button_url
+    field: aether-shared::uamsweb_common_block_footer_link.more_button_url
     config:
       validate:
         - required
@@ -84,7 +84,7 @@ fields:
         more_query: 'equals true'
   -
     handle: more_button_target
-    field: uamsweb_common_block_footer_link.more_button_target
+    field: aether-shared::uamsweb_common_block_footer_link.more_button_target
     config:
       validate:
         - required
@@ -93,7 +93,7 @@ fields:
         more_query: 'equals true'
   -
     handle: more_button_link_description
-    field: uamsweb_common_block_footer_link.more_button_link_description
+    field: aether-shared::uamsweb_common_block_footer_link.more_button_link_description
     config:
       if:
         more_query: 'equals true'

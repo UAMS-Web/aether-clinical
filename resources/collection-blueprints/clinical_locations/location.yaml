@@ -289,7 +289,7 @@ tabs:
               localizable: false
           -
             handle: map
-            field: uamsweb_common_address.map
+            field: aether-shared::uamsweb_common_address.map
             config:
               display: 'GPS Location of the Facility Entrance'
               validate:
@@ -300,7 +300,7 @@ tabs:
                 parent_address_override_query: 'custom parentOverride:map'
           -
             handle: regions
-            field: uamsweb_common_address.regions
+            field: aether-shared::uamsweb_common_address.regions
             config:
               display: 'Arkansas Region'
               max_items: 1
