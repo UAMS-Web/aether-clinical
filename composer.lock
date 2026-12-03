@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "3db43d8c3442c7440d5f64a4bb395d40",
+    "content-hash": "e71be0fa4f710c45fca8309f32a4ff19",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -9881,6 +9881,79 @@
             "time": "2026-11-22T23:02:12+00:00"
         },
         {
+            "name": "uams-web/aether-shared",
+            "version": "v0.3.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/UAMS-Web/aether-shared.git",
+                "reference": "2f997d8d72c7ef9b8014c1cc658b19134c4e3bd2"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/2f997d8d72c7ef9b8014c1cc658b19134c4e3bd2",
+                "reference": "2f997d8d72c7ef9b8014c1cc658b19134c4e3bd2",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "statamic/cms": "^6.35",
+                "uams-web/aether-enums": ">=0.1 <1.0"
+            },
+            "require-dev": {
+                "cweagans/composer-patches": "^2.0",
+                "driftingly/rector-laravel": "^2.6",
+                "larastan/larastan": "^3.13",
+                "laravel/pint": "^1.32",
+                "orchestra/pest-plugin-testbench": "^5.1",
+                "orchestra/testbench": "^11.3",
+                "pestphp/pest": "^5.3",
+                "pestphp/pest-plugin-phpstan": "^5.2",
+                "rector/rector": "^2.7",
+                "uams-web/patches-orchestra-testbench-core": "^1.1.0",
+                "uams-web/patches-pest-plugin-mutate": "^1.4.0"
+            },
+            "type": "statamic-addon",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "UAMSWeb\\Aether\\Shared\\ServiceProvider"
+                    ]
+                },
+                "statamic": {
+                    "name": "Aether Shared",
+                    "description": "Fields and utilities shared by more than one UAMS Aether Statamic add-on."
+                },
+                "composer-exit-on-patch-failure": true
+            },
+            "autoload": {
+                "psr-4": {
+                    "UAMSWeb\\Aether\\Shared\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "authors": [
+                {
+                    "name": "UAMS Web Services"
+                },
+                {
+                    "name": "Josh Daugherty",
+                    "role": "Web Developer"
+                }
+            ],
+            "description": "Fields and utilities shared by more than one UAMS Aether Statamic add-on.",
+            "homepage": "https://github.com/UAMS-Web/aether-shared",
+            "keywords": [
+                "statamic",
+                "statamic-addon"
+            ],
+            "support": {
+                "issues": "https://github.com/UAMS-Web/aether-shared/issues",
+                "source": "https://github.com/UAMS-Web/aether-shared"
+            },
+            "time": "2026-12-03T00:18:59+00:00",
+            "published-time": "2026-12-03T00:19:33+00:00"
+        },
+        {
             "name": "ueberdosis/tiptap-php",
             "version": "2.2.1",
             "source": {
@@ -15043,5 +15116,5 @@
     "platform-overrides": {
         "php": "8.4.27"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

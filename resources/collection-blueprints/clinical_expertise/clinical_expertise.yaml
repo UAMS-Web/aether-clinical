@@ -225,7 +225,7 @@ tabs:
                 The locations will be displayed on a section or subpage, arranged in alphabetical order.
           -
             handle: regions
-            field: uamsweb_common_address.regions
+            field: aether-shared::uamsweb_common_address.regions
             config:
               visibility: hidden
           -
