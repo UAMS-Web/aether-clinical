@@ -17,10 +17,6 @@ fields:
     field:
       type: text
   -
-    handle: bard_simple_lists_links_h4
-    field:
-      type: text
-  -
     handle: bard_transcript
     field:
       type: text
@@ -30,10 +26,6 @@ fields:
       type: text
   -
     handle: language
-    field:
-      type: text
-  -
-    handle: standard_content_modification
     field:
       type: text
   -

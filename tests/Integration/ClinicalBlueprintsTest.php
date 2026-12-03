@@ -13,7 +13,8 @@ use UAMSWeb\Aether\Clinical\Tests\HostFieldsetReferences;
  * The clinical blueprints and fieldsets are served from the add-on (UAMS-Web/aether-clinical#6).
  *
  * The collection blueprints keep their handles and field handles. The fieldsets that only the
- * clinical side reaches, `uamsweb_common_fad` and the Find a Doc block fieldsets are served as
+ * clinical side reaches, `uamsweb_common_fad`, the two `uamsweb_common` fields only the clinical side
+ * uses and the Find a Doc block fieldsets are served as
  * `aether-clinical::<handle>`, and the blueprints and fieldsets import them by that name; a
  * fieldset the host keeps is imported by its bare handle.
  *
@@ -72,10 +73,11 @@ it('resolves every field of every clinical blueprint', function (string $collect
     return $cases;
 });
 
-it('serves the eleven moved fieldsets under the add-on namespace', function (string $handle): void {
+it('serves the twelve moved fieldsets under the add-on namespace', function (string $handle): void {
     // The people add-on's person blueprint still imports `uamsweb_common_fad` bare, from the host, so the
-    // host stand-in for it is present; every other moved fieldset has no bare copy
-    $bare = $handle === 'uamsweb_common_fad' ? true : Fieldset::find($handle) === null;
+    // host stand-in for it is present; the host keeps a `uamsweb_common` of its own, which the stand-ins
+    // carry too; every other moved fieldset has no bare copy
+    $bare = in_array($handle, ['uamsweb_common_fad', 'uamsweb_common'], true) ? true : Fieldset::find($handle) === null;
 
     expect(Fieldset::find("aether-clinical::{$handle}"))->not->toBeNull()
         ->and($bare)->toBeTrue();
@@ -87,20 +89,40 @@ it('serves the eleven moved fieldsets under the add-on namespace', function (str
     'uamsweb_block_fad_providers',
     'uamsweb_clinical_resource_related',
     'uamsweb_clinical_resource_subject_matter',
+    'uamsweb_common',
     'uamsweb_common_fad',
     'uamsweb_common_people_google_clinical',
     'uamsweb_entry_search',
     'uamsweb_publish_dependency',
 ]);
 
-it('ships exactly the eleven fieldsets and no others', function (): void {
+it('carries the fifteen moved page-builder fields under their unchanged handles', function (): void {
+    $expected = [
+        'uamsweb_common' => ['bard_simple_lists_links_h4', 'standard_content_modification'],
+        'uamsweb_common_fad' => [
+            'epic_dep_ids', 'providers', 'location_types', 'service_line_multiple', 'facility', 'facility_level',
+            'ontology_fpage_intro', 'ontology_fpage_excerpt_query', 'ontology_fpage_excerpt',
+            'ontology_fpage_featured_image', 'clinical_specializations_multiple', 'cta_bars', 'podcast_topic_name',
+        ],
+    ];
+
+    foreach ($expected as $handle => $fields) {
+        // Read the handles the add-on's copy of the fieldset serves
+        $fieldset = Fieldset::find("aether-clinical::{$handle}");
+        $served = $fieldset?->fields()->all()->keys()->all() ?? [];
+
+        expect(array_diff($fields, $served))->toBe([], "{$handle} is missing a moved field");
+    }
+});
+
+it('ships exactly the twelve fieldsets and no others', function (): void {
     $shipped = array_map(
         fn (string $path): string => basename($path, '.yaml'),
         glob(__DIR__.'/../../resources/fieldsets/*.yaml') ?: [],
     );
     sort($shipped);
 
-    expect($shipped)->toHaveCount(11);
+    expect($shipped)->toHaveCount(12);
 });
 
 it('keeps the host fieldset stand-ins in step with the references', function (): void {

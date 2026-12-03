@@ -456,7 +456,7 @@ tabs:
                               - required
                         -
                           handle: body
-                          field: uamsweb_common.bard_simple_lists_links_h4
+                          field: aether-clinical::uamsweb_common.bard_simple_lists_links_h4
                           config:
                             display: Content
                             validate:
@@ -478,10 +478,10 @@ tabs:
                       fields:
                         -
                           handle: modification
-                          field: uamsweb_common.standard_content_modification
+                          field: aether-clinical::uamsweb_common.standard_content_modification
                         -
                           handle: body
-                          field: uamsweb_common.bard_simple_lists_links_h4
+                          field: aether-clinical::uamsweb_common.bard_simple_lists_links_h4
                           config:
                             display: 'Your Content'
                             if:
@@ -496,10 +496,10 @@ tabs:
                       fields:
                         -
                           handle: modification
-                          field: uamsweb_common.standard_content_modification
+                          field: aether-clinical::uamsweb_common.standard_content_modification
                         -
                           handle: body
-                          field: uamsweb_common.bard_simple_lists_links_h4
+                          field: aether-clinical::uamsweb_common.bard_simple_lists_links_h4
                           config:
                             display: 'Your Content'
                             if:
