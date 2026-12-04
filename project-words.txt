@@ -37,6 +37,7 @@ creativework
 crna
 dialable
 disambiguator
+esac
 exposable
 fatals
 fieldset
@@ -44,10 +45,14 @@ fieldsets
 fieldtypes
 fpage
 frontmatter
+gsub
 headshot
 healthevet
+inrun
+inscore
 insipidus
 interventional
+intests
 isco
 Larastan
 laravel
@@ -68,8 +73,10 @@ nppes
 nucc
 Packagist
 paratest
+PATHEXT
 PCOV
 pcre
+perfile
 pestphp
 phpcs
 phpstan
