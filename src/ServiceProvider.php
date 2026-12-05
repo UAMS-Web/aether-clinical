@@ -66,10 +66,6 @@ class ServiceProvider extends AddonServiceProvider
      *
      * @var list<string>
      */
-    // PCOV attributes no coverage to a constant's initializer, so Pest selects no test for its
-    // mutants and reports them uncovered. Removing any entry, applied by hand, fails that
-    // collection's case of "serves each collection blueprint under the collection's own namespace".
-    // @pest-mutate-ignore: RemoveArrayItem
     public const array COLLECTION_BLUEPRINT_DIRECTORIES = [
         'clinical_conditions',
         'clinical_expertise',
@@ -127,7 +123,8 @@ class ServiceProvider extends AddonServiceProvider
      * @var array{input: list<string>, publicDirectory: string}
      */
     // A property default holds no executable line, so coverage reports each item as uncovered
-    // although tests/Unit/ViteBuildTest.php pins the whole array against vite.config.js.
+    // although tests/Unit/ViteBuildTest.php pins the whole array against vite.config.js. One marker
+    // removes all four, which tests/mutate-ignore-breadth.baseline.json records.
     // @pest-mutate-ignore: RemoveArrayItem
     protected $vite = [
         'input' => [
