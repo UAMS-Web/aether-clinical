@@ -452,7 +452,7 @@ fields:
               display: 'New CTA Bar'
               fields:
                 -
-                  import: uamsweb_block_cta
+                  import: aether-page-builder::uamsweb_block_cta
   -
     handle: podcast_topic_name
     field:

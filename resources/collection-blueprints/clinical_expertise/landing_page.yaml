@@ -22,7 +22,7 @@ tabs:
         display: 'Page Builder'
         fields:
           -
-            import: page_builder
+            import: aether-page-builder::page_builder
   scripts:
     display: Scripts
     sections:

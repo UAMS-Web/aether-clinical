@@ -166,6 +166,63 @@ it('imports no moved fieldset by its bare handle', function (): void {
     ]))->toBe([]);
 });
 
+it('imports by bare handle only the add-on-served fieldsets the host also keeps', function (): void {
+    // Read the handles of the fieldsets the installed add-ons serve
+    $served = array_map(
+        fn (string $path): string => basename($path, '.yaml'),
+        glob(__DIR__.'/../../vendor/uams-web/*/resources/fieldsets/*.yaml') ?: [],
+    );
+
+    // A bare handle resolves only against the host's own fieldsets, so each of these must be one the host keeps
+    $bare = array_keys(HostFieldsetReferences::read(dirname(__DIR__, 2)));
+
+    expect(array_values(array_intersect($bare, $served)))->toBe([
+        'uamsweb_audio_segment_local_file',
+        'uamsweb_common',
+        'uamsweb_common_contact',
+        'uamsweb_common_fad_hours',
+        'uamsweb_common_images',
+        'uamsweb_common_video',
+        'uamsweb_post_creator',
+        'uamsweb_post_settings',
+    ]);
+});
+
+it('names a served fieldset and field in every reference to another add-on', function (): void {
+    $root = dirname(__DIR__, 2);
+    $files = [
+        ...glob("{$root}/resources/fieldsets/*.yaml") ?: [],
+        ...glob("{$root}/resources/collection-blueprints/*/*.yaml") ?: [],
+    ];
+
+    // Read each namespaced reference, including those in nested sets that loading a blueprint does not resolve
+    $references = [];
+    foreach ($files as $file) {
+        preg_match_all('/^\s+(?:- )?(?:import|field): (aether-(?!clinical::)[a-z-]+::[A-Za-z0-9_]+)(?:\.([A-Za-z0-9_]+))?\s*$/m', (string) file_get_contents($file), $matches, PREG_SET_ORDER);
+        foreach ($matches as $match) {
+            $references[$match[1]][] = $match[2] ?? '';
+        }
+    }
+
+    expect($references)->toHaveKeys([
+        'aether-geography::uamsweb_creativework_location',
+        'aether-page-builder::page_builder',
+        'aether-page-builder::uamsweb_block_cta',
+    ]);
+
+    // Expect each fieldset to be served, with each field read from it
+    foreach ($references as $reference => $handles) {
+        $fieldset = Fieldset::find($reference);
+
+        expect($fieldset)->not->toBeNull("{$reference} is not served");
+
+        $fields = array_values(array_filter(array_unique($handles)));
+        if ($fields !== []) {
+            expect(array_diff($fields, $fieldset?->fields()->all()->keys()->all() ?? []))->toBe([], "{$reference} is missing a field");
+        }
+    }
+});
+
 it('registers the clinical collections from the provider', function (): void {
     expect(array_keys(SERVED_BLUEPRINTS))->toBe(ServiceProvider::COLLECTION_BLUEPRINT_DIRECTORIES);
 });

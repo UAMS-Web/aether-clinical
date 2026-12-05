@@ -120,7 +120,7 @@ tabs:
         fields:
           -
             handle: geographic_location
-            field: uamsweb_creativework_location.geographic_location
+            field: aether-geography::uamsweb_creativework_location.geographic_location
             config:
               max_items: 1
               instructions: 'e.g., where the clinical resource was produced'
@@ -134,7 +134,7 @@ tabs:
                 syndication_query: 'custom notSyndicated'
           -
             handle: geographic_location_content
-            field: uamsweb_creativework_location.geographic_location_content
+            field: aether-geography::uamsweb_creativework_location.geographic_location_content
             config:
               localizable: false
               if:
