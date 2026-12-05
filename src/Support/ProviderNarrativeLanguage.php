@@ -21,11 +21,6 @@ final class ProviderNarrativeLanguage
      *
      * @var array<string, string>
      */
-    // PCOV attributes no coverage to a constant's initializer, so Pest selects no test for its mutants and
-    // reports them uncovered. Each removed entry is observable, and the exception tests in
-    // `ProviderNarrativeLanguageTest` pin it, except `honorary`: `honor` is also a prefix of it, so
-    // removing that entry changes no article.
-    // @pest-mutate-ignore: RemoveArrayItem
     private const array ARTICLE_EXCEPTIONS = [
         // Vowel letter, consonant sound → "a".
         'university' => 'a',
@@ -36,7 +31,6 @@ final class ProviderNarrativeLanguage
         // Consonant letter, vowel sound → "an".
         'hour' => 'an',
         'honest' => 'an',
-        'honorary' => 'an',
         'honor' => 'an',
     ];
 
