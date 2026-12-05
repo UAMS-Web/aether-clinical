@@ -61,7 +61,7 @@ tabs:
         collapsible: true
         fields:
           -
-            import: page_builder
+            import: aether-page-builder::page_builder
           -
             handle: cta
             field: aether-clinical::uamsweb_common_fad.cta_bars

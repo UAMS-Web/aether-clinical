@@ -62,6 +62,7 @@
         "statamic/cms": "^6.35",
         "uams-web/aether-campus": ">=0.1 <1.0",
         "uams-web/aether-fieldtypes": ">=0.1 <1.0",
+        "uams-web/aether-geography": ">=0.1 <1.0",
         "uams-web/aether-page-builder": ">=0.1 <1.0",
         "uams-web/aether-people": ">=0.1 <1.0",
         "uams-web/aether-search": ">=0.1 <1.0",
