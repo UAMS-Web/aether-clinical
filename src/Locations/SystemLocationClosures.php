@@ -6,6 +6,8 @@ namespace UAMSWeb\Aether\Clinical\Locations;
 
 use Illuminate\Support\Carbon;
 use Statamic\Facades\GlobalSet;
+use Statamic\Fields\LabeledValue;
+use Statamic\Fields\Value;
 use Statamic\Globals\GlobalSet as GlobalSetItem;
 use Statamic\Globals\Variables;
 use UAMSWeb\Aether\Clinical\Support\Locations\ResolvesSpecialHoursValues;
@@ -28,7 +30,8 @@ use UAMSWeb\Aether\Clinical\Tags\LocationModifiedHoursNotice;
  * date (the clinic that sets its own Thanksgiving hours overrides the org default).
  * A partly-overlapped central range keeps its uncovered dates. Coverage counts
  * only in-person local rules: a telemedicine-only local rule describes no physical
- * premises, so it can't suppress a physical closure. The merge itself is otherwise
+ * premises, so it can't suppress a physical closure. A temporary change counts
+ * only on the weekdays its in-person rules name, inside its window (UAMS-Web/uams-statamic#1159). The merge itself is otherwise
  * mode-agnostic: it preserves each rule's `service_mode` and leaves emission
  * filtering to the consumers (the site's `SchemaLocationHours` tag skips telemedicine rules;
  * {@see LocationModifiedHoursNotice} renders every mode, exactly as it already does
@@ -64,6 +67,21 @@ class SystemLocationClosures
      * closures span a day or a few), not a functional limit.
      */
     private const int RANGE_DAY_CAP = 1500;
+
+    /**
+     * ISO weekday (1 = Monday) of each `days` checkbox key on an hours rule.
+     *
+     * @var array<string, int>
+     */
+    private const array WEEKDAY_NUMBERS = [
+        'monday' => 1,
+        'tuesday' => 2,
+        'wednesday' => 3,
+        'thursday' => 4,
+        'friday' => 5,
+        'saturday' => 6,
+        'sunday' => 7,
+    ];
 
     /**
      * Memoized central closure rows for this instance's lifetime.
@@ -184,7 +202,7 @@ class SystemLocationClosures
      * rules: a central closure yields to any date inside one of them.
      *
      * @param  array<int, mixed>  $localRows
-     * @return array<int, array{from: Carbon, through: Carbon|null}>
+     * @return array<int, array{from: Carbon, through: Carbon|null, weekdays: list<int>|null}>
      */
     private function localCoverage(array $localRows): array
     {
@@ -224,9 +242,12 @@ class SystemLocationClosures
             }
 
             if ($setType === 'temporary_change') {
-                // A temporary change with no in-person rule leaves the physical
-                // schedule untouched, so it can't suppress a physical closure
-                if (! $this->hasInPersonRule($this->rowField($entry, 'rules'))) {
+                // A temporary change applies only on the weekdays its in-person rules
+                // name (UAMS-Web/uams-statamic#1159); one with none leaves the physical schedule untouched,
+                // so it can't suppress a physical closure
+                $weekdays = $this->inPersonWeekdays($this->rowField($entry, 'rules'));
+
+                if ($weekdays === []) {
                     // Skip it for coverage
                     continue;
                 }
@@ -241,7 +262,7 @@ class SystemLocationClosures
                 }
 
                 // Record the window; a blank end is an ongoing (open-ended) change
-                $this->addWindow($windows, $from, $this->dateValue($this->rowField($entry, 'valid_through')));
+                $this->addWindow($windows, $from, $this->dateValue($this->rowField($entry, 'valid_through')), $weekdays);
             }
         }
 
@@ -251,9 +272,10 @@ class SystemLocationClosures
     /**
      * Append a parsed coverage window, skipping an unparseable start date.
      *
-     * @param  array<int, array{from: Carbon, through: Carbon|null}>  $windows
+     * @param  array<int, array{from: Carbon, through: Carbon|null, weekdays: list<int>|null}>  $windows
+     * @param  list<int>|null  $weekdays  ISO weekdays (1 = Monday) the window applies to, or null for every day
      */
-    private function addWindow(array &$windows, string $from, ?string $through): void
+    private function addWindow(array &$windows, string $from, ?string $through, ?array $weekdays = null): void
     {
         // Parse the window bounds, guarding an unparseable date
         try {
@@ -261,6 +283,7 @@ class SystemLocationClosures
             $windows[] = [
                 'from' => Carbon::parse($from)->startOfDay(),
                 'through' => $through !== null ? Carbon::parse($through)->startOfDay() : null,
+                'weekdays' => $weekdays,
             ];
         } catch (\Exception) {
             // An unparseable window covers nothing rather than throwing
@@ -268,19 +291,88 @@ class SystemLocationClosures
     }
 
     /**
-     * Whether a replicator carries at least one in-person (non-telemedicine) rule.
+     * The ISO weekdays named by a replicator's in-person (non-telemedicine) rules.
+     *
+     * @return list<int> Distinct ISO weekdays (1 = Monday), empty when no in-person rule names one
      */
-    private function hasInPersonRule(mixed $rules): bool
+    private function inPersonWeekdays(mixed $rules): array
     {
-        // A non-telemedicine rule (in-person, or an unset default) counts
-        return \array_any($this->rows($rules), fn ($rule): bool => $this->serviceMode($rule) !== 'telemedicine');
+        // Accumulate the named weekdays, keyed to keep each once
+        $weekdays = [];
+
+        // Walk each rule
+        foreach ($this->rows($rules) as $rule) {
+            // A telemedicine rule addresses no physical premises
+            if ($this->serviceMode($rule) === 'telemedicine') {
+                // Skip it
+                continue;
+            }
+
+            // Collect the weekdays this rule names
+            foreach ($this->weekdayNumbers($this->rowField($rule, 'days')) as $weekday) {
+                // Record the weekday
+                $weekdays[$weekday] = $weekday;
+            }
+        }
+
+        // Equivalent without array_values(): covered() reads the list only through in_array().
+        // @pest-mutate-ignore: UnwrapArrayValues
+        return array_values($weekdays);
+    }
+
+    /**
+     * Resolve a rule's `days` checkboxes value to ISO weekdays.
+     *
+     * Accepts the stored list of day keys and the augmented list of option rows.
+     *
+     * @return list<int> ISO weekdays (1 = Monday) for the recognized day keys
+     */
+    private function weekdayNumbers(mixed $days): array
+    {
+        // Unwrap a Statamic field value
+        if ($days instanceof Value) {
+            // Read the inner value
+            $days = $days->value();
+        }
+
+        // A checkboxes value is a list; anything else names no day
+        if (! \is_array($days)) {
+            // Return no days
+            return [];
+        }
+
+        // Accumulate the recognized weekdays
+        $numbers = [];
+
+        // Walk each selected option
+        foreach ($days as $day) {
+            // Unwrap an augmented labeled option
+            if ($day instanceof LabeledValue) {
+                // Use the option value as the key
+                $day = $day->value();
+            }
+
+            // An augmented option row exposes the key under `key`, then `value`
+            if (\is_array($day)) {
+                // Prefer the option key, then the stored value
+                $day = $day['key'] ?? $day['value'] ?? null;
+            }
+
+            // Keep a recognized day key
+            if (\is_string($day) && isset(self::WEEKDAY_NUMBERS[$day])) {
+                // Map the key to its ISO weekday
+                $numbers[] = self::WEEKDAY_NUMBERS[$day];
+            }
+        }
+
+        return $numbers;
     }
 
     /**
      * Reduce a central closure entry to only the date runs the location has not
      * covered, or null when it is fully covered (or not a holiday-shaped entry).
      *
-     * @param  array<int, array{from: Carbon, through: Carbon|null}>  $coverage
+     * @param  array<int, array{from: Carbon, through: Carbon|null, weekdays: list<int>|null}>  $coverage
      * @return array<string, mixed>|null
      */
     private function centralRowUncovered(mixed $entry, array $coverage): ?array
@@ -341,7 +433,7 @@ class SystemLocationClosures
      * The contiguous `[start, end]` date runs within `[from, through]` that no
      * local coverage window intersects (both bounds inclusive, `YYYY-MM-DD`).
      *
-     * @param  array<int, array{from: Carbon, through: Carbon|null}>  $coverage
+     * @param  array<int, array{from: Carbon, through: Carbon|null, weekdays: list<int>|null}>  $coverage
      * @return array<int, array{0: string, 1: string}>
      */
     private function survivingRuns(string $from, string $through, array $coverage): array
@@ -401,14 +493,19 @@ class SystemLocationClosures
     /**
      * Whether a calendar day falls inside any local coverage window.
      *
-     * @param  array<int, array{from: Carbon, through: Carbon|null}>  $coverage
+     * @param  array<int, array{from: Carbon, through: Carbon|null, weekdays: list<int>|null}>  $coverage
      */
     private function covered(Carbon $day, array $coverage): bool
     {
-        // Inside a window when at/after its start and at/before its end (open-ended when no end)
+        // Inside a window when at/after its start, at/before its end (open-ended when no end),
+        // and on one of its weekdays (every day when it names none). Equivalent strictness
+        // for in_array(): dayOfWeekIso and the stored weekdays are both ints.
+        // @pest-mutate-ignore: TrueToFalse
         return \array_any(
             $coverage,
-            fn (array $window): bool => $day->gte($window['from']) && ($window['through'] === null || $day->lte($window['through'])),
+            fn (array $window): bool => $day->gte($window['from'])
+                && ($window['through'] === null || $day->lte($window['through']))
+                && ($window['weekdays'] === null || \in_array($day->dayOfWeekIso, $window['weekdays'], true)),
         );
     }
 }
