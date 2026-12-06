@@ -1,8 +1,8 @@
-Written against v0.4.2.
+Written against v0.4.3.
 
 By the end of this page the site will list areas of expertise from a Find a Doc block on a page, and a provider will have a clinical profile at `provider/{slug}` on the `health` site.
 
-It assumes the add-on is installed (see [Installation (README)](https://github.com/UAMS-Web/aether-clinical#installation)) in a host that runs `aether-people`, carries the `statamic-blueprint-namespace-slash` patch, and keeps its own `uamsweb_common` fieldsets.
+It assumes the add-on is installed (see [Installation (README)](https://github.com/UAMS-Web/aether-clinical#installation)) in a host that runs `aether-people` v0.9.0 or later, carries the `statamic-blueprint-namespace-slash` patch, and keeps its own `uamsweb_common` fieldsets.
 
 ## 1. Find the clinical blueprints
 

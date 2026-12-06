@@ -1,4 +1,4 @@
-Written against v0.4.2.
+Written against v0.4.3.
 
 One entry per symptom, as you meet it: the message or behavior, its cause, and the fix.
 
