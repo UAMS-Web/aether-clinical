@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Statamic\Events\EntryBlueprintFound;
+use Statamic\Facades\Fieldset;
 use Statamic\Fields\Blueprint as StatamicBlueprint;
 use UAMSWeb\Aether\Clinical\Listeners\AddProviderFieldsToPersonBlueprint;
 
@@ -186,7 +187,8 @@ it('keeps the field reference and configuration each field had', function (): vo
 it('does not add a computed field an imported fieldset already supplies', function (): void {
     $blueprint = personBlueprintWithout();
     $tabs = tabsOf($blueprint);
-    $tabs['computed_fields']['sections'][0]['fields'] = [['import' => 'aether-people::uamsweb_computed_person']];
+    Fieldset::addNamespace('probe', __DIR__.'/../Fixtures/ProbeFieldsets');
+    $tabs['computed_fields']['sections'][0]['fields'] = [['import' => 'probe::clinical_computed']];
     $blueprint->setContents(['tabs' => $tabs]);
 
     (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));

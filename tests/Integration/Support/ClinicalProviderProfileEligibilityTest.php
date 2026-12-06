@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
+use Statamic\Events\EntryBlueprintFound;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\FieldsetRepository;
+use UAMSWeb\Aether\Clinical\Listeners\AddProviderFieldsToPersonBlueprint;
 use UAMSWeb\Aether\Clinical\Support\ClinicalProviderProfileEligibility;
 
 uses(MockeryPHPUnitIntegration::class);
@@ -166,6 +168,8 @@ it('reads no field the person blueprint does not define', function (): void {
     expect($blueprint)->not->toBeNull();
 
     /** @var Statamic\Fields\Blueprint $blueprint */
+    // The people blueprint has no provider fields of its own: add them as the listener does when a host finds it
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
     /** @var array{base: list<array{field: string}>, paths: array<string, list<array{field: string}>>} $config */
     $config = config('clinical_provider_profile');
     $rules = [...$config['base'], ...array_merge(...array_values($config['paths']))];

@@ -1,0 +1,22 @@
+title: Clinical Computed
+fields:
+  -
+    handle: clinical_provider_profile_eligible_query
+    field:
+      type: text
+  -
+    handle: brand_organizations
+    field:
+      type: text
+  -
+    handle: asp_filter
+    field:
+      type: text
+  -
+    handle: regions
+    field:
+      type: text
+  -
+    handle: clinical_provider_entry
+    field:
+      type: text

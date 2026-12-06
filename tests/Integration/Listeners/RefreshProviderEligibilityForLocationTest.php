@@ -13,9 +13,9 @@ use Statamic\Fields\FieldsetRepository;
 use Statamic\Stache\Indexes\Index;
 use Statamic\Stache\Stores\AggregateStore;
 use Statamic\Stache\Stores\Store;
+use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\ProviderLayerListingComputedValues;
 use UAMSWeb\Aether\Clinical\Listeners\RefreshProviderEligibilityForLocation;
 use UAMSWeb\Aether\Clinical\Support\ProviderEligibilityIndexRefresher;
-use UAMSWeb\Aether\People\ComputedFields\ProviderPeople\ProviderPeopleListingComputedValues;
 
 /**
  * Tests that saving or deleting a practice location re-indexes the eligibility of exactly
@@ -49,7 +49,7 @@ beforeEach(function (): void {
     CollectionFacade::computed(
         'people',
         ProviderEligibilityIndexRefresher::ELIGIBILITY_INDEX,
-        fn (EntryInstance $entry): bool => app(ProviderPeopleListingComputedValues::class)
+        fn (EntryInstance $entry): bool => app(ProviderLayerListingComputedValues::class)
             ->computeClinicalProviderProfileEligibleQuery($entry),
     );
 });

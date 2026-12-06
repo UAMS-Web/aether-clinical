@@ -81,8 +81,7 @@ final class AddProviderFieldsToPersonBlueprint
     /**
      * The handles an imported fieldset gives the blueprint.
      *
-     * `aether-people` still imports `uamsweb_computed_person`, which carries the five computed
-     * fields declared here, until UAMS-Web/aether-people#209 removes them. Adding a field the
+     * A fieldset the blueprint imports can supply one of the fields declared here. Adding a field the
      * import already supplies would make Statamic throw a duplicate field exception.
      *
      * @param  array<string, mixed>  $entry  A field entry of a blueprint section.

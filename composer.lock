@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "52b40067268797f18abf5403202c4fb3",
+    "content-hash": "91e6ae856300afbbd4ad3f4638a24209",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -9808,16 +9808,16 @@
         },
         {
             "name": "uams-web/aether-people",
-            "version": "v0.8.0",
+            "version": "v0.9.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-people.git",
-                "reference": "4ea0a2ebbbda30f3d0419cf9f08e039611f33040"
+                "reference": "303eff4a5f0d7add577ee6ff9287199f68b83677"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/4ea0a2ebbbda30f3d0419cf9f08e039611f33040",
-                "reference": "4ea0a2ebbbda30f3d0419cf9f08e039611f33040",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/303eff4a5f0d7add577ee6ff9287199f68b83677",
+                "reference": "303eff4a5f0d7add577ee6ff9287199f68b83677",
                 "shasum": ""
             },
             "require": {
@@ -9825,13 +9825,15 @@
                 "statamic/cms": "^6.35",
                 "uams-web/aether-enums": ">=0.1 <1.0",
                 "uams-web/aether-fieldtypes": ">=0.1 <1.0",
-                "uams-web/aether-page-builder": ">=0.1 <1.0"
+                "uams-web/aether-page-builder": ">=0.1 <1.0",
+                "uams-web/aether-shared": ">=0.3 <1.0"
             },
             "require-dev": {
                 "cweagans/composer-patches": "^2.0",
                 "driftingly/rector-laravel": "^2.6",
                 "larastan/larastan": "^3.13",
                 "laravel/pint": "^1.32",
+                "orchestra/pest-plugin-testbench": "^5.1",
                 "orchestra/testbench": "^11.3",
                 "pestphp/pest": "^5.3",
                 "pestphp/pest-plugin-phpstan": "^5.2",
@@ -9848,8 +9850,8 @@
                     ]
                 },
                 "statamic": {
-                    "name": "People",
-                    "description": "The people collection, its lenses and the clinical provider layer."
+                    "name": "Aether People",
+                    "description": "The people collection and its lenses."
                 },
                 "composer-exit-on-patch-failure": true
             },
@@ -9871,7 +9873,7 @@
                     "role": "Web Developer"
                 }
             ],
-            "description": "The people collection for Statamic, its lenses and the clinical provider layer.",
+            "description": "The people collection for Statamic and its lenses.",
             "homepage": "https://github.com/UAMS-Web/aether-people",
             "keywords": [
                 "people",
@@ -9883,7 +9885,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-people/issues",
                 "source": "https://github.com/UAMS-Web/aether-people"
             },
-            "time": "2026-11-29T14:15:44+00:00"
+            "time": "2026-12-03T04:45:29+00:00",
+            "published-time": "2026-12-03T04:48:51+00:00"
         },
         {
             "name": "uams-web/aether-search",
@@ -15240,5 +15243,5 @@
     "platform-overrides": {
         "php": "8.4.27"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

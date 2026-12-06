@@ -14,7 +14,6 @@ use Statamic\Globals\Variables;
 use Statamic\Sites\Site as SiteInstance;
 use Statamic\Stache\Stores\Store;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\MedicalOntologySuppressionResolver;
-use UAMSWeb\Aether\People\Contracts\LocationRegions;
 
 covers(MedicalOntologySuppressionResolver::class);
 
@@ -24,9 +23,8 @@ covers(MedicalOntologySuppressionResolver::class);
  *
  * Every case runs against real persisted location entries and a real global, because the region
  * side is a Stache walk: a provider's `regions` is an aggregate of the regions its linked
- * locations resolve to, so it has to actually resolve rather than be mocked. The host's
- * `LocationRegions` service (which follows a child location to its parent) is replaced by a
- * fake that answers each location's stored `regions`. The provider is an unsaved entry, because
+ * locations resolve to, so it has to actually resolve rather than be mocked: the add-on's own
+ * location address service reads each location's stored `regions`. The provider is an unsaved entry, because
  * saving one would resolve the host's `person` blueprint. The site keeps the two cases that read
  * the `hide_medical_ontology` computed through augmentation; the registrar's own test covers
  * that the handle is wired.
@@ -51,15 +49,6 @@ beforeEach(function (): void {
         $store->directory(Path::tidy($root.'/'.$store->key()));
     });
     Stache::clear();
-
-    // The host answers a location's regions (following a child to its parent); the fake answers the stored value
-    app()->instance(LocationRegions::class, new class implements LocationRegions
-    {
-        public function resolveRegions(EntryInstance $location): mixed
-        {
-            return $location->get('regions');
-        }
-    });
 
     foreach (['people', 'clinical_locations'] as $handle) {
         $collection = CollectionFacade::make($handle);

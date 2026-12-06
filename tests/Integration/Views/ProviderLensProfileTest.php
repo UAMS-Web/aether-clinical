@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\View\FileViewFinder;
 use PHPUnit\Framework\Assert;
+use Statamic\Events\EntryBlueprintFound;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
@@ -11,6 +12,7 @@ use Statamic\Fields\Blueprint as StatamicBlueprint;
 use Statamic\Fields\Field;
 use Statamic\Fields\FieldsetRepository;
 use Statamic\Fields\LabeledValue;
+use UAMSWeb\Aether\Clinical\Listeners\AddProviderFieldsToPersonBlueprint;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\CspNonceStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeUrlStandIn;
 
@@ -150,6 +152,9 @@ function augmentedPeopleFieldValue(string $handle, mixed $value): mixed
 {
     $blueprintHandle = 'collections/people/person';
     $blueprint = mustBe(StatamicBlueprint::class, Blueprint::in('collections/people')->get('person'), 'the person blueprint');
+
+    // The people blueprint has no provider fields of its own: add them as the listener does when a host finds it
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
 
     $field = $blueprint->field($handle);
 
