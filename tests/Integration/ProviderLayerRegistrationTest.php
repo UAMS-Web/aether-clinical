@@ -52,7 +52,7 @@ it('registers the provider lens with the people lens registry', function (): voi
 });
 
 it('takes the provider lens from this add-on rather than from the people config', function (): void {
-    // The people config carries no `provider` entry here, so only this add-on's registration can supply the lens;
+    // The people config carries no `provider` entry, so only this add-on's registration can supply the lens;
     // a people registry nothing has registered into, as in a host without this add-on, has none either
     expect(config('people_lenses.lenses.provider'))->toBeNull()
         ->and(app(PeopleLensRegistry::class)->get('provider'))->not->toBeNull()
@@ -91,7 +91,7 @@ it('registers the blocks in the uams_health group with the order, icon and text 
 });
 
 it('leaves a block another add-on already holds, and registers the rest', function (): void {
-    // A people release that still carries the provider layer registers the providers block first
+    // Another add-on registers the providers block first
     $registry = new BlockRegistry;
     $registry->registerBlock('uamsweb_block_fad_providers', 'aether-people::uamsweb_block_fad_providers', ['group' => 'uams_health']);
 

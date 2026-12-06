@@ -65,7 +65,7 @@ final class AddProviderFieldsToPersonBlueprint
     /**
      * The fields to add, in the order the person blueprint showed them.
      *
-     * @return list<array{handle: string, field: string|array<string, mixed>, tab: string, section: string, after: string|null, config?: array<string, mixed>}> The field definitions.
+     * @return list<array{handle: string, field: string|array<string, mixed>, tab: string, section: string, after: string|null, section_after?: string, collapsible?: bool, config?: array<string, mixed>}> The field definitions.
      */
     public static function fields(): array
     {
@@ -74,15 +74,14 @@ final class AddProviderFieldsToPersonBlueprint
             throw new RuntimeException('resources/person-blueprint-fields.yaml has no fields list.');
         }
 
-        /** @var list<array{handle: string, field: string|array<string, mixed>, tab: string, section: string, after: string|null, config?: array<string, mixed>}> */
+        /** @var list<array{handle: string, field: string|array<string, mixed>, tab: string, section: string, after: string|null, section_after?: string, collapsible?: bool, config?: array<string, mixed>}> */
         return array_values($parsed['fields']);
     }
 
     /**
      * The handles an imported fieldset gives the blueprint.
      *
-     * `aether-people` still imports `uamsweb_computed_person`, which carries the five computed
-     * fields declared here, until UAMS-Web/aether-people#209 removes them. Adding a field the
+     * A fieldset the blueprint imports can supply one of the fields declared here. Adding a field the
      * import already supplies would make Statamic throw a duplicate field exception.
      *
      * @param  array<string, mixed>  $entry  A field entry of a blueprint section.
@@ -105,13 +104,13 @@ final class AddProviderFieldsToPersonBlueprint
      * Place one field into blueprint contents.
      *
      * @param  array<mixed>  $contents  The blueprint's contents.
-     * @param  array{handle: string, field: string|array<string, mixed>, tab: string, section: string, after: string|null, config?: array<string, mixed>}  $field  The field to place.
+     * @param  array{handle: string, field: string|array<string, mixed>, tab: string, section: string, after: string|null, section_after?: string, collapsible?: bool, config?: array<string, mixed>}  $field  The field to place.
      * @return array<mixed> The contents with the field placed, or unchanged.
      */
     private static function place(array $contents, array $field): array
     {
         // Find the tab, or log and stop when the blueprint has none
-        /** @var array<string, array{display?: string, sections?: list<array{display?: string, fields?: list<array<string, mixed>>}>}> $tabs */
+        /** @var array<string, array{display?: string, sections?: list<array{display?: string, collapsible?: bool, fields?: list<array<string, mixed>>}>}> $tabs */
         $tabs = \is_array($contents['tabs'] ?? null) ? $contents['tabs'] : [];
         if (! isset($tabs[$field['tab']])) {
             Log::warning("The person blueprint has no {$field['tab']} tab, so the {$field['handle']} field was not added.");
@@ -130,7 +129,7 @@ final class AddProviderFieldsToPersonBlueprint
             }
         }
 
-        // Find the section by its display name, or add it at the end of the tab
+        // Find the section by its display name, or add it where the person blueprint had it
         $sections = $tabs[$field['tab']]['sections'] ?? [];
         $index = null;
         foreach ($sections as $position => $section) {
@@ -141,8 +140,21 @@ final class AddProviderFieldsToPersonBlueprint
         }
 
         if ($index === null) {
-            $sections[] = ['display' => $field['section'], 'fields' => []];
-            $index = array_key_last($sections);
+            $section = ['display' => $field['section'], 'fields' => []];
+            if ($field['collapsible'] ?? false) {
+                $section['collapsible'] = true;
+            }
+
+            // Follow the section it followed, or go last when that one is not there
+            $index = \count($sections);
+            foreach ($sections as $position => $existing) {
+                if (($existing['display'] ?? null) === ($field['section_after'] ?? false)) {
+                    $index = $position + 1;
+                    break;
+                }
+            }
+
+            array_splice($sections, $index, 0, [$section]);
         }
 
         // Build the entry the way the person blueprint wrote it

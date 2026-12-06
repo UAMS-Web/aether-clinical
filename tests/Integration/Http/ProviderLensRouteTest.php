@@ -8,7 +8,9 @@ use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Route as RouteFacade;
 use Illuminate\View\FileViewFinder;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
+use Statamic\Assets\AssetContainer as AssetContainerInstance;
 use Statamic\Entries\Entry;
+use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Site;
 use Statamic\Facades\Stache;
@@ -16,6 +18,7 @@ use Statamic\Fields\FieldsetRepository;
 use Statamic\Http\Controllers\FrontendController;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\CspNonceStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeUrlStandIn;
+use UAMSWeb\Aether\Fieldtypes\Fieldtypes\TrueFalse;
 use UAMSWeb\Aether\People\Http\Controllers\PeopleLensController;
 use UAMSWeb\Aether\People\ServiceProvider as PeopleServiceProvider;
 
@@ -70,6 +73,17 @@ beforeEach(function (): void {
     $ordered->refreshActionLookups();
 
     app('router')->setRoutes($ordered);
+
+    // The person blueprint uses the shared fieldtypes add-on's toggle, which a host registers by discovery
+    TrueFalse::register();
+
+    // The host's asset containers, which the person blueprint's portrait fields name
+    foreach (['portraits', 'portraits_wide'] as $container) {
+        config()->set("filesystems.disks.{$container}", ['driver' => 'local', 'root' => "{$directory}/{$container}", 'url' => "/{$container}"]);
+        $assets = mustBe(AssetContainerInstance::class, AssetContainer::make($container), 'the asset container');
+        $assets->disk($container);
+        $assets->save();
+    }
 
     $people = Collection::make('people');
     $people->title('People');

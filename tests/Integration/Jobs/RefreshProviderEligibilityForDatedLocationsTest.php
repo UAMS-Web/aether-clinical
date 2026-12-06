@@ -26,11 +26,11 @@ use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Stache\Stores\AggregateStore;
 use Statamic\Stache\Stores\Store;
 use UAMSWeb\Aether\Clinical\Api\FindADoc\FindADocProviderRepository;
+use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\ProviderLayerListingComputedValues;
 use UAMSWeb\Aether\Clinical\Jobs\RefreshProviderEligibilityForDatedLocations;
 use UAMSWeb\Aether\Clinical\Lenses\Gates\ClinicalProviderLensGate;
 use UAMSWeb\Aether\Clinical\ServiceProvider;
 use UAMSWeb\Aether\Clinical\Support\ProviderEligibilityIndexRefresher;
-use UAMSWeb\Aether\People\ComputedFields\ProviderPeople\ProviderPeopleListingComputedValues;
 
 /**
  * Tests that a future-dated practice location confers provider eligibility only from its date (UAMS-Web/uams-statamic-archive#3178),
@@ -67,7 +67,7 @@ beforeEach(function (): void {
     CollectionFacade::computed(
         'people',
         ProviderEligibilityIndexRefresher::ELIGIBILITY_INDEX,
-        fn (EntryInstance $entry): bool => app(ProviderPeopleListingComputedValues::class)
+        fn (EntryInstance $entry): bool => app(ProviderLayerListingComputedValues::class)
             ->computeClinicalProviderProfileEligibleQuery($entry),
     );
 

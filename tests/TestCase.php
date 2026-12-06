@@ -128,17 +128,6 @@ abstract class TestCase extends AddonTestCase
             __DIR__.'/../vendor/uams-web/aether-people/resources/views',
         ]);
 
-        // The provider layer lives in this add-on, so the people add-on's own copy of it is off, and its
-        // `provider` lens entry is dropped from the config the way the people add-on's next release drops it
-        // (config wins over a registration, so the entry would otherwise shadow this add-on's lens)
-        $app['config']->set('people.features.provider_layer', false);
-        // (set before the people provider merges its own file, whose top-level keys then give way to this one)
-        $peopleLenses = require __DIR__.'/../vendor/uams-web/aether-people/config/people_lenses.php';
-        if (is_array($peopleLenses) && is_array($peopleLenses['lenses'] ?? null)) {
-            unset($peopleLenses['lenses']['provider']);
-            $app['config']->set('people_lenses', $peopleLenses);
-        }
-
         // The host's default index lists the section provider explicitly, as a host must
         $app['config']->set('statamic.search.indexes.default.searchables', ['collection:*', 'clinical_expertise_section:*']);
 
