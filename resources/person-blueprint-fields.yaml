@@ -5,6 +5,8 @@ fields:
     tab: associated_media
     section: 'UAMS Health Talk Podcast'
     after: null
+    section_after: 'Featured Videos'
+    collapsible: true
     config:
       localizable: false
   -
@@ -111,6 +113,7 @@ fields:
     tab: clinical_role
     section: Conditions
     after: null
+    section_after: 'Areas of Expertise'
     config:
       display: 'Conditions Treated'
       instructions: 'Select any conditions this person treats or diagnoses. These items will be displayed in the order they are entered. You may click and drag to rearrange.'
@@ -124,6 +127,7 @@ fields:
     tab: clinical_role
     section: 'Treatments and Procedures'
     after: null
+    section_after: Conditions
     config:
       display: 'Treatments and Procedures'
       instructions: 'Select any treatments or procedures this person performs or prescribes. These items will be displayed in the order they are entered. You may click and drag to rearrange.'
@@ -137,6 +141,7 @@ fields:
     tab: clinical_role
     section: 'Clinical Resources'
     after: null
+    section_after: 'Treatments and Procedures'
     config:
       localizable: false
       if:

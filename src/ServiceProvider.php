@@ -212,8 +212,8 @@ class ServiceProvider extends AddonServiceProvider
      * fieldset, under the `uams_health` group, so the picker offers the same entries in the same order.
      * The providers block's fieldset is the one this add-on moved in from the people add-on.
      *
-     * Called from `bootAddon()`, after every provider has booted, so that a people release that still
-     * registers the providers block has done so first (see {@see self::registerBlocksWith()}).
+     * Called from `bootAddon()`, after every provider has booted, so that another add-on's registration
+     * of one of these handles is in place first (see {@see self::registerBlocksWith()}).
      */
     private function registerPageBuilderBlocks(): void
     {
@@ -224,10 +224,8 @@ class ServiceProvider extends AddonServiceProvider
     /**
      * Register the four Find-a-Doc blocks with a block registry.
      *
-     * A people release that still carries the provider layer registers the providers block itself,
-     * and the registry refuses a second registration of a handle under another fieldset. A handle the
-     * registry already holds is left as it is, so this add-on boots beside that release, and takes the
-     * block over once the people add-on stops registering it.
+     * The registry refuses a second registration of a handle under another fieldset, so a handle the
+     * registry already holds is left as it is and this add-on still boots.
      *
      * @param  BlockRegistry  $registry  The registry to fill.
      */

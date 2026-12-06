@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Statamic\Events\EntryBlueprintFound;
+use Statamic\Facades\Blueprint;
 use Statamic\Facades\Fieldset;
 use Statamic\Fields\Blueprint as StatamicBlueprint;
 use UAMSWeb\Aether\Clinical\Listeners\AddProviderFieldsToPersonBlueprint;
@@ -71,7 +72,8 @@ function expectedPersonLayout(): array
 }
 
 /**
- * Build a person blueprint from the recorded layout, leaving out the injected fields.
+ * Build a person blueprint from the recorded layout, leaving out the injected fields and any
+ * section that held nothing else, as the people add-on's blueprint does.
  *
  * @param  string  $namespace  The blueprint namespace.
  * @param  string  $handle  The blueprint handle.
@@ -80,6 +82,12 @@ function personBlueprintWithout(string $namespace = 'collections.people', string
 {
     $tabs = [];
     foreach (recordedPersonLayout() as $tab => $sections) {
+        // A section made only of injected fields is not in the people blueprint at all
+        $sections = array_values(array_filter(
+            $sections,
+            fn (array $section): bool => $section['fields'] === [] || array_diff($section['fields'], INJECTED_HANDLES) !== [],
+        ));
+
         $tabs[$tab] = ['display' => $tab, 'sections' => array_map(
             fn (array $section): array => [
                 'display' => $section['display'],
@@ -139,6 +147,22 @@ it('puts the ten fields back in the tabs, sections and order the person blueprin
     (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
 
     expect(layoutOf($blueprint))->toBe(expectedPersonLayout());
+});
+
+it("puts the removed sections back in their places on the people add-on's own blueprint", function (): void {
+    // Read the blueprint aether-people ships, which has none of the four sections
+    $blueprint = mustBe(StatamicBlueprint::class, Blueprint::in('collections/people')->get('person'), 'the person blueprint');
+
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
+
+    /** @var array<string, array{sections: list<array{display?: string, collapsible?: bool}>}> $tabs */
+    $tabs = $blueprint->contents()['tabs'];
+    $names = fn (string $tab): array => array_map(fn (array $section): string => $section['display'] ?? '', $tabs[$tab]['sections']);
+
+    expect($names('associated_media'))->toBe(['Featured Videos', 'UAMS Health Talk Podcast', 'Reference Webpages'])
+        ->and($tabs['associated_media']['sections'][1]['collapsible'] ?? false)->toBeTrue()
+        ->and(array_slice($names('clinical_role'), 4, 4))->toBe(['Areas of Expertise', 'Conditions', 'Treatments and Procedures', 'Clinical Resources'])
+        ->and($tabs['clinical_role']['sections'][5])->not->toHaveKey('collapsible');
 });
 
 it('declares the five computed fields read-only, with the handles and labels aether-people gave them', function (): void {
@@ -233,19 +257,19 @@ it('skips a field whose tab is missing and keeps the rest', function (): void {
         ->and($handles)->toContain('expertise');
 });
 
-it('adds a missing section at the end of its tab', function (): void {
+it('adds a missing section with no section to follow at the end of its tab', function (): void {
     $blueprint = personBlueprintWithout();
     $tabs = tabsOf($blueprint);
     $tabs['clinical_role']['sections'] = array_values(array_filter(
         $tabs['clinical_role']['sections'],
-        fn (array $section): bool => $section['display'] !== 'Conditions',
+        fn (array $section): bool => $section['display'] !== 'Locations',
     ));
     $blueprint->setContents(['tabs' => $tabs]);
 
     (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
 
     $sections = layoutOf($blueprint)['clinical_role'];
-    expect(end($sections))->toBe(['display' => 'Conditions', 'fields' => ['conditions']]);
+    expect(end($sections))->toBe(['display' => 'Locations', 'fields' => ['clinical_locations']]);
 });
 
 it('leaves the person blueprint without the fields when the listener is not run', function (): void {
