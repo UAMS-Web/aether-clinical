@@ -5,10 +5,6 @@ fields:
     field:
       type: text
   -
-    handle: article_with_sets
-    field:
-      type: text
-  -
     handle: bard_simple
     field:
       type: text
