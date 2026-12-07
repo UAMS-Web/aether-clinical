@@ -74,6 +74,7 @@ jobs:
     with:
       linux-only: true
       mutate-paths: src/Http/Controllers/ClinicalExpertiseSectionController.php
+      mutate-timeout-minutes: 175
 
   # Not in the chain: the repository's decision log has an order a person can break by hand.
   decision-log:
