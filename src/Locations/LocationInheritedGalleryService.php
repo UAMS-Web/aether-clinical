@@ -57,6 +57,9 @@ final readonly class LocationInheritedGalleryService
         $owner = $location;
         $seen = [];
         while (! isset($seen[$this->key($owner)])) {
+            // The loop reads the map with `isset()`, which is true for `false` as well,
+            // so the stored value never matters.
+            // @pest-mutate-ignore: TrueToFalse
             $seen[$this->key($owner)] = true;
 
             // A location with no parent location, or one overriding both toggles, owns its gallery
