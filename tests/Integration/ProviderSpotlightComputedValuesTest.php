@@ -569,21 +569,32 @@ it('links the entered phone when its dialable characters cannot be extracted', f
     // With the JIT off and a backtrack limit of 1, both phone patterns fail and
     // return null; the href then falls back to the entered value. Turning the JIT
     // off at runtime does not reach a pattern another test already compiled with
-    // it, so this runs only where PHP starts with the JIT off (Herd on macOS does).
+    // it, because PHP caches each compiled pattern. That cache is keyed on the
+    // pattern and the LC_CTYPE locale when the locale is not "C", so switching to
+    // a UTF-8 locale here makes both patterns compile afresh, with the JIT off.
+    $spotlight = spotlightFixture(['spotlight_phone' => '(501) 555']);
+    $locale = setlocale(LC_CTYPE, '0');
     $jit = ini_get('pcre.jit');
     $limit = ini_get('pcre.backtrack_limit');
+
+    // `.UTF8` is the Windows spelling of a UTF-8 locale.
+    if (setlocale(LC_CTYPE, ['C.UTF-8', 'C.utf8', 'en_US.UTF-8', 'en_US.utf8', '.UTF8']) === false) {
+        test()->markTestSkipped('needs a UTF-8 LC_CTYPE locale to compile the phone patterns afresh');
+    }
+
     ini_set('pcre.jit', '0');
     ini_set('pcre.backtrack_limit', '1');
 
     try {
-        $href = spotlightService()->appointmentPhoneHref(spotlightFixture(['spotlight_phone' => '(501) 555']));
+        $href = spotlightService()->appointmentPhoneHref($spotlight);
     } finally {
         ini_set('pcre.jit', (string) $jit);
         ini_set('pcre.backtrack_limit', (string) $limit);
+        setlocale(LC_CTYPE, (string) $locale);
     }
 
     expect($href)->toBe('(501) 555');
-})->skip(fn (): bool => ini_get('pcre.jit') === '1', 'needs PHP started with pcre.jit=0');
+});
 
 it('keeps an excerpt of exactly 160 characters and cuts one of 161', function (int $nameLength, string $expected): void {
     $excerpt = spotlightService()->composeExcerpt(str_repeat('a', $nameLength), '');

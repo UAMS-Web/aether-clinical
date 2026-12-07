@@ -13,8 +13,9 @@ name: CI
 # THE MUTATION PASS. `src/` now holds code a mutator changes, so the chain's `mutate` job runs
 # (the `mutate` input is left at its default, true). `mutate-paths` names the classes held to the
 # mutation-clean bar so far, space-separated: `ClinicalExpertiseSectionController` (UAMS-Web/aether-clinical#83),
-# the three query scopes (UAMS-Web/aether-clinical#94), and the service provider, the two
-# listeners and the two computed registrars (UAMS-Web/aether-clinical#95);
+# the three query scopes (UAMS-Web/aether-clinical#94), the provider and ontology computeds
+# (UAMS-Web/aether-clinical#96), and the service provider, the two listeners and the two computed
+# registrars (UAMS-Web/aether-clinical#95);
 # widen it class by class as each other class is measured, because a pass over all of `src/` would
 # fail on the survivors that remain elsewhere. The pin is v0.26.1 or later because a manual or
 # scheduled run at v0.23.2 ignored `mutate-paths` and mutated all of `src/` (UAMS-Web/uams-ci-workflows#134);
@@ -78,6 +79,9 @@ jobs:
     with:
       linux-only: true
       mutate-paths: >-
+        src/Computeds/Ontology/ImpliedOntologyComputedValues.php
+        src/Computeds/ProviderPeople/ProviderLayerListingComputedValues.php
+        src/Computeds/ProviderSpotlight/ProviderSpotlightComputedValues.php
         src/Computeds/Registration/LocationsInheritedParkingComputedsRegistrar.php
         src/Computeds/Registration/ProviderLayerComputedsRegistrar.php
         src/Http/Controllers/ClinicalExpertiseSectionController.php
