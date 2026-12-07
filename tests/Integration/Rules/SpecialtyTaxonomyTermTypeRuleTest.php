@@ -22,6 +22,20 @@ uses(MockeryPHPUnitIntegration::class);
  */
 
 /**
+ * The add-on ships no text for its message keys, so `__()` would return each key and drop its
+ * parameters. Lines naming every parameter make each expected message below assert them.
+ */
+beforeEach(function (): void {
+    app('translator')->addLines([
+        'validation.specialty_taxonomy_term_type.invalid_rule_config' => 'Unknown rule :alias',
+        'validation.specialty_taxonomy_term_type.not_found' => 'No term :id',
+        'validation.specialty_taxonomy_term_type.wrong_taxonomy' => ':id is in :taxonomy',
+        'validation.specialty_taxonomy_term_type.wrong_type' => ':id is :type, expected :expected',
+        'validation.specialty_taxonomy_term_type.wrong_medical_query' => ':id is [:negation] medical, stored :actual',
+    ], 'en', 'statamic');
+});
+
+/**
  * Run the given rule and return its fail messages.
  *
  * @return list<string>
@@ -308,6 +322,22 @@ it('fails a non-medical research specialty flagged medical, naming the negation'
         'negation' => 'not ',
         'actual' => 'true',
     ])]);
+});
+
+it('fills every parameter of a message', function (): void {
+    $term = Mockery::mock(TaxonomyTerm::class);
+    $term->shouldReceive('taxonomyHandle')->once()->andReturn('research_specialties_acgme');
+    $term->shouldReceive('get')->once()->with(SpecialtyTaxonomyTermTypeScope::TYPE_FIELD)
+        ->andReturn(SpecialtyTaxonomyTermTypeScope::TYPE_VALUE_SPECIALTY);
+    $term->shouldReceive('get')->once()->with(SpecialtyTaxonomyTermTypeScope::MEDICAL_QUERY_FIELD)
+        ->andReturn(true);
+
+    mockTermRepository()->shouldReceive('find')->once()->with('research_specialties_acgme::slug')->andReturn($term);
+
+    expect(specialtyTermTypeMessages(
+        new SpecialtyTaxonomyTermTypeRule('specialty', 'non-medical'),
+        'research_specialties_acgme::slug',
+    ))->toBe(['research_specialties_acgme::slug is [not ] medical, stored true']);
 });
 
 it('describes a medical_query value that is not a boolean', function (mixed $raw, string $actual): void {
