@@ -180,3 +180,47 @@ it('returns no providers when no location sits in the requested region', functio
 it('leaves the query unfiltered when no region is provided', function (): void {
     expect(ontologyRegionSlugs(''))->toBe(['provider-central', 'provider-nw']);
 });
+
+it('leaves the query unfiltered for a region value that is neither a string nor a list', function (): void {
+    expect(ontologyRegionSlugs(7))->toBe(['provider-central', 'provider-nw']);
+});
+
+it('leaves the query unfiltered when every listed region is non-scalar noise', function (): void {
+    expect(ontologyRegionSlugs([['central-arkansas'], null]))->toBe(['provider-central', 'provider-nw']);
+});
+
+it('reads a scalar region from a list and drops non-scalar noise beside it', function (): void {
+    expect(ontologyRegionSlugs([12, ['central-arkansas'], 'regions::northwest-arkansas']))->toBe(['provider-nw']);
+});
+
+it('matches a location whose stored region is a prefixed term reference', function (): void {
+    /** @var Statamic\Entries\Entry $locSe */
+    $locSe = Entry::make();
+    /** @var Statamic\Entries\Entry $locSe */
+    $locSe = $locSe->collection('clinical_locations');
+    /** @var Statamic\Entries\Entry $locSe */
+    $locSe = $locSe->slug('loc-se');
+    /** @var Statamic\Entries\Entry $locSe */
+    $locSe = $locSe->data(['title' => 'SE Clinic', 'regions' => ['regions::southeast-arkansas']]);
+    $locSe->saveQuietly();
+
+    /** @var Statamic\Entries\Entry $providerSe */
+    $providerSe = Entry::make();
+    /** @var Statamic\Entries\Entry $providerSe */
+    $providerSe = $providerSe->collection('people');
+    /** @var Statamic\Entries\Entry $providerSe */
+    $providerSe = $providerSe->slug('provider-se');
+    /** @var Statamic\Entries\Entry $providerSe */
+    $providerSe = $providerSe->data(['title' => 'Dr SE', 'clinical_locations' => [$locSe->id()]]);
+    $providerSe->saveQuietly();
+
+    expect(ontologyRegionSlugs('southeast-arkansas'))->toBe(['provider-se']);
+});
+
+it('returns the query it was given', function (): void {
+    /** @var EntryQueryBuilder $query */
+    $query = Entry::query();
+    $query->where('collection', 'people');
+
+    expect((new OntologyOverlapRegions)->apply($query, ['regions' => 'central-arkansas']))->toBe($query);
+});
