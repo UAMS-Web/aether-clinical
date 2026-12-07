@@ -14,7 +14,9 @@ name: CI
 # (the `mutate` input is left at its default, true). `mutate-paths` names the one class held to the
 # mutation-clean bar so far, `ClinicalExpertiseSectionController` (UAMS-Web/aether-clinical#83);
 # widen it class by class as each other class is measured, because a pass over all of `src/` would
-# fail on the survivors that remain elsewhere.
+# fail on the survivors that remain elsewhere. The pin is v0.26.1 or later because a manual or
+# scheduled run at v0.23.2 ignored `mutate-paths` and mutated all of `src/` (UAMS-Web/uams-ci-workflows#134);
+# from v0.26.1 a one-shard plan lists the files under `mutate-paths`, so those runs follow it too.
 #
 # RUN_REMOTE_CI: budget kill-switch.
 # GitHub Actions minutes bill at the organization level, one pool shared by every UAMS-Web
@@ -68,7 +70,7 @@ permissions:
 jobs:
   # The shared chain. Its checks report as `checks / <job name> (<operating system>)`.
   checks:
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.23.2
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.26.1
     # Budget kill-switch: see the RUN_REMOTE_CI note in the header.
     if: vars.RUN_REMOTE_CI != 'false'
     with:
