@@ -337,6 +337,11 @@ final class ProviderSpotlightComputedValues
         // @pest-mutate-ignore: EmptyStringToNotEmpty
         $digits ??= '';
 
+        // The `match (true)` line compiles to no opcode of its own, so coverage maps
+        // no test to a mutant of its subject and the run can only report it uncovered.
+        // The clean US phone tests in ProviderSpotlightComputedValuesTest fail on
+        // `match (false)` when it is applied by hand.
+        // @pest-mutate-ignore: TrueToFalse
         return match (true) {
             \strlen($digits) === 10 => '+1'.$digits,
             \strlen($digits) === 11 && str_starts_with($digits, '1') => '+'.$digits,

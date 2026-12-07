@@ -13,8 +13,9 @@ name: CI
 # THE MUTATION PASS. `src/` now holds code a mutator changes, so the chain's `mutate` job runs
 # (the `mutate` input is left at its default, true). `mutate-paths` names the classes held to the
 # mutation-clean bar so far, space-separated: `ClinicalExpertiseSectionController` (UAMS-Web/aether-clinical#83),
-# the three query scopes (UAMS-Web/aether-clinical#94), and the hours and facet tags and the time
-# modifier (UAMS-Web/aether-clinical#97);
+# the three query scopes (UAMS-Web/aether-clinical#94), the provider and ontology computeds
+# (UAMS-Web/aether-clinical#96), the specialty rule and support classes (UAMS-Web/aether-clinical#98),
+# and the hours and facet tags and the time modifier (UAMS-Web/aether-clinical#97);
 # widen it class by class as each other class is measured, because a pass over all of `src/` would
 # fail on the survivors that remain elsewhere. The pin is v0.26.1 or later because a manual or
 # scheduled run at v0.23.2 ignored `mutate-paths` and mutated all of `src/` (UAMS-Web/uams-ci-workflows#134);
@@ -78,11 +79,19 @@ jobs:
     with:
       linux-only: true
       mutate-paths: >-
+        src/Computeds/Ontology/ImpliedOntologyComputedValues.php
+        src/Computeds/ProviderPeople/ProviderLayerListingComputedValues.php
+        src/Computeds/ProviderSpotlight/ProviderSpotlightComputedValues.php
         src/Http/Controllers/ClinicalExpertiseSectionController.php
+        src/Locations/LocationInheritedGalleryService.php
         src/Modifiers/ApStyleTime.php
+        src/Rules/SpecialtyTaxonomyTermType.php
         src/Scopes/ClinicalLocationsArchiveFilter.php
         src/Scopes/ClinicalResourcesArchiveFilter.php
         src/Scopes/OntologyOverlapRegions.php
+        src/Search/AreaOfExpertiseSuggestionPresenter.php
+        src/Support/ProviderEligibilityIndexRefresher.php
+        src/Support/ReplicatorSetFlattener.php
         src/Tags/ClinicalResourceFacets.php
         src/Tags/LocationModifiedHoursNotice.php
 

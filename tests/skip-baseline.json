@@ -12,12 +12,12 @@
     ],
     "bands": {
         "suite": {
-            "expected": 1,
-            "why": "One skip: `ProviderSpotlightComputedValuesTest` \"links the entered phone when its dialable characters cannot be extracted\" runs only where PHP starts with `pcre.jit=0`, so it skips on a JIT-on runner such as CI. Every other test in the Unit and Integration suites runs. The reusable workflow reads the band `suite`."
+            "expected": 0,
+            "why": "No skips: every test in the Unit and Integration suites runs. `ProviderSpotlightComputedValuesTest` \"links the entered phone when its dialable characters cannot be extracted\" skips only where PHP cannot switch to a UTF-8 locale, and a CI runner can. The reusable workflow reads the band `suite`."
         },
         "parallel": {
-            "expected": 1,
-            "why": "One skip: `ProviderSpotlightComputedValuesTest` \"links the entered phone when its dialable characters cannot be extracted\" runs only where PHP starts with `pcre.jit=0`, so it skips on a JIT-on runner such as CI. Every other test in the Unit and Integration suites runs."
+            "expected": 0,
+            "why": "No skips: every test in the Unit and Integration suites runs. `ProviderSpotlightComputedValuesTest` \"links the entered phone when its dialable characters cannot be extracted\" skips only where PHP cannot switch to a UTF-8 locale, and a CI runner can."
         }
     }
 }

@@ -29,14 +29,17 @@ uses(MockeryPHPUnitIntegration::class);
 /**
  * A mocked location with a gallery, parent page and override toggles.
  *
- * @param  list<Asset>|Asset|null  $gallery  The augmented gallery value.
+ * @param  int|string  $id  The entry id; an integer stands in for a numeric id a repository may return.
+ * @param  list<mixed>|Asset|null  $gallery  The augmented gallery value.
+ * @param  bool  $wrapInValue  Whether `augmentedValue()` wraps the gallery in a `Value`, as Statamic does, or returns it bare.
  */
 function makeGalleryLocation(
-    string $id,
+    int|string $id,
     ?string $parentId = null,
     array|Asset|null $gallery = null,
     bool $imageOverride = false,
-    bool $galleryOverride = false
+    bool $galleryOverride = false,
+    bool $wrapInValue = true
 ): Entry&MockInterface {
     $blueprint = Mockery::mock(Blueprint::class);
     $blueprint->shouldReceive('handle')->andReturn('location');
@@ -54,7 +57,7 @@ function makeGalleryLocation(
     $entry->shouldReceive('get')->with('image_parent_override_query')->andReturn($imageOverride);
     $entry->shouldReceive('get')->with('gallery_image_parent_override_query')->andReturn($galleryOverride);
     $entry->shouldReceive('augmentedValue')->with('gallery_image')->andReturn(
-        new Value(is_array($gallery) ? new Collection($gallery) : $gallery)
+        $wrapInValue ? new Value(is_array($gallery) ? new Collection($gallery) : $gallery) : $gallery
     );
 
     return $entry;
@@ -124,6 +127,35 @@ it('returns an empty list rather than looping on a cycle in the tree', function 
     EntryFacade::shouldReceive('find')->with('b')->andReturn(makeGalleryLocation('b', 'a', [makeGalleryAsset()]));
 
     expect(galleryResolver()->resolveGallery(makeGalleryLocation('a', 'b')))->toBe([]);
+});
+
+it('stops at the first location whose id it has already seen, even when the repository returns a new object for it', function (): void {
+    // The walk keys each location by id, so `a` loaded again ends the walk at once; keyed by
+    // object identity it would walk on to `b` a second time.
+    EntryFacade::shouldReceive('find')->once()->with('b')->andReturn(makeGalleryLocation('b', 'a', [makeGalleryAsset()]));
+    EntryFacade::shouldReceive('find')->once()->with('a')->andReturn(makeGalleryLocation('a', 'b', [makeGalleryAsset()]));
+
+    expect(galleryResolver()->resolveGallery(makeGalleryLocation('a', 'b')))->toBe([]);
+});
+
+it('keys a location with a numeric id', function (): void {
+    $photo = makeGalleryAsset();
+
+    expect(galleryResolver()->resolveGallery(makeGalleryLocation(42, null, [$photo])))->toBe([$photo]);
+});
+
+it('drops a gallery item that is not an asset, keeping the rest as a list in stored order', function (): void {
+    $first = makeGalleryAsset();
+    $second = makeGalleryAsset();
+
+    expect(galleryResolver()->resolveGallery(makeGalleryLocation('loc1', null, [$first, 'stray', null, $second])))
+        ->toBe([$first, $second]);
+});
+
+it('reads a gallery the entry returns without a Value wrapper', function (): void {
+    $photo = makeGalleryAsset();
+
+    expect(galleryResolver()->resolveGallery(makeGalleryLocation('loc1', null, [$photo], wrapInValue: false)))->toBe([$photo]);
 });
 
 it('registers the gallery as the resolved_gallery_image computed on clinical_locations', function (): void {

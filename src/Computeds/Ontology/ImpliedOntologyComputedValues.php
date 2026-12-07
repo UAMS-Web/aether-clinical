@@ -342,6 +342,11 @@ class ImpliedOntologyComputedValues
     private function transitiveOverlap(
         Entry $entry,
         string $collection,
+        // The mutation run maps no test to a mutant of this default: the replaced default
+        // has no file position, so the run cannot widen the lookup to the method body and
+        // reports it uncovered. The published-query tests in ImpliedOntologyComputedValuesTest
+        // fail on `false` when it is applied by hand.
+        // @pest-mutate-ignore: TrueToFalse
         bool $publishedOnly = true
     ): EntryCollection {
         $specialtyIds = $entry->get(self::SUBJECT_SPECIALTY_FIELD, []);
