@@ -41,7 +41,7 @@ tabs:
                 - required
           -
             handle: prepend_the
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Automatically prepend location name with "the" in phrases?'
               instructions: 'Setting this to "Yes" will add the word "the" before the location name in headings such as "About [Location Name]".'
@@ -50,7 +50,7 @@ tabs:
                 - required
           -
             handle: hidden_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Exclude this location from the primary location list?'
               instructions: 'Setting this to "Yes" will remove this location from the Location archive. This input will not affect whether the location will be displayed on profiles and search results.'
@@ -59,7 +59,7 @@ tabs:
                 - required
           -
             handle: service_line_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is this location associated with one or more UAMS Health service lines?'
               clearable: true
@@ -77,7 +77,7 @@ tabs:
                 - sometimes
           -
             handle: epic_dep_ids_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Does this location have one or more UAMS Health Epic Department (DEP) IDs?'
               clearable: true
@@ -96,7 +96,7 @@ tabs:
                 - 'unique_identifier_list:clinical_locations,{id},dep'
           -
             handle: npi_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Does this location have a National Provider Identifier (NPI)?'
               clearable: true
@@ -159,7 +159,7 @@ tabs:
         fields:
           -
             handle: parent_address_override_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Does this location have a different address from its parent location?'
               instructions: 'Leave this off to use the address of the location this one sits under. Turn it on, then choose which parts differ: the street address, the facility, the floor or suite, or the entrance map pin. Every part left off still comes from the parent.'
@@ -172,7 +172,7 @@ tabs:
               localizable: false
           -
             handle: parent_address_override_street_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Does this location have a different street address and region from its parent location?'
               instructions: 'Turn this on when this location sits at a different street address from its parent.'
@@ -186,7 +186,7 @@ tabs:
               localizable: false
           -
             handle: parent_address_override_facility_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Does this location sit in a different facility from its parent location?'
               instructions: 'Turn this on when this location is in a different building or wing from its parent, or is standalone while its parent is not.'
@@ -200,7 +200,7 @@ tabs:
               localizable: false
           -
             handle: parent_address_override_unit_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Does this location have a different floor or suite from its parent location?'
               instructions: 'Turn this on when this location checks patients in on another floor or in another suite of the same facility.'
@@ -214,7 +214,7 @@ tabs:
               localizable: false
           -
             handle: parent_address_override_map_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Does this location have a different entrance map pin from its parent location?'
               instructions: 'Turn this on when patients reach this location through a different entrance from its parent.'
@@ -228,7 +228,7 @@ tabs:
               localizable: false
           -
             handle: facility_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is this location contained within a larger facility rather than being its own standalone facility?'
               clearable: true
@@ -316,7 +316,7 @@ tabs:
         fields:
           -
             handle: parent_parking_override_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Does this location have different parking or directions from its parent location?'
               instructions: 'Leave this off to use the parking and directions of the location this one sits under. Turn it on when this location is reached differently — a different parking area, or its own suite-level directions from the parking area to check-in.'
@@ -329,7 +329,7 @@ tabs:
               localizable: false
           -
             handle: parking_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is parking available at this location?'
               default: true
@@ -341,7 +341,7 @@ tabs:
                 - sometimes
           -
             handle: parking_facility_inherit_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Inherit the parking facility from the facility this location is in?'
               instructions: 'Leave this on to use the parking of the building or wing this location sits in. Turn it off to choose a different parking facility for this location.'
@@ -369,7 +369,7 @@ tabs:
               localizable: false
           -
             handle: parking_instructions_inherit_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Inherit the parking instructions?'
               instructions: 'Leave this on to use the parking instructions from the selected parking facility. Turn it off to write instructions specific to this location.'
@@ -378,7 +378,7 @@ tabs:
                 facility_query: 'custom parkingVisible:inheritToggle'
           -
             handle: parking_instructions
-            field: uamsweb_common.bard_simple_lists_links
+            field: aether-shared::uamsweb_common.bard_simple_lists_links
             config:
               display: 'Instructions for Parking in the Main Parking Area'
               instructions: |-
@@ -395,7 +395,7 @@ tabs:
               localizable: false
           -
             handle: directions_from_parking_inherit_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Inherit the directions from parking?'
               instructions: 'Leave this on to use the directions from the selected parking facility. Turn it off to write directions specific to this location.'
@@ -404,7 +404,7 @@ tabs:
                 facility_query: 'custom parkingVisible:inheritToggle'
           -
             handle: directions_from_parking
-            field: uamsweb_common.bard_simple_lists_links
+            field: aether-shared::uamsweb_common.bard_simple_lists_links
             config:
               display: 'Directions From the Main Parking Area'
               instructions: |-
@@ -424,7 +424,7 @@ tabs:
         fields:
           -
             handle: about
-            field: uamsweb_common.bard_simple_lists_links
+            field: aether-shared::uamsweb_common.bard_simple_lists_links
             config:
               display: 'Lead Description'
               instructions: 'Lead description for the location — the opening prose only. This field does not allow headings; add any subheaded content as Description Sections below.'
@@ -467,7 +467,7 @@ tabs:
                       fields:
                         -
                           handle: body
-                          field: uamsweb_common.bard_simple_lists_links
+                          field: aether-shared::uamsweb_common.bard_simple_lists_links
                           config:
                             display: Affiliation
                             validate:
@@ -510,17 +510,17 @@ tabs:
                             localizable: false
           -
             handle: short_desc
-            field: uamsweb_common.excerpt
+            field: aether-shared::uamsweb_common.excerpt
             config:
               display: 'Short Description'
           -
             handle: video_url
-            field: uamsweb_common_video.video_url
+            field: aether-shared::uamsweb_common_video.video_url
             config:
               display: 'Featured Video'
           -
             handle: prescription_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Include information about prescription refills?'
               default: false
@@ -572,7 +572,7 @@ tabs:
               localizable: false
           -
             handle: prescription
-            field: uamsweb_common.bard_simple_lists_links
+            field: aether-shared::uamsweb_common.bard_simple_lists_links
             config:
               display: 'Custom Prescription Refills Information'
               if:
@@ -589,7 +589,7 @@ tabs:
         fields:
           -
             handle: interpreter_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Does this location offer language interpreter assistance?'
               clearable: true
@@ -597,7 +597,7 @@ tabs:
                 - required
           -
             handle: interpreter_language
-            field: uamsweb_common.language
+            field: aether-shared::uamsweb_common.language
             config:
               display: 'Language Interpreter Assistance Available at This Location'
               if:
@@ -613,7 +613,7 @@ tabs:
         fields:
           -
             handle: restricted_access
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is access to this location restricted to specific patients?'
               instructions: 'Turn on for eligibility-restricted locations where only certain patients may book — for example an athletics clinic or a residents-only clinic.'
@@ -622,7 +622,7 @@ tabs:
                 - required
           -
             handle: restricted_access_message
-            field: uamsweb_common.article
+            field: aether-shared::uamsweb_common.article
             config:
               display: 'Eligibility Restriction Message'
               instructions: 'Explain who may make an appointment at this location. Shown on the profile only when access is restricted.'
@@ -637,7 +637,7 @@ tabs:
               localizable: false
           -
             handle: accepting_new_patients_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is this location currently accepting new patients?'
               clearable: true
@@ -645,7 +645,7 @@ tabs:
                 - required
           -
             handle: appointments_required_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is an appointment required for services rendered at this location?'
               clearable: true
@@ -653,7 +653,7 @@ tabs:
                 - required
           -
             handle: appointments_schedule_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Can a patient schedule an appointment for services rendered at this location?'
               clearable: true
@@ -664,7 +664,7 @@ tabs:
                 - sometimes
           -
             handle: setting_up_appointment_info
-            field: uamsweb_common.article
+            field: aether-shared::uamsweb_common.article
             config:
               display: 'Information on Setting up an Appointment'
               buttons:
@@ -680,14 +680,14 @@ tabs:
               localizable: false
           -
             handle: bring_to_appointment_info
-            field: uamsweb_common.bard_simple_lists_links
+            field: aether-shared::uamsweb_common.bard_simple_lists_links
             config:
               display: 'What to Bring to Your Visit'
               instructions: 'Leave empty to use the standard What to Bring copy from Find-a-Doc Settings. Enter content here only to override it for this location.'
               localizable: false
           -
             handle: expect_at_appointment_info
-            field: uamsweb_common.article
+            field: aether-shared::uamsweb_common.article
             config:
               display: 'What to Expect at Your Visit'
               instructions: |-
@@ -708,7 +708,7 @@ tabs:
               localizable: false
           -
             handle: what_to_expect_after
-            field: uamsweb_common.article
+            field: aether-shared::uamsweb_common.article
             config:
               display: 'What to Expect After Your Appointment'
               instructions: 'Optional. What happens after the visit — follow-up, discharge, or next-step guidance. Leave blank to omit this section from the location profile.'
@@ -726,7 +726,7 @@ tabs:
               localizable: false
           -
             handle: no_show_cancellation_late_policy
-            field: uamsweb_common.article
+            field: aether-shared::uamsweb_common.article
             config:
               display: 'No Show, Cancellation and Late Arrival Policy'
               instructions: 'Optional. The policy patients should follow if they miss, cancel, or arrive late for an appointment. Leave blank to omit this section from the location profile.'
@@ -749,7 +749,7 @@ tabs:
         fields:
           -
             handle: phone
-            field: uamsweb_common_contact.phone
+            field: aether-shared::uamsweb_common_contact.phone
             config:
               display: 'General Information Phone Number'
               instructions: 'The phone number that patients can call for general information related to this location. Format the phone number as 999-999-9999.'
@@ -757,7 +757,7 @@ tabs:
                 - required
           -
             handle: shared_phone_number
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: "Does this Arkansas Children's location use one phone number for both general information and appointments?"
               instructions: 'Turn on when the location publishes a single number for everything. The shared number is then used for both the information and appointment displays.'
@@ -770,7 +770,7 @@ tabs:
                 - sometimes
           -
             handle: shared_phone
-            field: uamsweb_common_contact.phone
+            field: aether-shared::uamsweb_common_contact.phone
             config:
               display: 'Shared Phone Number'
               instructions: 'The single number used for both general information and appointments. Format the phone number as 999-999-9999.'
@@ -809,7 +809,7 @@ tabs:
               localizable: false
           -
             handle: phone_appointment_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is there a separate appointment number for patients?'
               clearable: true
@@ -817,7 +817,7 @@ tabs:
                 appointments_schedule_query: 'equals true'
           -
             handle: ac_appointments_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: "Does this Arkansas Children's location have separate phone numbers for primary care appointments and specialty care appointments?"
               if:
@@ -830,7 +830,7 @@ tabs:
                 - sometimes
           -
             handle: ac_appointments_primary
-            field: uamsweb_common_contact.phone
+            field: aether-shared::uamsweb_common_contact.phone
             config:
               display: "Arkansas Children's Primary Care Appointments Phone Number"
               instructions: 'Leave empty to use the standard Arkansas Children''s primary-care number from Find-a-Doc Settings. Enter a number here only to override it for this location.'
@@ -841,7 +841,7 @@ tabs:
                 ac_appointments_query: 'equals true'
           -
             handle: ac_appointments_specialty
-            field: uamsweb_common_contact.phone
+            field: aether-shared::uamsweb_common_contact.phone
             config:
               display: "Arkansas Children's Specialty Care Appointments Phone Number"
               instructions: 'Leave empty to use the standard Arkansas Children''s specialty-care number from Find-a-Doc Settings. Enter a number here only to override it for this location.'
@@ -852,7 +852,7 @@ tabs:
                 ac_appointments_query: 'equals true'
           -
             handle: phone_appointment_new
-            field: uamsweb_common_contact.phone
+            field: aether-shared::uamsweb_common_contact.phone
             config:
               display: 'Appointments Phone Number'
               instructions: |-
@@ -867,7 +867,7 @@ tabs:
                 ac_appointments_query: 'not true'
           -
             handle: phone_appointment_return_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is there a separate number for returning patients?'
               if:
@@ -878,7 +878,7 @@ tabs:
                 - sometimes
           -
             handle: phone_appointment_return
-            field: uamsweb_common_contact.phone
+            field: aether-shared::uamsweb_common_contact.phone
             config:
               display: 'Appointments Phone Number for Returning Patients'
               validate:
@@ -888,7 +888,7 @@ tabs:
                 phone_appointment_return_query: 'equals true'
           -
             handle: fax
-            field: uamsweb_common_contact.phone
+            field: aether-shared::uamsweb_common_contact.phone
             config:
               display: 'Clinic Fax Number'
               instructions: 'Format your fax number using dashes. Include the area code. Example: 999-999-9999'
@@ -896,7 +896,7 @@ tabs:
                 - sometimes
           -
             handle: takes_referrals
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Does this fax number accept incoming referrals?'
               instructions: 'Turn on if the fax accepts referrals — the profile then labels it "Referrals Fax." Off (the default) labels it "Records Fax" for medical-records requests. The fax number itself is unchanged either way.'
@@ -928,7 +928,7 @@ tabs:
                               - required
                         -
                           handle: phone
-                          field: uamsweb_common_contact.phone
+                          field: aether-shared::uamsweb_common_contact.phone
                           config:
                             display: 'Phone Number'
                             validate:
@@ -946,7 +946,7 @@ tabs:
         fields:
           -
             handle: image_parent_override_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Override Parent Images?'
               clearable: true
@@ -957,7 +957,7 @@ tabs:
                 - sometimes
           -
             handle: featured_image_parent_override_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Override Parent Featured Image?'
               clearable: false
@@ -969,7 +969,7 @@ tabs:
                 image_parent_override_query: 'equals true'
           -
             handle: featured_image
-            field: uamsweb_common_images.image_1200x675
+            field: aether-shared::uamsweb_common_images.image_1200x675
             config:
               display: 'Featured Image'
               instructions: |-
@@ -988,7 +988,7 @@ tabs:
                 featured_image_parent_override_query: 'equals true'
           -
             handle: wayfinding_image_parent_override_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Override Parent Wayfinding Photo?'
               instructions: 'To remove the parent wayfinding photo, select "Yes" and leave the image blank.'
@@ -1001,7 +1001,7 @@ tabs:
                 - sometimes
           -
             handle: wayfinding_image
-            field: uamsweb_common_images.image_1200x675
+            field: aether-shared::uamsweb_common_images.image_1200x675
             config:
               display: 'Wayfinding Photo'
               instructions: |-
@@ -1018,7 +1018,7 @@ tabs:
                 wayfinding_image_parent_override_query: 'equals true'
           -
             handle: interior_wayfinding_image
-            field: uamsweb_common_images.image_1200x675
+            field: aether-shared::uamsweb_common_images.image_1200x675
             config:
               display: 'Interior Wayfinding Photo'
               instructions: |-
@@ -1032,7 +1032,7 @@ tabs:
                 - 'dimensions:min_width=1200,min_height=675'
           -
             handle: gallery_image_parent_override_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Override Parent Photo Gallery?'
               instructions: 'To remove the parent gallery, select "Yes" and leave the gallery input empty.'
@@ -1045,7 +1045,7 @@ tabs:
                 - sometimes
           -
             handle: gallery_image
-            field: uamsweb_common_images.image_1200x675
+            field: aether-shared::uamsweb_common_images.image_1200x675
             config:
               display: 'Photo Gallery'
               instructions: |-
@@ -1069,7 +1069,7 @@ tabs:
         fields:
           -
             handle: payment_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Does this location accept payment on-site?'
               instructions: 'Turn on to record the payment methods this location accepts at the point of care. Leave off for locations where payment is handled centrally (e.g. through insurance or central billing).'
@@ -1144,7 +1144,7 @@ tabs:
         fields:
           -
             handle: hours_variable_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: "Do this location's hours of operation either vary or follow an irregular schedule?"
               instructions: 'For example, does this location operate only periodically or as needed? If so, describe the schedule in prose below instead of adding hours rules.'
@@ -1153,7 +1153,7 @@ tabs:
                 - required
           -
             handle: variable_hours_description
-            field: uamsweb_common.bard_simple_lists_links
+            field: aether-shared::uamsweb_common.bard_simple_lists_links
             config:
               display: "Description of the Location's Variable Hours of Operation"
               instructions: 'Describe how the hours of operation work for this location.'
@@ -1271,7 +1271,7 @@ tabs:
                           field: uamsweb_common_fad_hours_rule.time_span
           -
             handle: after_hours_description
-            field: uamsweb_common.bard_simple_lists_links
+            field: aether-shared::uamsweb_common.bard_simple_lists_links
             config:
               display: 'Information for When the Location Is Closed'
               instructions: 'Describe what patients should do if they need assistance when this location is closed.'
@@ -1324,7 +1324,7 @@ tabs:
                             localizable: false
                         -
                           handle: description
-                          field: uamsweb_common.bard_simple_lists_links
+                          field: aether-shared::uamsweb_common.bard_simple_lists_links
                           config:
                             display: Description
                             instructions: 'Optionally add a brief note (for example, "Reopening Tuesday at 8 a.m.").'
@@ -1389,7 +1389,7 @@ tabs:
                             localizable: false
                         -
                           handle: description
-                          field: uamsweb_common.bard_simple_lists_links
+                          field: aether-shared::uamsweb_common.bard_simple_lists_links
                           config:
                             display: Description
                             instructions: 'Explain the reason for the change and what patients should do.'
@@ -1524,7 +1524,7 @@ tabs:
         fields:
           -
             handle: telemed_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Does this location offer a telemedicine option?'
               clearable: true
@@ -1611,7 +1611,7 @@ tabs:
         fields:
           -
             handle: mychart_scheduling_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Enable MyChart Scheduling?'
               instructions: 'Check with the MyChart team before doing anything here. MyChart open scheduling must also be enabled site-wide in Find-a-Doc Settings (MyChart Open Scheduling); when it is off site-wide, this location-level setting has no effect.'
@@ -1747,7 +1747,7 @@ tabs:
                               **Be sure to include either a provider or a department (or both). Otherwise, *all* providers and departments with that visit type will be displayed.**
                         -
                           handle: fallback
-                          field: uamsweb_common.article
+                          field: aether-shared::uamsweb_common.article
                           config:
                             display: 'Fallback Information'
                             instructions: |-
@@ -1873,7 +1873,7 @@ tabs:
               localizable: false
           -
             handle: alert_body
-            field: uamsweb_common.bard_simple_lists_links
+            field: aether-shared::uamsweb_common.bard_simple_lists_links
             config:
               display: 'Alert Body'
               if:
@@ -1911,7 +1911,7 @@ tabs:
         fields:
           -
             handle: closing_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is this location closing?'
               default: false
@@ -1931,7 +1931,7 @@ tabs:
               localizable: false
           -
             handle: closing_permanent_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is the closure permanent?'
               if:
@@ -1942,7 +1942,7 @@ tabs:
               localizable: false
           -
             handle: reopening_date_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Reopening date known?'
               if:
@@ -1967,7 +1967,7 @@ tabs:
               localizable: false
           -
             handle: closing_info
-            field: uamsweb_common.bard_simple_lists_links
+            field: aether-shared::uamsweb_common.bard_simple_lists_links
             config:
               display: 'Closure Information'
               if:
@@ -1975,7 +1975,7 @@ tabs:
               localizable: false
           -
             handle: closing_telemed_available_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Will telemedicine still be available?'
               clearable: true
@@ -1993,7 +1993,7 @@ tabs:
         fields:
           -
             handle: google_business_profile_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Does this location have a listing on Google Business Profiles?'
               clearable: true
@@ -2010,7 +2010,7 @@ tabs:
                 google_business_profile_query: 'equals true'
           -
             handle: google_business_profile_exclude_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Should this location be excluded from any bulk imports and updates in Google Business Profiles?'
               default: false
@@ -2018,7 +2018,7 @@ tabs:
                 - required
           -
             handle: google_business_profile_exclude_providers_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Should providers at this location be excluded from any bulk imports and updates in Google Business Profiles?'
               default: false
@@ -2026,7 +2026,7 @@ tabs:
                 - required
           -
             handle: google_business_profile_prefix_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Should "UAMS Health" be prepended to the location name on the Google Business Profiles listing?'
               validate:

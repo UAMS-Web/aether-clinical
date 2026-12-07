@@ -26,7 +26,7 @@ tabs:
                 These alternate names will help enhance this page's visibility in search results.
           -
             handle: excerpt
-            field: uamsweb_common.excerpt
+            field: aether-shared::uamsweb_common.excerpt
             config:
               display: 'Short Description for This Clinical Service'
   schema:
@@ -109,7 +109,7 @@ tabs:
                 - sometimes
           -
             handle: schema_drug_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is this a medication procedure?'
               clearable: true

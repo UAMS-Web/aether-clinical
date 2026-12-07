@@ -15,8 +15,10 @@ use UAMSWeb\Aether\Clinical\Tests\HostFieldsetReferences;
  * The collection blueprints keep their handles and field handles. The fieldsets that only the
  * clinical side reaches, `uamsweb_common_fad`, the two `uamsweb_common` fields only the clinical side
  * uses and the Find a Doc block fieldsets are served as
- * `aether-clinical::<handle>`, and the blueprints and fieldsets import them by that name; a
- * fieldset the host keeps is imported by its bare handle.
+ * `aether-clinical::<handle>`, and the blueprints and fieldsets import them by that name. A
+ * fieldset another add-on serves is named by that add-on's namespace (`aether-shared::` and
+ * others, UAMS-Web/aether-clinical#106); only a fieldset the host alone keeps is imported by its
+ * bare handle.
  *
  * The host's own fieldsets are stood in for by `tests/Fixtures/HostFieldsets/`, which
  * `scripts/generate-host-fieldset-stubs.php` writes from the add-on's references.
@@ -166,26 +168,20 @@ it('imports no moved fieldset by its bare handle', function (): void {
     ]))->toBe([]);
 });
 
-it('imports by bare handle only the add-on-served fieldsets the host also keeps', function (): void {
+it('imports no add-on-served fieldset by its bare handle', function (): void {
     // Read the handles of the fieldsets the installed add-ons serve
     $served = array_map(
         fn (string $path): string => basename($path, '.yaml'),
         glob(__DIR__.'/../../vendor/uams-web/*/resources/fieldsets/*.yaml') ?: [],
     );
 
-    // A bare handle resolves only against the host's own fieldsets, so each of these must be one the host keeps
+    // A bare handle resolves only against the host's own fieldsets, which the host deletes once an add-on
+    // serves them (UAMS-Web/uams-statamic#1703), so every reference to one names the serving add-on
+    // (UAMS-Web/aether-clinical#106)
     $bare = array_keys(HostFieldsetReferences::read(dirname(__DIR__, 2)));
 
-    expect(array_values(array_intersect($bare, $served)))->toBe([
-        'uamsweb_audio_segment_local_file',
-        'uamsweb_common',
-        'uamsweb_common_contact',
-        'uamsweb_common_fad_hours',
-        'uamsweb_common_images',
-        'uamsweb_common_video',
-        'uamsweb_post_creator',
-        'uamsweb_post_settings',
-    ]);
+    expect($served)->toContain('uamsweb_common', 'uamsweb_common_fad_hours')
+        ->and(array_values(array_intersect($bare, $served)))->toBe([]);
 });
 
 it('names a served fieldset and field in every reference to another add-on', function (): void {
@@ -208,6 +204,14 @@ it('names a served fieldset and field in every reference to another add-on', fun
         'aether-geography::uamsweb_creativework_location',
         'aether-page-builder::page_builder',
         'aether-page-builder::uamsweb_block_cta',
+        'aether-shared::uamsweb_audio_segment_local_file',
+        'aether-shared::uamsweb_common',
+        'aether-shared::uamsweb_common_contact',
+        'aether-shared::uamsweb_common_fad_hours',
+        'aether-shared::uamsweb_common_images',
+        'aether-shared::uamsweb_common_video',
+        'aether-shared::uamsweb_post_creator',
+        'aether-shared::uamsweb_post_settings',
     ]);
 
     // Expect each fieldset to be served, with each field read from it

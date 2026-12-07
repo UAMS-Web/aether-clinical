@@ -9,7 +9,7 @@ tabs:
         fields:
           -
             handle: title
-            field: uamsweb_post_settings.title
+            field: aether-shared::uamsweb_post_settings.title
             config:
               required: true
               validate:
@@ -28,7 +28,7 @@ tabs:
         fields:
           -
             handle: syndication_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is this syndicated from another source?'
               clearable: true
@@ -37,7 +37,7 @@ tabs:
                 - sometimes
           -
             handle: syndication_url
-            field: uamsweb_common.url
+            field: aether-shared::uamsweb_common.url
             config:
               display: 'Syndication Source URL'
               localizable: false
@@ -52,7 +52,7 @@ tabs:
         fields:
           -
             handle: intro
-            field: uamsweb_common.article
+            field: aether-shared::uamsweb_common.article
             config:
               display: Introduction
               localizable: false
@@ -103,7 +103,7 @@ tabs:
                       icon: media-music-sound-equalizer
                       fields:
                         -
-                          import: uamsweb_audio_segment_local_file
+                          import: aether-shared::uamsweb_audio_segment_local_file
                     remote_audio:
                       display: 'Remote Audio (URL)'
                       icon: media-music-sound-equalizer
@@ -153,7 +153,7 @@ tabs:
                 series: 'not empty'
           -
             handle: show_notes
-            field: uamsweb_common.article
+            field: aether-shared::uamsweb_common.article
             config:
               display: 'Show Notes'
               instructions: 'Episode show notes: summary, topics, and links.'
@@ -162,7 +162,7 @@ tabs:
                 series: 'not empty'
           -
             handle: episode_transcript
-            field: uamsweb_common.bard_transcript
+            field: aether-shared::uamsweb_common.bard_transcript
             config:
               display: 'Episode Transcript'
               localizable: false

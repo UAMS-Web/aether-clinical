@@ -9,21 +9,21 @@ tabs:
         fields:
           -
             handle: title
-            field: uamsweb_post_settings.title
+            field: aether-shared::uamsweb_post_settings.title
             config:
               localizable: false
               visibility: hidden
               instructions: 'Generated automatically from the featured provider for spotlights.'
           -
             handle: title_short
-            field: uamsweb_common.title_short
+            field: aether-shared::uamsweb_common.title_short
             config:
               localizable: false
               visibility: hidden
               instructions: 'Not used for spotlights — the full title is used in cards and lists.'
           -
             handle: excerpt
-            field: uamsweb_post_settings.excerpt
+            field: aether-shared::uamsweb_post_settings.excerpt
             config:
               localizable: false
               visibility: hidden
@@ -61,7 +61,7 @@ tabs:
         fields:
           -
             handle: spotlight_image_wide
-            field: uamsweb_common_images.image_1200x675_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1200x675_16_9_recommended
             config:
               display: 'Featured Image Override, 16:9'
               instructions: "Optional. Overrides the provider's wide portrait for the featured, card, and social-share image. Leave empty to use the provider's portrait."
@@ -97,7 +97,7 @@ tabs:
                               - required
                         -
                           handle: spotlight_qa_answer
-                          field: uamsweb_common.bard_simple
+                          field: aether-shared::uamsweb_common.bard_simple
                           config:
                             display: Answer
                             localizable: false

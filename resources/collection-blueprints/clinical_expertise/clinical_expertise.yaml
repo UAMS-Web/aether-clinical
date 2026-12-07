@@ -26,14 +26,14 @@ tabs:
                 These alternate names will help enhance this page's visibility in search results.
           -
             handle: excerpt_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Use Intro Text as the Short Description for This Page?'
               instructions: 'Preserved from the legacy WordPress page-header short-description toggle. Not currently wired to a source — the page-header block is not part of this blueprint and may be revisited. Tracked in UAMS-Web/uams-statamic-archive#800.'
               visibility: hidden
           -
             handle: excerpt
-            field: uamsweb_common.excerpt
+            field: aether-shared::uamsweb_common.excerpt
             config:
               display: 'Short Description for This Page'
               # Restates `uamsweb_common.excerpt`'s own `max:160`: a `config:` override
@@ -69,7 +69,7 @@ tabs:
               display: 'Call-to-Action (CTA) Bars'
           -
             handle: cta_inherit_disabled
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Do not inherit an ancestor Call-to-Action (CTA) bar'
               instructions: 'By default, an area of expertise (or a page beneath it) with no CTA bar of its own shows the CTA bar of its nearest ancestor that defines one. Enable this to suppress that inherited CTA bar on this entry.'
@@ -154,7 +154,7 @@ tabs:
         fields:
           -
             handle: video_url
-            field: uamsweb_common_video.video_url
+            field: aether-shared::uamsweb_common_video.video_url
             config:
               display: 'Featured Video'
               instructions: 'Choose a video from the UAMS YouTube or Vimeo accounts that showcases this area of expertise and supports the page content. Make sure to include the full URL, starting with <code>https://</code>.'
@@ -378,7 +378,7 @@ tabs:
         fields:
           -
             handle: child_expertise_hidden
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Hide the Areas Within list on this page'
               instructions: 'By default, an area of expertise with child areas lists them as cards under an "Areas Within" heading on its page. Enable this to hide that list. The Sub-specialties section page is unaffected.'
