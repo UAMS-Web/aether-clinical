@@ -19,7 +19,7 @@ tabs:
               localizable: false
           -
             handle: extension_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Extension to the Health Care Provider Taxonomy Code Set?'
               instructions: |-
@@ -54,7 +54,7 @@ tabs:
         fields:
           -
             handle: extension_national_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Applies Nationally'
               clearable: true
@@ -68,7 +68,7 @@ tabs:
                 extension_kind: 'not grouping'
           -
             handle: extension_unique_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Unique Need'
               clearable: true
@@ -82,7 +82,7 @@ tabs:
                 extension_kind: 'not grouping'
           -
             handle: extension_org_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Organizational Unit Supports the Addition'
               clearable: true
@@ -182,7 +182,7 @@ tabs:
               localizable: false
           -
             handle: extension_training_distinct_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'The training requirements demonstrate that the provider has a recognized area of specialty / subspecialty that is separate and distinct from others.'
               clearable: true
@@ -248,7 +248,7 @@ tabs:
                 - sometimes
           -
             handle: extension_training_accreditation_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'The training program is accredited by a third party.'
               clearable: true
@@ -282,7 +282,7 @@ tabs:
                 extension_training_accreditation_query: 'equals true'
           -
             handle: extension_accrediting_authority_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'The third party accrediting organization establishes training program requirements, conducts periodic reviews of the programs, and has the authority to sanction programs.'
               clearable: true
@@ -295,7 +295,7 @@ tabs:
                 extension_authority: 'equals none'
           -
             handle: extension_examination_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'A certification examination is required for graduates of the specialty / subspecialty training program to earn the designation.'
               clearable: true
@@ -320,7 +320,7 @@ tabs:
               localizable: false
           -
             handle: code_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Does this specialization have a taxonomy code in the Health Care Provider Taxonomy Code Set?'
               clearable: true
@@ -378,7 +378,7 @@ tabs:
               localizable: false
           -
             handle: code_valid
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is this clinical specialization a valid selection?'
               clearable: true
@@ -390,7 +390,7 @@ tabs:
                 extension_query: 'equals false'
           -
             handle: code_definition_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Does this specialization have a definition in the Health Care Provider Taxonomy Code Set?'
               clearable: true
@@ -410,7 +410,7 @@ tabs:
               localizable: false
           -
             handle: code_definition_source_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: "Does this specialization's definition have a source in the Health Care Provider Taxonomy Code Set?"
               clearable: true
@@ -471,7 +471,7 @@ tabs:
                 code_valid: 'equals true'
           -
             handle: title_specialization_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Use the value of the "Specialization Name in the Health Care Provider Taxonomy Code Set" field as the patient-friendly clinical specialization title?'
               clearable: true
@@ -523,7 +523,7 @@ tabs:
               localizable: false
           -
             handle: cms_code_inherit_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Inherit the related CMS Specialty Code and Provider/Supplier Type from the parent?'
               clearable: true
@@ -536,7 +536,7 @@ tabs:
                 - sometimes
           -
             handle: cms_code_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Does a CMS Specialty Code exist for this clinical specialization?'
               clearable: true
@@ -590,7 +590,7 @@ tabs:
               localizable: false
           -
             handle: medicalspecialty_member_inherit_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Inherit the related Schema.org MedicalSpecialty enumeration member from the parent?'
               clearable: true
@@ -644,7 +644,7 @@ tabs:
               localizable: false
           -
             handle: onetsoc_code_inherit_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Inherit the related O*Net-SOC Occupation Code and Occupation Name from the parent?'
               clearable: true
@@ -656,7 +656,7 @@ tabs:
                 - sometimes
           -
             handle: onetsoc_code_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Does an O*Net-SOC Occupation Code exist for this clinical specialization?'
               clearable: true
@@ -715,7 +715,7 @@ tabs:
               localizable: false
           -
             handle: isco08_code_inherit_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Inherit the related ISCO-08 Code from the parent?'
               clearable: true
@@ -727,7 +727,7 @@ tabs:
                 - sometimes
           -
             handle: isco08_code_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Does an ISCO-08 Code exist for this clinical specialization?'
               clearable: true
@@ -814,7 +814,7 @@ tabs:
         fields:
           -
             handle: same_as_occupation_inherit_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Inherit the reference webpages about the occupation from the parent?'
               clearable: true
@@ -836,7 +836,7 @@ tabs:
                 same_as_occupation_inherit_query: 'equals false'
           -
             handle: same_as_field_inherit_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Inherit the reference webpages about the specialization from the parent?'
               clearable: true
