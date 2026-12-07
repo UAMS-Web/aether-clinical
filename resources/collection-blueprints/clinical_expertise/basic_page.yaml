@@ -23,7 +23,7 @@ tabs:
         fields:
           -
             handle: content
-            field: uamsweb_common.article_with_sets
+            field: aether-page-builder::article_with_sets.article_with_sets
             config:
               display: Content
               localizable: false
