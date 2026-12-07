@@ -12,7 +12,7 @@ name: CI
 # the chain reaches this repository only when the tag here moves. Dependabot does not move it.
 # THE MUTATION PASS. `src/` now holds code a mutator changes, so the chain's `mutate` job runs
 # (the `mutate` input is left at its default, true). `mutate-paths` names the classes held to the
-# mutation-clean bar so far, space-separated: `ClinicalExpertiseSectionController` (UAMS-Web/aether-clinical#83)
+# mutation-clean bar so far, space-separated: `ClinicalExpertiseSectionController` (UAMS-Web/aether-clinical#83),
 # the three query scopes (UAMS-Web/aether-clinical#94), and the specialty rule and support classes
 # (UAMS-Web/aether-clinical#98);
 # widen it class by class as each other class is measured, because a pass over all of `src/` would
