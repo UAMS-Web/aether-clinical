@@ -59,7 +59,7 @@ it('fails when the scope alias is unknown, without looking up a term', function 
         ['specialties_acgme::anything', 'specialties_acgme::other'],
     );
 
-    expect($messages)->toBe([__('statamic::validation.specialty_taxonomy_term_type.invalid_rule_config', ['alias' => 'not_a_real_alias'])]);
+    expect($messages)->toBe([__('aether-clinical::validation.specialty_taxonomy_term_type.invalid_rule_config', ['alias' => 'not_a_real_alias'])]);
 });
 
 it('fails when given three parameters', function (): void {
@@ -68,7 +68,7 @@ it('fails when given three parameters', function (): void {
         'research_specialties_acgme::slug',
     );
 
-    expect($messages)->toBe([__('statamic::validation.specialty_taxonomy_term_type.invalid_rule_config', ['alias' => 'specialty,medical,extra'])]);
+    expect($messages)->toBe([__('aether-clinical::validation.specialty_taxonomy_term_type.invalid_rule_config', ['alias' => 'specialty,medical,extra'])]);
 });
 
 it('skips when the value is empty', function (): void {
@@ -86,7 +86,7 @@ it('fails when the term is not found', function (): void {
         ['specialties_acgme::missing', 'specialties_acgme::next'],
     );
 
-    expect($messages)->toBe([__('statamic::validation.specialty_taxonomy_term_type.not_found', ['id' => 'specialties_acgme::missing'])]);
+    expect($messages)->toBe([__('aether-clinical::validation.specialty_taxonomy_term_type.not_found', ['id' => 'specialties_acgme::missing'])]);
 });
 
 it('fails when the taxonomy mismatches a suffixed alias, before reading type', function (): void {
@@ -101,7 +101,7 @@ it('fails when the taxonomy mismatches a suffixed alias, before reading type', f
         ['specialties_aoa::slug', 'specialties_acgme::next'],
     );
 
-    expect($messages)->toBe([__('statamic::validation.specialty_taxonomy_term_type.wrong_taxonomy', ['id' => 'specialties_aoa::slug', 'taxonomy' => 'specialties_aoa'])]);
+    expect($messages)->toBe([__('aether-clinical::validation.specialty_taxonomy_term_type.wrong_taxonomy', ['id' => 'specialties_aoa::slug', 'taxonomy' => 'specialties_aoa'])]);
 });
 
 it('fails when a bare specialty sees a taxonomy outside the allowed set', function (): void {
@@ -148,7 +148,7 @@ it('fails a type-only alias when the specialty_subspecialty_type still mismatche
         ['other_specialties::slug', 'other_specialties::next'],
     );
 
-    expect($messages)->toBe([__('statamic::validation.specialty_taxonomy_term_type.wrong_type', [
+    expect($messages)->toBe([__('aether-clinical::validation.specialty_taxonomy_term_type.wrong_type', [
         'id' => 'other_specialties::slug',
         'type' => SpecialtyTaxonomyTermTypeScope::TYPE_VALUE_SUBSPECIALTY,
         'expected' => SpecialtyTaxonomyTermTypeScope::TYPE_VALUE_SPECIALTY,
@@ -168,7 +168,7 @@ it('fails when the specialty_subspecialty_type mismatches', function (): void {
         'specialties_acgme::slug',
     );
 
-    expect($messages)->toBe([__('statamic::validation.specialty_taxonomy_term_type.wrong_type', [
+    expect($messages)->toBe([__('aether-clinical::validation.specialty_taxonomy_term_type.wrong_type', [
         'id' => 'specialties_acgme::slug',
         'type' => SpecialtyTaxonomyTermTypeScope::TYPE_VALUE_SUBSPECIALTY,
         'expected' => SpecialtyTaxonomyTermTypeScope::TYPE_VALUE_SPECIALTY,
@@ -234,7 +234,7 @@ it('fails a medical research specialty when medical_query is false', function ()
         ['research_specialties_acgme::slug', 'research_specialties_acgme::next'],
     );
 
-    expect($messages)->toBe([__('statamic::validation.specialty_taxonomy_term_type.wrong_medical_query', [
+    expect($messages)->toBe([__('aether-clinical::validation.specialty_taxonomy_term_type.wrong_medical_query', [
         'id' => 'research_specialties_acgme::slug',
         'negation' => '',
         'actual' => 'false',
@@ -317,7 +317,7 @@ it('fails a non-medical research specialty flagged medical, naming the negation'
     expect(specialtyTermTypeMessages(
         new SpecialtyTaxonomyTermTypeRule('specialty', 'non-medical'),
         'research_specialties_acgme::slug',
-    ))->toBe([__('statamic::validation.specialty_taxonomy_term_type.wrong_medical_query', [
+    ))->toBe([__('aether-clinical::validation.specialty_taxonomy_term_type.wrong_medical_query', [
         'id' => 'research_specialties_acgme::slug',
         'negation' => 'not ',
         'actual' => 'true',
@@ -353,7 +353,7 @@ it('describes a medical_query value that is not a boolean', function (mixed $raw
     expect(specialtyTermTypeMessages(
         new SpecialtyTaxonomyTermTypeRule('medical_research_specialty'),
         'research_specialties_acgme::slug',
-    ))->toBe([__('statamic::validation.specialty_taxonomy_term_type.wrong_medical_query', [
+    ))->toBe([__('aether-clinical::validation.specialty_taxonomy_term_type.wrong_medical_query', [
         'id' => 'research_specialties_acgme::slug',
         'negation' => '',
         'actual' => $actual,
@@ -398,7 +398,7 @@ it('names a type that is not a string as its text', function (mixed $raw, string
     expect(specialtyTermTypeMessages(
         new SpecialtyTaxonomyTermTypeRule('specialty_acgme'),
         'specialties_acgme::slug',
-    ))->toBe([__('statamic::validation.specialty_taxonomy_term_type.wrong_type', [
+    ))->toBe([__('aether-clinical::validation.specialty_taxonomy_term_type.wrong_type', [
         'id' => 'specialties_acgme::slug',
         'type' => $type,
         'expected' => SpecialtyTaxonomyTermTypeScope::TYPE_VALUE_SPECIALTY,
@@ -447,3 +447,37 @@ it('refuses a repository result that is not a term', function (): void {
 
     specialtyTermTypeMessages(new SpecialtyTaxonomyTermTypeRule('specialty_acgme'), 'specialties_acgme::slug');
 })->throws(AssertionError::class, 'Term::find must return a LocalizedTerm or Term instance.');
+
+it('reports its message from the add-on itself, with no host translation defined', function (): void {
+    mockTermRepository()->shouldReceive('find')->once()->with('specialties_acgme::missing')->andReturn(null);
+
+    // The text below comes from the add-on's `lang/en/validation.php`; the suite defines no host copy.
+    expect(trans()->hasForLocale('statamic::validation.specialty_taxonomy_term_type.not_found'))->toBeFalse()
+        ->and(specialtyTermTypeMessages(new SpecialtyTaxonomyTermTypeRule('specialty_acgme'), 'specialties_acgme::missing'))
+        ->toBe(['The selected specialty taxonomy term (specialties_acgme::missing) could not be found.']);
+});
+
+it('reads the medical_query message as must be or must not be, with one space', function (string $alias, bool $flag, string $expected): void {
+    $term = Mockery::mock(TaxonomyTerm::class);
+    $term->shouldReceive('taxonomyHandle')->once()->andReturn('research_specialties_acgme');
+    $term->shouldReceive('get')->once()->with(SpecialtyTaxonomyTermTypeScope::TYPE_FIELD)
+        ->andReturn(SpecialtyTaxonomyTermTypeScope::TYPE_VALUE_SPECIALTY);
+    $term->shouldReceive('get')->once()->with(SpecialtyTaxonomyTermTypeScope::MEDICAL_QUERY_FIELD)
+        ->andReturn($flag);
+
+    mockTermRepository()->shouldReceive('find')->once()->with('research_specialties_acgme::slug')->andReturn($term);
+
+    expect(specialtyTermTypeMessages(new SpecialtyTaxonomyTermTypeRule(...explode(',', $alias)), 'research_specialties_acgme::slug'))
+        ->toBe([$expected]);
+})->with([
+    'a medical alias given a non-medical term' => [
+        'medical_research_specialty',
+        false,
+        'The selected term (research_specialties_acgme::slug) must be flagged as a medical research specialty or subspecialty (found: false).',
+    ],
+    'a non-medical alias given a medical term' => [
+        'specialty,non-medical',
+        true,
+        'The selected term (research_specialties_acgme::slug) must not be flagged as a medical research specialty or subspecialty (found: true).',
+    ],
+]);
