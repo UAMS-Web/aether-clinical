@@ -76,7 +76,7 @@ class SpecialtyTaxonomyTermType implements ValidationRule
         if ($this->expectation === null) {
             // Fail fast when the rule parameters are not encodable
             $fail(__(
-                'statamic::validation.specialty_taxonomy_term_type.invalid_rule_config',
+                'aether-clinical::validation.specialty_taxonomy_term_type.invalid_rule_config',
                 [
                     'alias' => $this->ruleParameterDisplay,
                 ]
@@ -104,7 +104,7 @@ class SpecialtyTaxonomyTermType implements ValidationRule
             if ($term === null) {
                 // Record a not-found error for ids the repository cannot resolve
                 $fail(__(
-                    'statamic::validation.specialty_taxonomy_term_type.not_found',
+                    'aether-clinical::validation.specialty_taxonomy_term_type.not_found',
                     [
                         'id' => $id,
                     ]
@@ -127,7 +127,7 @@ class SpecialtyTaxonomyTermType implements ValidationRule
             if (! $this->taxonomyMatchesExpectation($taxonomyHandle)) {
                 // Record a wrong-taxonomy error with the resolved handle for context
                 $fail(__(
-                    'statamic::validation.specialty_taxonomy_term_type.wrong_taxonomy',
+                    'aether-clinical::validation.specialty_taxonomy_term_type.wrong_taxonomy',
                     [
                         'id' => $id,
                         'taxonomy' => $taxonomyHandle,
@@ -148,7 +148,7 @@ class SpecialtyTaxonomyTermType implements ValidationRule
             if ($typeRaw !== $this->expectation['type']) {
                 // Record a type mismatch against the configured scope alias
                 $fail(__(
-                    'statamic::validation.specialty_taxonomy_term_type.wrong_type',
+                    'aether-clinical::validation.specialty_taxonomy_term_type.wrong_type',
                     [
                         'id' => $id,
                         'type' => $typeRaw,
@@ -172,7 +172,7 @@ class SpecialtyTaxonomyTermType implements ValidationRule
                     || $actualBool !== $this->expectation['medical_query']
                 ) {
                     $fail(__(
-                        'statamic::validation.specialty_taxonomy_term_type.wrong_medical_query',
+                        'aether-clinical::validation.specialty_taxonomy_term_type.wrong_medical_query',
                         [
                             'id' => $id,
                             'negation' => $this->expectation['medical_query'] ? '' : 'not ',

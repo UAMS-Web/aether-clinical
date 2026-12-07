@@ -1,6 +1,6 @@
 Written against v0.4.3.
 
-Everything the add-on exposes to a host: configuration files, Antlers tags and modifiers, routes, page builder blocks and a command.
+Everything the add-on exposes to a host: configuration files, Antlers tags and modifiers, routes, page builder blocks, validation messages and a command.
 
 ## Configuration
 
@@ -59,6 +59,10 @@ A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `n
 ## Page builder blocks
 
 Registered in the `uams_health` group: `uamsweb_block_fad_expertise` (Areas of Expertise), `uamsweb_block_fad_clinical_resources` (Clinical Resources), `uamsweb_block_fad_locations` (Locations) and `uamsweb_block_fad_providers` (Providers).
+
+## Validation messages
+
+The `specialty_taxonomy_term_type` rule reports five messages, which the add-on ships in `lang/en/validation.php` and reads as `aether-clinical::validation.specialty_taxonomy_term_type.<key>`: `invalid_rule_config`, `not_found`, `wrong_taxonomy`, `wrong_type` and `wrong_medical_query`. A host changes a line by defining the same key in `lang/vendor/aether-clinical/en/validation.php`; a key it leaves out keeps the add-on's text. A copy under `lang/vendor/statamic/` no longer applies.
 
 ## Command
 
