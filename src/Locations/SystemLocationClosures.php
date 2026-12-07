@@ -448,12 +448,6 @@ class SystemLocationClosures
             return [];
         }
 
-        // An inverted range (bad data) yields nothing
-        if ($end->lt($cursor)) {
-            // Nothing to walk
-            return [];
-        }
-
         // Accumulate contiguous uncovered runs as [start, end] date pairs
         $runs = [];
 
@@ -463,7 +457,7 @@ class SystemLocationClosures
         // Bound the walk against absurd ranges
         $guard = 0;
 
-        // Walk each day in the range
+        // Walk each day in the range; an inverted range (bad data) walks no day, so it yields no runs
         while ($cursor->lte($end) && $guard++ < self::RANGE_DAY_CAP) {
             if ($this->covered($cursor, $coverage)) {
                 // A covered day closes any open run
