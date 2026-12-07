@@ -9,7 +9,7 @@ tabs:
         fields:
           -
             handle: title
-            field: uamsweb_post_settings.title
+            field: aether-shared::uamsweb_post_settings.title
             config:
               required: true
               validate:
@@ -28,7 +28,7 @@ tabs:
         fields:
           -
             handle: syndication_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is this syndicated from another source?'
               clearable: true
@@ -37,7 +37,7 @@ tabs:
                 - sometimes
           -
             handle: syndication_url
-            field: uamsweb_common.url
+            field: aether-shared::uamsweb_common.url
             config:
               display: 'Syndication Source URL'
               localizable: false
@@ -52,7 +52,7 @@ tabs:
         fields:
           -
             handle: intro
-            field: uamsweb_common.article
+            field: aether-shared::uamsweb_common.article
             config:
               display: Introduction
               localizable: false
@@ -76,7 +76,7 @@ tabs:
         fields:
           -
             handle: series
-            field: uamsweb_common_video.series
+            field: aether-shared::uamsweb_common_video.series
           -
             handle: segments
             field:

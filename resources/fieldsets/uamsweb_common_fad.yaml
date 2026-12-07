@@ -317,7 +317,7 @@ fields:
       localizable: false
       fields:
         -
-          import: uamsweb_common_fad_hours
+          import: aether-shared::uamsweb_common_fad_hours
   -
     handle: ontology_fpage_intro
     field:
@@ -334,7 +334,7 @@ fields:
       localizable: false
   -
     handle: ontology_fpage_excerpt_query
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Use Intro Text as the Short Description for Related Ontology Item Section or Subpage?'
       instructions: |-
@@ -361,7 +361,7 @@ fields:
       localizable: false
   -
     handle: ontology_fpage_featured_image
-    field: uamsweb_common_images.image_1280x720_16_9_recommended
+    field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
     config:
       display: 'Override Featured Image for Related Ontology Item Section or Subpage'
       instructions: |-
@@ -413,7 +413,7 @@ fields:
       select_across_sites: true
   -
     handle: page_builder
-    field: uamsweb_common.article
+    field: aether-shared::uamsweb_common.article
     config:
       display: 'Ontology Item Page Builder'
       buttons:
