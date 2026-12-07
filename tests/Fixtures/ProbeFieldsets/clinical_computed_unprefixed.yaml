@@ -1,0 +1,10 @@
+title: Clinical Computed Without Prefix
+fields:
+  -
+    handle: provider_profile_eligible_query
+    field:
+      type: text
+  -
+    handle: provider_entry
+    field:
+      type: text

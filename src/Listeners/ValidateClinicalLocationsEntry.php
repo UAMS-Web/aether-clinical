@@ -209,11 +209,17 @@ class ValidateClinicalLocationsEntry
             /** @var Blueprint $ancestorBlueprint */
             $ancestorBlueprint = $ancestor->blueprint();
             if ($ancestorBlueprint->handle() !== self::LOCATION_BLUEPRINT) {
+                // `continue` here skips the step to the parent and the step count, so the loop
+                // never ends: the mutant hangs rather than failing an assertion.
+                // @pest-mutate-ignore: BreakToContinue
                 break;
             }
 
             $parentDepth++;
             $ancestor = $this->getParent($ancestor);
+            // Counting down never reaches the cycle bound, so a cycle loops forever: the mutant
+            // hangs rather than failing an assertion.
+            // @pest-mutate-ignore: PostIncrementToPostDecrement
             $walked++;
         }
 

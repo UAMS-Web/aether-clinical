@@ -8,11 +8,6 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\View\FileViewFinder;
-use Statamic\Events\CollectionTreeSaving;
-use Statamic\Events\EntryBlueprintFound;
-use Statamic\Events\EntryDeleted;
-use Statamic\Events\EntrySaved;
-use Statamic\Events\EntrySaving;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Search;
 use Statamic\Providers\AddonServiceProvider;
@@ -33,14 +28,6 @@ use UAMSWeb\Aether\Clinical\Http\Controllers\Api\V1\FindADoc\ProviderShowControl
 use UAMSWeb\Aether\Clinical\Http\Controllers\ClinicalExpertiseSectionController;
 use UAMSWeb\Aether\Clinical\Jobs\RefreshProviderEligibilityForDatedLocations;
 use UAMSWeb\Aether\Clinical\Lenses\Gates\ClinicalProviderLensGate;
-use UAMSWeb\Aether\Clinical\Listeners\AddProviderFieldsToPersonBlueprint;
-use UAMSWeb\Aether\Clinical\Listeners\DeriveSpotlightTitleAndSlug;
-use UAMSWeb\Aether\Clinical\Listeners\MirrorSpotlightFeaturedProviderRelationships;
-use UAMSWeb\Aether\Clinical\Listeners\SyncAreaOfExpertiseSectionSearchIndex;
-use UAMSWeb\Aether\Clinical\Listeners\ValidateClinicalExpertiseTree;
-use UAMSWeb\Aether\Clinical\Listeners\ValidateClinicalLocationsEntry;
-use UAMSWeb\Aether\Clinical\Listeners\ValidateClinicalLocationsTree;
-use UAMSWeb\Aether\Clinical\Listeners\ValidateSpecialInterestsScope;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionProvider;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSuggestionPresenter;
 use UAMSWeb\Aether\PageBuilder\BlockRegistry;
@@ -54,6 +41,9 @@ use UAMSWeb\Aether\Search\Contracts\SuggestionPresenter;
  * `composer.json`. Register the add-on's tags, fieldtypes, listeners, routes and
  * the like here, using the properties `AddonServiceProvider` documents, or in
  * `bootAddon()` for anything that needs Statamic booted first.
+ *
+ * The listeners need no list here: Statamic registers each class in `src/Listeners`
+ * for the event its `handle()` method takes.
  */
 class ServiceProvider extends AddonServiceProvider
 {
@@ -95,27 +85,6 @@ class ServiceProvider extends AddonServiceProvider
     ];
 
     /**
-     * The listeners Statamic registers for this add-on.
-     *
-     * @var array<class-string, list<class-string>>
-     */
-    protected $listen = [
-        EntryBlueprintFound::class => [AddProviderFieldsToPersonBlueprint::class],
-        EntrySaving::class => [
-            ValidateClinicalLocationsEntry::class,
-            ValidateSpecialInterestsScope::class,
-            MirrorSpotlightFeaturedProviderRelationships::class,
-            DeriveSpotlightTitleAndSlug::class,
-        ],
-        CollectionTreeSaving::class => [
-            ValidateClinicalExpertiseTree::class,
-            ValidateClinicalLocationsTree::class,
-        ],
-        EntrySaved::class => [SyncAreaOfExpertiseSectionSearchIndex::class],
-        EntryDeleted::class => [SyncAreaOfExpertiseSectionSearchIndex::class],
-    ];
-
-    /**
      * The Vite build of the Control Panel assets. `input` and `publicDirectory`
      * must match `vite.config.js`; the built files are committed under
      * `resources/dist`.
@@ -139,6 +108,9 @@ class ServiceProvider extends AddonServiceProvider
      */
     public function register(): void
     {
+        // AddonServiceProvider inherits Laravel's empty register(), so the call does nothing today;
+        // it stays so a parent that starts registering something is not skipped.
+        // @pest-mutate-ignore: RemoveMethodCall
         parent::register();
 
         // Merge the add-on's defaults under the keys the code reads
@@ -243,7 +215,9 @@ class ServiceProvider extends AddonServiceProvider
         ];
 
         foreach ($blocks as $handle => [$display, $instructions, $icon, $order]) {
-            // Leave a block another add-on holds
+            // Leave a block another add-on holds. The handles are non-numeric strings, which loose
+            // and strict in_array() compare alike.
+            // @pest-mutate-ignore: TrueToFalse
             if (\in_array($handle, $held, true)) {
                 continue;
             }

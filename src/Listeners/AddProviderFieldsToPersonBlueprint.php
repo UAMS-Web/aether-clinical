@@ -70,10 +70,15 @@ final class AddProviderFieldsToPersonBlueprint
     public static function fields(): array
     {
         $parsed = Yaml::parseFile(\dirname(__DIR__, 2).'/resources/person-blueprint-fields.yaml');
+        // The file ships with the add-on and parses to a map with a fields list, so both
+        // operands are false and `||` and `&&` give the same result; only a broken file differs.
+        // @pest-mutate-ignore: BooleanOrToBooleanAnd
         if (! \is_array($parsed) || ! \is_array($parsed['fields'] ?? null)) {
             throw new RuntimeException('resources/person-blueprint-fields.yaml has no fields list.');
         }
 
+        // A YAML sequence parses to a list, so array_values() returns it unchanged.
+        // @pest-mutate-ignore: UnwrapArrayValues
         /** @var list<array{handle: string, field: string|array<string, mixed>, tab: string, section: string, after: string|null, section_after?: string, collapsible?: bool, config?: array<string, mixed>}> */
         return array_values($parsed['fields']);
     }
@@ -97,6 +102,8 @@ final class AddProviderFieldsToPersonBlueprint
         $prefix = \is_string($entry['prefix'] ?? null) ? $entry['prefix'] : '';
         $fieldset = Fieldset::find($entry['import']);
 
+        // The keys of a collection's keys() are already 0, 1, 2 and on, so array_values() changes nothing.
+        // @pest-mutate-ignore: UnwrapArrayValues
         return $fieldset === null ? [] : array_values($fieldset->fields()->all()->keys()->map(fn (string $handle): string => $prefix.$handle)->all());
     }
 
@@ -122,6 +129,8 @@ final class AddProviderFieldsToPersonBlueprint
         foreach ($tabs as $tab) {
             foreach ($tab['sections'] ?? [] as $section) {
                 foreach ($section['fields'] ?? [] as $existing) {
+                    // Field handles are non-numeric strings, which loose and strict in_array() compare alike.
+                    // @pest-mutate-ignore: TrueToFalse
                     if (($existing['handle'] ?? null) === $field['handle'] || \in_array($field['handle'], self::importedHandles($existing), true)) {
                         return $contents;
                     }
@@ -148,6 +157,9 @@ final class AddProviderFieldsToPersonBlueprint
             // Follow the section it followed, or go last when that one is not there
             $index = \count($sections);
             foreach ($sections as $position => $existing) {
+                // A section's display is a string or absent (read as null), which neither `false` nor
+                // `true` is identical to, so the default only ever stops a match.
+                // @pest-mutate-ignore: FalseToTrue
                 if (($existing['display'] ?? null) === ($field['section_after'] ?? false)) {
                     $index = $position + 1;
                     break;
@@ -170,6 +182,9 @@ final class AddProviderFieldsToPersonBlueprint
             foreach ($fields as $position => $existing) {
                 if (($existing['handle'] ?? null) === $field['after']) {
                     $at = $position + 1;
+                    // A blueprint's field handles are unique (Statamic rejects a duplicate), so no
+                    // later field matches and carrying on finds the same position.
+                    // @pest-mutate-ignore: BreakToContinue
                     break;
                 }
             }
