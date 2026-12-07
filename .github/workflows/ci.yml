@@ -21,6 +21,9 @@ name: CI
 # fail on the survivors that remain elsewhere. The pin is v0.26.1 or later because a manual or
 # scheduled run at v0.23.2 ignored `mutate-paths` and mutated all of `src/` (UAMS-Web/uams-ci-workflows#134);
 # from v0.26.1 a one-shard plan lists the files under `mutate-paths`, so those runs follow it too.
+# `mutate-timeout-minutes` is 90, not the default 45: a pull request that changes `ServiceProvider` and the
+# two listeners mutates 317 mutants after an 8-minute base suite, and run 47876612186 was cancelled at
+# 45 minutes with 277 of them tested (UAMS-Web/aether-clinical#95).
 #
 # RUN_REMOTE_CI: budget kill-switch.
 # GitHub Actions minutes bill at the organization level, one pool shared by every UAMS-Web
@@ -79,6 +82,7 @@ jobs:
     if: vars.RUN_REMOTE_CI != 'false'
     with:
       linux-only: true
+      mutate-timeout-minutes: 90
       mutate-paths: >-
         src/Computeds/Ontology/ImpliedOntologyComputedValues.php
         src/Computeds/ProviderPeople/ProviderLayerListingComputedValues.php
