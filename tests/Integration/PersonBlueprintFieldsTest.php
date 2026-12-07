@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Log;
+use Mockery\LegacyMockInterface;
 use Statamic\Events\EntryBlueprintFound;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Fieldset;
@@ -278,6 +280,99 @@ it('leaves the person blueprint without the fields when the listener is not run'
     foreach (INJECTED_HANDLES as $handle) {
         expect($blueprint->hasField($handle))->toBeFalse();
     }
+});
+
+/**
+ * Build a person blueprint with the given tabs, each a list of sections.
+ *
+ * @param  array<string, list<array<string, mixed>>>  $tabs  Sections keyed by tab handle.
+ */
+function personBlueprintWithTabs(array $tabs): StatamicBlueprint
+{
+    $blueprint = new StatamicBlueprint;
+    $blueprint->setHandle('person');
+    $blueprint->setNamespace('collections.people');
+    $blueprint->setContents(['tabs' => array_map(fn (array $sections): array => ['sections' => $sections], $tabs)]);
+
+    return $blueprint;
+}
+
+/**
+ * A section holding text fields with the given handles.
+ *
+ * @param  list<string>  $handles  The field handles.
+ * @return array{display: string, fields: list<array{handle: string, field: array{type: string}}>} The section.
+ */
+function personSectionOf(string $display, array $handles): array
+{
+    return ['display' => $display, 'fields' => array_map(fn (string $handle): array => ['handle' => $handle, 'field' => ['type' => 'text']], $handles)];
+}
+
+it('leaves an event whose blueprint is not a blueprint alone', function (): void {
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound(null));
+})->throwsNoExceptions();
+
+it('logs each field whose tab the blueprint lacks', function (): void {
+    /** @var LegacyMockInterface $log */
+    $log = Log::spy();
+
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound(personBlueprintWithTabs([])));
+
+    // One warning for each of the fifteen fields, each naming its tab and field
+    $log->shouldHaveReceived('warning')->times(15);
+    $log->shouldHaveReceived('warning', ['The person blueprint has no associated_media tab, so the podcast_guest_name_uams_health_talk field was not added.'])->once();
+});
+
+it('does not add a field a prefixed import supplies under its prefixed handle', function (): void {
+    Fieldset::addNamespace('probe', __DIR__.'/../Fixtures/ProbeFieldsets');
+    $blueprint = personBlueprintWithTabs([
+        'computed_fields' => [['display' => 'Computed Fields', 'fields' => [['import' => 'probe::clinical_computed_unprefixed', 'prefix' => 'clinical_']]]],
+    ]);
+
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
+
+    $handles = array_map(fn (array $field): string => is_string($handle = data_get($field, 'handle')) ? $handle : 'import', tabsOf($blueprint)['computed_fields']['sections'][0]['fields']);
+    expect($handles)->toBe(['import', 'brand_organizations', 'asp_filter', 'regions']);
+});
+
+it('puts a field with no sibling first in a section that already has fields', function (): void {
+    $blueprint = personBlueprintWithTabs(['clinical_role' => [personSectionOf('Locations', ['first_field', 'second_field'])]]);
+
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
+
+    expect(layoutOf($blueprint)['clinical_role'][0])->toBe(['display' => 'Locations', 'fields' => ['clinical_locations', 'first_field', 'second_field']]);
+});
+
+it('places a field in the first of two sections with its display name', function (): void {
+    $blueprint = personBlueprintWithTabs(['clinical_role' => [personSectionOf('Locations', ['first_field']), personSectionOf('Locations', ['second_field'])]]);
+
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
+
+    $sections = layoutOf($blueprint)['clinical_role'];
+    expect(array_slice($sections, 0, 2))->toBe([
+        ['display' => 'Locations', 'fields' => ['clinical_locations', 'first_field']],
+        ['display' => 'Locations', 'fields' => ['second_field']],
+    ]);
+});
+
+it('adds a missing section after the first of two sections it follows', function (): void {
+    $blueprint = personBlueprintWithTabs(['associated_media' => [personSectionOf('Featured Videos', ['first_field']), personSectionOf('Featured Videos', ['second_field'])]]);
+
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
+
+    $displays = array_map(fn (array $section): string => $section['display'], layoutOf($blueprint)['associated_media']);
+    expect($displays)->toBe(['Featured Videos', 'UAMS Health Talk Podcast', 'Featured Videos']);
+});
+
+it('adds a missing section with its display, its fields, then its collapsible flag', function (): void {
+    $blueprint = personBlueprintWithTabs(['associated_media' => [personSectionOf('Featured Videos', ['first_field'])]]);
+
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
+
+    $section = tabsOf($blueprint)['associated_media']['sections'][1];
+    expect(array_keys($section))->toBe(['display', 'fields', 'collapsible'])
+        ->and($section['display'])->toBe('UAMS Health Talk Podcast')
+        ->and(array_column($section['fields'], 'handle'))->toBe(['podcast_guest_name_uams_health_talk']);
 });
 
 it('registers the listener for the entry blueprint event', function (): void {

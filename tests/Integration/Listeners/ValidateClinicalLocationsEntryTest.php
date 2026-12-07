@@ -406,3 +406,67 @@ it('logs each rejection with the entry and, where there is one, the parent bluep
     'a content page at the root' => ['landing_page', 'at the root', 'Content page must have a parent', ['entry_id' => 'entry-landing_page']],
     'a content page under another kind of entry' => ['basic_page', 'under another kind', 'Invalid parent for content page', ['entry_id' => 'entry-basic_page', 'parent_blueprint' => 'faq']],
 ]);
+
+it('resolves the parent from the entry data ahead of the request for a new entry', function (): void {
+    $request = Request::create('/', 'POST', ['_parent' => 'request-parent-id']);
+    $listener = new ValidateClinicalLocationsEntry($request);
+
+    $mockEntry = Mockery::mock(Entry::class);
+    $mockEntry->shouldReceive('id')->andReturn('new-entry-id');
+    $mockEntry->shouldReceive('get')->with('parent')->andReturn('data-parent-id');
+
+    EntryFacade::shouldReceive('find')->with('new-entry-id')->andReturn(null);
+    $dataParent = Mockery::mock(Entry::class);
+    EntryFacade::shouldReceive('find')->with('data-parent-id')->andReturn($dataParent);
+    EntryFacade::shouldReceive('find')->with('request-parent-id')->andReturn(Mockery::mock(Entry::class));
+
+    expect(validateLocationsEntryGetParent($listener, $mockEntry))->toBe($dataParent);
+});
+
+it('resolves the parent from the request parent field ahead of parent_id for a new entry', function (): void {
+    $request = Request::create('/', 'POST', ['parent' => 'parent-field-id', 'parent_id' => 'parent-id-field-id']);
+    $listener = new ValidateClinicalLocationsEntry($request);
+
+    $mockEntry = Mockery::mock(Entry::class);
+    $mockEntry->shouldReceive('id')->andReturn('new-entry-id');
+    $mockEntry->shouldReceive('get')->with('parent')->andReturn(null);
+
+    EntryFacade::shouldReceive('find')->with('new-entry-id')->andReturn(null);
+    $parentFieldParent = Mockery::mock(Entry::class);
+    EntryFacade::shouldReceive('find')->with('parent-field-id')->andReturn($parentFieldParent);
+    EntryFacade::shouldReceive('find')->with('parent-id-field-id')->andReturn(Mockery::mock(Entry::class));
+
+    expect(validateLocationsEntryGetParent($listener, $mockEntry))->toBe($parentFieldParent);
+});
+
+it('logs and returns no parent when an existing entry cannot be placed in the tree', function (string $missing, string $logged, array $context): void {
+    /** @var LegacyMockInterface $log */
+    $log = Log::spy();
+    $listener = new ValidateClinicalLocationsEntry(Request::create('/'));
+
+    $mockEntry = Mockery::mock(Entry::class);
+    $mockEntry->shouldReceive('id')->andReturn('existing-entry-id');
+    $mockEntry->shouldReceive('locale')->andReturn('default');
+    EntryFacade::shouldReceive('find')->with('existing-entry-id')->andReturn($mockEntry);
+
+    // The structure exists; the tree, the page and the parent entry go missing in turn
+    $mockStructure = Mockery::mock(Structure::class);
+    StructureFacade::shouldReceive('findByHandle')->with('collection::clinical_locations')->andReturn($mockStructure);
+    $mockTree = Mockery::mock(Tree::class);
+    $mockStructure->shouldReceive('in')->with('default')->andReturn($missing === 'tree' ? null : $mockTree);
+    $mockPage = Mockery::mock(Page::class);
+    $mockTree->shouldReceive('find')->with('existing-entry-id')->andReturn($missing === 'page' ? null : $mockPage);
+    $mockParentPage = Mockery::mock(Page::class);
+    $mockParentPage->shouldReceive('isRoot')->andReturn(false);
+    $mockParentPage->shouldReceive('id')->andReturn('parent-entry-id');
+    $mockPage->shouldReceive('parent')->andReturn($mockParentPage);
+    EntryFacade::shouldReceive('find')->with('parent-entry-id')->andReturn(null);
+
+    expect(validateLocationsEntryGetParent($listener, $mockEntry))->toBeNull();
+
+    $log->shouldHaveReceived('warning')->once()->with('ValidateClinicalLocationsEntry::getParent: '.$logged, $context);
+})->with([
+    'no tree for the site' => ['tree', 'No tree found for site', ['site' => 'default']],
+    'no page for the entry' => ['page', 'Entry not found in tree', ['entry_id' => 'existing-entry-id']],
+    'no entry for the parent page' => ['parent entry', 'Parent entry not found', ['parent_id' => 'parent-entry-id']],
+]);
