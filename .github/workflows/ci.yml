@@ -73,8 +73,8 @@ jobs:
     if: vars.RUN_REMOTE_CI != 'false'
     with:
       linux-only: true
-      mutate: false
-      mutate-paths: src
+      mutate-paths: src/Locations/SystemLocationClosures.php
+      mutate-parallel: true
 
   # Not in the chain: the repository's decision log has an order a person can break by hand.
   decision-log:
