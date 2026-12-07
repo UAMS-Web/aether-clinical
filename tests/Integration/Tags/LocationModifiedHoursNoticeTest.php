@@ -426,3 +426,136 @@ it('treats a rule-less temporary change as a premises exception', function (): v
         ->toContain('Modified hours')
         ->not->toContain('location-hours-notice-mode');
 });
+
+it('renders the exact notice markup for a premises row and a telemedicine row', function (): void {
+    $html = renderHoursNotice([
+        [
+            'type' => 'holiday',
+            'title' => 'Thanksgiving',
+            'rules' => [
+                ['date' => '2026-11-26', 'through' => null, 'service_mode' => 'in_person', 'status' => 'closed'],
+                ['date' => '2026-11-27', 'through' => null, 'service_mode' => 'telemedicine', 'status' => 'open'],
+            ],
+        ],
+    ]);
+
+    expect($html)->toBe(
+        '<section class="location-hours-notice" aria-label="Modified hours">'
+        .'<h2>Modified Hours</h2>'
+        .'<ul class="location-hours-notice-list">'
+        .'<li class="location-hours-notice-item">'
+        .'<strong class="location-hours-notice-title">Thanksgiving</strong>'
+        .' <span class="location-hours-notice-status">Closed</span>'
+        .' <span class="location-hours-notice-dates">Nov 26, 2026</span>'
+        .'</li>'
+        .'<li class="location-hours-notice-item">'
+        .'<strong class="location-hours-notice-title">Thanksgiving</strong>'
+        .' <span class="location-hours-notice-mode">Telemedicine</span>'
+        .' <span class="location-hours-notice-status">Modified hours</span>'
+        .' <span class="location-hours-notice-dates">Nov 27, 2026</span>'
+        .'</li>'
+        .'</ul>'
+        .'</section>'
+    );
+});
+
+it('skips a dateless holiday rule and keeps the rules after it', function (): void {
+    $html = renderHoursNotice([
+        [
+            'type' => 'holiday',
+            'title' => 'Holidays',
+            'rules' => [
+                ['date' => null, 'through' => null, 'service_mode' => 'in_person', 'status' => 'closed'],
+                ['date' => '2026-12-25', 'through' => null, 'service_mode' => 'in_person', 'status' => 'closed'],
+            ],
+        ],
+    ]);
+
+    expect(substr_count($html, 'location-hours-notice-item'))->toBe(1);
+    expect($html)->toContain('>Dec 25, 2026</span>');
+});
+
+it('skips a temporary change with no start date and keeps the entries after it', function (): void {
+    $html = renderHoursNotice([
+        [
+            'type' => 'temporary_change',
+            'title' => 'Undated Change',
+            'valid_from' => null,
+            'valid_through' => '2026-08-05',
+            'rules' => [],
+        ],
+        [
+            'type' => 'holiday',
+            'title' => 'Christmas',
+            'rules' => [
+                ['date' => '2026-12-25', 'through' => null, 'service_mode' => 'in_person', 'status' => 'closed'],
+            ],
+        ],
+    ]);
+
+    expect($html)
+        ->toContain('>Christmas</strong>')
+        ->not->toContain('Undated Change');
+});
+
+it('skips an elapsed temporary change and keeps the entries after it', function (): void {
+    $html = renderHoursNotice([
+        [
+            'type' => 'temporary_change',
+            'title' => 'Old Renovation',
+            'valid_from' => '2026-06-01',
+            'valid_through' => '2026-06-30',
+            'rules' => [],
+        ],
+        [
+            'type' => 'holiday',
+            'title' => 'Christmas',
+            'rules' => [
+                ['date' => '2026-12-25', 'through' => null, 'service_mode' => 'in_person', 'status' => 'closed'],
+            ],
+        ],
+    ]);
+
+    expect($html)
+        ->toContain('>Christmas</strong>')
+        ->not->toContain('Old Renovation');
+});
+
+it('summarizes a rule-less temporary change as "Modified hours" in its status, not "Closed"', function (): void {
+    // The section's aria-label always reads "Modified hours", so the status span is what is asserted
+    $html = renderHoursNotice([
+        [
+            'type' => 'temporary_change',
+            'title' => 'Building works',
+            'valid_from' => '2026-08-01',
+            'valid_through' => '2026-08-03',
+            'rules' => [],
+        ],
+    ]);
+
+    expect($html)
+        ->toContain('<span class="location-hours-notice-status">Modified hours</span>')
+        ->not->toContain('>Closed</span>');
+});
+
+it('falls back to the raw dates when a window cannot be parsed', function (array $entry, string $dates): void {
+    expect(renderHoursNotice([$entry]))
+        ->toContain('<span class="location-hours-notice-dates">'.$dates.'</span>');
+})->with([
+    'open-ended change' => [
+        ['type' => 'temporary_change', 'title' => 'Change', 'valid_from' => 'TBD', 'valid_through' => null, 'rules' => []],
+        'TBD',
+    ],
+    'single-date holiday' => [
+        ['type' => 'holiday', 'title' => 'Holiday', 'rules' => [
+            ['date' => 'TBD', 'through' => null, 'service_mode' => 'in_person', 'status' => 'closed'],
+        ]],
+        'TBD',
+    ],
+    'holiday range' => [
+        ['type' => 'holiday', 'title' => 'Holiday', 'rules' => [
+            ['date' => 'TBD', 'through' => 'TBA', 'service_mode' => 'in_person', 'status' => 'closed'],
+        ]],
+        'TBD – TBA',
+    ],
+]);

@@ -1,0 +1,136 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Support\Collection as LaravelCollection;
+use Statamic\Entries\Entry as EntryObject;
+use Statamic\Facades\Antlers;
+use Statamic\Facades\Entry;
+use Statamic\Stache\Query\EntryQueryBuilder;
+use UAMSWeb\Aether\Clinical\Tags\ClinicalResourceFacets;
+
+/**
+ * The `clinical_resource_facets` tag: the location and area of expertise options
+ * for the `clinical_resources` archive (UAMS-Web/uams-statamic#1583).
+ *
+ * Runs against real persisted entries, because which entries the query keeps
+ * (collection, published, blueprint) is the behavior under test.
+ *
+ * @command  vendor/bin/pest tests/Integration/Tags/ClinicalResourceFacetsTest.php
+ */
+
+/**
+ * Persist one entry.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function facetEntry(string $collection, string $blueprint, string $slug, array $data, bool $published = true): void
+{
+    /** @var EntryObject $entry */
+    $entry = Entry::make();
+    $entry->collection($collection);
+    $entry->blueprint($blueprint);
+    $entry->id($collection.'-'.$slug);
+    $entry->slug($slug);
+    $entry->published($published);
+    $entry->data($data);
+    $entry->saveQuietly();
+}
+
+/**
+ * An unsaved entry carrying the given slug and data, for a stubbed query result.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function unsavedFacetEntry(?string $slug, array $data): EntryObject
+{
+    /** @var EntryObject $entry */
+    $entry = Entry::make();
+    $entry->collection('clinical_locations');
+    $entry->slug($slug);
+    $entry->data($data);
+
+    return $entry;
+}
+
+/**
+ * Stand a query returning the given items in for `Entry::query()`.
+ *
+ * @param  list<mixed>  $items
+ */
+function stubFacetQuery(array $items): void
+{
+    $query = Mockery::mock(EntryQueryBuilder::class);
+    $query->shouldReceive('where')->andReturnSelf();
+    $query->shouldReceive('get')->andReturn(new LaravelCollection($items));
+
+    Entry::shouldReceive('query')->andReturn($query);
+}
+
+it('lists every published location as slug and title, in title order ignoring case', function (): void {
+    // Slugs and ids run in the reverse of title order, and two titles are lowercase, so only a case-insensitive title sort gives the expected order
+    facetEntry('clinical_locations', 'location', 'a-north', ['title' => 'north clinic']);
+    facetEntry('clinical_locations', 'basic_page', 'b-main', ['title' => 'Main Campus']);
+    facetEntry('clinical_locations', 'location', 'c-benton', ['title' => 'Benton']);
+    facetEntry('clinical_locations', 'location', 'd-valley', ['title' => 'apple Valley']);
+    facetEntry('clinical_locations', 'location', 'draft', ['title' => 'Draft Clinic'], published: false);
+    facetEntry('clinical_expertise', 'clinical_expertise', 'cancer', ['title' => 'Cancer Care']);
+
+    expect(new ClinicalResourceFacets()->locations())->toBe([
+        ['slug' => 'd-valley', 'title' => 'apple Valley'],
+        ['slug' => 'c-benton', 'title' => 'Benton'],
+        ['slug' => 'b-main', 'title' => 'Main Campus'],
+        ['slug' => 'a-north', 'title' => 'north clinic'],
+    ]);
+});
+
+it('lists only the published areas of expertise on the clinical_expertise blueprint', function (): void {
+    facetEntry('clinical_expertise', 'clinical_expertise', 'urology', ['title' => 'Urology']);
+    facetEntry('clinical_expertise', 'clinical_expertise', 'cancer', ['title' => 'Cancer Care']);
+    facetEntry('clinical_expertise', 'basic_page', 'cancer-faq', ['title' => 'Cancer FAQ']);
+    facetEntry('clinical_expertise', 'clinical_expertise', 'draft', ['title' => 'Draft Area'], published: false);
+    facetEntry('clinical_locations', 'location', 'main', ['title' => 'Main Campus']);
+
+    expect(new ClinicalResourceFacets()->expertise())->toBe([
+        ['slug' => 'cancer', 'title' => 'Cancer Care'],
+        ['slug' => 'urology', 'title' => 'Urology'],
+    ]);
+});
+
+it('renders the options through the Antlers tag pair', function (): void {
+    facetEntry('clinical_locations', 'location', 'main', ['title' => 'Main Campus']);
+    facetEntry('clinical_expertise', 'clinical_expertise', 'cancer', ['title' => 'Cancer Care']);
+
+    $html = (string) Antlers::parse(
+        '{{ clinical_resource_facets:locations }}[{{ slug }}|{{ title }}]{{ /clinical_resource_facets:locations }}'
+        .'{{ clinical_resource_facets:expertise }}[{{ slug }}|{{ title }}]{{ /clinical_resource_facets:expertise }}',
+        []
+    );
+
+    expect($html)->toBe('[main|Main Campus][cancer|Cancer Care]');
+});
+
+it('returns no options when the collection has no entries', function (): void {
+    expect(new ClinicalResourceFacets()->locations())->toBe([]);
+});
+
+it('skips a result that is not an entry and keeps the entries after it', function (): void {
+    stubFacetQuery([new stdClass, unsavedFacetEntry('main', ['title' => 'Main Campus'])]);
+
+    expect(new ClinicalResourceFacets()->locations())->toBe([
+        ['slug' => 'main', 'title' => 'Main Campus'],
+    ]);
+});
+
+it('skips an entry without a usable slug or title', function (?string $slug, mixed $title): void {
+    stubFacetQuery([unsavedFacetEntry($slug, ['title' => $title])]);
+
+    expect(new ClinicalResourceFacets()->locations())->toBe([]);
+})->with([
+    'no slug' => [null, 'Main Campus'],
+    // Statamic reads a blank slug back as null, but converts a stored one to a slug on read, so punctuation alone reads back as ''
+    'slug of punctuation only' => ['!!!', 'Main Campus'],
+    'no title' => ['main', null],
+    'empty title' => ['main', ''],
+    'title that is not a string' => ['main', 42],
+]);
