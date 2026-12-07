@@ -12,8 +12,9 @@ name: CI
 # the chain reaches this repository only when the tag here moves. Dependabot does not move it.
 # THE MUTATION PASS. `src/` now holds code a mutator changes, so the chain's `mutate` job runs
 # (the `mutate` input is left at its default, true). `mutate-paths` names the classes held to the
-# mutation-clean bar so far, space-separated: `ClinicalExpertiseSectionController` (UAMS-Web/aether-clinical#83)
-# and the three query scopes (UAMS-Web/aether-clinical#94);
+# mutation-clean bar so far, space-separated: `ClinicalExpertiseSectionController` (UAMS-Web/aether-clinical#83),
+# the three query scopes (UAMS-Web/aether-clinical#94), and the hours and facet tags and the time
+# modifier (UAMS-Web/aether-clinical#97);
 # widen it class by class as each other class is measured, because a pass over all of `src/` would
 # fail on the survivors that remain elsewhere. The pin is v0.26.1 or later because a manual or
 # scheduled run at v0.23.2 ignored `mutate-paths` and mutated all of `src/` (UAMS-Web/uams-ci-workflows#134);
@@ -78,9 +79,12 @@ jobs:
       linux-only: true
       mutate-paths: >-
         src/Http/Controllers/ClinicalExpertiseSectionController.php
+        src/Modifiers/ApStyleTime.php
         src/Scopes/ClinicalLocationsArchiveFilter.php
         src/Scopes/ClinicalResourcesArchiveFilter.php
         src/Scopes/OntologyOverlapRegions.php
+        src/Tags/ClinicalResourceFacets.php
+        src/Tags/LocationModifiedHoursNotice.php
 
   # Not in the chain: the repository's decision log has an order a person can break by hand.
   decision-log:
