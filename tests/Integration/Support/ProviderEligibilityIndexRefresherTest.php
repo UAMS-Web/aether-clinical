@@ -173,6 +173,25 @@ it('reads a stored single ID as well as a stored list', function (): void {
         ->and(refresherEligibilityIndex()->get($person->id()))->toBeTrue();
 });
 
+it('reads a location index that holds a single ID rather than a list', function (): void {
+    $location = refresherLocation('single');
+    $person = refresherPerson('single-indexed', [$location->id()]);
+    refresherPlant($person, false);
+
+    // An entries field limited to one item indexes a bare ID; the stand-in field indexes a list,
+    // so the bare ID is planted directly
+    $entries = mustBe(AggregateStore::class, Stache::store('entries'), 'the entries store');
+    $people = mustBe(Store::class, $entries->store('people'), 'the people store');
+    $locations = mustBe(Index::class, $people->index('clinical_locations'), 'the location index');
+    $locations->put($person->id(), $location->id());
+    $locations->cache();
+
+    $refreshed = (new ProviderEligibilityIndexRefresher)->refreshPeopleLinking([mustBeString($location->id(), 'the location id')]);
+
+    expect($refreshed)->toBe(1)
+        ->and(refresherEligibilityIndex()->get($person->id()))->toBeTrue();
+});
+
 it('skips a stored value that cannot be an entry ID', function (mixed $stored): void {
     $location = refresherLocation('real');
     $person = refresherPerson('odd', $stored);

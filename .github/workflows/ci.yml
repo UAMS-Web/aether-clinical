@@ -14,8 +14,8 @@ name: CI
 # (the `mutate` input is left at its default, true). `mutate-paths` names the classes held to the
 # mutation-clean bar so far, space-separated: `ClinicalExpertiseSectionController` (UAMS-Web/aether-clinical#83),
 # the three query scopes (UAMS-Web/aether-clinical#94), the provider and ontology computeds
-# (UAMS-Web/aether-clinical#96), and the service provider, the two listeners and the two computed
-# registrars (UAMS-Web/aether-clinical#95);
+# (UAMS-Web/aether-clinical#96), the specialty rule and support classes (UAMS-Web/aether-clinical#98),
+# and the service provider, the two listeners and the two computed registrars (UAMS-Web/aether-clinical#95);
 # widen it class by class as each other class is measured, because a pass over all of `src/` would
 # fail on the survivors that remain elsewhere. The pin is v0.26.1 or later because a manual or
 # scheduled run at v0.23.2 ignored `mutate-paths` and mutated all of `src/` (UAMS-Web/uams-ci-workflows#134);
@@ -87,10 +87,15 @@ jobs:
         src/Http/Controllers/ClinicalExpertiseSectionController.php
         src/Listeners/AddProviderFieldsToPersonBlueprint.php
         src/Listeners/ValidateClinicalLocationsEntry.php
+        src/Locations/LocationInheritedGalleryService.php
+        src/Rules/SpecialtyTaxonomyTermType.php
         src/Scopes/ClinicalLocationsArchiveFilter.php
         src/Scopes/ClinicalResourcesArchiveFilter.php
         src/Scopes/OntologyOverlapRegions.php
+        src/Search/AreaOfExpertiseSuggestionPresenter.php
         src/ServiceProvider.php
+        src/Support/ProviderEligibilityIndexRefresher.php
+        src/Support/ReplicatorSetFlattener.php
 
   # Not in the chain: the repository's decision log has an order a person can break by hand.
   decision-log:
