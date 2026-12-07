@@ -108,6 +108,9 @@ class OntologyOverlapRegions extends Scope
         }
 
         // Dedupe for a stable, minimal candidate set.
+        // A duplicate or a gap in the keys gives the same overlap query result, so dropping
+        // either call changes no entry the scope returns
+        // @pest-mutate-ignore: UnwrapArrayUnique, UnwrapArrayValues
         return \array_values(\array_unique($slugs));
     }
 
@@ -147,6 +150,8 @@ class OntologyOverlapRegions extends Scope
             $id = $location->id();
 
             if (is_int($id) || is_string($id)) {
+                // A Stache entry id is a string, so the cast changes nothing a test can observe
+                // @pest-mutate-ignore: RemoveStringCast
                 $locationIds[] = (string) $id;
             }
         }

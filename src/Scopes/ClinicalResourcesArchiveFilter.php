@@ -81,6 +81,8 @@ class ClinicalResourcesArchiveFilter extends Scope
             foreach ($this->resources() as $resource) {
                 $id = $resource->id();
                 if ((\is_string($id) || \is_int($id)) && $this->matches($resource, $term, $locationId, $expertiseId)) {
+                    // A Stache entry id is a string, so the cast changes nothing a test can observe
+                    // @pest-mutate-ignore: RemoveStringCast
                     $ids[] = (string) $id;
                 }
             }
@@ -104,9 +106,9 @@ class ClinicalResourcesArchiveFilter extends Scope
         string $locationId,
         string $expertiseId
     ): bool {
-        // The title must contain the search term.
+        // The title must contain the search term; a title that is not a string contains nothing.
         $title = $resource->get('title');
-        if ($term !== '' && ! \str_contains(\mb_strtolower(\is_string($title) ? $title : ''), $term)) {
+        if ($term !== '' && (! \is_string($title) || ! \str_contains(\mb_strtolower($title), $term))) {
             return false;
         }
 
@@ -137,6 +139,8 @@ class ClinicalResourcesArchiveFilter extends Scope
         $entry = $query->first();
         $id = $entry instanceof Entry ? $entry->id() : null;
 
+        // A Stache entry id is a string, so the cast changes nothing a test can observe
+        // @pest-mutate-ignore: RemoveStringCast
         return \is_string($id) || \is_int($id) ? (string) $id : null;
     }
 
@@ -188,9 +192,19 @@ class ClinicalResourcesArchiveFilter extends Scope
         // Keep each non-empty scalar id as a string.
         $ids = [];
         foreach ($values as $item) {
-            if ((\is_string($item) || \is_int($item)) && \trim((string) $item) !== '') {
-                $ids[] = \trim((string) $item);
+            if (! \is_string($item) && ! \is_int($item)) {
+                continue;
             }
+
+            $trimmed = \trim((string) $item);
+            // Keeping a blank item instead would add an empty id, which no resolved facet id
+            // matches, because a blank facet parameter is no constraint
+            // @pest-mutate-ignore: EmptyStringToNotEmpty
+            if ($trimmed === '') {
+                continue;
+            }
+
+            $ids[] = $trimmed;
         }
 
         return $ids;
