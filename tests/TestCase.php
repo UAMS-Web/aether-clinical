@@ -11,6 +11,12 @@ use Statamic\Testing\AddonTestCase;
 use UAMSWeb\Aether\Campus\ServiceProvider as CampusServiceProvider;
 use UAMSWeb\Aether\Clinical\ServiceProvider;
 use UAMSWeb\Aether\Clinical\Tests\Support\HidesPrivateEntries;
+use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Email;
+use UAMSWeb\Aether\Fieldtypes\Fieldtypes\MaskField;
+use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Phone;
+use UAMSWeb\Aether\Fieldtypes\Fieldtypes\TermsSearchIndex;
+use UAMSWeb\Aether\Fieldtypes\Fieldtypes\TrueFalse;
+use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Url;
 use UAMSWeb\Aether\Fieldtypes\ServiceProvider as FieldtypesServiceProvider;
 use UAMSWeb\Aether\PageBuilder\BlockRegistry;
 use UAMSWeb\Aether\People\ServiceProvider as PeopleServiceProvider;
@@ -52,6 +58,14 @@ abstract class TestCase extends AddonTestCase
         Fieldset::addNamespace('aether-page-builder', __DIR__.'/../vendor/uams-web/aether-page-builder/resources/fieldsets');
         Fieldset::addNamespace('aether-people', __DIR__.'/../vendor/uams-web/aether-people/resources/fieldsets');
         Fieldset::addNamespace('aether-shared', __DIR__.'/../vendor/uams-web/aether-shared/resources/fieldsets');
+
+        // The shared fields the blueprints name (UAMS-Web/aether-clinical#106) use these fieldtypes, which
+        // statamic/cms does not ship; aether-fieldtypes registers them on boot only where it is in the add-on
+        // manifest, so they are registered here. Its other fieldtypes stay out: several share a handle with a
+        // core fieldtype and would replace it in every test.
+        foreach ([Email::class, MaskField::class, Phone::class, TermsSearchIndex::class, TrueFalse::class, Url::class] as $fieldtype) {
+            $fieldtype::register();
+        }
 
         // The people add-on's provider serves its collection blueprints from its own boot step, which runs only
         // where it is in the add-on manifest, so the namespaces the provider tests save entries into are added here
