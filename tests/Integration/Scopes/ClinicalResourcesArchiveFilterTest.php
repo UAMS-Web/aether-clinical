@@ -48,7 +48,8 @@ beforeEach(function (): void {
     ]);
     clinicalResourcesArchiveFilterEntry('clinical_resources', 'parking-map', [
         'title' => 'Parking Map',
-        'clinical_locations' => [$downtown, '', '  ', null, ['nested'], 7],
+        // Noise before the real id: each item is skipped, and the loop carries on to the id.
+        'clinical_locations' => [null, ['nested'], '', '  ', 7, $downtown],
     ]);
     // A page relating to a location: only `clinical_resources` entries are candidates.
     clinicalResourcesArchiveFilterEntry('pages', 'heart-page', [

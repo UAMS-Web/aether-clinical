@@ -47,7 +47,8 @@ beforeEach(function (): void {
     clinicalLocationsArchiveFilterEntry('clinical_locations', 'river-clinic', [
         'title' => 'River Clinic',
         'regions' => ['northwest-arkansas', 'central-arkansas'],
-        'location_types' => ['clinic', '', '  ', 7],
+        // Noise before the real type: each item is skipped, and the loop carries on to the type.
+        'location_types' => [7, '', '  ', 'clinic'],
     ]);
     clinicalLocationsArchiveFilterEntry('clinical_locations', 'untitled', [
         'title' => ['not', 'a', 'string'],
