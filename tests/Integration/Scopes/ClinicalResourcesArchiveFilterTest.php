@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Collection;
+use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
+use Statamic\Query\Builder;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use UAMSWeb\Aether\Clinical\Scopes\ClinicalResourcesArchiveFilter;
 
@@ -16,6 +18,8 @@ use UAMSWeb\Aether\Clinical\Scopes\ClinicalResourcesArchiveFilter;
  *
  * @command  vendor/bin/pest tests/Integration/Scopes/ClinicalResourcesArchiveFilterTest.php
  */
+uses(MockeryPHPUnitIntegration::class);
+
 beforeEach(function (): void {
     isolateStacheAndBlueprintsIn('clinical-resources-archive-filter');
 
@@ -44,7 +48,12 @@ beforeEach(function (): void {
     ]);
     clinicalResourcesArchiveFilterEntry('clinical_resources', 'parking-map', [
         'title' => 'Parking Map',
-        'clinical_locations' => [$downtown, '', '  ', null, ['nested']],
+        'clinical_locations' => [$downtown, '', '  ', null, ['nested'], 7],
+    ]);
+    // A page relating to a location: only `clinical_resources` entries are candidates.
+    clinicalResourcesArchiveFilterEntry('pages', 'heart-page', [
+        'title' => 'Heart Page',
+        'clinical_locations' => [$downtown],
     ]);
     clinicalResourcesArchiveFilterEntry('clinical_resources', 'untitled', [
         'title' => 42,
@@ -147,4 +156,104 @@ it('empties the listing when a search term matches no title', function (): void 
 it('reads the parameters from an ArrayAccess bag', function (): void {
     expect(clinicalResourcesArchiveFilterSlugs(['location' => 'ozark', 'expertise' => 'cardiology'], true))
         ->toBe(['heart-guide']);
+});
+
+/**
+ * The id of the entry with a slug in a collection.
+ */
+function clinicalResourcesArchiveFilterId(string $collection, string $slug): string
+{
+    /** @var EntryQueryBuilder $query */
+    $query = Entry::query();
+    $query->where('collection', $collection);
+    $query->where('slug', $slug);
+
+    $entry = $query->first();
+    $id = $entry instanceof Statamic\Entries\Entry ? $entry->id() : null;
+
+    return is_string($id) ? $id : '';
+}
+
+/**
+ * Apply the scope to a query builder mock.
+ *
+ * @param  array<string, mixed>  $values
+ */
+function clinicalResourcesArchiveFilterApply(Builder $query, array $values): void
+{
+    new ClinicalResourcesArchiveFilter()->apply($query, $values);
+}
+
+it('adds no id constraint at all when no parameter is given', function (): void {
+    $query = Mockery::mock(Builder::class);
+    $query->shouldNotReceive('whereIn');
+
+    clinicalResourcesArchiveFilterApply($query, ['q' => '', 'location' => '', 'expertise' => '']);
+});
+
+it('constrains to the no-match sentinel when nothing matches', function (): void {
+    $query = Mockery::mock(Builder::class);
+    $query->shouldReceive('whereIn')->once()->with('id', ['__no_matching_clinical_resource__']);
+
+    clinicalResourcesArchiveFilterApply($query, ['location' => 'nowhere']);
+});
+
+it('constrains to the ids of matching resources only, not to entries in other collections', function (): void {
+    $expected = [
+        clinicalResourcesArchiveFilterId('clinical_resources', 'heart-guide'),
+        clinicalResourcesArchiveFilterId('clinical_resources', 'parking-map'),
+        clinicalResourcesArchiveFilterId('clinical_resources', 'untitled'),
+    ];
+    sort($expected);
+    $query = Mockery::mock(Builder::class);
+    $query->shouldReceive('whereIn')->once()->with('id', Mockery::on(function (mixed $ids) use ($expected): bool {
+        if (! is_array($ids)) {
+            return false;
+        }
+        sort($ids);
+
+        return $ids === $expected;
+    }));
+
+    clinicalResourcesArchiveFilterApply($query, ['location' => 'downtown']);
+});
+
+it('resolves a facet slug only within its own collection', function (): void {
+    // `pediatrics` is a page, not a location: a resource relating to that page is not at a location of that name.
+    clinicalResourcesArchiveFilterEntry('clinical_resources', 'odd-link', [
+        'title' => 'Odd Link',
+        'clinical_locations' => [clinicalResourcesArchiveFilterId('pages', 'pediatrics')],
+    ]);
+
+    expect(clinicalResourcesArchiveFilterSlugs(['location' => 'pediatrics']))->toBe([]);
+});
+
+it('compares stored ids as exact strings, never loosely', function (): void {
+    // `'10' == '1e1'` is true under a loose comparison, so a loose match would include this resource.
+    foreach ([['clinical_locations', 'ten', '10'], ['clinical_expertise', 'two-hundred', '200']] as [$collection, $slug, $id]) {
+        /** @var Statamic\Entries\Entry $entry */
+        $entry = Entry::make();
+        /** @var Statamic\Entries\Entry $entry */
+        $entry = $entry->id($id);
+        /** @var Statamic\Entries\Entry $entry */
+        $entry = $entry->collection($collection);
+        /** @var Statamic\Entries\Entry $entry */
+        $entry = $entry->slug($slug);
+        /** @var Statamic\Entries\Entry $entry */
+        $entry = $entry->data(['title' => $slug]);
+        $entry->saveQuietly();
+    }
+    clinicalResourcesArchiveFilterEntry('clinical_resources', 'loose', [
+        'title' => 'Loose',
+        'clinical_locations' => ['1e1'],
+        'clinical_expertise' => ['2e2'],
+    ]);
+    clinicalResourcesArchiveFilterEntry('clinical_resources', 'exact', [
+        'title' => 'Exact',
+        'clinical_locations' => [10],
+        'clinical_expertise' => ['200'],
+    ]);
+
+    expect(clinicalResourcesArchiveFilterSlugs(['location' => 'ten']))->toBe(['exact'])
+        ->and(clinicalResourcesArchiveFilterSlugs(['expertise' => 'two-hundred']))->toBe(['exact']);
 });

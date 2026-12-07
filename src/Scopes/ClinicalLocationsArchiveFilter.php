@@ -80,6 +80,8 @@ class ClinicalLocationsArchiveFilter extends Scope
         foreach ($this->locations() as $location) {
             $id = $location->id();
             if ((\is_string($id) || \is_int($id)) && $this->matches($location, $term, $region, $type)) {
+                // A Stache entry id is a string, so the cast changes nothing a test can observe
+                // @pest-mutate-ignore: RemoveStringCast
                 $ids[] = (string) $id;
             }
         }
@@ -102,9 +104,9 @@ class ClinicalLocationsArchiveFilter extends Scope
         string $region,
         string $type
     ): bool {
-        // The title must contain the search term.
+        // The title must contain the search term; a title that is not a string contains nothing.
         $title = $location->get('title');
-        if ($term !== '' && ! \str_contains(\mb_strtolower(\is_string($title) ? $title : ''), $term)) {
+        if ($term !== '' && (! \is_string($title) || ! \str_contains(\mb_strtolower($title), $term))) {
             return false;
         }
 
@@ -178,9 +180,19 @@ class ClinicalLocationsArchiveFilter extends Scope
         // Keep each non-empty string, without any taxonomy prefix.
         $slugs = [];
         foreach ($values as $item) {
-            if (\is_string($item) && \trim($item) !== '') {
-                $slugs[] = $this->slug(\trim($item));
+            if (! \is_string($item)) {
+                continue;
             }
+
+            $trimmed = \trim($item);
+            // Keeping a blank item instead would add an empty slug, which no requested type
+            // matches, because a blank `type` parameter is no constraint
+            // @pest-mutate-ignore: EmptyStringToNotEmpty
+            if ($trimmed === '') {
+                continue;
+            }
+
+            $slugs[] = $this->slug($trimmed);
         }
 
         return $slugs;

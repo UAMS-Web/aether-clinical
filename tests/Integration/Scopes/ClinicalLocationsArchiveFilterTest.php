@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Collection;
+use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
+use Statamic\Query\Builder;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use UAMSWeb\Aether\Clinical\Locations\LocationInheritedAddressService;
 use UAMSWeb\Aether\Clinical\Scopes\ClinicalLocationsArchiveFilter;
@@ -19,6 +21,8 @@ use UAMSWeb\Aether\Clinical\Scopes\ClinicalLocationsArchiveFilter;
  *
  * @command  vendor/bin/pest tests/Integration/Scopes/ClinicalLocationsArchiveFilterTest.php
  */
+uses(MockeryPHPUnitIntegration::class);
+
 beforeEach(function (): void {
     isolateStacheAndBlueprintsIn('clinical-locations-archive-filter');
 
@@ -38,7 +42,7 @@ beforeEach(function (): void {
     clinicalLocationsArchiveFilterEntry('clinical_locations', 'ozark-hospital', [
         'title' => 'Ozark Hospital',
         'regions' => ['regions::northwest-arkansas'],
-        'location_types' => 'hospital',
+        'location_types' => ' hospital ',
     ]);
     clinicalLocationsArchiveFilterEntry('clinical_locations', 'river-clinic', [
         'title' => 'River Clinic',
@@ -154,4 +158,76 @@ it('empties the listing when nothing matches', function (): void {
 it('reads the parameters from an ArrayAccess bag', function (): void {
     expect(clinicalLocationsArchiveFilterSlugs(['region' => 'northwest-arkansas', 'type' => 'hospital'], true))
         ->toBe(['ozark-hospital']);
+});
+
+/**
+ * The id of the entry with a slug in a collection.
+ */
+function clinicalLocationsArchiveFilterId(string $collection, string $slug): string
+{
+    /** @var EntryQueryBuilder $query */
+    $query = Entry::query();
+    $query->where('collection', $collection);
+    $query->where('slug', $slug);
+
+    $entry = $query->first();
+    $id = $entry instanceof Statamic\Entries\Entry ? $entry->id() : null;
+
+    return is_string($id) ? $id : '';
+}
+
+/**
+ * Apply the scope to a query builder mock.
+ *
+ * @param  array<string, mixed>  $values
+ */
+function clinicalLocationsArchiveFilterApply(Builder $query, array $values): void
+{
+    new ClinicalLocationsArchiveFilter(app(LocationInheritedAddressService::class))->apply($query, $values);
+}
+
+it('adds no id constraint at all when no parameter is given', function (): void {
+    $query = Mockery::mock(Builder::class);
+    $query->shouldNotReceive('whereIn');
+
+    clinicalLocationsArchiveFilterApply($query, ['q' => '', 'region' => '', 'type' => '']);
+});
+
+it('constrains to the no-match sentinel when nothing matches', function (): void {
+    $query = Mockery::mock(Builder::class);
+    $query->shouldReceive('whereIn')->once()->with('id', ['__no_matching_clinical_location__']);
+
+    clinicalLocationsArchiveFilterApply($query, ['type' => 'lab']);
+});
+
+it('constrains to the ids of matching locations only, not to entries in other collections', function (): void {
+    $expected = [
+        clinicalLocationsArchiveFilterId('clinical_locations', 'downtown-clinic'),
+        clinicalLocationsArchiveFilterId('clinical_locations', 'river-clinic'),
+    ];
+    sort($expected);
+    $query = Mockery::mock(Builder::class);
+    $query->shouldReceive('whereIn')->once()->with('id', Mockery::on(function (mixed $ids) use ($expected): bool {
+        if (! is_array($ids)) {
+            return false;
+        }
+        sort($ids);
+
+        return $ids === $expected;
+    }));
+
+    clinicalLocationsArchiveFilterApply($query, ['type' => 'clinic']);
+});
+
+it('compares regions and types as exact strings, never loosely', function (): void {
+    // `'10' == '1e1'` is true under a loose comparison, so a loose match would include this location.
+    clinicalLocationsArchiveFilterEntry('clinical_locations', 'numeric-clinic', [
+        'title' => 'Numeric Clinic',
+        'regions' => ['1e1'],
+        'location_types' => ['1e1'],
+    ]);
+
+    expect(clinicalLocationsArchiveFilterSlugs(['region' => '10']))->toBe([])
+        ->and(clinicalLocationsArchiveFilterSlugs(['type' => '10']))->toBe([])
+        ->and(clinicalLocationsArchiveFilterSlugs(['region' => '1e1', 'type' => '1e1']))->toBe(['numeric-clinic']);
 });
