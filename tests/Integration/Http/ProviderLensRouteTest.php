@@ -24,7 +24,9 @@ use UAMSWeb\Aether\People\ServiceProvider as PeopleServiceProvider;
 
 uses(MockeryPHPUnitIntegration::class);
 
-covers(PeopleLensController::class);
+// No `covers()`: the controller under test is `aether-people`'s, outside `src/`, so it is not a valid
+// coverage target. With coverage on (the mutation run) `covers()` on it warns, and `failOnWarning`
+// then fails the run before any mutant is created.
 
 /**
  * The clinical provider lens route end to end (UAMS-Web/uams-statamic-archive#571, UAMS-Web/uams-statamic-archive#1635 and
