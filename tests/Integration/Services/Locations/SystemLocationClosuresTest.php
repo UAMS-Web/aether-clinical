@@ -194,6 +194,24 @@ it('drops a central closure whose only rules are unparseable or dateless', funct
     expect(closures()->merge([], $central, true))->toBe([]);
 });
 
+it('drops a central rule whose end date precedes its start and keeps the valid rule beside it', function (): void {
+    // The inverted rule walks no day, so it yields no runs (UAMS-Web/aether-clinical#86).
+    $central = [closureHoliday('Mixed', [closureRule('2026-12-25', '2026-12-20'), closureRule('2026-12-26')])];
+
+    /** @var array<int, array{rules: array<int, array{date: string}>}> $merged */
+    $merged = closures()->merge([], $central, true);
+
+    expect($merged)->toHaveCount(1)
+        ->and($merged[0]['rules'])->toHaveCount(1)
+        ->and($merged[0]['rules'][0]['date'])->toBe('2026-12-26');
+});
+
+it('drops a central closure whose only rule has an end date before its start', function (): void {
+    $central = [closureHoliday('Inverted', [closureRule('2026-12-25', '2026-12-20')])];
+
+    expect(closures()->merge([], $central, true))->toBe([]);
+});
+
 it('reads the central closures from the Find-a-Doc Settings global', function (): void {
     seedCentralClosures([closureHoliday('Thanksgiving', [closureRule('2026-11-26')])]);
 
