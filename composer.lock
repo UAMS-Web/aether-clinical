@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "46d422c4e5ac4ead83478951b781383c",
+    "content-hash": "c62136a21a8566924e65ae16548ee14f",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -9963,16 +9963,16 @@
         },
         {
             "name": "uams-web/aether-shared",
-            "version": "v0.7.0",
+            "version": "v0.8.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-shared.git",
-                "reference": "103add6e43e79dfa7ee2497fab8076abfae8357f"
+                "reference": "4a65c0f4c6ffbed1b8d698f126849e5be2172365"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/103add6e43e79dfa7ee2497fab8076abfae8357f",
-                "reference": "103add6e43e79dfa7ee2497fab8076abfae8357f",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/4a65c0f4c6ffbed1b8d698f126849e5be2172365",
+                "reference": "4a65c0f4c6ffbed1b8d698f126849e5be2172365",
                 "shasum": ""
             },
             "require": {
@@ -10033,8 +10033,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-shared/issues",
                 "source": "https://github.com/UAMS-Web/aether-shared"
             },
-            "time": "2026-12-06T13:39:29+00:00",
-            "published-time": "2026-12-06T13:41:40+00:00"
+            "time": "2026-12-08T17:29:18+00:00",
+            "published-time": "2026-12-08T17:31:32+00:00"
         },
         {
             "name": "ueberdosis/tiptap-php",
