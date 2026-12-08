@@ -61,7 +61,7 @@ fields:
         - sometimes
   -
     handle: clinical_locations
-    field: 'aether-clinical::uamsweb_common_fad.clinical_locations'
+    field: 'aether-shared::uamsweb_common_fad.clinical_locations'
     tab: clinical_role
     section: Locations
     after: null

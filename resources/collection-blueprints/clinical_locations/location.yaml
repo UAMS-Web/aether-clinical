@@ -1186,7 +1186,7 @@ tabs:
                       fields:
                         -
                           handle: days
-                          field: uamsweb_common_fad_hours_rule.days
+                          field: aether-clinical::uamsweb_common_fad_hours_rule.days
                           config:
                             default:
                               - monday
@@ -1210,7 +1210,7 @@ tabs:
                       fields:
                         -
                           handle: days
-                          field: uamsweb_common_fad_hours_rule.days
+                          field: aether-clinical::uamsweb_common_fad_hours_rule.days
                           config:
                             default:
                               - saturday
@@ -1231,7 +1231,7 @@ tabs:
                       fields:
                         -
                           handle: days
-                          field: uamsweb_common_fad_hours_rule.days
+                          field: aether-clinical::uamsweb_common_fad_hours_rule.days
                           config:
                             default:
                               - monday
@@ -1259,7 +1259,7 @@ tabs:
                       fields:
                         -
                           handle: days
-                          field: uamsweb_common_fad_hours_rule.days
+                          field: aether-clinical::uamsweb_common_fad_hours_rule.days
                         -
                           handle: service_mode
                           field: aether-shared::uamsweb_common_fad_hours_rule.service_mode
@@ -1433,7 +1433,7 @@ tabs:
                                     fields:
                                       -
                                         handle: days
-                                        field: uamsweb_common_fad_hours_rule.days
+                                        field: aether-clinical::uamsweb_common_fad_hours_rule.days
                                         config:
                                           default:
                                             - monday
@@ -1457,7 +1457,7 @@ tabs:
                                     fields:
                                       -
                                         handle: days
-                                        field: uamsweb_common_fad_hours_rule.days
+                                        field: aether-clinical::uamsweb_common_fad_hours_rule.days
                                         config:
                                           default:
                                             - saturday
@@ -1478,7 +1478,7 @@ tabs:
                                     fields:
                                       -
                                         handle: days
-                                        field: uamsweb_common_fad_hours_rule.days
+                                        field: aether-clinical::uamsweb_common_fad_hours_rule.days
                                         config:
                                           default:
                                             - monday
@@ -1506,7 +1506,7 @@ tabs:
                                     fields:
                                       -
                                         handle: days
-                                        field: uamsweb_common_fad_hours_rule.days
+                                        field: aether-clinical::uamsweb_common_fad_hours_rule.days
                                       -
                                         handle: service_mode
                                         field: aether-shared::uamsweb_common_fad_hours_rule.service_mode
@@ -2539,7 +2539,7 @@ tabs:
               display: 'Reference Webpage(s) Specifically About This Location'
           -
             handle: va_substation_id
-            field: uamsweb_common_identifiers.va_substation_id
+            field: aether-clinical::uamsweb_common_identifiers.va_substation_id
             config:
               validate:
                 - required
@@ -2548,7 +2548,7 @@ tabs:
                 brand_organization: 'contains_any 4d8e2c71-83ee-49e7-ab2f-110a3b01b598, bc34d1cd-756d-4a77-b9d4-8ad6b3f9a0fe'
           -
             handle: ahaid
-            field: uamsweb_common_identifiers.ahaid
+            field: aether-clinical::uamsweb_common_identifiers.ahaid
             config:
               validate:
                 - required

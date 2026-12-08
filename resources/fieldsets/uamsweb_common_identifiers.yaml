@@ -1,0 +1,83 @@
+title: 'UAMSWeb Common Reusable Fields, Identifiers, Clinical'
+fields:
+  -
+    handle: cms_specialty_code
+    field:
+      type: identifier
+      preset: cms_specialty_code
+      display: 'Centers for Medicare & Medicaid Services Specialty Code'
+      instructions: |-
+        Centers for Medicare & Medicaid Services specialty codes are alphanumeric codes that categorize healthcare providers based on their area of expertise. These codes are used by CMS for various purposes, including claims processing, data analysis and payment calculations.
+
+        The value must be two characters in length, beginning with one uppercase alphanumeric character followed by one digit (e.g., `A1` or `12`).
+      localizable: false
+  -
+    handle: onet_soc_occupation_code
+    field:
+      type: identifier
+      preset: onet_soc_occupation_code
+      display: 'O*Net-SOC Occupation Code'
+      instructions: |-
+        The O*Net-SOC Occupation Code is a is a specific code used within the Occupational Information Network system to categorize and classify occupations. These codes are based on the Standard Occupational Classification system and add a layer of detail, creating a more granular breakdown of the world of work.
+
+        The value must begin with two digits, followed by a hyphen, four digits, a period and two digits (e.g., `11-1011.00` or `13-2011.01`).
+      localizable: false
+  -
+    handle: ahaid
+    field:
+      type: identifier
+      preset: ahaid
+      display: 'American Hospital Association Hospital Identifier (AHAID) for the Hospital'
+      instructions: |-
+        This information can be found in the hospital profile at <a href='https://www.aha.org/aha-hospital-lookup' target='_blank'>https://www.aha.org/aha-hospital-lookup</a>.
+
+        The value must be seven digits (e.g., `1234567`).
+      localizable: false
+  -
+    handle: va_substation_id
+    field:
+      type: identifier
+      preset: va_substation_id
+      display: 'United States Department of Veterans Affairs Substation Identifier (a.k.a. STA6A)'
+      instructions: |-
+        The three-digit parent VA station identifier (a.k.a. STA3N) followed by three uppercase alphanumeric characters that identify the substation or operational unit within the facility.
+
+        The value must be three digits followed by three uppercase alphanumeric characters (e.g., `123ABC` or `123456`).
+      localizable: false
+  -
+    handle: rxcui
+    field:
+      type: identifier
+      preset: rxcui
+      display: 'RxCUI Drug Identifier From RxNorm'
+      instructions: |-
+        Search for concept unique identifiers on the National Library of Medicine RxNorm website at <a href='https://mor.nlm.nih.gov/RxNav/' target='_blank'>https://mor.nlm.nih.gov/RxNav/</a>.
+
+        The value must be one or more digits (e.g., `1`, `123`, `123456789`).
+      localizable: false
+  -
+    handle: health_care_provider_taxonomy_code
+    field:
+      type: identifier
+      preset: health_care_provider_taxonomy_code
+      display: 'Health Care Provider Taxonomy Code'
+      instructions: |-
+        The Health Care Provider Taxonomy code is a unique alphanumeric code used to define area of specialty. It is used in transactions specified in HIPAA and the National Provider Identifier application for enumeration.
+
+        The code set is structured into three distinct levels including "Provider Grouping," "Classification," and "Area of Specialization."
+
+        The value must be 10 characters in length, beginning with three digits, followed by two alphanumeric characters, four digits, and ending with `X` (e.g., `123AB4567X`).
+      localizable: false
+  -
+    handle: isco_08_code
+    field:
+      type: identifier
+      preset: isco_08_code
+      display: 'International Standard Classification of Occupations (ISCO-08) Code'
+      instructions: |-
+        The International Standard Classification of Occupations is a framework developed by the International Labour Organization to categorize jobs based on the tasks and duties they involve.
+
+        It divides jobs into 10 major groups, further subdivided into 43 sub-major groups, 130 minor groups, and 436 unit groups. These groupings are based on skill levels and skill specialization.
+
+        The value must be one to four digits (e.g., `1234`).
+      localizable: false

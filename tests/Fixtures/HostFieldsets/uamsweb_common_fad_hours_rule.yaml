@@ -1,10 +1,6 @@
 title: 'uamsweb_common_fad_hours_rule (stand-in for the host fieldset)'
 fields:
   -
-    handle: days
-    field:
-      type: text
-  -
     handle: service_mode
     field:
       type: text

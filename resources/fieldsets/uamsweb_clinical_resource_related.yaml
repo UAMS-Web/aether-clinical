@@ -8,7 +8,7 @@ fields:
         - people
   -
     handle: clinical_locations
-    field: aether-clinical::uamsweb_common_fad.clinical_locations
+    field: aether-shared::uamsweb_common_fad.clinical_locations
   -
     handle: clinical_expertise
     field: aether-clinical::uamsweb_common_fad.expertise
