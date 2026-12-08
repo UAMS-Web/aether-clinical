@@ -77,12 +77,14 @@ permissions:
 jobs:
   # The shared chain. Its checks report as `checks / <job name> (<operating system>)`.
   checks:
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.26.1
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.28.1
     # Budget kill-switch: see the RUN_REMOTE_CI note in the header.
     if: vars.RUN_REMOTE_CI != 'false'
     with:
       linux-only: true
       mutate-timeout-minutes: 90
+      mutate-full-timeout-minutes: 8
+      mutate-advisory: false
       mutate-paths: >-
         src/Computeds/Ontology/ImpliedOntologyComputedValues.php
         src/Computeds/ProviderPeople/ProviderLayerListingComputedValues.php
