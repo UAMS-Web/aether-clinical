@@ -207,7 +207,7 @@ it('names a served fieldset and field in every reference to another add-on', fun
         'aether-shared::uamsweb_audio_segment_local_file',
         'aether-shared::uamsweb_common',
         'aether-shared::uamsweb_common_contact',
-        'aether-shared::uamsweb_common_fad_hours',
+        'aether-shared::uamsweb_common_fad',
         'aether-shared::uamsweb_common_images',
         'aether-shared::uamsweb_common_video',
         'aether-shared::uamsweb_post_creator',
