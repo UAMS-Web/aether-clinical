@@ -14,7 +14,8 @@ use UAMSWeb\Aether\Clinical\Tests\HostFieldsetReferences;
  *
  * The collection blueprints keep their handles and field handles. The fieldsets that only the
  * clinical side reaches, `uamsweb_common_fad`, the two `uamsweb_common` fields only the clinical side
- * uses and the Find a Doc block fieldsets are served as
+ * uses, the eight `uamsweb_common_identifiers` and `uamsweb_common_fad_hours_rule` fields only the
+ * clinical side reaches (UAMS-Web/uams-statamic#1876) and the Find a Doc block fieldsets are served as
  * `aether-clinical::<handle>`, and the blueprints and fieldsets import them by that name. A
  * fieldset another add-on serves is named by that add-on's namespace (`aether-shared::` and
  * others, UAMS-Web/aether-clinical#106); only a fieldset the host alone keeps is imported by its
@@ -75,11 +76,12 @@ it('resolves every field of every clinical blueprint', function (string $collect
     return $cases;
 });
 
-it('serves the twelve moved fieldsets under the add-on namespace', function (string $handle): void {
+it('serves the fourteen moved fieldsets under the add-on namespace', function (string $handle): void {
     // The people add-on's person blueprint still imports `uamsweb_common_fad` bare, from the host, so the
-    // host stand-in for it is present; the host keeps a `uamsweb_common` of its own, which the stand-ins
-    // carry too; every other moved fieldset has no bare copy
-    $bare = in_array($handle, ['uamsweb_common_fad', 'uamsweb_common'], true) ? true : Fieldset::find($handle) === null;
+    // host stand-in for it is present; the host keeps its own `uamsweb_common`, `uamsweb_common_fad_hours_rule`
+    // and `uamsweb_common_identifiers`, which the stand-ins carry too; every other moved fieldset has no bare copy
+    $keptByHost = ['uamsweb_common_fad', 'uamsweb_common', 'uamsweb_common_fad_hours_rule', 'uamsweb_common_identifiers'];
+    $bare = in_array($handle, $keptByHost, true) ? true : Fieldset::find($handle) === null;
 
     expect(Fieldset::find("aether-clinical::{$handle}"))->not->toBeNull()
         ->and($bare)->toBeTrue();
@@ -93,6 +95,8 @@ it('serves the twelve moved fieldsets under the add-on namespace', function (str
     'uamsweb_clinical_resource_subject_matter',
     'uamsweb_common',
     'uamsweb_common_fad',
+    'uamsweb_common_fad_hours_rule',
+    'uamsweb_common_identifiers',
     'uamsweb_common_people_google_clinical',
     'uamsweb_entry_search',
     'uamsweb_publish_dependency',
@@ -117,14 +121,46 @@ it('carries the fifteen moved page-builder fields under their unchanged handles'
     }
 });
 
-it('ships exactly the twelve fieldsets and no others', function (): void {
+it('carries the eight moved identifier and hours-rule fields, and no others', function (): void {
+    // The fields only the clinical side reaches (UAMS-Web/uams-statamic#1876); the host keeps the rest
+    // of both fieldsets
+    $expected = [
+        'uamsweb_common_fad_hours_rule' => ['days'],
+        'uamsweb_common_identifiers' => [
+            'ahaid', 'cms_specialty_code', 'health_care_provider_taxonomy_code', 'isco_08_code',
+            'onet_soc_occupation_code', 'rxcui', 'va_substation_id',
+        ],
+    ];
+
+    foreach ($expected as $handle => $fields) {
+        // Read the handles the add-on's copy of the fieldset serves
+        $fieldset = Fieldset::find("aether-clinical::{$handle}");
+        $served = $fieldset?->fields()->all()->keys()->all() ?? [];
+        sort($served);
+
+        expect($served)->toBe($fields, "{$handle} does not serve exactly the moved fields");
+    }
+});
+
+it('references the eight moved fields only by the add-on namespace', function (): void {
+    // Read the host fieldsets and field handles the add-on still references bare
+    $bare = HostFieldsetReferences::read(dirname(__DIR__, 2));
+
+    expect(array_intersect($bare['uamsweb_common_fad_hours_rule'] ?? [], ['days']))->toBe([])
+        ->and(array_intersect($bare['uamsweb_common_identifiers'] ?? [], [
+            'ahaid', 'cms_specialty_code', 'health_care_provider_taxonomy_code', 'isco_08_code',
+            'onet_soc_occupation_code', 'rxcui', 'va_substation_id',
+        ]))->toBe([]);
+});
+
+it('ships exactly the fourteen fieldsets and no others', function (): void {
     $shipped = array_map(
         fn (string $path): string => basename($path, '.yaml'),
         glob(__DIR__.'/../../resources/fieldsets/*.yaml') ?: [],
     );
     sort($shipped);
 
-    expect($shipped)->toHaveCount(12);
+    expect($shipped)->toHaveCount(14);
 });
 
 it('keeps the host fieldset stand-ins in step with the references', function (): void {

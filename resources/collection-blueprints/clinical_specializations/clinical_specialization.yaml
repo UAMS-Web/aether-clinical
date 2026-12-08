@@ -331,7 +331,7 @@ tabs:
                 - sometimes
           -
             handle: code
-            field: uamsweb_common_identifiers.health_care_provider_taxonomy_code
+            field: aether-clinical::uamsweb_common_identifiers.health_care_provider_taxonomy_code
             config:
               display: 'Specialization Taxonomy Code in the Health Care Provider Taxonomy Code Set'
               instructions: |-
@@ -547,7 +547,7 @@ tabs:
                 - sometimes
           -
             handle: cms_code
-            field: uamsweb_common_identifiers.cms_specialty_code
+            field: aether-clinical::uamsweb_common_identifiers.cms_specialty_code
             config:
               type: text
               display: 'Related CMS Specialty Code'
@@ -667,7 +667,7 @@ tabs:
                 - sometimes
           -
             handle: onetsoc_code
-            field: uamsweb_common_identifiers.onet_soc_occupation_code
+            field: aether-clinical::uamsweb_common_identifiers.onet_soc_occupation_code
             config:
               display: 'Related O*Net-SOC Occupation Code'
               instructions: 'Example: "29-1211.00" — the code for Anesthesiologists — for taxonomy code 207LA0401X (Addiction Medicine [Anesthesiology] Physician).'
@@ -799,7 +799,7 @@ tabs:
               localizable: false
           -
             handle: isco08_code_other
-            field: uamsweb_common_identifiers.isco_08_code
+            field: aether-clinical::uamsweb_common_identifiers.isco_08_code
             config:
               display: 'Other ISCO-08 Code'
               instructions: 'Enter only the number value of the ISCO-08 code (e.g., 3251).'

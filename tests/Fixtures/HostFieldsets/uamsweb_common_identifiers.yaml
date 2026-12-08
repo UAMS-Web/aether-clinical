@@ -1,35 +1,11 @@
 title: 'uamsweb_common_identifiers (stand-in for the host fieldset)'
 fields:
   -
-    handle: ahaid
-    field:
-      type: text
-  -
-    handle: cms_specialty_code
-    field:
-      type: text
-  -
     handle: google_business_profile_cid
     field:
       type: text
   -
-    handle: health_care_provider_taxonomy_code
-    field:
-      type: text
-  -
-    handle: isco_08_code
-    field:
-      type: text
-  -
     handle: npi
-    field:
-      type: text
-  -
-    handle: onet_soc_occupation_code
-    field:
-      type: text
-  -
-    handle: va_substation_id
     field:
       type: text
   -
