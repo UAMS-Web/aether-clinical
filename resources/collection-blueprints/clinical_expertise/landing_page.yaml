@@ -56,27 +56,27 @@ tabs:
         fields:
           -
             handle: status_and_visibility
-            field: uamsweb_common_status.status_and_visibility
+            field: aether-shared::uamsweb_common_status.status_and_visibility
             config:
               localizable: false
           -
             handle: password_protected
-            field: uamsweb_common_status.password_protected
+            field: aether-shared::uamsweb_common_status.password_protected
             config:
               localizable: false
           -
             handle: visibility_password
-            field: uamsweb_common_status.visibility_password
+            field: aether-shared::uamsweb_common_status.visibility_password
             config:
               localizable: false
           -
             handle: is_password_hashed
-            field: uamsweb_common_status.is_password_hashed
+            field: aether-shared::uamsweb_common_status.is_password_hashed
             config:
               localizable: false
           -
             handle: date
-            field: uamsweb_common_status.date_scheduled
+            field: aether-shared::uamsweb_common_status.date_scheduled
             config: {  }
       -
         display: Meta

@@ -2,13 +2,13 @@ title: 'UAMSWeb Common Reusable Fields, People, Google Business Profile, Clinica
 fields:
   -
     handle: google_business_profile_clinical_query
-    field: uamsweb_common_google.google_business_profile_query
+    field: aether-shared::uamsweb_common_google.google_business_profile_query
     config:
       display: 'Does this clinical provider have one or more listings on Google Business Profiles?'
       localizable: false
   -
     handle: google_business_profile_clinical_cid
-    field: uamsweb_common_google.google_business_profile_cid
+    field: aether-shared::uamsweb_common_google.google_business_profile_cid
     config:
       display: 'Google Business Profile CID Numbers for This Clinical Provider'
       if:
@@ -16,13 +16,13 @@ fields:
       localizable: false
   -
     handle: google_business_profile_clinical_exclude_query
-    field: uamsweb_common_google.google_business_profile_exclude_query
+    field: aether-shared::uamsweb_common_google.google_business_profile_exclude_query
     config:
       display: 'Should this clinical provider be excluded from any bulk imports and updates in Google Business Profiles?'
       localizable: false
   -
     handle: google_business_profile_clinical_category
-    field: uamsweb_common_google.google_business_profile_category
+    field: aether-shared::uamsweb_common_google.google_business_profile_category
     config:
       instructions: |-
         Select up to 10 categories. Rearrange them so that the first item is the primary category. "Doctor" is a good standard choice, if you cannot find a better option.

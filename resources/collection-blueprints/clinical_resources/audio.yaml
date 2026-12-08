@@ -239,6 +239,6 @@ tabs:
               validate: 'max:200'
           -
             handle: date
-            field: uamsweb_common_status.date
+            field: aether-shared::uamsweb_common_status.date
             config:
               localizable: false
