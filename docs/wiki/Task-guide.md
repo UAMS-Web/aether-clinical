@@ -1,5 +1,3 @@
-Written against v0.6.0.
-
 A provider should appear on the `health` site with a clinical profile and in the Find a Doc API, and does not yet.
 
 ## Steps
