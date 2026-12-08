@@ -110,28 +110,6 @@ fields:
       replicator_preview: false
       localizable: false
   -
-    handle: clinical_locations
-    field:
-      create: false
-      collections:
-        - clinical_locations
-      type: entries
-      select_across_sites: true
-      display: 'Related Clinical Locations'
-      instructions: 'The clinical locations will be displayed in alphabetical order.'
-      replicator_preview: false
-      localizable: false
-  -
-    handle: regions
-    field:
-      create: false
-      taxonomies:
-        - regions
-      type: terms_search_index
-      display: 'UAMS Health Regions'
-      replicator_preview: false
-      localizable: false
-  -
     handle: location_types
     field:
       create: false
@@ -152,16 +130,6 @@ fields:
       display: 'Patient Portal, Single'
       replicator_preview: false
       mode: select
-      localizable: false
-  -
-    handle: portal_multiple
-    field:
-      create: false
-      taxonomies:
-        - portals
-      type: terms_search_index
-      display: 'Patient Portal, Multiple'
-      replicator_preview: false
       localizable: false
   -
     handle: service_line
@@ -288,37 +256,6 @@ fields:
       cast_booleans: true
       localizable: false
   -
-    handle: open
-    field:
-      type: time
-      display: "Opens\_/ Begins"
-      replicator_preview: false
-      localizable: false
-  -
-    handle: close
-    field:
-      type: time
-      display: "Closes\_/ Ends"
-      replicator_preview: false
-      localizable: false
-  -
-    handle: time_comment
-    field:
-      type: text
-      display: 'Time Span Comment'
-      replicator_preview: false
-      localizable: false
-  -
-    handle: hours_day
-    field:
-      type: group
-      display: 'Hours for an Individual Day'
-      replicator_preview: false
-      localizable: false
-      fields:
-        -
-          import: aether-shared::uamsweb_common_fad_hours
-  -
     handle: ontology_fpage_intro
     field:
       character_limit: 117
@@ -412,30 +349,6 @@ fields:
       search_index: clinical_specializations
       select_across_sites: true
   -
-    handle: page_builder
-    field: aether-shared::uamsweb_common.article
-    config:
-      display: 'Ontology Item Page Builder'
-      buttons:
-        - h2
-        - h3
-        - h4
-        - h5
-        - h6
-        - bold
-        - italic
-        - unorderedlist
-        - orderedlist
-        - removeformat
-        - quote
-        - anchor
-        - image
-        - table
-        - superscript
-        - subscript
-        - horizontalrule
-      localizable: false
-  -
     handle: cta_bars
     field:
       max_sets: 2
@@ -467,14 +380,5 @@ fields:
       type: text
       display: 'UAMS Health Talk Podcast Guest Name'
       instructions: 'Include a single guest name as listed in the "Guests" dropdown of the embedded player on https://uamshealth.com/podcast/.'
-      replicator_preview: false
-      localizable: false
-  -
-    handle: syndication_embed_code
-    field:
-      mode_selectable: false
-      type: code
-      display: 'Syndication Embed Code'
-      instructions: 'Example: Syndication Code from the HHS Syndication Storefront'
       replicator_preview: false
       localizable: false

@@ -33,7 +33,7 @@ fields:
       display: 'Areas of Expertise'
   -
     handle: clinical_locations
-    field: aether-clinical::uamsweb_common_fad.clinical_locations
+    field: aether-shared::uamsweb_common_fad.clinical_locations
     config:
       display: Locations
   -

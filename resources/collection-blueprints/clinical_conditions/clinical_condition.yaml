@@ -229,7 +229,7 @@ tabs:
                 - people
           -
             handle: clinical_locations
-            field: aether-clinical::uamsweb_common_fad.clinical_locations
+            field: aether-shared::uamsweb_common_fad.clinical_locations
             config:
               display: 'Clinical Locations (Deprecated — Inferred Transitively)'
               instructions: 'Superseded by the transitive implied-locations set. Preserved for reference; no longer drives rendering.'
