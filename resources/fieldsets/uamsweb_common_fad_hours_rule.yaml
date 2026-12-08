@@ -1,0 +1,33 @@
+title: 'UAMSWeb Common Reusable Fields, Find-a-Doc, Hours Rule, Clinical'
+fields:
+  -
+    handle: days
+    field:
+      type: checkboxes
+      display: Days
+      instructions: 'Select every day of the week this rule applies to.'
+      options:
+        -
+          key: monday
+          value: Monday
+        -
+          key: tuesday
+          value: Tuesday
+        -
+          key: wednesday
+          value: Wednesday
+        -
+          key: thursday
+          value: Thursday
+        -
+          key: friday
+          value: Friday
+        -
+          key: saturday
+          value: Saturday
+        -
+          key: sunday
+          value: Sunday
+      validate:
+        - required
+      localizable: false
