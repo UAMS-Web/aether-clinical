@@ -79,7 +79,8 @@ it('resolves every field of every clinical blueprint', function (string $collect
 it('serves the fourteen moved fieldsets under the add-on namespace', function (string $handle): void {
     // The people add-on's person blueprint still imports `uamsweb_common_fad` bare, from the host, so the
     // host stand-in for it is present; the host keeps its own `uamsweb_common`, `uamsweb_common_fad_hours_rule`
-    // and `uamsweb_common_identifiers`, which the stand-ins carry too; every other moved fieldset has no bare copy
+    // and `uamsweb_common_identifiers`, which no stand-in carries now that no blueprint reads them bare; every other
+    // moved fieldset has no bare copy
     $keptByHost = ['uamsweb_common_fad', 'uamsweb_common', 'uamsweb_common_fad_hours_rule', 'uamsweb_common_identifiers'];
     $bare = in_array($handle, $keptByHost, true) ? true : Fieldset::find($handle) === null;
 
