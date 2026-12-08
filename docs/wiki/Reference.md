@@ -1,4 +1,4 @@
-Written against v0.5.0.
+Written against v0.6.0.
 
 Everything the add-on exposes to a host: configuration files, Antlers tags and modifiers, routes, page builder blocks, validation messages and a command.
 
