@@ -1,5 +1,3 @@
-Written against v0.6.0.
-
 One entry per symptom, as you meet it: the message or behavior, its cause, and the fix.
 
 - [A collection that lists its blueprints fails](#a-collection-that-lists-its-blueprints-fails)
