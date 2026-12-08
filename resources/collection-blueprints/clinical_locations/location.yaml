@@ -125,7 +125,7 @@ tabs:
                       fields:
                         -
                           handle: item
-                          field: uamsweb_common_identifiers.npi
+                          field: aether-shared::uamsweb_common_identifiers.npi
                           config:
                             display: 'Organizational National Provider Identifier (NPI)'
                             validate:
@@ -1197,13 +1197,13 @@ tabs:
                             replicator_preview: false
                         -
                           handle: service_mode
-                          field: uamsweb_common_fad_hours_rule.service_mode
+                          field: aether-shared::uamsweb_common_fad_hours_rule.service_mode
                         -
                           handle: status
-                          field: uamsweb_common_fad_hours_rule.status
+                          field: aether-shared::uamsweb_common_fad_hours_rule.status
                         -
                           handle: time_span
-                          field: uamsweb_common_fad_hours_rule.time_span
+                          field: aether-shared::uamsweb_common_fad_hours_rule.time_span
                     weekend:
                       display: 'Weekend Rule (Sat-Sun)'
                       instructions: 'Defaults to Saturday and Sunday; adjust the days if needed.'
@@ -1218,13 +1218,13 @@ tabs:
                             replicator_preview: false
                         -
                           handle: service_mode
-                          field: uamsweb_common_fad_hours_rule.service_mode
+                          field: aether-shared::uamsweb_common_fad_hours_rule.service_mode
                         -
                           handle: status
-                          field: uamsweb_common_fad_hours_rule.status
+                          field: aether-shared::uamsweb_common_fad_hours_rule.status
                         -
                           handle: time_span
-                          field: uamsweb_common_fad_hours_rule.time_span
+                          field: aether-shared::uamsweb_common_fad_hours_rule.time_span
                     daily:
                       display: 'Daily Rule (All Days)'
                       instructions: 'Applies to every day of the week. To cover only some days, use a Weekday, Weekend, or Custom rule instead.'
@@ -1246,13 +1246,13 @@ tabs:
                             instructions: 'This rule applies to every day of the week. To cover only some days, use a Weekday, Weekend, or Custom rule instead.'
                         -
                           handle: service_mode
-                          field: uamsweb_common_fad_hours_rule.service_mode
+                          field: aether-shared::uamsweb_common_fad_hours_rule.service_mode
                         -
                           handle: status
-                          field: uamsweb_common_fad_hours_rule.status
+                          field: aether-shared::uamsweb_common_fad_hours_rule.status
                         -
                           handle: time_span
-                          field: uamsweb_common_fad_hours_rule.time_span
+                          field: aether-shared::uamsweb_common_fad_hours_rule.time_span
                     custom:
                       display: 'Custom Rule'
                       instructions: 'Choose the specific days this rule applies to.'
@@ -1262,13 +1262,13 @@ tabs:
                           field: aether-clinical::uamsweb_common_fad_hours_rule.days
                         -
                           handle: service_mode
-                          field: uamsweb_common_fad_hours_rule.service_mode
+                          field: aether-shared::uamsweb_common_fad_hours_rule.service_mode
                         -
                           handle: status
-                          field: uamsweb_common_fad_hours_rule.status
+                          field: aether-shared::uamsweb_common_fad_hours_rule.status
                         -
                           handle: time_span
-                          field: uamsweb_common_fad_hours_rule.time_span
+                          field: aether-shared::uamsweb_common_fad_hours_rule.time_span
           -
             handle: after_hours_description
             field: aether-shared::uamsweb_common.bard_simple_lists_links
@@ -1365,15 +1365,15 @@ tabs:
                                           localizable: false
                                       -
                                         handle: service_mode
-                                        field: uamsweb_common_fad_hours_rule.service_mode
+                                        field: aether-shared::uamsweb_common_fad_hours_rule.service_mode
                                       -
                                         handle: status
-                                        field: uamsweb_common_fad_hours_rule.status
+                                        field: aether-shared::uamsweb_common_fad_hours_rule.status
                                         config:
                                           default: closed
                                       -
                                         handle: time_span
-                                        field: uamsweb_common_fad_hours_rule.time_span
+                                        field: aether-shared::uamsweb_common_fad_hours_rule.time_span
                     temporary_change:
                       display: 'Temporary Change'
                       instructions: 'An extended period when hours differ from the regular schedule for an exceptional reason (for example, a renovation or public-health emergency). Set the date range, then add the hours rules that apply during it. Leave the through date blank if the change is ongoing.'
@@ -1444,13 +1444,13 @@ tabs:
                                           replicator_preview: false
                                       -
                                         handle: service_mode
-                                        field: uamsweb_common_fad_hours_rule.service_mode
+                                        field: aether-shared::uamsweb_common_fad_hours_rule.service_mode
                                       -
                                         handle: status
-                                        field: uamsweb_common_fad_hours_rule.status
+                                        field: aether-shared::uamsweb_common_fad_hours_rule.status
                                       -
                                         handle: time_span
-                                        field: uamsweb_common_fad_hours_rule.time_span
+                                        field: aether-shared::uamsweb_common_fad_hours_rule.time_span
                                   weekend:
                                     display: 'Weekend Rule (Sat-Sun)'
                                     instructions: 'Defaults to Saturday and Sunday; adjust the days if needed.'
@@ -1465,13 +1465,13 @@ tabs:
                                           replicator_preview: false
                                       -
                                         handle: service_mode
-                                        field: uamsweb_common_fad_hours_rule.service_mode
+                                        field: aether-shared::uamsweb_common_fad_hours_rule.service_mode
                                       -
                                         handle: status
-                                        field: uamsweb_common_fad_hours_rule.status
+                                        field: aether-shared::uamsweb_common_fad_hours_rule.status
                                       -
                                         handle: time_span
-                                        field: uamsweb_common_fad_hours_rule.time_span
+                                        field: aether-shared::uamsweb_common_fad_hours_rule.time_span
                                   daily:
                                     display: 'Daily Rule (All Days)'
                                     instructions: 'Applies to every day of the week. To cover only some days, use a Weekday, Weekend, or Custom rule instead.'
@@ -1493,13 +1493,13 @@ tabs:
                                           instructions: 'This rule applies to every day of the week. To cover only some days, use a Weekday, Weekend, or Custom rule instead.'
                                       -
                                         handle: service_mode
-                                        field: uamsweb_common_fad_hours_rule.service_mode
+                                        field: aether-shared::uamsweb_common_fad_hours_rule.service_mode
                                       -
                                         handle: status
-                                        field: uamsweb_common_fad_hours_rule.status
+                                        field: aether-shared::uamsweb_common_fad_hours_rule.status
                                       -
                                         handle: time_span
-                                        field: uamsweb_common_fad_hours_rule.time_span
+                                        field: aether-shared::uamsweb_common_fad_hours_rule.time_span
                                   custom:
                                     display: 'Custom Rule'
                                     instructions: 'Choose the specific days this rule applies to.'
@@ -1509,13 +1509,13 @@ tabs:
                                         field: aether-clinical::uamsweb_common_fad_hours_rule.days
                                       -
                                         handle: service_mode
-                                        field: uamsweb_common_fad_hours_rule.service_mode
+                                        field: aether-shared::uamsweb_common_fad_hours_rule.service_mode
                                       -
                                         handle: status
-                                        field: uamsweb_common_fad_hours_rule.status
+                                        field: aether-shared::uamsweb_common_fad_hours_rule.status
                                       -
                                         handle: time_span
-                                        field: uamsweb_common_fad_hours_rule.time_span
+                                        field: aether-shared::uamsweb_common_fad_hours_rule.time_span
   telemedicine:
     display: Telemedicine
     sections:
@@ -2001,7 +2001,7 @@ tabs:
                 - required
           -
             handle: google_business_profile_cid
-            field: uamsweb_common_identifiers.google_business_profile_cid
+            field: aether-shared::uamsweb_common_identifiers.google_business_profile_cid
             config:
               validate:
                 - required
@@ -2605,5 +2605,5 @@ tabs:
               instructions: 'There is a 30-character limit.'
           -
             handle: date
-            field: uamsweb_common_status.date
+            field: aether-shared::uamsweb_common_status.date
             config: {  }

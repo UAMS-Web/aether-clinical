@@ -79,7 +79,8 @@ it('resolves every field of every clinical blueprint', function (string $collect
 it('serves the fourteen moved fieldsets under the add-on namespace', function (string $handle): void {
     // The people add-on's person blueprint still imports `uamsweb_common_fad` bare, from the host, so the
     // host stand-in for it is present; the host keeps its own `uamsweb_common`, `uamsweb_common_fad_hours_rule`
-    // and `uamsweb_common_identifiers`, which the stand-ins carry too; every other moved fieldset has no bare copy
+    // and `uamsweb_common_identifiers`, the second of which the person blueprint also reads bare, so its stand-in
+    // is present; every other moved fieldset has no bare copy
     $keptByHost = ['uamsweb_common_fad', 'uamsweb_common', 'uamsweb_common_fad_hours_rule', 'uamsweb_common_identifiers'];
     $bare = in_array($handle, $keptByHost, true) ? true : Fieldset::find($handle) === null;
 
@@ -169,7 +170,7 @@ it('keeps the host fieldset stand-ins in step with the references', function ():
 
     // Read the stand-ins on disk, other than those the people add-on's person blueprint imports from the
     // host: no clinical file references them, but the person blueprint the provider tests save does
-    $forPeopleBlueprints = ['uamsweb_common_address', 'uamsweb_common_fad', 'uamsweb_common_link', 'uamsweb_computed', 'uamsweb_schema_basic', 'uamsweb_schema_descriptions'];
+    $forPeopleBlueprints = ['uamsweb_common_address', 'uamsweb_common_fad', 'uamsweb_common_google', 'uamsweb_common_identifiers', 'uamsweb_common_link', 'uamsweb_common_status', 'uamsweb_computed', 'uamsweb_schema_basic', 'uamsweb_schema_descriptions'];
     $stubs = [];
     foreach (glob(__DIR__.'/../Fixtures/HostFieldsets/*.yaml') ?: [] as $file) {
         if (in_array(basename($file, '.yaml'), $forPeopleBlueprints, true)) {
