@@ -1048,6 +1048,7 @@ tabs:
             field: aether-shared::uamsweb_common_images.image_1200x675
             config:
               display: 'Photo Gallery'
+              max_files: 4
               instructions: |-
                 You may select up to four images.
 
