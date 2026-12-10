@@ -233,8 +233,8 @@ it('summarizes an all-closed temporary change as "Closed"', function (): void {
         [
             'type' => 'temporary_change',
             'title' => 'Full Closure',
-            'valid_from' => '2026-08-01',
-            'valid_through' => '2026-08-05',
+            'valid_from' => '2026-08-03',
+            'valid_through' => '2026-08-04',
             'rules' => [
                 ['type' => 'custom', 'days' => ['monday'], 'service_mode' => 'in_person', 'status' => 'closed'],
                 ['type' => 'custom', 'days' => ['tuesday'], 'service_mode' => 'in_person', 'status' => 'closed'],
@@ -317,7 +317,116 @@ it('does not report a premises closure for a telemedicine-only temporary change'
     expect($html)
         ->toContain('Virtual visits paused')
         ->toContain('location-hours-notice-mode')
-        ->toContain('Telemedicine');
+        ->toContain('Telemedicine')
+        ->toContain('>Closed Monday</span>')
+        ->not->toContain('>Closed</span>');
+});
+
+it('names the days closed when a temporary closure covers only part of its date range', function (): void {
+    $html = renderHoursNotice([[
+        'type' => 'temporary_change',
+        'title' => 'Temporary closure',
+        'valid_from' => '2026-12-14',
+        'valid_through' => '2026-12-20',
+        'rules' => [
+            ['type' => 'custom', 'days' => [['key' => 'friday']], 'service_mode' => 'in_person', 'status' => 'closed'],
+        ],
+    ]]);
+
+    expect($html)->toContain('>Closed Friday</span>', 'Dec 14 – Dec 20, 2026')
+        ->not->toContain('>Closed</span>');
+});
+
+it('keeps weekly partial closures qualified when the date window has no end', function (): void {
+    $html = renderHoursNotice([[
+        'type' => 'temporary_change',
+        'title' => 'Weekend closure',
+        'valid_from' => '2026-12-14',
+        'rules' => [
+            ['type' => 'weekend', 'service_mode' => 'in_person', 'status' => 'closed'],
+        ],
+    ]]);
+
+    expect($html)->toContain('>Closed Saturday, Sunday</span>', 'from Dec 14, 2026');
+});
+
+it('does not show a closure when its weekday is outside the date window', function (): void {
+    expect(renderHoursNotice([[
+        'type' => 'temporary_change',
+        'title' => 'Friday closure',
+        'valid_from' => '2026-12-14',
+        'valid_through' => '2026-12-15',
+        'rules' => [['type' => 'custom', 'days' => ['friday'], 'status' => 'closed']],
+    ]]))->toBe('');
+});
+
+it('ignores an open day outside the date window before deciding whether the clinic is closed', function (): void {
+    $html = renderHoursNotice([[
+        'type' => 'temporary_change',
+        'valid_from' => '2026-12-14',
+        'valid_through' => '2026-12-14',
+        'rules' => [
+            ['type' => 'custom', 'days' => ['monday'], 'status' => 'closed'],
+            ['type' => 'custom', 'days' => ['friday'], 'status' => 'open'],
+        ],
+    ]]);
+
+    expect($html)->toContain('>Closed</span>', 'Dec 14, 2026');
+});
+
+it('chooses the service mode from the days that actually fall within the change', function (): void {
+    $html = renderHoursNotice([[
+        'type' => 'temporary_change',
+        'valid_from' => '2026-12-15',
+        'valid_through' => '2026-12-15',
+        'rules' => [
+            ['type' => 'custom', 'days' => ['monday'], 'service_mode' => 'in_person', 'status' => 'closed'],
+            ['type' => 'custom', 'days' => ['tuesday'], 'service_mode' => 'telemedicine', 'status' => 'closed'],
+        ],
+    ]]);
+
+    expect($html)->toContain('>Telemedicine</span>', '>Closed</span>', 'Dec 15, 2026');
+});
+
+it('drops a change when its last closed weekday has passed even though the date range is still open', function (): void {
+    $this->travelTo(Carbon::parse('2026-12-10 16:00:00 UTC'));
+
+    expect(renderHoursNotice([[
+        'type' => 'temporary_change',
+        'valid_from' => '2026-12-06',
+        'valid_through' => '2026-12-12',
+        'rules' => [['type' => 'custom', 'days' => ['sunday'], 'status' => 'closed']],
+    ]]))->toBe('');
+});
+
+it('uses only enabled rules when labeling a temporary closure', function (): void {
+    $html = renderHoursNotice([[
+        'type' => 'temporary_change',
+        'title' => 'Partial closure',
+        'valid_from' => '2026-12-14',
+        'valid_through' => '2026-12-20',
+        'rules' => [
+            ['type' => 'daily', 'status' => 'closed', 'enabled' => false],
+            ['type' => 'custom', 'days' => ['friday'], 'status' => 'closed'],
+        ],
+    ]]);
+
+    expect($html)->toContain('>Closed Friday</span>')->not->toContain('>Closed</span>');
+});
+
+it('keeps the closure notice up until the display timezone reaches the next day', function (): void {
+    config(['statamic.system.display_timezone' => 'America/Chicago']);
+    $closure = [[
+        'type' => 'holiday',
+        'title' => 'Office Closure',
+        'rules' => [['date' => '2026-12-09', 'status' => 'closed']],
+    ]];
+
+    $this->travelTo(Carbon::parse('2026-12-10 00:30:00 UTC'));
+    expect(renderHoursNotice($closure))->toContain('Office Closure');
+
+    $this->travelTo(Carbon::parse('2026-12-10 06:00:00 UTC'));
+    expect(renderHoursNotice($closure))->toBe('');
 });
 
 it('labels a telemedicine-only holiday rule rather than claiming the premises are closed', function (): void {

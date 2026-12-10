@@ -6,8 +6,6 @@ namespace UAMSWeb\Aether\Clinical\Locations;
 
 use Illuminate\Support\Carbon;
 use Statamic\Facades\GlobalSet;
-use Statamic\Fields\LabeledValue;
-use Statamic\Fields\Value;
 use Statamic\Globals\GlobalSet as GlobalSetItem;
 use Statamic\Globals\Variables;
 use UAMSWeb\Aether\Clinical\Support\Locations\ResolvesSpecialHoursValues;
@@ -67,21 +65,6 @@ class SystemLocationClosures
      * closures span a day or a few), not a functional limit.
      */
     private const int RANGE_DAY_CAP = 1500;
-
-    /**
-     * ISO weekday (1 = Monday) of each `days` checkbox key on an hours rule.
-     *
-     * @var array<string, int>
-     */
-    private const array WEEKDAY_NUMBERS = [
-        'monday' => 1,
-        'tuesday' => 2,
-        'wednesday' => 3,
-        'thursday' => 4,
-        'friday' => 5,
-        'saturday' => 6,
-        'sunday' => 7,
-    ];
 
     /**
      * Memoized central closure rows for this instance's lifetime.
@@ -301,7 +284,7 @@ class SystemLocationClosures
         $weekdays = [];
 
         // Walk each rule
-        foreach ($this->rows($rules) as $rule) {
+        foreach ($this->enabledWeeklyRules($rules) as $rule) {
             // A telemedicine rule addresses no physical premises
             if ($this->serviceMode($rule) === 'telemedicine') {
                 // Skip it
@@ -309,7 +292,7 @@ class SystemLocationClosures
             }
 
             // Collect the weekdays this rule names
-            foreach ($this->weekdayNumbers($this->rowField($rule, 'days')) as $weekday) {
+            foreach ($this->ruleWeekdays($rule) as $weekday) {
                 // Record the weekday
                 $weekdays[$weekday] = $weekday;
             }
@@ -318,54 +301,6 @@ class SystemLocationClosures
         // Equivalent without array_values(): covered() reads the list only through in_array().
         // @pest-mutate-ignore: UnwrapArrayValues
         return array_values($weekdays);
-    }
-
-    /**
-     * Resolve a rule's `days` checkboxes value to ISO weekdays.
-     *
-     * Accepts the stored list of day keys and the augmented list of option rows.
-     *
-     * @return list<int> ISO weekdays (1 = Monday) for the recognized day keys
-     */
-    private function weekdayNumbers(mixed $days): array
-    {
-        // Unwrap a Statamic field value
-        if ($days instanceof Value) {
-            // Read the inner value
-            $days = $days->value();
-        }
-
-        // A checkboxes value is a list; anything else names no day
-        if (! \is_array($days)) {
-            // Return no days
-            return [];
-        }
-
-        // Accumulate the recognized weekdays
-        $numbers = [];
-
-        // Walk each selected option
-        foreach ($days as $day) {
-            // Unwrap an augmented labeled option
-            if ($day instanceof LabeledValue) {
-                // Use the option value as the key
-                $day = $day->value();
-            }
-
-            // An augmented option row exposes the key under `key`, then `value`
-            if (\is_array($day)) {
-                // Prefer the option key, then the stored value
-                $day = $day['key'] ?? $day['value'] ?? null;
-            }
-
-            // Keep a recognized day key
-            if (\is_string($day) && isset(self::WEEKDAY_NUMBERS[$day])) {
-                // Map the key to its ISO weekday
-                $numbers[] = self::WEEKDAY_NUMBERS[$day];
-            }
-        }
-
-        return $numbers;
     }
 
     /**

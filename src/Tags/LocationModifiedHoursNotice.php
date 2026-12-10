@@ -178,18 +178,33 @@ class LocationModifiedHoursNotice extends Tags
                     continue;
                 }
 
-                // Read the entry's rules once; both the mode and the closure
-                // verdict are derived from them
-                $rules = $this->rowField($entry, 'rules');
+                $window = $this->windowWeekdays($from, $through);
+                if ($window !== null && $window['remaining'] === []) {
+                    continue;
+                }
+
+                $storedRules = $this->rows($this->rowField($entry, 'rules'));
+                $rules = $this->enabledWeeklyRules($storedRules);
+                if ($window !== null) {
+                    $rules = array_values(array_filter(
+                        $rules,
+                        fn (mixed $rule): bool => array_intersect($this->ruleWeekdays($rule), $window['remaining']) !== []
+                    ));
+                }
+
+                if ($storedRules !== [] && $rules === []) {
+                    continue;
+                }
 
                 // An entry carrying only telemedicine rules describes the remote
                 // service; anything with a premises rule describes the premises
                 $mode = $this->entryMode($rules);
+                $status = $this->temporaryStatus($rules, $mode, $window['all'] ?? null);
 
                 // Append the temporary-change notice row
                 $notices[] = [
                     'title' => $title,
-                    'status' => $this->allRulesClosed($rules, $mode) ? 'Closed' : 'Modified hours',
+                    'status' => $status,
                     'dates' => $this->formatWindow($from, $through),
                     'mode' => $mode,
                 ];
@@ -200,35 +215,70 @@ class LocationModifiedHoursNotice extends Tags
     }
 
     /**
-     * Whether every rule describing the given mode carries a `closed` status.
+     * Summarize the closed weekdays within the notice's window and service mode.
      *
-     * Scoped to one mode because the unscoped form was wrong in BOTH directions
-     * (UAMS-Web/uams-statamic-archive#2466). An open telemedicine rule alongside closed premises rules made a
-     * real closure read as "Modified hours"; and a closed telemedicine-only
-     * entry made premises that were open all week read as "Closed", which is the
-     * direction that sends someone away from a clinic that would have seen them.
-     *
-     * @param  mixed  $rules  The entry's rules replicator
-     * @param  string  $mode  Service mode the notice describes
+     * @param  list<mixed>  $rules  Enabled rules on this entry
+     * @param  list<int>|null  $weekdays  Days in the displayed date range
      */
-    private function allRulesClosed(mixed $rules, string $mode): bool
-    {
-        // Keep only the rules describing the mode this notice is about
-        // The filtered rows reach only `=== []` and `array_all()`, neither of which reads the keys, so keeping the original keys changes nothing (UnwrapArrayValues is equivalent)
-        // @pest-mutate-ignore: UnwrapArrayValues
-        $rows = array_values(array_filter(
-            $this->rows($rules),
-            fn ($rule): bool => $this->ruleMode($rule) === $mode
-        ));
+    private function temporaryStatus(
+        array $rules,
+        string $mode,
+        ?array $weekdays
+    ): string {
+        $rows = array_filter($rules, fn (mixed $rule): bool => $this->ruleMode($rule) === $mode);
 
-        // An empty rule set is not treated as a full closure
-        if ($rows === []) {
-            // Default to "modified hours"
-            return false;
+        if ($weekdays === null || $rows === [] || ! \array_all($rows, fn (mixed $rule): bool => $this->status($rule) === 'closed')) {
+            return 'Modified hours';
         }
 
-        // A single non-closed rule means the change is not a full closure
-        return \array_all($rows, fn ($rule): bool => $this->status($rule) === 'closed');
+        $closed = [];
+        foreach ($rows as $rule) {
+            $closed = [...$closed, ...$this->ruleWeekdays($rule)];
+        }
+
+        $affected = array_intersect($weekdays, $closed);
+        if (\count($affected) === \count($weekdays)) {
+            return 'Closed';
+        }
+
+        $names = array_keys(array_intersect(self::WEEKDAY_NUMBERS, $affected));
+
+        return 'Closed '.implode(', ', array_map(ucfirst(...), $names));
+    }
+
+    /** @return array{all: list<int>, remaining: list<int>}|null Weekdays in the authored window and from today onward */
+    private function windowWeekdays(string $from, ?string $through): ?array
+    {
+        try {
+            $timezone = $this->closureDisplayTimezone();
+            $start = Carbon::parse($from, $timezone)->startOfDay();
+            $end = $through === null ? null : Carbon::parse($through, $timezone)->startOfDay();
+            $today = Carbon::today($timezone);
+        } catch (\Exception) {
+            return null;
+        }
+
+        if ($end === null) {
+            $week = array_values(self::WEEKDAY_NUMBERS);
+
+            return ['all' => $week, 'remaining' => $week];
+        }
+
+        return [
+            'all' => $this->weekdaysBetween($start, $end),
+            'remaining' => $this->weekdaysBetween($start->max($today), $end),
+        ];
+    }
+
+    /** @return list<int> Unique ISO weekdays from an inclusive, finite date range */
+    private function weekdaysBetween(Carbon $start, Carbon $end): array
+    {
+        $days = [];
+        for ($i = 0, $day = $start->copy(); $i < 7 && $day->lte($end); $i++, $day->addDay()) {
+            $days[] = $day->dayOfWeekIso;
+        }
+
+        return $days;
     }
 
     /**
@@ -242,21 +292,18 @@ class LocationModifiedHoursNotice extends Tags
      * always rendered as, and a mode label on a rule-less entry would assert
      * something nothing in the data says.
      *
-     * @param  mixed  $rules  The entry's rules replicator
+     * @param  list<mixed>  $rules  The entry's enabled rules
      */
-    private function entryMode(mixed $rules): string
+    private function entryMode(array $rules): string
     {
-        // Collect the rows once
-        $rows = $this->rows($rules);
-
         // A rule-less entry stays a premises exception
-        if ($rows === []) {
+        if ($rules === []) {
             // Report the premises mode
             return self::MODE_IN_PERSON;
         }
 
         // Remote only when nothing in the entry describes the premises
-        return \array_all($rows, fn ($rule): bool => $this->ruleMode($rule) === self::MODE_TELEMEDICINE)
+        return \array_all($rules, fn ($rule): bool => $this->ruleMode($rule) === self::MODE_TELEMEDICINE)
             ? self::MODE_TELEMEDICINE
             : self::MODE_IN_PERSON;
     }
