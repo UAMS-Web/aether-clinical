@@ -3,7 +3,12 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Validator;
 use Statamic\Facades\Antlers;
+use Statamic\Facades\Blueprint;
+use Statamic\Fields\Blueprint as StatamicBlueprint;
+use Statamic\Fields\Field;
+use Statamic\Fields\Value;
 use UAMSWeb\Aether\Clinical\Tags\LocationModifiedHoursNotice;
 
 // Pin "today" so the fixed future/past date fixtures below are deterministic
@@ -668,3 +673,100 @@ it('falls back to the raw dates when a window cannot be parsed', function (array
         'TBD – TBA',
     ],
 ]);
+
+it('shows a stored telemedicine note on the location profile without a schedule or closure', function (): void {
+    $location = mustBe(StatamicBlueprint::class, Blueprint::in('collections/clinical_locations')->get('location'), 'location blueprint');
+    $field = mustBe(Field::class, $location->field('special_hours'), 'location special_hours field');
+    $stored = [[
+        'type' => 'temporary_change',
+        'enabled' => true,
+        'title' => 'Schedule update',
+        'valid_from' => '2026-07-11',
+        'valid_through' => '2026-07-11',
+        'telemedicine_note_only' => true,
+        'description' => [[
+            'type' => 'paragraph',
+            'attrs' => [],
+            'content' => [
+                ['type' => 'text', 'text' => 'Call ahead for '],
+                ['type' => 'text', 'text' => 'video & phone', 'marks' => [['type' => 'bold']]],
+                ['type' => 'text', 'text' => ' visits.'],
+                ['type' => 'hardBreak'],
+                ['type' => 'text', 'text' => 'Have your appointment number ready.'],
+            ],
+        ]],
+    ]];
+    $template = file_get_contents(servedResourcePath('views/clinical_locations/_profile_details.antlers.html'));
+    expect($template)->toBeString();
+
+    $scope = ['special_hours' => new Value($stored, 'special_hours', $field->fieldtype())];
+    $render = static fn (): string => (string) Antlers::parse((string) $template, $scope);
+
+    expect($render())->toContain('>Telemedicine</span>', 'Jul 11, 2026', 'Call ahead for video &amp; phone visits. Have your appointment number ready.')
+        ->not->toContain('location-hours-notice-status');
+
+    $this->travel(1)->day();
+
+    expect($render())->not->toContain('Call ahead for video');
+});
+
+it('allows empty hours in the location editor only when the note toggle is on', function (): void {
+    $location = mustBe(StatamicBlueprint::class, Blueprint::in('collections/clinical_locations')->get('location'), 'location blueprint');
+    $field = mustBe(Field::class, $location->field('special_hours'), 'location special_hours field');
+    $row = [
+        'type' => 'temporary_change',
+        'title' => 'Schedule update',
+        'valid_from' => Carbon::parse('2026-07-11'),
+        'rules' => [],
+    ];
+
+    foreach ([true, false] as $noteOnly) {
+        $rows = [[...$row, 'telemedicine_note_only' => $noteOnly]];
+        $field->setValue($rows);
+        $rules = $field->rules();
+        if (! \is_array($rules)) {
+            throw new LogicException('Expected validation rules from the location special_hours field.');
+        }
+
+        $validator = Validator::make(['special_hours' => $rows], $rules);
+
+        expect($validator->errors()->has('special_hours.0.rules'))->toBe(! $noteOnly);
+    }
+});
+
+it('omits a telemedicine note with no visible text', function (): void {
+    expect(renderHoursNotice([[
+        'type' => 'temporary_change',
+        'valid_from' => '2026-07-11',
+        'telemedicine_note_only' => true,
+        'description' => '<p>&nbsp;<br></p>',
+    ]]))->toBe('');
+});
+
+it('shows the note when the only saved hours rule is disabled', function (): void {
+    $html = renderHoursNotice([[
+        'type' => 'temporary_change',
+        'valid_from' => '2026-07-11',
+        'telemedicine_note_only' => true,
+        'description' => '<p>Call ahead for a video visit.<br>Have your appointment number ready.</p>',
+        'rules' => [['type' => 'custom', 'enabled' => false, 'days' => ['saturday'], 'status' => 'closed']],
+    ]]);
+
+    expect($html)->toContain('>Telemedicine</span>', 'Call ahead for a video visit. Have your appointment number ready.')
+        ->not->toContain('location-hours-notice-status');
+});
+
+it('uses saved hours when a notice flag appears alongside a rule', function (): void {
+    $html = renderHoursNotice([[
+        'type' => 'temporary_change',
+        'title' => 'Office Closure',
+        'valid_from' => '2026-07-11',
+        'valid_through' => '2026-07-11',
+        'telemedicine_note_only' => true,
+        'description' => '<p>Call ahead for a video visit.</p>',
+        'rules' => [['type' => 'custom', 'days' => ['saturday'], 'status' => 'closed', 'service_mode' => 'in_person']],
+    ]]);
+
+    expect($html)->toContain('>Closed</span>')
+        ->not->toContain('>Telemedicine</span>', 'Call ahead for a video visit.');
+});

@@ -1377,7 +1377,7 @@ tabs:
                                         field: aether-shared::uamsweb_common_fad_hours_rule.time_span
                     temporary_change:
                       display: 'Temporary Change'
-                      instructions: 'An extended period when hours differ from the regular schedule for an exceptional reason (for example, a renovation or public-health emergency). Set the date range, then add the hours rules that apply during it. Leave the through date blank if the change is ongoing.'
+                      instructions: 'An extended period when hours differ from the regular schedule for an exceptional reason (for example, a renovation or public-health emergency). Set the date range, then add the hours rules that apply during it. For a telemedicine notice without hours, use Telemedicine Note Only. Leave the through date blank if the change is ongoing.'
                       fields:
                         -
                           handle: title
@@ -1414,6 +1414,14 @@ tabs:
                             instructions: 'The last date this change applies. Leave blank if the change is ongoing or the end date is unknown.'
                             localizable: false
                         -
+                          handle: telemedicine_note_only
+                          field:
+                            type: toggle
+                            display: 'Telemedicine Note Only'
+                            instructions: 'Use when this entry has no enabled hours rules. The description appears on the location page.'
+                            default: false
+                            localizable: false
+                        -
                           handle: rules
                           field:
                             type: replicator
@@ -1421,7 +1429,7 @@ tabs:
                             instructions: 'Each rule sets a status (and time spans, when open) for the selected days and service mode during this period.'
                             button_label: 'Add Hours Rule'
                             validate:
-                              - required
+                              - 'required_unless:{this}.telemedicine_note_only,true'
                               - sometimes
                             localizable: false
                             sets:

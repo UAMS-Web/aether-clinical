@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\Clinical\Tags;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+use Statamic\Fields\Value;
+use Statamic\Fields\Values;
 use Statamic\Tags\Context;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
@@ -78,8 +81,9 @@ class LocationModifiedHoursNotice extends Tags
             $items .= '<li class="location-hours-notice-item">'
                 .'<strong class="location-hours-notice-title">'.e($notice['title']).'</strong>'
                 .$mode
-                .' <span class="location-hours-notice-status">'.e($notice['status']).'</span>'
+                .(isset($notice['status']) ? ' <span class="location-hours-notice-status">'.e($notice['status']).'</span>' : '')
                 .' <span class="location-hours-notice-dates">'.e($notice['dates']).'</span>'
+                .(isset($notice['description']) ? '<p class="location-hours-notice-description">'.e($notice['description']).'</p>' : '')
                 .'</li>';
         }
 
@@ -113,7 +117,7 @@ class LocationModifiedHoursNotice extends Tags
     /**
      * Resolve the active / upcoming special-hours entries as display rows.
      *
-     * @return list<array{title: string, status: string, dates: string, mode: string}>
+     * @return list<array{title: string, status?: string, dates: string, mode: string, description?: string}>
      */
     private function activeNotices(mixed $special): array
     {
@@ -185,6 +189,23 @@ class LocationModifiedHoursNotice extends Tags
 
                 $storedRules = $this->rows($this->rowField($entry, 'rules'));
                 $rules = $this->enabledWeeklyRules($storedRules);
+                if ($rules === [] && $this->scalarValue($this->rowField($entry, 'telemedicine_note_only')) === '1') {
+                    $description = $this->noticeText(
+                        $entry instanceof Values ? $entry->raw('description') : $this->rowField($entry, 'description')
+                    );
+
+                    if ($description !== '' && $window !== null) {
+                        $notices[] = [
+                            'title' => $title,
+                            'dates' => $this->formatWindow($from, $through),
+                            'mode' => self::MODE_TELEMEDICINE,
+                            'description' => $description,
+                        ];
+                    }
+
+                    continue;
+                }
+
                 if ($window !== null) {
                     $rules = array_values(array_filter(
                         $rules,
@@ -212,6 +233,60 @@ class LocationModifiedHoursNotice extends Tags
         }
 
         return $notices;
+    }
+
+    /**
+     * Read the description as plain text from a raw or augmented Bard value.
+     */
+    private function noticeText(mixed $description): string
+    {
+        if ($description instanceof Value) {
+            $description = $description->raw();
+        }
+
+        if (\is_string($description)) {
+            $html = preg_replace('~<br\b[^>]*>|</(?:p|li|div|h[1-6])>~i', ' ', $description) ?? $description;
+
+            return Str::squish(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        }
+
+        if (! \is_array($description)) {
+            return '';
+        }
+
+        return Str::squish($this->bardNoticeText(array_is_list($description) ? $description : [$description]));
+    }
+
+    /**
+     * Extract text from Bard nodes while keeping adjacent blocks and hard breaks apart.
+     *
+     * @param  array<mixed>  $nodes  The saved Bard nodes
+     */
+    private function bardNoticeText(array $nodes): string
+    {
+        $text = '';
+
+        foreach ($nodes as $node) {
+            if (! \is_array($node)) {
+                continue;
+            }
+
+            $type = $node['type'] ?? null;
+            $children = $node['content'] ?? null;
+
+            $text .= match ($type) {
+                'text' => \is_string($node['text'] ?? null) ? $node['text'] : '',
+                'hardBreak' => ' ',
+                'set' => '',
+                default => \is_array($children) ? $this->bardNoticeText($children) : '',
+            };
+
+            if (\in_array($type, ['paragraph', 'heading', 'listItem'], true)) {
+                $text .= ' ';
+            }
+        }
+
+        return $text;
     }
 
     /**
