@@ -171,17 +171,13 @@ class LocationModifiedHoursNotice extends Tags
                 // Temporary change: one window on the entry itself
                 $from = $this->dateValue($this->rowField($entry, 'valid_from'));
                 $through = $this->dateValue($this->rowField($entry, 'valid_through'));
-                // A change needs a start date, and must not be fully elapsed
+                // A change needs a start date
                 if ($from === null) {
                     // Move to the next entry
                     continue;
                 }
 
-                if ($through !== null && $this->isEntirelyPast($through)) {
-                    // Move to the next entry
-                    continue;
-                }
-
+                // A change whose last day has passed has no weekday left in its window
                 $window = $this->windowWeekdays($from, $through);
                 if ($window !== null && $window['remaining'] === []) {
                     continue;
@@ -207,6 +203,8 @@ class LocationModifiedHoursNotice extends Tags
                 }
 
                 if ($window !== null) {
+                    // Equivalent: every reader of the filtered rules ignores their keys; the call keeps the list shape the typed methods declare.
+                    // @pest-mutate-ignore: UnwrapArrayValues
                     $rules = array_values(array_filter(
                         $rules,
                         fn (mixed $rule): bool => array_intersect($this->ruleWeekdays($rule), $window['remaining']) !== []
@@ -281,6 +279,8 @@ class LocationModifiedHoursNotice extends Tags
                 default => \is_array($children) ? $this->bardNoticeText($children) : '',
             };
 
+            // Equivalent: a saved Bard node type is a string, so the strict flag changes no comparison.
+            // @pest-mutate-ignore: TrueToFalse
             if (\in_array($type, ['paragraph', 'heading', 'listItem'], true)) {
                 $text .= ' ';
             }
@@ -334,6 +334,8 @@ class LocationModifiedHoursNotice extends Tags
         }
 
         if ($end === null) {
+            // Equivalent: the weekday numbers are read as values only, so the call keeps the list shape the return type declares.
+            // @pest-mutate-ignore: UnwrapArrayValues
             $week = array_values(self::WEEKDAY_NUMBERS);
 
             return ['all' => $week, 'remaining' => $week];
@@ -349,8 +351,13 @@ class LocationModifiedHoursNotice extends Tags
     private function weekdaysBetween(Carbon $start, Carbon $end): array
     {
         $days = [];
-        for ($i = 0, $day = $start->copy(); $i < 7 && $day->lte($end); $i++, $day->addDay()) {
+        $day = $start->copy();
+
+        // Seven consecutive days list every weekday once, and a later day only repeats one, so a bound of eight, or a check that lets the seventh day through twice, lists the same weekdays.
+        // @pest-mutate-ignore: SmallerToSmallerOrEqual, IncrementInteger
+        while ($day->lte($end) && \count($days) < 7) {
             $days[] = $day->dayOfWeekIso;
+            $day->addDay();
         }
 
         return $days;

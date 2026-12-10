@@ -770,3 +770,138 @@ it('uses saved hours when a notice flag appears alongside a rule', function (): 
     expect($html)->toContain('>Closed</span>')
         ->not->toContain('>Telemedicine</span>', 'Call ahead for a video visit.');
 });
+
+/**
+ * A temporary change that carries only a telemedicine note for today.
+ *
+ * @param  mixed  $description  The saved description.
+ * @return array<string, mixed>
+ */
+function telemedicineNoteEntry(mixed $description, string $title = 'Schedule update'): array
+{
+    return [
+        'type' => 'temporary_change',
+        'title' => $title,
+        'valid_from' => '2026-07-11',
+        'valid_through' => '2026-07-11',
+        'telemedicine_note_only' => true,
+        'description' => $description,
+    ];
+}
+
+/**
+ * A holiday closure on Christmas, the entry that must survive whatever precedes it.
+ *
+ * @return array<string, mixed>
+ */
+function christmasEntry(): array
+{
+    return [
+        'type' => 'holiday',
+        'title' => 'Christmas',
+        'rules' => [['date' => '2026-12-25', 'through' => null, 'service_mode' => 'in_person', 'status' => 'closed']],
+    ];
+}
+
+it('renders the exact markup of a note-only notice, with no status and a description', function (): void {
+    expect(renderHoursNotice([telemedicineNoteEntry('<p>Call ahead.</p>')]))->toBe(
+        '<section class="location-hours-notice" aria-label="Modified hours">'
+        .'<h2>Modified Hours</h2>'
+        .'<ul class="location-hours-notice-list">'
+        .'<li class="location-hours-notice-item">'
+        .'<strong class="location-hours-notice-title">Schedule update</strong>'
+        .' <span class="location-hours-notice-mode">Telemedicine</span>'
+        .' <span class="location-hours-notice-dates">Jul 11, 2026</span>'
+        .'<p class="location-hours-notice-description">Call ahead.</p>'
+        .'</li>'
+        .'</ul>'
+        .'</section>'
+    );
+});
+
+it('keeps the entries after a note-only notice, whether it shows text or not', function (mixed $description): void {
+    expect(renderHoursNotice([telemedicineNoteEntry($description), christmasEntry()]))->toContain('>Christmas</strong>');
+})->with([
+    'with text' => '<p>Call ahead.</p>',
+    'without visible text' => '<p>&nbsp;</p>',
+]);
+
+it('keeps the entries after a change whose last day has passed', function (): void {
+    $html = renderHoursNotice([
+        [
+            'type' => 'temporary_change',
+            'title' => 'Elapsed change',
+            'valid_from' => '2026-07-01',
+            'valid_through' => '2026-07-05',
+            'rules' => [['type' => 'custom', 'days' => ['monday'], 'status' => 'closed']],
+        ],
+        christmasEntry(),
+    ]);
+
+    expect($html)->toContain('>Christmas</strong>')->not->toContain('Elapsed change');
+});
+
+it('keeps the entries after a change whose closed weekdays all fall outside its window', function (): void {
+    $html = renderHoursNotice([
+        [
+            'type' => 'temporary_change',
+            'title' => 'Saturday only',
+            'valid_from' => '2026-07-12',
+            'valid_through' => '2026-07-14',
+            'rules' => [['type' => 'custom', 'days' => ['saturday'], 'status' => 'closed']],
+        ],
+        christmasEntry(),
+    ]);
+
+    expect($html)->toContain('>Christmas</strong>')->not->toContain('Saturday only');
+});
+
+it('names a closure on the seventh day of a seven-day window', function (): void {
+    $html = renderHoursNotice([[
+        'type' => 'temporary_change',
+        'title' => 'Week closure',
+        'valid_from' => '2026-07-12',
+        'valid_through' => '2026-07-18',
+        'rules' => [['type' => 'custom', 'days' => ['saturday'], 'status' => 'closed']],
+    ]]);
+
+    expect($html)->toContain('>Closed Saturday</span>');
+});
+
+it('reads a note held as a field value from its raw form', function (): void {
+    $html = renderHoursNotice([telemedicineNoteEntry(new Value('<p>Raw note.</p>', 'description'))]);
+
+    expect($html)->toContain('>Raw note.</p>');
+});
+
+it('decodes the HTML5 entities of a note', function (): void {
+    expect(renderHoursNotice([telemedicineNoteEntry('<p>Patients&apos; visits</p>')]))->toContain('>Patients&#039; visits</p>');
+});
+
+it('shows no note when the saved description is neither text nor Bard nodes', function (mixed $description): void {
+    expect(renderHoursNotice([telemedicineNoteEntry($description)]))->toBe('');
+})->with([
+    'null' => null,
+    'a number' => 42,
+    'a boolean' => true,
+]);
+
+it('reads a note saved as one Bard node', function (): void {
+    $html = renderHoursNotice([telemedicineNoteEntry(['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Single node.']]])]);
+
+    expect($html)->toContain('>Single node.</p>');
+});
+
+it('keeps Bard blocks apart and skips what is not text', function (): void {
+    $html = renderHoursNotice([telemedicineNoteEntry([
+        'not a node',
+        ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'A']]],
+        ['type' => 'heading', 'content' => [['type' => 'text', 'text' => 'B']]],
+        ['type' => 'listItem', 'content' => [['type' => 'text', 'text' => 'C'], ['type' => 'text', 'text' => 42]]],
+        ['type' => 'set', 'attrs' => ['values' => ['type' => 'x']], 'content' => [['type' => 'text', 'text' => 'Hidden']]],
+        ['type' => 'image'],
+        ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Mid'], ['type' => 'text', 'text' => 'dle']]],
+    ])]);
+
+    expect($html)->toContain('description">A B C Middle</p>')->not->toContain('Hidden');
+});
