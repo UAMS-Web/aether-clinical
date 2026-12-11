@@ -212,6 +212,28 @@ it('joins multiple spans on one day, such as a midday closure', function (): voi
     );
 });
 
+it('shows an hours comment on the day and shift it belongs to', function (): void {
+    $html = renderLocationRegularHours([
+        [
+            'type' => 'custom',
+            'days' => ['monday'],
+            'service_mode' => 'in_person',
+            'status' => 'open',
+            'time_span' => [
+                ['open' => '08:00', 'close' => '12:00', 'comment' => '<em>Appointments only</em> & use entrance B'],
+                ['open' => '13:00', 'close' => '17:00', 'comment' => ' '],
+            ],
+        ],
+        openRule(['tuesday'], '08:00', '12:00'),
+    ]);
+
+    expect($html)
+        ->toContain(apTime('8', 'a.m.').' to noon (Appointments only &amp; use entrance B), '.apTime('1', 'p.m.').' to '.apTime('5', 'p.m.'))
+        ->toContain('>Tuesday</dt>')
+        ->not->toContain('<em>Appointments');
+    expect(substr_count($html, 'Appointments only'))->toBe(1);
+});
+
 /**
  * Criterion: a location with only telemedicine rules renders a coherent hours
  * section rather than none.

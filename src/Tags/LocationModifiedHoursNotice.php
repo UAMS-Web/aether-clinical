@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\Clinical\Tags;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+use Statamic\Fields\Value;
+use Statamic\Fields\Values;
 use Statamic\Tags\Context;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
@@ -78,8 +81,9 @@ class LocationModifiedHoursNotice extends Tags
             $items .= '<li class="location-hours-notice-item">'
                 .'<strong class="location-hours-notice-title">'.e($notice['title']).'</strong>'
                 .$mode
-                .' <span class="location-hours-notice-status">'.e($notice['status']).'</span>'
+                .(isset($notice['status']) ? ' <span class="location-hours-notice-status">'.e($notice['status']).'</span>' : '')
                 .' <span class="location-hours-notice-dates">'.e($notice['dates']).'</span>'
+                .(isset($notice['description']) ? '<p class="location-hours-notice-description">'.e($notice['description']).'</p>' : '')
                 .'</li>';
         }
 
@@ -113,7 +117,7 @@ class LocationModifiedHoursNotice extends Tags
     /**
      * Resolve the active / upcoming special-hours entries as display rows.
      *
-     * @return list<array{title: string, status: string, dates: string, mode: string}>
+     * @return list<array{title: string, status?: string, dates: string, mode: string, description?: string}>
      */
     private function activeNotices(mixed $special): array
     {
@@ -167,29 +171,59 @@ class LocationModifiedHoursNotice extends Tags
                 // Temporary change: one window on the entry itself
                 $from = $this->dateValue($this->rowField($entry, 'valid_from'));
                 $through = $this->dateValue($this->rowField($entry, 'valid_through'));
-                // A change needs a start date, and must not be fully elapsed
+                // A change needs a start date
                 if ($from === null) {
                     // Move to the next entry
                     continue;
                 }
 
-                if ($through !== null && $this->isEntirelyPast($through)) {
-                    // Move to the next entry
+                // A change whose last day has passed has no weekday left in its window
+                $window = $this->windowWeekdays($from, $through);
+                if ($window !== null && $window['remaining'] === []) {
                     continue;
                 }
 
-                // Read the entry's rules once; both the mode and the closure
-                // verdict are derived from them
-                $rules = $this->rowField($entry, 'rules');
+                $storedRules = $this->rows($this->rowField($entry, 'rules'));
+                $rules = $this->enabledWeeklyRules($storedRules);
+                if ($rules === [] && $this->scalarValue($this->rowField($entry, 'telemedicine_note_only')) === '1') {
+                    $description = $this->noticeText(
+                        $entry instanceof Values ? $entry->raw('description') : $this->rowField($entry, 'description')
+                    );
+
+                    if ($description !== '' && $window !== null) {
+                        $notices[] = [
+                            'title' => $title,
+                            'dates' => $this->formatWindow($from, $through),
+                            'mode' => self::MODE_TELEMEDICINE,
+                            'description' => $description,
+                        ];
+                    }
+
+                    continue;
+                }
+
+                if ($window !== null) {
+                    // Equivalent: every reader of the filtered rules ignores their keys; the call keeps the list shape the typed methods declare.
+                    // @pest-mutate-ignore: UnwrapArrayValues
+                    $rules = array_values(array_filter(
+                        $rules,
+                        fn (mixed $rule): bool => array_intersect($this->ruleWeekdays($rule), $window['remaining']) !== []
+                    ));
+                }
+
+                if ($storedRules !== [] && $rules === []) {
+                    continue;
+                }
 
                 // An entry carrying only telemedicine rules describes the remote
                 // service; anything with a premises rule describes the premises
                 $mode = $this->entryMode($rules);
+                $status = $this->temporaryStatus($rules, $mode, $window['all'] ?? null);
 
                 // Append the temporary-change notice row
                 $notices[] = [
                     'title' => $title,
-                    'status' => $this->allRulesClosed($rules, $mode) ? 'Closed' : 'Modified hours',
+                    'status' => $status,
                     'dates' => $this->formatWindow($from, $through),
                     'mode' => $mode,
                 ];
@@ -200,35 +234,133 @@ class LocationModifiedHoursNotice extends Tags
     }
 
     /**
-     * Whether every rule describing the given mode carries a `closed` status.
-     *
-     * Scoped to one mode because the unscoped form was wrong in BOTH directions
-     * (UAMS-Web/uams-statamic-archive#2466). An open telemedicine rule alongside closed premises rules made a
-     * real closure read as "Modified hours"; and a closed telemedicine-only
-     * entry made premises that were open all week read as "Closed", which is the
-     * direction that sends someone away from a clinic that would have seen them.
-     *
-     * @param  mixed  $rules  The entry's rules replicator
-     * @param  string  $mode  Service mode the notice describes
+     * Read the description as plain text from a raw or augmented Bard value.
      */
-    private function allRulesClosed(mixed $rules, string $mode): bool
+    private function noticeText(mixed $description): string
     {
-        // Keep only the rules describing the mode this notice is about
-        // The filtered rows reach only `=== []` and `array_all()`, neither of which reads the keys, so keeping the original keys changes nothing (UnwrapArrayValues is equivalent)
-        // @pest-mutate-ignore: UnwrapArrayValues
-        $rows = array_values(array_filter(
-            $this->rows($rules),
-            fn ($rule): bool => $this->ruleMode($rule) === $mode
-        ));
-
-        // An empty rule set is not treated as a full closure
-        if ($rows === []) {
-            // Default to "modified hours"
-            return false;
+        if ($description instanceof Value) {
+            $description = $description->raw();
         }
 
-        // A single non-closed rule means the change is not a full closure
-        return \array_all($rows, fn ($rule): bool => $this->status($rule) === 'closed');
+        if (\is_string($description)) {
+            $html = preg_replace('~<br\b[^>]*>|</(?:p|li|div|h[1-6])>~i', ' ', $description) ?? $description;
+
+            return Str::squish(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        }
+
+        if (! \is_array($description)) {
+            return '';
+        }
+
+        return Str::squish($this->bardNoticeText(array_is_list($description) ? $description : [$description]));
+    }
+
+    /**
+     * Extract text from Bard nodes while keeping adjacent blocks and hard breaks apart.
+     *
+     * @param  array<mixed>  $nodes  The saved Bard nodes
+     */
+    private function bardNoticeText(array $nodes): string
+    {
+        $text = '';
+
+        foreach ($nodes as $node) {
+            if (! \is_array($node)) {
+                continue;
+            }
+
+            $type = $node['type'] ?? null;
+            $children = $node['content'] ?? null;
+
+            $text .= match ($type) {
+                'text' => \is_string($node['text'] ?? null) ? $node['text'] : '',
+                'hardBreak' => ' ',
+                'set' => '',
+                default => \is_array($children) ? $this->bardNoticeText($children) : '',
+            };
+
+            // Equivalent: a saved Bard node type is a string, so the strict flag changes no comparison.
+            // @pest-mutate-ignore: TrueToFalse
+            if (\in_array($type, ['paragraph', 'heading', 'listItem'], true)) {
+                $text .= ' ';
+            }
+        }
+
+        return $text;
+    }
+
+    /**
+     * Summarize the closed weekdays within the notice's window and service mode.
+     *
+     * @param  list<mixed>  $rules  Enabled rules on this entry
+     * @param  list<int>|null  $weekdays  Days in the displayed date range
+     */
+    private function temporaryStatus(
+        array $rules,
+        string $mode,
+        ?array $weekdays
+    ): string {
+        $rows = array_filter($rules, fn (mixed $rule): bool => $this->ruleMode($rule) === $mode);
+
+        if ($weekdays === null || $rows === [] || ! \array_all($rows, fn (mixed $rule): bool => $this->status($rule) === 'closed')) {
+            return 'Modified hours';
+        }
+
+        $closed = [];
+        foreach ($rows as $rule) {
+            $closed = [...$closed, ...$this->ruleWeekdays($rule)];
+        }
+
+        $affected = array_intersect($weekdays, $closed);
+        if (\count($affected) === \count($weekdays)) {
+            return 'Closed';
+        }
+
+        $names = array_keys(array_intersect(self::WEEKDAY_NUMBERS, $affected));
+
+        return 'Closed '.implode(', ', array_map(ucfirst(...), $names));
+    }
+
+    /** @return array{all: list<int>, remaining: list<int>}|null Weekdays in the authored window and from today onward */
+    private function windowWeekdays(string $from, ?string $through): ?array
+    {
+        try {
+            $timezone = $this->closureDisplayTimezone();
+            $start = Carbon::parse($from, $timezone)->startOfDay();
+            $end = $through === null ? null : Carbon::parse($through, $timezone)->startOfDay();
+            $today = Carbon::today($timezone);
+        } catch (\Exception) {
+            return null;
+        }
+
+        if ($end === null) {
+            // Equivalent: the weekday numbers are read as values only, so the call keeps the list shape the return type declares.
+            // @pest-mutate-ignore: UnwrapArrayValues
+            $week = array_values(self::WEEKDAY_NUMBERS);
+
+            return ['all' => $week, 'remaining' => $week];
+        }
+
+        return [
+            'all' => $this->weekdaysBetween($start, $end),
+            'remaining' => $this->weekdaysBetween($start->max($today), $end),
+        ];
+    }
+
+    /** @return list<int> Unique ISO weekdays from an inclusive, finite date range */
+    private function weekdaysBetween(Carbon $start, Carbon $end): array
+    {
+        $days = [];
+        $day = $start->copy();
+
+        // Seven consecutive days list every weekday once, and a later day only repeats one, so a bound of eight, or a check that lets the seventh day through twice, lists the same weekdays.
+        // @pest-mutate-ignore: SmallerToSmallerOrEqual, IncrementInteger
+        while ($day->lte($end) && \count($days) < 7) {
+            $days[] = $day->dayOfWeekIso;
+            $day->addDay();
+        }
+
+        return $days;
     }
 
     /**
@@ -242,21 +374,18 @@ class LocationModifiedHoursNotice extends Tags
      * always rendered as, and a mode label on a rule-less entry would assert
      * something nothing in the data says.
      *
-     * @param  mixed  $rules  The entry's rules replicator
+     * @param  list<mixed>  $rules  The entry's enabled rules
      */
-    private function entryMode(mixed $rules): string
+    private function entryMode(array $rules): string
     {
-        // Collect the rows once
-        $rows = $this->rows($rules);
-
         // A rule-less entry stays a premises exception
-        if ($rows === []) {
+        if ($rules === []) {
             // Report the premises mode
             return self::MODE_IN_PERSON;
         }
 
         // Remote only when nothing in the entry describes the premises
-        return \array_all($rows, fn ($rule): bool => $this->ruleMode($rule) === self::MODE_TELEMEDICINE)
+        return \array_all($rules, fn ($rule): bool => $this->ruleMode($rule) === self::MODE_TELEMEDICINE)
             ? self::MODE_TELEMEDICINE
             : self::MODE_IN_PERSON;
     }
