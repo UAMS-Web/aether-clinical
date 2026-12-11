@@ -85,3 +85,13 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Rejected.** Registering the rules from this add-on alone, with its own bridge: the next add-on with a named rule would copy it. A contract in this add-on for the published-status question, defaulting to `published()`: the default is wrong in exactly the case the host method exists for (UAMS-Web/uams-statamic-archive#3240), so a host binding would be required and the contract would only move the dependency. Moving the host's publishing workflow with the listener: it governs every collection and is a ticket of its own.
 
 **Companion.** UAMS-Web/aether-shared#104, UAMS-Web/aether-shared#105 and UAMS-Web/uams-statamic#1995. #15 stays open until the remaining classes move, or are left in the host with a reason recorded.
+
+## 2026-12-11: `clinical_resources` stays unscoped (UAMS-Web/aether-clinical#147)
+
+**Decision.** `clinical_resources` is not registered with the editing scope registry in `uams-web/aether-people`, and none of its blueprints gains an organization-link field. Every editor keeps the access to resources that Statamic's own permissions give. `clinical_locations` stays the only organization-owned collection this add-on registers.
+
+**Why.** The scope limits an editor to entries that link to an organization the editor's groups cover, and an entry that links to none is out of scope for every scoped editor. Resources do not have organization owners, so registering the collection would lock every resource against every scoped editor, and giving it an owner field would record an ownership that does not exist.
+
+**Rejected.** Storing an owner on each resource with the shared `service_line_multiple` field and registering the collection: it needs an owner for every existing resource, a backfill and a choice of owner for content that no organization owns. Deriving ownership from a resource's related providers and locations: it needs a new hook in `aether-people`, leaves general patient education with no owner, and changes whenever a relation is edited. Scoping by a per-type permission: it does not fit the registry and adds a second scoping system.
+
+**Companion.** Revisit if a collection of resources is shown to have organization owners; the shared field and the registry call that locations use then apply unchanged. UAMS-Web/aether-clinical#126 registers `clinical_locations` only.
