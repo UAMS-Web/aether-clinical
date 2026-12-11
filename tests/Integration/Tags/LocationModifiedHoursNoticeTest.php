@@ -3,7 +3,12 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Validator;
 use Statamic\Facades\Antlers;
+use Statamic\Facades\Blueprint;
+use Statamic\Fields\Blueprint as StatamicBlueprint;
+use Statamic\Fields\Field;
+use Statamic\Fields\Value;
 use UAMSWeb\Aether\Clinical\Tags\LocationModifiedHoursNotice;
 
 // Pin "today" so the fixed future/past date fixtures below are deterministic
@@ -233,8 +238,8 @@ it('summarizes an all-closed temporary change as "Closed"', function (): void {
         [
             'type' => 'temporary_change',
             'title' => 'Full Closure',
-            'valid_from' => '2026-08-01',
-            'valid_through' => '2026-08-05',
+            'valid_from' => '2026-08-03',
+            'valid_through' => '2026-08-04',
             'rules' => [
                 ['type' => 'custom', 'days' => ['monday'], 'service_mode' => 'in_person', 'status' => 'closed'],
                 ['type' => 'custom', 'days' => ['tuesday'], 'service_mode' => 'in_person', 'status' => 'closed'],
@@ -317,7 +322,116 @@ it('does not report a premises closure for a telemedicine-only temporary change'
     expect($html)
         ->toContain('Virtual visits paused')
         ->toContain('location-hours-notice-mode')
-        ->toContain('Telemedicine');
+        ->toContain('Telemedicine')
+        ->toContain('>Closed Monday</span>')
+        ->not->toContain('>Closed</span>');
+});
+
+it('names the days closed when a temporary closure covers only part of its date range', function (): void {
+    $html = renderHoursNotice([[
+        'type' => 'temporary_change',
+        'title' => 'Temporary closure',
+        'valid_from' => '2026-12-14',
+        'valid_through' => '2026-12-20',
+        'rules' => [
+            ['type' => 'custom', 'days' => [['key' => 'friday']], 'service_mode' => 'in_person', 'status' => 'closed'],
+        ],
+    ]]);
+
+    expect($html)->toContain('>Closed Friday</span>', 'Dec 14 – Dec 20, 2026')
+        ->not->toContain('>Closed</span>');
+});
+
+it('keeps weekly partial closures qualified when the date window has no end', function (): void {
+    $html = renderHoursNotice([[
+        'type' => 'temporary_change',
+        'title' => 'Weekend closure',
+        'valid_from' => '2026-12-14',
+        'rules' => [
+            ['type' => 'weekend', 'service_mode' => 'in_person', 'status' => 'closed'],
+        ],
+    ]]);
+
+    expect($html)->toContain('>Closed Saturday, Sunday</span>', 'from Dec 14, 2026');
+});
+
+it('does not show a closure when its weekday is outside the date window', function (): void {
+    expect(renderHoursNotice([[
+        'type' => 'temporary_change',
+        'title' => 'Friday closure',
+        'valid_from' => '2026-12-14',
+        'valid_through' => '2026-12-15',
+        'rules' => [['type' => 'custom', 'days' => ['friday'], 'status' => 'closed']],
+    ]]))->toBe('');
+});
+
+it('ignores an open day outside the date window before deciding whether the clinic is closed', function (): void {
+    $html = renderHoursNotice([[
+        'type' => 'temporary_change',
+        'valid_from' => '2026-12-14',
+        'valid_through' => '2026-12-14',
+        'rules' => [
+            ['type' => 'custom', 'days' => ['monday'], 'status' => 'closed'],
+            ['type' => 'custom', 'days' => ['friday'], 'status' => 'open'],
+        ],
+    ]]);
+
+    expect($html)->toContain('>Closed</span>', 'Dec 14, 2026');
+});
+
+it('chooses the service mode from the days that actually fall within the change', function (): void {
+    $html = renderHoursNotice([[
+        'type' => 'temporary_change',
+        'valid_from' => '2026-12-15',
+        'valid_through' => '2026-12-15',
+        'rules' => [
+            ['type' => 'custom', 'days' => ['monday'], 'service_mode' => 'in_person', 'status' => 'closed'],
+            ['type' => 'custom', 'days' => ['tuesday'], 'service_mode' => 'telemedicine', 'status' => 'closed'],
+        ],
+    ]]);
+
+    expect($html)->toContain('>Telemedicine</span>', '>Closed</span>', 'Dec 15, 2026');
+});
+
+it('drops a change when its last closed weekday has passed even though the date range is still open', function (): void {
+    $this->travelTo(Carbon::parse('2026-12-10 16:00:00 UTC'));
+
+    expect(renderHoursNotice([[
+        'type' => 'temporary_change',
+        'valid_from' => '2026-12-06',
+        'valid_through' => '2026-12-12',
+        'rules' => [['type' => 'custom', 'days' => ['sunday'], 'status' => 'closed']],
+    ]]))->toBe('');
+});
+
+it('uses only enabled rules when labeling a temporary closure', function (): void {
+    $html = renderHoursNotice([[
+        'type' => 'temporary_change',
+        'title' => 'Partial closure',
+        'valid_from' => '2026-12-14',
+        'valid_through' => '2026-12-20',
+        'rules' => [
+            ['type' => 'daily', 'status' => 'closed', 'enabled' => false],
+            ['type' => 'custom', 'days' => ['friday'], 'status' => 'closed'],
+        ],
+    ]]);
+
+    expect($html)->toContain('>Closed Friday</span>')->not->toContain('>Closed</span>');
+});
+
+it('keeps the closure notice up until the display timezone reaches the next day', function (): void {
+    config(['statamic.system.display_timezone' => 'America/Chicago']);
+    $closure = [[
+        'type' => 'holiday',
+        'title' => 'Office Closure',
+        'rules' => [['date' => '2026-12-09', 'status' => 'closed']],
+    ]];
+
+    $this->travelTo(Carbon::parse('2026-12-10 00:30:00 UTC'));
+    expect(renderHoursNotice($closure))->toContain('Office Closure');
+
+    $this->travelTo(Carbon::parse('2026-12-10 06:00:00 UTC'));
+    expect(renderHoursNotice($closure))->toBe('');
 });
 
 it('labels a telemedicine-only holiday rule rather than claiming the premises are closed', function (): void {
@@ -559,3 +673,235 @@ it('falls back to the raw dates when a window cannot be parsed', function (array
         'TBD – TBA',
     ],
 ]);
+
+it('shows a stored telemedicine note on the location profile without a schedule or closure', function (): void {
+    $location = mustBe(StatamicBlueprint::class, Blueprint::in('collections/clinical_locations')->get('location'), 'location blueprint');
+    $field = mustBe(Field::class, $location->field('special_hours'), 'location special_hours field');
+    $stored = [[
+        'type' => 'temporary_change',
+        'enabled' => true,
+        'title' => 'Schedule update',
+        'valid_from' => '2026-07-11',
+        'valid_through' => '2026-07-11',
+        'telemedicine_note_only' => true,
+        'description' => [[
+            'type' => 'paragraph',
+            'attrs' => [],
+            'content' => [
+                ['type' => 'text', 'text' => 'Call ahead for '],
+                ['type' => 'text', 'text' => 'video & phone', 'marks' => [['type' => 'bold']]],
+                ['type' => 'text', 'text' => ' visits.'],
+                ['type' => 'hardBreak'],
+                ['type' => 'text', 'text' => 'Have your appointment number ready.'],
+            ],
+        ]],
+    ]];
+    $template = file_get_contents(servedResourcePath('views/clinical_locations/_profile_details.antlers.html'));
+    expect($template)->toBeString();
+
+    $scope = ['special_hours' => new Value($stored, 'special_hours', $field->fieldtype())];
+    $render = static fn (): string => (string) Antlers::parse((string) $template, $scope);
+
+    expect($render())->toContain('>Telemedicine</span>', 'Jul 11, 2026', 'Call ahead for video &amp; phone visits. Have your appointment number ready.')
+        ->not->toContain('location-hours-notice-status');
+
+    $this->travel(1)->day();
+
+    expect($render())->not->toContain('Call ahead for video');
+});
+
+it('allows empty hours in the location editor only when the note toggle is on', function (): void {
+    $location = mustBe(StatamicBlueprint::class, Blueprint::in('collections/clinical_locations')->get('location'), 'location blueprint');
+    $field = mustBe(Field::class, $location->field('special_hours'), 'location special_hours field');
+    $row = [
+        'type' => 'temporary_change',
+        'title' => 'Schedule update',
+        'valid_from' => Carbon::parse('2026-07-11'),
+        'rules' => [],
+    ];
+
+    foreach ([true, false] as $noteOnly) {
+        $rows = [[...$row, 'telemedicine_note_only' => $noteOnly]];
+        $field->setValue($rows);
+        $rules = $field->rules();
+        if (! \is_array($rules)) {
+            throw new LogicException('Expected validation rules from the location special_hours field.');
+        }
+
+        $validator = Validator::make(['special_hours' => $rows], $rules);
+
+        expect($validator->errors()->has('special_hours.0.rules'))->toBe(! $noteOnly);
+    }
+});
+
+it('omits a telemedicine note with no visible text', function (): void {
+    expect(renderHoursNotice([[
+        'type' => 'temporary_change',
+        'valid_from' => '2026-07-11',
+        'telemedicine_note_only' => true,
+        'description' => '<p>&nbsp;<br></p>',
+    ]]))->toBe('');
+});
+
+it('shows the note when the only saved hours rule is disabled', function (): void {
+    $html = renderHoursNotice([[
+        'type' => 'temporary_change',
+        'valid_from' => '2026-07-11',
+        'telemedicine_note_only' => true,
+        'description' => '<p>Call ahead for a video visit.<br>Have your appointment number ready.</p>',
+        'rules' => [['type' => 'custom', 'enabled' => false, 'days' => ['saturday'], 'status' => 'closed']],
+    ]]);
+
+    expect($html)->toContain('>Telemedicine</span>', 'Call ahead for a video visit. Have your appointment number ready.')
+        ->not->toContain('location-hours-notice-status');
+});
+
+it('uses saved hours when a notice flag appears alongside a rule', function (): void {
+    $html = renderHoursNotice([[
+        'type' => 'temporary_change',
+        'title' => 'Office Closure',
+        'valid_from' => '2026-07-11',
+        'valid_through' => '2026-07-11',
+        'telemedicine_note_only' => true,
+        'description' => '<p>Call ahead for a video visit.</p>',
+        'rules' => [['type' => 'custom', 'days' => ['saturday'], 'status' => 'closed', 'service_mode' => 'in_person']],
+    ]]);
+
+    expect($html)->toContain('>Closed</span>')
+        ->not->toContain('>Telemedicine</span>', 'Call ahead for a video visit.');
+});
+
+/**
+ * A temporary change that carries only a telemedicine note for today.
+ *
+ * @param  mixed  $description  The saved description.
+ * @return array<string, mixed>
+ */
+function telemedicineNoteEntry(mixed $description, string $title = 'Schedule update'): array
+{
+    return [
+        'type' => 'temporary_change',
+        'title' => $title,
+        'valid_from' => '2026-07-11',
+        'valid_through' => '2026-07-11',
+        'telemedicine_note_only' => true,
+        'description' => $description,
+    ];
+}
+
+/**
+ * A holiday closure on Christmas, the entry that must survive whatever precedes it.
+ *
+ * @return array<string, mixed>
+ */
+function christmasEntry(): array
+{
+    return [
+        'type' => 'holiday',
+        'title' => 'Christmas',
+        'rules' => [['date' => '2026-12-25', 'through' => null, 'service_mode' => 'in_person', 'status' => 'closed']],
+    ];
+}
+
+it('renders the exact markup of a note-only notice, with no status and a description', function (): void {
+    expect(renderHoursNotice([telemedicineNoteEntry('<p>Call ahead.</p>')]))->toBe(
+        '<section class="location-hours-notice" aria-label="Modified hours">'
+        .'<h2>Modified Hours</h2>'
+        .'<ul class="location-hours-notice-list">'
+        .'<li class="location-hours-notice-item">'
+        .'<strong class="location-hours-notice-title">Schedule update</strong>'
+        .' <span class="location-hours-notice-mode">Telemedicine</span>'
+        .' <span class="location-hours-notice-dates">Jul 11, 2026</span>'
+        .'<p class="location-hours-notice-description">Call ahead.</p>'
+        .'</li>'
+        .'</ul>'
+        .'</section>'
+    );
+});
+
+it('keeps the entries after a note-only notice, whether it shows text or not', function (mixed $description): void {
+    expect(renderHoursNotice([telemedicineNoteEntry($description), christmasEntry()]))->toContain('>Christmas</strong>');
+})->with([
+    'with text' => '<p>Call ahead.</p>',
+    'without visible text' => '<p>&nbsp;</p>',
+]);
+
+it('keeps the entries after a change whose last day has passed', function (): void {
+    $html = renderHoursNotice([
+        [
+            'type' => 'temporary_change',
+            'title' => 'Elapsed change',
+            'valid_from' => '2026-07-01',
+            'valid_through' => '2026-07-05',
+            'rules' => [['type' => 'custom', 'days' => ['monday'], 'status' => 'closed']],
+        ],
+        christmasEntry(),
+    ]);
+
+    expect($html)->toContain('>Christmas</strong>')->not->toContain('Elapsed change');
+});
+
+it('keeps the entries after a change whose closed weekdays all fall outside its window', function (): void {
+    $html = renderHoursNotice([
+        [
+            'type' => 'temporary_change',
+            'title' => 'Saturday only',
+            'valid_from' => '2026-07-12',
+            'valid_through' => '2026-07-14',
+            'rules' => [['type' => 'custom', 'days' => ['saturday'], 'status' => 'closed']],
+        ],
+        christmasEntry(),
+    ]);
+
+    expect($html)->toContain('>Christmas</strong>')->not->toContain('Saturday only');
+});
+
+it('names a closure on the seventh day of a seven-day window', function (): void {
+    $html = renderHoursNotice([[
+        'type' => 'temporary_change',
+        'title' => 'Week closure',
+        'valid_from' => '2026-07-12',
+        'valid_through' => '2026-07-18',
+        'rules' => [['type' => 'custom', 'days' => ['saturday'], 'status' => 'closed']],
+    ]]);
+
+    expect($html)->toContain('>Closed Saturday</span>');
+});
+
+it('reads a note held as a field value from its raw form', function (): void {
+    $html = renderHoursNotice([telemedicineNoteEntry(new Value('<p>Raw note.</p>', 'description'))]);
+
+    expect($html)->toContain('>Raw note.</p>');
+});
+
+it('decodes the HTML5 entities of a note', function (): void {
+    expect(renderHoursNotice([telemedicineNoteEntry('<p>Patients&apos; visits</p>')]))->toContain('>Patients&#039; visits</p>');
+});
+
+it('shows no note when the saved description is neither text nor Bard nodes', function (mixed $description): void {
+    expect(renderHoursNotice([telemedicineNoteEntry($description)]))->toBe('');
+})->with([
+    'null' => null,
+    'a number' => 42,
+    'a boolean' => true,
+]);
+
+it('reads a note saved as one Bard node', function (): void {
+    $html = renderHoursNotice([telemedicineNoteEntry(['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Single node.']]])]);
+
+    expect($html)->toContain('>Single node.</p>');
+});
+
+it('keeps Bard blocks apart and skips what is not text', function (): void {
+    $html = renderHoursNotice([telemedicineNoteEntry([
+        'not a node',
+        ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'A']]],
+        ['type' => 'heading', 'content' => [['type' => 'text', 'text' => 'B']]],
+        ['type' => 'listItem', 'content' => [['type' => 'text', 'text' => 'C'], ['type' => 'text', 'text' => 42]]],
+        ['type' => 'set', 'attrs' => ['values' => ['type' => 'x']], 'content' => [['type' => 'text', 'text' => 'Hidden']]],
+        ['type' => 'image'],
+        ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Mid'], ['type' => 'text', 'text' => 'dle']]],
+    ])]);
+
+    expect($html)->toContain('description">A B C Middle</p>')->not->toContain('Hidden');
+});

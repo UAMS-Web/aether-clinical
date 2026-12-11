@@ -26,6 +26,21 @@ use UAMSWeb\Aether\Clinical\Tags\LocationModifiedHoursNotice;
 trait ResolvesSpecialHoursValues
 {
     /**
+     * ISO weekday (1 = Monday) of each `days` checkbox key on an hours rule.
+     *
+     * @var array<string, int>
+     */
+    private const array WEEKDAY_NUMBERS = [
+        'monday' => 1,
+        'tuesday' => 2,
+        'wednesday' => 3,
+        'thursday' => 4,
+        'friday' => 5,
+        'saturday' => 6,
+        'sunday' => 7,
+    ];
+
+    /**
      * Normalize a bound value into a list of replicator rows.
      *
      * @return array<int, mixed>
@@ -171,6 +186,83 @@ trait ResolvesSpecialHoursValues
     }
 
     /**
+     * Resolve a rule's `days` checkboxes value to ISO weekdays.
+     *
+     * Accepts the stored list of day keys and the augmented list of option rows.
+     *
+     * @return list<int> ISO weekdays (1 = Monday) for the recognized day keys
+     */
+    private function weekdayNumbers(mixed $days): array
+    {
+        // Unwrap a Statamic field value
+        if ($days instanceof Value) {
+            // Read the inner value
+            $days = $days->value();
+        }
+
+        // A checkboxes value is a list; anything else names no day
+        if (! \is_array($days)) {
+            // Return no days
+            return [];
+        }
+
+        // Accumulate the recognized weekdays
+        $numbers = [];
+
+        // Walk each selected option
+        foreach ($days as $day) {
+            // Unwrap an augmented labeled option
+            if ($day instanceof LabeledValue) {
+                // Use the option value as the key
+                $day = $day->value();
+            }
+
+            // An augmented option row exposes the key under `key`, then `value`
+            if (\is_array($day)) {
+                // Prefer the option key, then the stored value
+                $day = $day['key'] ?? $day['value'] ?? null;
+            }
+
+            // Keep a recognized day key
+            if (\is_string($day) && isset(self::WEEKDAY_NUMBERS[$day])) {
+                // Map the key to its ISO weekday
+                $numbers[] = self::WEEKDAY_NUMBERS[$day];
+            }
+        }
+
+        return $numbers;
+    }
+
+    /** @return list<int> Explicit weekdays or the default days of an unmodified preset */
+    private function ruleWeekdays(mixed $rule): array
+    {
+        $days = $this->rowField($rule, 'days');
+        if ($days !== null) {
+            return $this->weekdayNumbers($days);
+        }
+
+        return match ($this->setType($rule)) {
+            'daily' => array_values(self::WEEKDAY_NUMBERS),
+            'weekday' => [1, 2, 3, 4, 5],
+            'weekend' => [6, 7],
+            default => [],
+        };
+    }
+
+    /** @return list<mixed> Rules with no explicit disabled flag */
+    private function enabledWeeklyRules(mixed $raw): array
+    {
+        return array_values(array_filter($this->rows($raw), function (mixed $rule): bool {
+            $enabled = $this->rowField($rule, 'enabled');
+            if ($enabled instanceof Value) {
+                $enabled = $enabled->value();
+            }
+
+            return ! \in_array($enabled, [false, 0, '0'], true);
+        }));
+    }
+
+    /**
      * Normalize a bound date value to `YYYY-MM-DD`, or null.
      */
     private function dateValue(mixed $raw): ?string
@@ -238,11 +330,19 @@ trait ResolvesSpecialHoursValues
 
         // Compare the calendar date against today, guarding an unparseable value
         try {
-            // Past when the window end falls before the start of today
-            return Carbon::parse($date)->startOfDay()->lt(Carbon::today());
+            $timezone = $this->closureDisplayTimezone();
+
+            return Carbon::parse($date, $timezone)->startOfDay()->lt(Carbon::today($timezone));
         } catch (\Exception) {
             // An unparseable date is left to emit rather than silently dropped
             return false;
         }
+    }
+
+    private function closureDisplayTimezone(): string
+    {
+        $timezone = config('statamic.system.display_timezone');
+
+        return \is_string($timezone) && $timezone !== '' ? $timezone : 'America/Chicago';
     }
 }

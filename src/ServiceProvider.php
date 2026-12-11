@@ -30,6 +30,7 @@ use UAMSWeb\Aether\Clinical\Jobs\RefreshProviderEligibilityForDatedLocations;
 use UAMSWeb\Aether\Clinical\Lenses\Gates\ClinicalProviderLensGate;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionProvider;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSuggestionPresenter;
+use UAMSWeb\Aether\Clinical\Support\Locations\LocationBardAttributes;
 use UAMSWeb\Aether\PageBuilder\BlockRegistry;
 use UAMSWeb\Aether\People\Lenses\PeopleLensRegistry;
 use UAMSWeb\Aether\Search\Contracts\SuggestionPresenter;
@@ -257,6 +258,8 @@ class ServiceProvider extends AddonServiceProvider
         foreach (self::COLLECTION_BLUEPRINT_DIRECTORIES as $collection) {
             Blueprint::addNamespace("collections.{$collection}", self::collectionBlueprintPath($collection));
         }
+
+        $this->app->make(LocationBardAttributes::class)->register();
 
         // Serve the clinical templates under their own names, after the host's views: a host that
         // still carries a copy of one keeps its copy
