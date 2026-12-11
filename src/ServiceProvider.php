@@ -32,6 +32,7 @@ use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionProvider;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSuggestionPresenter;
 use UAMSWeb\Aether\Clinical\Support\Locations\LocationBardAttributes;
 use UAMSWeb\Aether\PageBuilder\BlockRegistry;
+use UAMSWeb\Aether\People\EditingScope\EditingScopeRegistry;
 use UAMSWeb\Aether\People\Lenses\PeopleLensRegistry;
 use UAMSWeb\Aether\Search\Contracts\SuggestionPresenter;
 
@@ -65,6 +66,18 @@ class ServiceProvider extends AddonServiceProvider
         'clinical_services',
         'clinical_specializations',
         'patient_types',
+    ];
+
+    /**
+     * The collections this add-on scopes to the editor's organizations (UAMS-Web/aether-clinical#126).
+     *
+     * Only `clinical_locations` is here: it links to organizations through its service line and brand
+     * organization fields. `clinical_resources` has no field that links an entry to an organization, so
+     * registering it would leave every resource outside every group's scope. The reference collections
+     * stay unscoped until one is shown to have an owner.
+     */
+    public const array EDITING_SCOPED_COLLECTIONS = [
+        'clinical_locations',
     ];
 
     /**
@@ -250,6 +263,21 @@ class ServiceProvider extends AddonServiceProvider
     }
 
     /**
+     * Register the clinical collections with the people add-on's editing scope.
+     *
+     * The scope reads every `entries` field that targets `organizations` in a collection's blueprint, so a
+     * field added to a location later is in scope with no change here.
+     */
+    private function registerEditingScope(): void
+    {
+        $registry = $this->app->make(EditingScopeRegistry::class);
+
+        foreach (self::EDITING_SCOPED_COLLECTIONS as $collection) {
+            $registry->register($collection);
+        }
+    }
+
+    /**
      * Boot the add-on once Statamic has booted.
      */
     public function bootAddon(): void
@@ -270,6 +298,9 @@ class ServiceProvider extends AddonServiceProvider
 
         // Offer the clinical provider lens to the people add-on
         $this->registerProviderLens();
+
+        // Limit a scoped editor to the locations of their organizations
+        $this->registerEditingScope();
 
         // Offer the Find-a-Doc blocks in the page builder, which reads its registry when a field loads
         $this->registerPageBuilderBlocks();
