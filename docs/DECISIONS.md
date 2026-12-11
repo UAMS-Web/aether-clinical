@@ -65,3 +65,13 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Rejected.** Serving the templates from an `aether-clinical::` view namespace: every `template` setting and the host layout's template paths would change. Leaving the route in the host: the add-on's section pages would depend on host code.
 
 **Companion.** `UAMS-Web/uams-statamic#1606`, `UAMS-Web/uams-statamic#1607` and `UAMS-Web/uams-statamic#1608`. The host's copy of the route must be deleted when it deletes its controller and resolver, or two routes serve the same URL.
+
+## 2026-12-11: The region geocoder moves here and reads the host's `maps.census` settings (UAMS-Web/aether-clinical#15)
+
+**Decision.** `CensusCountyGeocoder`, `CountyRegionMap`, `LocationRegionResolver` and `LocationRegionBackfiller` live in `src/Locations/`, the `BackfillLocationRegion` job in `src/Jobs/`, the `DispatchLocationRegionBackfill` listener in `src/Listeners/` and the `content:backfill-location-regions` command in `src/Console/Commands/`, with their names, the command signature and the listener's behavior unchanged. The geocoder keeps reading `maps.census.*` and carries a default for every key, so the add-on ships no `maps` config and a host that sets those keys (the `MAP_CENSUS_*` variables) keeps its settings. Statamic registers the listener and the command from their directories, and `ServiceProvider` binds `CountyRegionMap` as a singleton, as the host did. The geocoder's outbound fetch goes through `UAMSWeb\Aether\Shared\Http\OutboundUrlGuard`, served by `aether-shared` from `v0.10.0`, so the add-on now requires `uams-web/aether-shared` at `>=0.10 <1.0`.
+
+**Why.** The classes called the host's outbound-request guard, which `aether-shared` now serves, so nothing they reach is host code any more. Keeping the `maps.census` keys leaves the operator's settings and the documented `MAP_CENSUS_GEOCODER_ENABLED=false` bulk-import posture as they were.
+
+**Rejected.** An add-on `config/maps.php`: it would merge into the host's `maps` key, which `aether-fieldtypes` and the host also write. A new `aether-clinical.census` key: every deployed `MAP_CENSUS_*` variable would stop reaching the geocoder.
+
+**Companion.** Until the host deletes its own copies, a location save queues two `BackfillLocationRegion` jobs, one per listener, and the second finds the region already filled and does nothing. The host's copy of the command and listener must be deleted with its classes.

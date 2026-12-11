@@ -22,6 +22,10 @@
 # using it read worse reworded: `dialable`, `disambiguator`, `exposable`, `fatals`, `lede`, `mispredicts`,
 # `misroute`, `narrowings`, `renderable`, `subbrand`, `subheaded`, `subpages`, `subsite`, `subtest`,
 # `targetless`, `unconfigured`, `ungated`, `unioned`, `unparseable`, `unpublishing` and `wayfinding`.
+# The region geocoder moved from the host (UAMS-Web/aether-clinical#15) brings four more names that cannot be
+# reworded: `backfiller` and `geocoder` are in the class names `LocationRegionBackfiller` and `CensusCountyGeocoder`
+# (and the US Census Geocoder service), `doesnt` is in Laravel's `doesntExpectOutputToContain` command-test method,
+# and `lonoke` is the name of an Arkansas county the region fixtures use.
 # Words only the fixtures, the blueprints or the scripts use are overrides in cspell.json, not here.
 absint
 ABSPATH
@@ -73,6 +77,7 @@ autop
 autoupgrade
 axphp
 backdatable
+backfiller
 backgrounded
 backgrounding
 backticked
@@ -148,6 +153,7 @@ dlopen
 DOAU
 docaptions
 docblocks
+doesnt
 dofeed
 doublecheck
 driftingly
@@ -200,6 +206,7 @@ frontmatter
 futtta
 fwrite
 gcid
+geocoder
 geocodes
 geot
 geotarget
@@ -316,6 +323,7 @@ likert
 livewhale
 Livewire
 lockfiles
+lonoke
 ltrim
 lwcw
 lwcwx
