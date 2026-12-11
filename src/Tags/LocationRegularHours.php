@@ -270,8 +270,9 @@ class LocationRegularHours extends Tags
                 continue;
             }
 
-            // Format both ends in the house AP style
-            $spans[] = $this->formatTime($opens).' to '.$this->formatTime($closes);
+            $hours = $this->formatTime($opens).' to '.$this->formatTime($closes);
+            $comment = $this->scalarValue($this->rowField($span, 'comment'));
+            $spans[] = $comment !== null ? "{$hours} ({$comment})" : $hours;
         }
 
         // An open rule with no usable span says nothing

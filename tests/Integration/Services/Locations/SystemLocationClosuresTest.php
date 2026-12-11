@@ -446,6 +446,23 @@ it('lets a temporary change naming no weekday cover nothing', function (): void 
     expect(closures()->merge($local, $central, true))->toHaveCount(2);
 });
 
+it('lets only enabled in-person days override a central closure', function (): void {
+    $local = [closureTempChange('Local changes', '2026-12-14', '2026-12-20', [
+        ['type' => 'custom', 'days' => ['monday'], 'service_mode' => 'in_person', 'enabled' => false],
+        ['type' => 'weekday', 'service_mode' => 'telemedicine'],
+        ['type' => 'weekend', 'service_mode' => 'in_person'],
+    ])];
+    $monday = closureHoliday('Monday closure', [closureRule('2026-12-14')]);
+    $sunday = closureHoliday('Sunday closure', [closureRule('2026-12-20')]);
+
+    $merged = closures()->merge($local, [$monday, $sunday], true);
+
+    expect($merged)->toHaveCount(2)
+        ->and($merged[0])->toBe($local[0])
+        ->and($merged[1])->toHaveKey('title', 'Monday closure')
+        ->toHaveKey('rules.0.date', '2026-12-14');
+});
+
 it('leaves a central closure outside a temporary change window unaffected', function (): void {
     // Thursday-only change for November; a Thursday closure on Dec 3 is outside the window.
     $local = [closureTempChange('November Thursdays', '2026-11-01', '2026-11-30', [closureRule('2026-11-01', days: ['thursday'])])];
