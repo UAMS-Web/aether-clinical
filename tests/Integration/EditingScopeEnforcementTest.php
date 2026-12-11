@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Auth;
 use Statamic\Auth\File\User;
 use Statamic\Auth\File\UserGroup;
@@ -40,15 +41,24 @@ function scopedEditor(array $organizationIds): User
         /** @var list<string> */
         public array $organizationIds = [];
 
+        /**
+         * @param  mixed  $groups  Unused: the editor's one group is fixed.
+         * @return SupportCollection<string, UserGroup>
+         */
         #[Override]
         public function groups($groups = null)
         {
             $group = new UserGroup;
-            $group->handle('clinic-editors')->data(['organizations' => $this->organizationIds]);
+            $group->handle('clinic-editors');
+            $group->data(['organizations' => $this->organizationIds]);
 
             return collect(['clinic-editors' => $group]);
         }
 
+        /**
+         * @param  mixed  $permission  The permission asked about.
+         * @return bool
+         */
         #[Override]
         public function hasPermission($permission)
         {
