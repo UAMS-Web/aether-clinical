@@ -28,6 +28,7 @@ use UAMSWeb\Aether\Clinical\Http\Controllers\Api\V1\FindADoc\ProviderShowControl
 use UAMSWeb\Aether\Clinical\Http\Controllers\ClinicalExpertiseSectionController;
 use UAMSWeb\Aether\Clinical\Jobs\RefreshProviderEligibilityForDatedLocations;
 use UAMSWeb\Aether\Clinical\Lenses\Gates\ClinicalProviderLensGate;
+use UAMSWeb\Aether\Clinical\Locations\CountyRegionMap;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionProvider;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSuggestionPresenter;
 use UAMSWeb\Aether\Clinical\Support\Locations\LocationBardAttributes;
@@ -132,6 +133,9 @@ class ServiceProvider extends AddonServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/find_a_doc_api.php', 'find_a_doc_api');
 
         $this->app->bindIf(SuggestionPresenter::class, AreaOfExpertiseSuggestionPresenter::class);
+
+        // Memoize the county-to-region map for the whole process: a bulk import saving many locations builds it from the taxonomy once, not per entry
+        $this->app->singleton(CountyRegionMap::class);
     }
 
     /**
