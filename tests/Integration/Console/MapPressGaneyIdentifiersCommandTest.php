@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\PendingCommand;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -31,7 +32,7 @@ beforeEach(function (): void {
 /**
  * An entry the command reads an id, a slug and an `npi` from.
  */
-function npiEntry(string $id, string $slug, mixed $npi): Entry
+function npiEntry(string $id, ?string $slug, mixed $npi): Entry
 {
     $entry = Mockery::mock(Entry::class);
     $entry->shouldReceive('id')->andReturn($id);
@@ -176,6 +177,7 @@ it('fails without calling anything when the credential is not set, naming the va
     mapRun()
         ->expectsOutputToContain('Set PRESS_GANEY_APP_ID and PRESS_GANEY_APP_SECRET')
         ->doesntExpectOutputToContain('app-id-value')
+        ->doesntExpectOutputToContain('Application ID or Secret is not set')
         ->assertFailed();
 
     Http::assertNothingSent();
@@ -204,4 +206,60 @@ it('writes nothing to Press Ganey', function (): void {
         && ($request->method() === 'GET' || str_contains($request->url(), '/token/create')));
     Http::assertNotSent(fn (Request $request): bool => in_array($request->method(), ['PUT', 'PATCH', 'DELETE'], true)
         || ($request->method() === 'POST' && ! str_contains($request->url(), '/token/create')));
+});
+
+it('tallies each location codeType, counts a record with none, and lists the types in order', function (): void {
+    fakeNpiQueries([], []);
+    fakePressGaney([], [
+        ['code' => '1', 'codeType' => 'ZZ'],
+        ['code' => '2', 'codeType' => 'AA'],
+        ['code' => '3', 'codeType' => 'zz'],
+        ['code' => '4'],
+    ]);
+
+    mapRun()
+        ->expectsOutputToContain('Press Ganey location codeType values: (none) 1, AA 1, ZZ 2')
+        ->assertSuccessful();
+});
+
+it('prints a heading and count for every list, indents each name, and skips an entry with no string id', function (): void {
+    $withoutId = Mockery::mock(Entry::class);
+    $withoutId->shouldReceive('id')->andReturn(null);
+
+    fakeNpiQueries(
+        [$withoutId, npiEntry('p1', null, '12345'), npiEntry('p2', 'b', '2222222222')],
+        [],
+    );
+    fakePressGaney([['npi' => '2222222222'], ['npi' => '2222222222'], ['npi' => '8888888888']], []);
+
+    mapRun()
+        ->expectsOutputToContain('CMS entries: 2, with an NPI: 2, distinct NPIs: 2')
+        ->expectsOutput('  Entries with an NPI Press Ganey does not hold: 1')
+        ->expectsOutput('    p1 (): 12345')
+        ->expectsOutput('  NPIs held by more than one entry: 0')
+        ->expectsOutput('  Entries with an NPI that is not 10 digits: 1')
+        ->expectsOutput('  NPIs Press Ganey holds on more than one record: 1')
+        ->expectsOutput('    2222222222 x2')
+        ->expectsOutput('  Press Ganey NPIs no entry holds: 1')
+        ->expectsOutput('    8888888888')
+        ->assertSuccessful();
+});
+
+it('names a list exactly as long as the limit without saying more remain', function (): void {
+    fakeNpiQueries([npiEntry('p1', 'a', '1111111111'), npiEntry('p2', 'b', '2222222222')], []);
+    fakePressGaney([], []);
+
+    mapRun('press-ganey:map-identifiers --list=2')
+        ->expectsOutput('    p2 (b): 2222222222')
+        ->doesntExpectOutputToContain('names all')
+        ->assertSuccessful();
+});
+
+it('separates each entity block from the one before with a blank line', function (): void {
+    fakeNpiQueries([], []);
+    fakePressGaney([], []);
+
+    Artisan::call('press-ganey:map-identifiers');
+
+    expect(Artisan::output())->toContain(PHP_EOL.PHP_EOL.'Locations (clinical_locations entries)'.PHP_EOL);
 });

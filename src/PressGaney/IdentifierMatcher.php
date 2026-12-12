@@ -30,6 +30,9 @@ final class IdentifierMatcher
             return null;
         }
 
+        // `preg_replace()` returns null only on a regex error, which the fixed pattern without
+        // the `u` flag cannot raise; the cast only narrows the type for static analysis.
+        // @pest-mutate-ignore: RemoveStringCast
         $normalized = strtoupper((string) preg_replace('/\s+/', '', $value));
 
         return $normalized === '' ? null : $normalized;
@@ -132,6 +135,8 @@ final class IdentifierMatcher
             $distinct = array_values(array_unique($ids));
 
             if (count($distinct) > 1) {
+                // PHP turns a numeric string key into an integer key either way, so the cast changes nothing a caller can read.
+                // @pest-mutate-ignore: RemoveStringCast
                 $duplicated[(string) $npi] = $distinct;
             }
         }
@@ -159,6 +164,8 @@ final class IdentifierMatcher
 
         foreach ($held as $npi => $count) {
             if ($count > 1) {
+                // PHP turns a numeric string key into an integer key either way, so the cast changes nothing a caller can read.
+                // @pest-mutate-ignore: RemoveStringCast
                 $duplicatedAtPressGaney[(string) $npi] = $count;
             }
         }

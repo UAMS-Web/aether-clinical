@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use UAMSWeb\Aether\Clinical\PressGaney\PressGaneyDirectory;
 use UAMSWeb\Aether\Clinical\PressGaney\PressGaneyException;
 
@@ -21,6 +22,11 @@ beforeEach(function (): void {
         'press_ganey.app_secret' => 'app-secret-value',
     ]);
     Http::preventStrayRequests();
+    Sleep::fake();
+});
+
+afterEach(function (): void {
+    Sleep::fake(false);
 });
 
 it('reports whether both parts of the credential are set', function (): void {
@@ -162,3 +168,92 @@ it('gives up on a directory that never reports its last page', function (): void
 
     Http::assertSentCount(500);
 });
+
+/**
+ * A two-page fake for the pause tests.
+ */
+function fakeTwoPages(): void
+{
+    Http::fake([
+        '*page=1*' => Http::response(['data' => [], 'totalCount' => 0, 'totalPages' => 2, 'currentPage' => 1, 'pageSize' => 100], 200),
+        '*page=2*' => Http::response(['data' => [], 'totalCount' => 0, 'totalPages' => 2, 'currentPage' => 2, 'pageSize' => 100], 200),
+    ]);
+}
+
+it('pauses a quarter second between pages by default and not after the last page', function (): void {
+    fakeTwoPages();
+
+    new PressGaneyDirectory()->providers('tok');
+
+    Sleep::assertSequence([Sleep::usleep(250_000)]);
+});
+
+it('pauses for the configured time, down to one microsecond', function (): void {
+    fakeTwoPages();
+
+    new PressGaneyDirectory(1)->providers('tok');
+
+    Sleep::assertSequence([Sleep::usleep(1)]);
+});
+
+it('does not pause when the pause is zero', function (): void {
+    fakeTwoPages();
+
+    new PressGaneyDirectory(0)->providers('tok');
+
+    Sleep::assertNeverSlept();
+});
+
+it('times out the token call after 15 seconds and a page read after 30', function (): void {
+    $timeouts = [];
+
+    Http::fake(function (Request $request, array $options) use (&$timeouts) {
+        $timeouts[str_contains($request->url(), 'token/create') ? 'token' : 'page'] = $options['timeout'] ?? null;
+
+        return str_contains($request->url(), 'token/create')
+            ? Http::response(['accessToken' => 'tok'], 200)
+            : Http::response(['data' => [], 'totalCount' => 0, 'totalPages' => 1, 'currentPage' => 1, 'pageSize' => 100], 200);
+    });
+
+    $directory = new PressGaneyDirectory(0);
+    $directory->token();
+    $directory->providers('tok');
+
+    expect($timeouts)->toBe(['token' => 15, 'page' => 30]);
+});
+
+it('sends the token call as JSON with an empty body and a zero Content-Length', function (): void {
+    Http::fake(['*' => Http::response(['accessToken' => 'tok'], 200)]);
+
+    new PressGaneyDirectory(0)->token();
+
+    Http::assertSent(fn (Request $request): bool => $request->body() === ''
+        && $request->header('Content-Type') === ['application/json']
+        && $request->header('Content-Length') === ['0']);
+});
+
+it('asks for JSON on every page read', function (): void {
+    Http::fake(['*' => Http::response(['data' => [], 'totalCount' => 0, 'totalPages' => 1, 'currentPage' => 1, 'pageSize' => 100], 200)]);
+
+    new PressGaneyDirectory(0)->locations('tok');
+
+    Http::assertSent(fn (Request $request): bool => $request->header('Accept') === ['application/json']);
+});
+
+it('names the exception class and nothing else of a failed token call', function (): void {
+    Http::fake(fn (): never => throw new ConnectionException('cURL error for https://x/?appSecret=app-secret-value'));
+
+    expect(fn (): string => new PressGaneyDirectory(0)->token())
+        ->toThrow(PressGaneyException::class, 'The Press Ganey token call failed ('.ConnectionException::class.').');
+});
+
+it('stops on a page that lacks any one of data, totalPages or totalCount', function (array $page): void {
+    Http::fake(['*' => Http::response($page, 200)]);
+
+    expect(fn (): array => new PressGaneyDirectory(0)->providers('tok'))
+        ->toThrow(PressGaneyException::class, 'did not have the expected data, totalPages and totalCount');
+})->with([
+    'data' => [['data' => 'oops', 'totalPages' => 1, 'totalCount' => 0]],
+    'totalPages' => [['data' => [], 'totalPages' => '1', 'totalCount' => 0]],
+    'totalCount' => [['data' => [], 'totalPages' => 1, 'totalCount' => '0']],
+]);

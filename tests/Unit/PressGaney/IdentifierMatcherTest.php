@@ -96,3 +96,16 @@ it('reports an empty comparison as zeros', function (): void {
         ->and($report->matchedEntries)->toBe(0)
         ->and($report->pressGaneyOnly)->toBe([]);
 });
+
+it('lists the entries that share an NPI as a plain list even when one entry holds it twice', function (): void {
+    $report = (new IdentifierMatcher)->match(['a' => ['1111111111', '1111111111'], 'b' => ['1111111111']], []);
+
+    expect($report->cmsDuplicated)->toBe(['1111111111' => ['a', 'b']]);
+});
+
+it('reads an NPI mapping held in a list, whose keys are integers', function (): void {
+    $matcher = new IdentifierMatcher;
+
+    expect($matcher->providerNpi(['entityMappings' => ['1841276169']]))->toBeNull()
+        ->and($matcher->locationNpi(['entityMappings' => [0 => 'x', 'npi' => '1841276169']]))->toBe('1841276169');
+});
