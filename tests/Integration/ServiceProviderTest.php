@@ -23,3 +23,8 @@ it('publishes its config file under the tag the README names', function (): void
     expect(array_map(realpath(...), array_keys($paths)))->toBe([realpath(__DIR__.'/../../config/aether-clinical.php')])
         ->and(array_values($paths))->toBe([config_path('aether-clinical.php')]);
 });
+
+it('merges the Press Ganey credential keys into the config', function (): void {
+    // Expect both keys the directory client reads, whatever the environment holds (a value is null until it sets one)
+    expect(config('press_ganey'))->toBeArray()->toHaveKeys(['app_id', 'app_secret']);
+});

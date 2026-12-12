@@ -134,6 +134,7 @@ class ServiceProvider extends AddonServiceProvider
         // Merge the add-on's defaults under the keys the code reads
         $this->mergeConfigFrom(__DIR__.'/../config/clinical_provider_profile.php', 'clinical_provider_profile');
         $this->mergeConfigFrom(__DIR__.'/../config/find_a_doc_api.php', 'find_a_doc_api');
+        $this->mergeConfigFrom(__DIR__.'/../config/press_ganey.php', 'press_ganey');
 
         $this->app->bindIf(SuggestionPresenter::class, AreaOfExpertiseSuggestionPresenter::class);
 
