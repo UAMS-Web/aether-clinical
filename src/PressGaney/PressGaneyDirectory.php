@@ -7,6 +7,7 @@ namespace UAMSWeb\Aether\Clinical\PressGaney;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use Throwable;
 
 /**
@@ -62,7 +63,7 @@ final class PressGaneyDirectory
         try {
             // The token call takes no body, but Press Ganey answers HTTP 411 without a Content-Length.
             $response = Http::timeout(15)
-                ->withHeaders(['Content-Type' => 'application/json', 'Content-Length' => '0'])
+                ->withHeaders(['Content-Length' => '0'])
                 ->withBody('', 'application/json')
                 ->send('POST', self::BASE_URL.'/api/service/v1/token/create?'.$query);
         } catch (Throwable $throwable) {
@@ -144,7 +145,7 @@ final class PressGaneyDirectory
             }
 
             if ($this->pauseMicroseconds > 0) {
-                usleep($this->pauseMicroseconds);
+                Sleep::usleep($this->pauseMicroseconds);
             }
         }
 
