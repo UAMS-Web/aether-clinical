@@ -17,7 +17,7 @@ This wiki holds the documentation: a walkthrough, a task guide, the reference, a
 
 ## Reference
 
-- [Reference](Reference.md): the configuration files, the Antlers tags and modifiers, the routes, the page builder blocks and the command.
+- [Reference](Reference.md): the configuration files, the Antlers tags and modifiers, the routes, the page builder blocks, the validation rules and the commands.
 
 ## Project
 

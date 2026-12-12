@@ -1,8 +1,8 @@
-Everything the add-on exposes to a host: configuration files, Antlers tags and modifiers, routes, page builder blocks, validation messages and a command.
+Everything the add-on exposes to a host: configuration files, Antlers tags and modifiers, routes, page builder blocks, validation messages and commands.
 
 ## Configuration
 
-The add-on merges two configuration files into the host's config under their own keys, `find_a_doc_api` and `clinical_provider_profile`. A host overrides a value through the environment variable named below, or by setting the key in its own config.
+The add-on merges three configuration files into the host's config under their own keys, `find_a_doc_api`, `clinical_provider_profile` and `press_ganey`. A host overrides a value through the environment variable named below, or by setting the key in its own config.
 
 ### `find_a_doc_api`
 
@@ -22,6 +22,15 @@ The read-only JSON API behind the UAMS Health app. Only providers eligible for a
 | `paths` | named lists of rules | `appointments_and_locations`, `clinical_credentials` | At least one path must pass; within a path every rule must pass. |
 | `location_date_refresh.enabled` | boolean | `true` (`PROVIDER_LOCATION_DATE_REFRESH_ENABLED`) | Runs the scheduled job that re-indexes people linked to a location whose date has passed. |
 | `location_date_refresh.cron` | cron expression | `*/15 * * * *` (`PROVIDER_LOCATION_DATE_REFRESH_CRON`) | When the job runs, read in `statamic.system.display_timezone`. |
+
+### `press_ganey`
+
+The credential the read-only `press-ganey:map-identifiers` command exchanges for a Press Ganey access token. Set both values in the environment that runs the command; with either empty, the command reports that and calls nothing.
+
+| Key | Values | Default | Effect |
+| --- | --- | --- | --- |
+| `app_id` | string | none (`PRESS_GANEY_APP_ID`) | The Application ID. |
+| `app_secret` | string | none (`PRESS_GANEY_APP_SECRET`) | The Application Secret. It is never printed, logged or placed in a message. |
 
 A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `not_equals`, `not_empty`, `contains_any` or `has_published_entry`.
 
@@ -62,10 +71,26 @@ Registered in the `uams_health` group: `uamsweb_block_fad_expertise` (Areas of E
 
 The `specialty_taxonomy_term_type` rule reports five messages, which the add-on ships in `lang/en/validation.php` and reads as `aether-clinical::validation.specialty_taxonomy_term_type.<key>`: `invalid_rule_config`, `not_found`, `wrong_taxonomy`, `wrong_type` and `wrong_medical_query`. A host changes a line by defining the same key in `lang/vendor/aether-clinical/en/validation.php`; a key it leaves out keeps the add-on's text. A copy under `lang/vendor/statamic/` no longer applies.
 
-## Command
+## Validation rules
+
+The add-on registers two rules with the shared validation registry, so a blueprint field can name them in its `validate` list: `cms_specialty_code` (a Centers for Medicare & Medicaid Services specialty code: one digit or capital letter, then one digit) and `health_care_provider_taxonomy_code` (ten characters: three digits, two digits or capital letters, four digits, then `X`). Each reports its own message on a value that does not match.
+
+## Commands
 
 ```bash
 php artisan content:split-location-address-override --dry-run
 ```
 
 A one-time migration. It turns on the four address-group toggles (street, facility, unit and map) for each `clinical_locations` child that had the single `parent_address_override_query` toggle on, so each keeps rendering as it did. An entry an editor already split is left alone and a second run changes nothing. `--dry-run` lists the entries without changing them.
+
+```bash
+php artisan content:backfill-location-regions --dry-run
+```
+
+Queues region derivation for each `clinical_locations` entry that has no region. `--dry-run` reports the locations without queueing.
+
+```bash
+php artisan press-ganey:map-identifiers --list=25
+```
+
+A read-only report of how the identifiers Press Ganey holds for providers and locations match the NPIs on `people` and `clinical_locations` entries: counts, then named lists of entries Press Ganey does not hold, NPIs shared by more than one entry, malformed NPIs, NPIs Press Ganey holds more than once, and Press Ganey NPIs no entry holds. `--list` sets how many names each list shows (`0` shows none, `-1` shows all). It writes nothing to either side and prints no credential, token or request address. Run it where the `press_ganey` credential is set and the full `people` set is imported.
