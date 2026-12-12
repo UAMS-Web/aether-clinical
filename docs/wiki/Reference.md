@@ -75,6 +75,8 @@ The `specialty_taxonomy_term_type` rule reports five messages, which the add-on 
 
 The add-on registers two rules with the shared validation registry, so a blueprint field can name them in its `validate` list: `cms_specialty_code` (a Centers for Medicare & Medicaid Services specialty code: one digit or capital letter, then one digit) and `health_care_provider_taxonomy_code` (ten characters: three digits, two digits or capital letters, four digits, then `X`). Each reports its own message on a value that does not match.
 
+The add-on also registers a schema merger for each code with `uams-web/aether-schema` (`CmsSpecialtyCodeMerger` and `HealthCareProviderTaxonomyCodeMerger`), so a schema node built for an entry carries the code as an identifier. Both registrations need `uams-web/aether-schema`, which this add-on requires.
+
 ## Commands
 
 ```bash
