@@ -29,6 +29,8 @@ use UAMSWeb\Aether\Clinical\Http\Controllers\ClinicalExpertiseSectionController;
 use UAMSWeb\Aether\Clinical\Jobs\RefreshProviderEligibilityForDatedLocations;
 use UAMSWeb\Aether\Clinical\Lenses\Gates\ClinicalProviderLensGate;
 use UAMSWeb\Aether\Clinical\Locations\CountyRegionMap;
+use UAMSWeb\Aether\Clinical\Rules\CmsSpecialtyCode;
+use UAMSWeb\Aether\Clinical\Rules\HealthCareProviderTaxonomyCode;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionProvider;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSuggestionPresenter;
 use UAMSWeb\Aether\Clinical\Support\Locations\LocationBardAttributes;
@@ -36,6 +38,7 @@ use UAMSWeb\Aether\PageBuilder\BlockRegistry;
 use UAMSWeb\Aether\People\EditingScope\EditingScopeRegistry;
 use UAMSWeb\Aether\People\Lenses\PeopleLensRegistry;
 use UAMSWeb\Aether\Search\Contracts\SuggestionPresenter;
+use UAMSWeb\Aether\Shared\Validation\ValidationRuleRegistry;
 
 /**
  * Service provider for the add-on.
@@ -283,6 +286,29 @@ class ServiceProvider extends AddonServiceProvider
     }
 
     /**
+     * Register the CMS Specialty Code and Health Care Provider Taxonomy Code rules with the shared rule registry.
+     *
+     * A message the host's own language file defines for the same key wins over the one here.
+     */
+    private function registerValidationRules(): void
+    {
+        $registry = $this->app->make(ValidationRuleRegistry::class);
+
+        $registry->register(
+            'cms_specialty_code',
+            CmsSpecialtyCode::class,
+            'Centers for Medicare & Medicaid Services (CMS) Specialty Code',
+            "The value must be a valid Centers for Medicare & Medicaid Services Specialty Code with exactly one uppercase alphanumeric character followed by one digit (e.g., 'A1' or '12').",
+        );
+        $registry->register(
+            'health_care_provider_taxonomy_code',
+            HealthCareProviderTaxonomyCode::class,
+            null,
+            "The value must be a valid code from the Health Care Provider Taxonomy Code Set beginning with three digits, followed by two alphanumeric characters, four digits and 'X' (e.g., '123AB4567X').",
+        );
+    }
+
+    /**
      * Boot the add-on once Statamic has booted.
      */
     public function bootAddon(): void
@@ -303,6 +329,9 @@ class ServiceProvider extends AddonServiceProvider
 
         // Offer the clinical provider lens to the people add-on
         $this->registerProviderLens();
+
+        // Register the identifier rules the clinical blueprints name
+        $this->registerValidationRules();
 
         // Limit a scoped editor to the locations of their organizations
         $this->registerEditingScope();

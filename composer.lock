@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d31f7d434a4ba4b97c093178ad52cd3d",
+    "content-hash": "acdfa237e97a7548ee76a330f5c21ab6",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -9966,16 +9966,16 @@
         },
         {
             "name": "uams-web/aether-shared",
-            "version": "v0.10.0",
+            "version": "v0.11.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-shared.git",
-                "reference": "d75d2259ebf381c60bf57ecc076000196fd4f397"
+                "reference": "57194ec6039aab449a3bf0e3509180ad335b0049"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/d75d2259ebf381c60bf57ecc076000196fd4f397",
-                "reference": "d75d2259ebf381c60bf57ecc076000196fd4f397",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/57194ec6039aab449a3bf0e3509180ad335b0049",
+                "reference": "57194ec6039aab449a3bf0e3509180ad335b0049",
                 "shasum": ""
             },
             "require": {
@@ -10017,6 +10017,9 @@
                 }
             },
             "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
             "authors": [
                 {
                     "name": "UAMS Web Services"
@@ -10036,8 +10039,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-shared/issues",
                 "source": "https://github.com/UAMS-Web/aether-shared"
             },
-            "time": "2026-12-10T19:33:32+00:00",
-            "published-time": "2026-12-10T19:36:06+00:00"
+            "time": "2026-12-12T03:36:36+00:00",
+            "published-time": "2026-12-12T03:39:10+00:00"
         },
         {
             "name": "ueberdosis/tiptap-php",
