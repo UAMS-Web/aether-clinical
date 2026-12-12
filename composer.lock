@@ -10262,16 +10262,16 @@
         },
         {
             "name": "uams-web/aether-shared",
-            "version": "v0.11.0",
+            "version": "v0.13.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-shared.git",
-                "reference": "57194ec6039aab449a3bf0e3509180ad335b0049"
+                "reference": "2d5684cd0f1a22bbd66a4967646e08b319c66c4e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/57194ec6039aab449a3bf0e3509180ad335b0049",
-                "reference": "57194ec6039aab449a3bf0e3509180ad335b0049",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/2d5684cd0f1a22bbd66a4967646e08b319c66c4e",
+                "reference": "2d5684cd0f1a22bbd66a4967646e08b319c66c4e",
                 "shasum": ""
             },
             "require": {
@@ -10335,7 +10335,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-shared/issues",
                 "source": "https://github.com/UAMS-Web/aether-shared"
             },
-            "time": "2026-12-12T03:36:36+00:00"
+            "time": "2026-12-12T17:49:15+00:00",
+            "published-time": "2026-12-12T17:51:49+00:00"
         },
         {
             "name": "ueberdosis/tiptap-php",
