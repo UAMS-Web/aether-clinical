@@ -26,6 +26,9 @@
 # reworded: `backfiller` and `geocoder` are in the class names `LocationRegionBackfiller` and `CensusCountyGeocoder`
 # (and the US Census Geocoder service), `doesnt` is in Laravel's `doesntExpectOutputToContain` command-test method,
 # and `lonoke` is the name of an Arkansas county the region fixtures use.
+# The Press Ganey identifier report (UAMS-Web/aether-clinical#134) brings two more: `ganey` is the vendor's name
+# (`Press Ganey`, in class, config and command names such as `PressGaneyDirectory` and `press-ganey:map-identifiers`) and
+# `npis` is the plural of the NPI abbreviation in identifiers such as `cmsDistinctNpis`, which cannot be reworded.
 # Words only the fixtures, the blueprints or the scripts use are overrides in cspell.json, not here.
 absint
 ABSPATH
@@ -205,6 +208,7 @@ frmpro
 frontmatter
 futtta
 fwrite
+ganey
 gcid
 geocoder
 geocodes
@@ -388,6 +392,7 @@ notequals
 notfrom
 NOWARNING
 nparatest
+npis
 nppes
 nucc
 nullsafe
