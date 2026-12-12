@@ -295,7 +295,6 @@ tabs:
               validate:
                 - required
                 - sometimes
-                - lat_lng
               if:
                 parent_address_override_query: 'custom parentOverride:map'
           -
