@@ -29,6 +29,8 @@ use UAMSWeb\Aether\Clinical\Http\Controllers\ClinicalExpertiseSectionController;
 use UAMSWeb\Aether\Clinical\Jobs\RefreshProviderEligibilityForDatedLocations;
 use UAMSWeb\Aether\Clinical\Lenses\Gates\ClinicalProviderLensGate;
 use UAMSWeb\Aether\Clinical\Locations\CountyRegionMap;
+use UAMSWeb\Aether\Clinical\Mergers\CmsSpecialtyCodeMerger;
+use UAMSWeb\Aether\Clinical\Mergers\HealthCareProviderTaxonomyCodeMerger;
 use UAMSWeb\Aether\Clinical\Rules\CmsSpecialtyCode;
 use UAMSWeb\Aether\Clinical\Rules\HealthCareProviderTaxonomyCode;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionProvider;
@@ -37,6 +39,7 @@ use UAMSWeb\Aether\Clinical\Support\Locations\LocationBardAttributes;
 use UAMSWeb\Aether\PageBuilder\BlockRegistry;
 use UAMSWeb\Aether\People\EditingScope\EditingScopeRegistry;
 use UAMSWeb\Aether\People\Lenses\PeopleLensRegistry;
+use UAMSWeb\Aether\Schema\Mergers\IdentifierMergerRegistry;
 use UAMSWeb\Aether\Search\Contracts\SuggestionPresenter;
 use UAMSWeb\Aether\Shared\Validation\ValidationRuleRegistry;
 
@@ -154,6 +157,23 @@ class ServiceProvider extends AddonServiceProvider
 
         // The API routes go in now so they match before a host route does
         $this->registerFindADocApiRoutes();
+
+        // Offer the clinical identifier mergers to the schema add-on, which binds its registry while registering
+        $this->registerSchemaIdentifierMergers();
+    }
+
+    /**
+     * Register the CMS Specialty Code and Health Care Provider Taxonomy Code mergers with `aether-schema`.
+     *
+     * The schema add-on does not require this one, so a node carries these identifiers only when this
+     * add-on registers the mergers.
+     */
+    private function registerSchemaIdentifierMergers(): void
+    {
+        $registry = $this->app->make(IdentifierMergerRegistry::class);
+
+        $registry->register(CmsSpecialtyCodeMerger::class);
+        $registry->register(HealthCareProviderTaxonomyCodeMerger::class);
     }
 
     /**

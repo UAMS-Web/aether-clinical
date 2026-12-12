@@ -20,6 +20,7 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Url;
 use UAMSWeb\Aether\Fieldtypes\ServiceProvider as FieldtypesServiceProvider;
 use UAMSWeb\Aether\PageBuilder\BlockRegistry;
 use UAMSWeb\Aether\People\ServiceProvider as PeopleServiceProvider;
+use UAMSWeb\Aether\Schema\ServiceProvider as SchemaServiceProvider;
 use UAMSWeb\Aether\Search\Contracts\EntryVisibility;
 use UAMSWeb\Aether\Search\Contracts\ResponseAllowance;
 use UAMSWeb\Aether\Search\Contracts\SiteTree;
@@ -101,6 +102,7 @@ abstract class TestCase extends AddonTestCase
             CampusServiceProvider::class,
             FieldtypesServiceProvider::class,
             PeopleServiceProvider::class,
+            SchemaServiceProvider::class,
             SearchServiceProvider::class,
         ];
     }
