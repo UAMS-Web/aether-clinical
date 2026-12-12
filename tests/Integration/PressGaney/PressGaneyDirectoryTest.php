@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Carbon\CarbonInterval;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -181,11 +182,15 @@ function fakeTwoPages(): void
 }
 
 it('pauses a quarter second between pages by default and not after the last page', function (): void {
+    // Sleep records a duration to the millisecond, so the exact default is read from the signature.
+    expect(new ReflectionMethod(PressGaneyDirectory::class, '__construct')->getParameters()[0]->getDefaultValue())->toBe(250_000);
+
     fakeTwoPages();
 
     new PressGaneyDirectory()->providers('tok');
 
-    Sleep::assertSequence([Sleep::usleep(250_000)]);
+    Sleep::assertSleptTimes(1);
+    Sleep::assertSlept(fn (CarbonInterval $duration): bool => (int) $duration->totalMicroseconds === 250_000, 1);
 });
 
 it('pauses for the configured time, down to one microsecond', function (): void {
@@ -193,7 +198,8 @@ it('pauses for the configured time, down to one microsecond', function (): void 
 
     new PressGaneyDirectory(1)->providers('tok');
 
-    Sleep::assertSequence([Sleep::usleep(1)]);
+    Sleep::assertSleptTimes(1);
+    Sleep::assertSlept(fn (CarbonInterval $duration): bool => (int) $duration->totalMicroseconds === 1, 1);
 });
 
 it('does not pause when the pause is zero', function (): void {
