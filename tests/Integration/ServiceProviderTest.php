@@ -25,10 +25,6 @@ it('publishes its config file under the tag the README names', function (): void
 });
 
 it('merges the Press Ganey credential keys into the config', function (): void {
-    // Read the merged config, whose values are null until the environment sets them
-    $config = config('press_ganey');
-
-    // Expect both keys the directory client reads, whatever the environment holds
-    expect($config)->toBeArray()
-        ->and(array_keys($config))->toBe(['app_id', 'app_secret']);
+    // Expect both keys the directory client reads, whatever the environment holds (a value is null until it sets one)
+    expect(config('press_ganey'))->toBeArray()->toHaveKeys(['app_id', 'app_secret']);
 });
