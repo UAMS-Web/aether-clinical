@@ -24,7 +24,7 @@
 {{ eligible_providers = clinical_providers | clinical_provider_eligible }}
 {{# Hand-picked relations, without their "Editors Only" entries. #}}
 {{ $listed_locations = clinical_locations | without_editors_only }}
-{{ $listed_areas = clinical_expertise_related | without_editors_only | sort:title }}
+{{ $listed_areas = clinical_expertise_related | without_editors_only:title }}
 {{ if eligible_providers || $listed_locations || $listed_areas || clinical_conditions || clinical_services || clinical_resources }}
 	<div class="aoe-related">
 		{{ partial:related_list :entries="eligible_providers" heading="Related Clinical Providers" jump_link="Providers" section_class="aoe-related-section aoe-related-providers" heading_class="aoe-related-title" list_class="aoe-related-list" }}

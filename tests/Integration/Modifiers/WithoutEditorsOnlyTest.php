@@ -48,3 +48,9 @@ it('is registered as the without_editors_only Antlers modifier', function (): vo
 
     expect($out)->toBe('1');
 });
+
+it('sorts by title, ignoring case, when asked to', function (): void {
+    $listed = (new WithoutEditorsOnly)->index([['title' => 'Zoology'], ['title' => 'eConsult']], ['title'], []);
+
+    expect(array_column($listed, 'title'))->toBe(['eConsult', 'Zoology']);
+});

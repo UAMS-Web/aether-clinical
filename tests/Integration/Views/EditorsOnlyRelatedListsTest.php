@@ -63,3 +63,12 @@ it('leaves an Editors Only related entry out of the list', function (string $tem
     'provider profile, primary location' => ['{{ partial:people/provider/primary_location }}', 'clinical_locations', []],
     'provider card, locations' => ['{{ partial:page_builder/components/fad_provider_card }}', 'clinical_locations', []],
 ]);
+
+it('does not send the appointment link to a locations list that renders nothing', function (): void {
+    $html = (string) Antlers::parse('{{ partial:clinical_expertise/appointment }}', [
+        'clinical_locations' => [['title' => 'Staff Place', 'editors_only' => true]],
+    ], true);
+
+    expect($html)->toContain('Make an Appointment')
+        ->and($html)->not->toContain('href="#locations"');
+});

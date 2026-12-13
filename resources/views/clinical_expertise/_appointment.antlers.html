@@ -22,7 +22,8 @@
 		{{ partial:page_builder/uamsweb_block_cta }}
 	{{ /cta }}
 {{ elseif ! cta_inherit_disabled }}
-	{{ $appointment_locations_url = clinical_locations ? '#locations' : {mount_url handle="clinical_locations"} }}
+	{{ $appointment_locations = clinical_locations | without_editors_only }}
+	{{ $appointment_locations_url = $appointment_locations ? '#locations' : {mount_url handle="clinical_locations"} }}
 	<section class="uams-module cta-bar cta-bar-1 bg-auto appointment-cta" id="appointment-info" aria-labelledby="appointment-info-heading">
 		<div class="container-fluid">
 			<div class="row">

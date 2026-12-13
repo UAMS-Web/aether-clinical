@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\Clinical\Modifiers;
 
 use Statamic\Entries\Entry;
+use Statamic\Facades\Compare;
 use Statamic\Modifiers\Modifier;
 use UAMSWeb\Aether\People\Support\ListNormalizer;
 
@@ -15,14 +16,16 @@ use UAMSWeb\Aether\People\Support\ListNormalizer;
  * would name an "Editors Only" entry to any reader. Use it where such a list is rendered, and gate
  * the list's heading on the result:
  *   {{ $listed = clinical_locations | without_editors_only }}
+ * `without_editors_only:title` also puts them in title order, ignoring case, as a query's
+ * `sort="title:asc"` does.
  */
 class WithoutEditorsOnly extends Modifier
 {
     /**
-     * The entries that are not "Editors Only", in their stored order.
+     * The entries that are not "Editors Only", in their stored order unless `title` is asked for.
      *
      * @param  mixed  $value  A list-like value of entries (augmented `entries` field, collection, lazy query, or array)
-     * @param  array<int|string, mixed>  $params  Unused
+     * @param  array<int|string, mixed>  $params  `title` to sort by title
      * @param  array<string, mixed>  $context  Unused
      * @return list<mixed> The entries to list
      */
@@ -34,7 +37,23 @@ class WithoutEditorsOnly extends Modifier
         // Normalize the augmented entries value (collection / lazy query / array) to a flat list.
         $items = (new ListNormalizer)->normalize($value);
 
-        return \array_values(\array_filter($items, fn (mixed $item): bool => ! $this->isEditorsOnly($item)));
+        $listed = \array_values(\array_filter($items, fn (mixed $item): bool => ! $this->isEditorsOnly($item)));
+
+        if (($params[0] ?? null) === 'title') {
+            \usort($listed, fn (mixed $a, mixed $b): int => Compare::values($this->title($a), $this->title($b)));
+        }
+
+        return $listed;
+    }
+
+    /**
+     * A listed item's title, or an empty string when it carries none.
+     */
+    private function title(mixed $item): string
+    {
+        $title = $item instanceof Entry ? $item->value('title') : (\is_array($item) ? ($item['title'] ?? null) : null);
+
+        return \is_scalar($title) ? (string) $title : '';
     }
 
     /**

@@ -382,3 +382,9 @@ it('continues past a skippable relation id to a later valid one', function (): v
 // `hasPublishedRelation()` `$id === ''` -> `$id === '...'`: an empty id that
 // slips past the string check is caught downstream by `find('') === null`, so no
 // relation resolves either way - the mutation cannot change the result.
+
+it('reports nothing rendered for a relation holding only an "Editors Only" entry', function (): void {
+    profileBodyRelated('clinical_locations', 'staffroom', data: ['editors_only' => true]);
+
+    expect(resolvesProfileBody(['clinical_locations' => ['staffroom']]))->toBeFalse();
+});
