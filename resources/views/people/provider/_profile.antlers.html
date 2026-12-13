@@ -271,13 +271,17 @@
     `:when` already carries the "does this relation resolve to anything" test, and
     folding a second condition into it would put two unrelated questions in one
     expression. #}}
+{{# The provider's related areas and locations, without the "Editors Only" entries. #}}
+{{ $listed_areas = expertise | without_editors_only }}
+{{ $listed_locations = clinical_locations | without_editors_only }}
+
 {{ if !hide_medical_ontology }}
 	{{
 		partial:people/provider/ontology_list
 		heading="Areas of Expertise"
 		block_id="provider-expertise"
 		block_class="profile-expertise"
-		:entries_list="expertise"
+		:entries_list="$listed_areas"
 	}}
 {{ /if }}
 
@@ -313,7 +317,7 @@
 	partial:page_builder/uamsweb_block
 	block_id="locations"
 	block_class="profile-locations"
-	:when="clinical_locations | count"
+	:when="$listed_locations | length"
 }}
 	{{ partial:page_builder/components/container_row }}
 		{{
@@ -323,9 +327,9 @@
 		}}
 		<div class="col-12">
 			<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-				{{ clinical_locations }}
+				{{ $listed_locations }}
 					{{ partial:clinical_locations/card card_align="left" }}
-				{{ /clinical_locations }}
+				{{ /$listed_locations }}
 			</div>
 		</div>
 	{{ /partial:page_builder/components/container_row }}

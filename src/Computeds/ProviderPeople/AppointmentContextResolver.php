@@ -200,7 +200,7 @@ final readonly class AppointmentContextResolver
 
             $location = $this->entries->find($id);
 
-            if ($location instanceof Entry && $location->status() === 'published') {
+            if ($location instanceof Entry && $location->status() === 'published' && $location->value('editors_only') !== true) {
                 $locations[] = $location;
             }
         }

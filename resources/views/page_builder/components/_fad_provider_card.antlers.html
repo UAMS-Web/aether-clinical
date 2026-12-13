@@ -54,13 +54,14 @@
 
 		    The separator sits inside the city conditional so a location with no resolvable
 		    city renders its name alone, with nothing trailing it. #}}
-		{{ if clinical_locations | count }}
+		{{ $card_locations = clinical_locations | without_editors_only }}
+		{{ if $card_locations }}
 			<ul class="card-locations">
-				{{ clinical_locations }}
+				{{ $card_locations }}
 					<li class="card-location">
 						<span class="location-name">{{ title | sanitize }}</span>{{ if resolved_city }}<span class="location-separator" aria-hidden="true"> &#8212; </span><span class="location-city">{{ resolved_city | sanitize }}</span>{{ /if }}
 					</li>
-				{{ /clinical_locations }}
+				{{ /$card_locations }}
 			</ul>
 		{{ /if }}
 	</div>

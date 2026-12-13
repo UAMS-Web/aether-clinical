@@ -76,7 +76,8 @@
 			{{ /if }}
 
 		{{ elseif section == 'locations' }}
-			{{ if clinical_locations }}
+			{{ $listed_locations = clinical_locations | without_editors_only }}
+			{{ if $listed_locations }}
 				{{# UAMS-Web/uams-statamic-archive#1439: client-side facet filtering (region, descendant Areas of Expertise)
 				    over the in-DOM location list; descendant-AoE = the location's own
 				    `expertise` slugs. #}}
@@ -90,7 +91,7 @@
 						filter_noun_plural="locations"
 					}}
 					<ul class="aoe-section-list aoe-section-locations">
-						{{ clinical_locations }}
+						{{ $listed_locations }}
 							{{# `resolved_regions` rather than the stored terms: a child location that
 							    inherits its street group carries its parent's region (UAMS-Web/uams-statamic-archive#2608). #}}
 							<li data-fad-card
@@ -100,7 +101,7 @@
 								data-location_type="{{ location_types | pluck:'slug' | join:' ' }}">
 								<a href="{{ url }}">{{ title }}</a>
 							</li>
-						{{ /clinical_locations }}
+						{{ /$listed_locations }}
 					</ul>
 					{{ partial:clinical_expertise/section_filter_status filter_noun_plural="locations" }}
 				</div>
@@ -109,11 +110,12 @@
 			{{ /if }}
 
 		{{ elseif section == 'related' }}
-			{{ if clinical_expertise_related }}
+			{{ $listed_areas = clinical_expertise_related | without_editors_only }}
+			{{ if $listed_areas }}
 				<ul class="aoe-section-list aoe-section-related">
-					{{ clinical_expertise_related }}
+					{{ $listed_areas }}
 						<li><a href="{{ url }}">{{ title }}</a></li>
-					{{ /clinical_expertise_related }}
+					{{ /$listed_areas }}
 				</ul>
 			{{ else }}
 				<p class="aoe-section-empty">No related areas of expertise are available.</p>

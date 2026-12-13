@@ -22,25 +22,28 @@
 
 {{# UAMS-Web/uams-statamic-archive#919: narrow the provider relationship to clinical-provider-eligible, searchable people before it drives the gate and the list. #}}
 {{ eligible_providers = clinical_providers | clinical_provider_eligible }}
-{{ if eligible_providers || clinical_locations || clinical_expertise_related || clinical_conditions || clinical_services || clinical_resources }}
+{{# Hand-picked relations, without their "Editors Only" entries. #}}
+{{ $listed_locations = clinical_locations | without_editors_only }}
+{{ $listed_areas = clinical_expertise_related | without_editors_only | sort:title }}
+{{ if eligible_providers || $listed_locations || $listed_areas || clinical_conditions || clinical_services || clinical_resources }}
 	<div class="aoe-related">
 		{{ partial:related_list :entries="eligible_providers" heading="Related Clinical Providers" jump_link="Providers" section_class="aoe-related-section aoe-related-providers" heading_class="aoe-related-title" list_class="aoe-related-list" }}
 
 		{{# `id="locations"` is the target of the default appointment band's "contacting a clinic directly" link (UAMS-Web/uams-statamic#1584). #}}
-		{{ partial:related_list :entries="clinical_locations" heading="Related Clinical Locations" jump_link="Locations" section_class="aoe-related-section aoe-related-locations" section_id="locations" heading_class="aoe-related-title" list_class="aoe-related-list" }}
+		{{ partial:related_list :entries="$listed_locations" heading="Related Clinical Locations" jump_link="Locations" section_class="aoe-related-section aoe-related-locations" section_id="locations" heading_class="aoe-related-title" list_class="aoe-related-list" }}
 
-		{{ if clinical_expertise_related }}
+		{{ if $listed_areas }}
 			<section class="aoe-related-section aoe-related-expertise" id="related-expertise" aria-labelledby="related-expertise-title">
 				<h2 class="aoe-related-title" id="related-expertise-title" data-jump-link="Related Areas">Related Areas of Expertise</h2>
 				<ul class="aoe-related-list">
-					{{ clinical_expertise_related sort="title:asc" }}
+					{{ $listed_areas }}
 						{{# The excerpt is capped at 160 characters by the blueprint, shorter than
 							Find-a-Doc's 30-word trim, so it renders whole. Editor text is escaped. #}}
 						<li class="item">
 							<h3 class="h5"><a href="{{ url }}" aria-label="Go to Area of Expertise page for {{ title | striptags | sanitize }}">{{ title | sanitize }}</a></h3>
 							{{ if excerpt }}<p>{{ excerpt | sanitize }}</p>{{ /if }}
 						</li>
-					{{ /clinical_expertise_related }}
+					{{ /$listed_areas }}
 				</ul>
 			</section>
 		{{ /if }}

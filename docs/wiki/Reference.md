@@ -52,6 +52,7 @@ A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `n
 | `clinical_resource_facets:locations`, `clinical_resource_facets:expertise` | tag | The `slug` and `title` of the published locations or areas of expertise, in title order, for the archive's facets. |
 | `ap_style_time` | modifier | Formats a time in AP style. |
 | `clinical_provider_eligible` | modifier | Filters a list of `people` entries to those eligible for a clinical profile, currently searchable, and not marked "Editors Only". |
+| `without_editors_only` | modifier | Filters a list of related entries to those not marked "Editors Only". |
 | `clinical_titles_carried` | modifier | The distinct `clinical_specializations` entry ids a list of providers carries, in first-seen order. |
 
 ## Routes

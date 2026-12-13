@@ -205,6 +205,16 @@ it('counts only published locations, and takes the first published one as primar
         ->and($context['primary_location_id'])->toBe('sickbay');
 });
 
+it('passes over an "Editors Only" location, as the lists the reader sees do', function (): void {
+    appointmentLocation('staffroom', data: ['editors_only' => true]);
+    appointmentLocation('sickbay');
+
+    $context = resolveAppointmentContext(['clinical_locations' => ['staffroom', 'sickbay']]);
+
+    expect($context['location_count'])->toBe(1)
+        ->and($context['primary_location_id'])->toBe('sickbay');
+});
+
 it('reports no valid location when every related location is unpublished', function (): void {
     appointmentLocation('embargoed', published: false);
 
