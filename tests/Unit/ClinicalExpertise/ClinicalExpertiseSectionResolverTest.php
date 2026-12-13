@@ -70,13 +70,24 @@ function fakeExpertiseEntry(string $blueprintHandle, array $values, ?string $id 
 
 /**
  * A resolver whose structure-children check is forced, so the `specialties`
- * branch is testable without a live structure tree.
+ * branch is testable without a live structure tree, and whose "Editors Only" entries are
+ * the ids named.
+ *
+ * @param  list<string>  $editorsOnly
  */
-function resolverWithChildren(bool $hasChildren): ClinicalExpertiseSectionResolver
+function resolverWithChildren(bool $hasChildren, array $editorsOnly = []): ClinicalExpertiseSectionResolver
 {
-    return new class($hasChildren) extends ClinicalExpertiseSectionResolver
+    return new class($hasChildren, $editorsOnly) extends ClinicalExpertiseSectionResolver
     {
-        public function __construct(private bool $hasChildren) {}
+        /**
+         * @param  list<string>  $editorsOnly
+         */
+        public function __construct(private bool $hasChildren, private array $editorsOnly) {}
+
+        protected function isEditorsOnly(string $id): bool
+        {
+            return \in_array($id, $this->editorsOnly, true);
+        }
 
         protected function hasPublishedExpertiseChildren(Entry $entry): bool
         {
@@ -201,7 +212,7 @@ it('resolves each relationship section with its own label and override prefix', 
         $source.'_fpage_intro' => 'Intro for '.$section,
     ]);
 
-    $payload = requireSectionPayload((new ClinicalExpertiseSectionResolver)->resolve($entry, $section), 'payload');
+    $payload = requireSectionPayload((resolverWithChildren(false))->resolve($entry, $section), 'payload');
 
     expect($payload['section_label'])->toBe($label)
         ->and($payload['source'])->toBe($source)
@@ -294,4 +305,21 @@ it('lists no populated sections for a non-AoE entry', function (): void {
     $entry = fakeExpertiseEntry('basic_page', ['clinical_providers' => ['p1']]);
 
     expect($resolver->populatedSections($entry))->toBe([]);
+});
+
+it('treats a section whose related entries are all "Editors Only" as empty', function (string $section, string $source): void {
+    $entry = fakeExpertiseEntry('clinical_expertise', [$source => ['staff-1', 'staff-2']]);
+    $resolver = resolverWithChildren(false, ['staff-1', 'staff-2']);
+
+    expect($resolver->resolve($entry, $section))->toBeNull()
+        ->and($resolver->populatedSections($entry))->not->toContain($section);
+})->with([
+    'locations' => ['locations', 'clinical_locations'],
+    'related areas' => ['related', 'clinical_expertise_related'],
+]);
+
+it('keeps a section that still has one listed entry', function (): void {
+    $entry = fakeExpertiseEntry('clinical_expertise', ['clinical_locations' => ['staff-1', 'open-1']]);
+
+    expect(resolverWithChildren(false, ['staff-1'])->populatedSections($entry))->toContain('locations');
 });
