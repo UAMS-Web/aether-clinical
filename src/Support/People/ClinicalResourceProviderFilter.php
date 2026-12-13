@@ -44,9 +44,9 @@ final readonly class ClinicalResourceProviderFilter
      * The publicly-renderable person carrying the given slug on the current site,
      * or null.
      *
-     * The gate is the full one, not just publication: `status_and_visibility` and
+     * The gate is the full one, not just publication: `editors_only` and
      * `password_protected` are checked exactly as
-     * `PeopleLensController::isPubliclyRenderable()` checks them. A private or
+     * `PeopleLensController::isPubliclyRenderable()` checks them. An editors-only or
      * password-protected person has a profile the public cannot open, so naming
      * them in the archive notice: and listing the resources they relate: would
      * leak through a query parameter what the lens route deliberately withholds.
@@ -152,13 +152,13 @@ final readonly class ClinicalResourceProviderFilter
     }
 
     /**
-     * Whether the person may be rendered publicly: published and not private /
-     * password-protected. Mirrors `PeopleLensController::isPubliclyRenderable()`.
+     * Whether the person may be rendered publicly: published and neither editors-only
+     * nor password-protected. Mirrors `PeopleLensController::isPubliclyRenderable()`.
      */
     private function isPubliclyRenderable(Entry $person): bool
     {
         return $person->status() === 'published'
-            && $person->value('status_and_visibility') !== 'private'
+            && $person->value('editors_only') !== true
             && $person->value('password_protected') !== true;
     }
 }

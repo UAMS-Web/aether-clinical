@@ -61,8 +61,8 @@ it('refuses a scheduled (future-dated) AoE entry', function (): void {
     expect(sectionController()->isPubliclyRenderable(gateEntry('scheduled')))->toBeFalse();
 });
 
-it('refuses a private AoE entry even when published', function (): void {
-    expect(sectionController()->isPubliclyRenderable(gateEntry('published', ['status_and_visibility' => 'private'])))->toBeFalse();
+it('refuses an editors-only AoE entry even when published', function (): void {
+    expect(sectionController()->isPubliclyRenderable(gateEntry('published', ['editors_only' => true])))->toBeFalse();
 });
 
 it('refuses a password-protected AoE entry even when published', function (): void {

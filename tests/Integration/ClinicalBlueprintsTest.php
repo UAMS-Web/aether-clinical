@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Fieldset;
 use Statamic\Fields\Blueprint as StatamicBlueprint;
+use Statamic\Fields\Field;
 use Statamic\Fields\FieldsetRepository;
 use UAMSWeb\Aether\Clinical\ServiceProvider;
 use UAMSWeb\Aether\Clinical\Tests\HostFieldsetReferences;
@@ -267,3 +268,21 @@ it('names a served fieldset and field in every reference to another add-on', fun
 it('registers the clinical collections from the provider', function (): void {
     expect(array_keys(SERVED_BLUEPRINTS))->toBe(ServiceProvider::COLLECTION_BLUEPRINT_DIRECTORIES);
 });
+
+it('takes "Editors Only" from the shared status fieldset', function (string $collection, string $handle): void {
+    /** @var StatamicBlueprint $blueprint */
+    $blueprint = Blueprint::in("collections/{$collection}")->get($handle);
+
+    // Read each field's type by handle
+    $types = $blueprint->fields()->all()->map(fn (mixed $field): mixed => $field instanceof Field ? $field->type() : null)->all();
+
+    // The shared toggle replaces the status select, and the date is the unconditional one
+    expect($types)->toHaveKey('editors_only', 'toggle')
+        ->toHaveKey('date', 'date')
+        ->not->toHaveKey('status_and_visibility');
+})->with([
+    ['clinical_expertise', 'basic_page'],
+    ['clinical_expertise', 'landing_page'],
+    ['clinical_locations', 'basic_page'],
+    ['clinical_locations', 'landing_page'],
+]);

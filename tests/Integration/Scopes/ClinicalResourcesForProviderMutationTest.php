@@ -105,7 +105,7 @@ it('constrains the query to the related resource ids for a known provider', func
 
     $provider = Mockery::mock(Entry::class);
     $provider->shouldReceive('status')->once()->andReturn('published');
-    $provider->shouldReceive('value')->with('status_and_visibility')->once()->andReturn('public');
+    $provider->shouldReceive('value')->with('editors_only')->once()->andReturn(false);
     $provider->shouldReceive('value')->with('password_protected')->once()->andReturn(false);
     $provider->shouldReceive('get')
         ->once()
@@ -144,7 +144,7 @@ it('constrains to an empty id list when a known provider relates nothing', funct
 
     $provider = Mockery::mock(Entry::class);
     $provider->shouldReceive('status')->once()->andReturn('published');
-    $provider->shouldReceive('value')->with('status_and_visibility')->once()->andReturn('public');
+    $provider->shouldReceive('value')->with('editors_only')->once()->andReturn(false);
     $provider->shouldReceive('value')->with('password_protected')->once()->andReturn(false);
     $provider->shouldReceive('get')
         ->once()
