@@ -24,8 +24,10 @@
 	`eligible_providers` is already a plain array (`clinical_provider_eligible`
 	returns one), so `| length` there counts what renders. #}}
 {{ $provider_total = eligible_providers | length }}
-{{ $location_total = clinical_locations | count }}
-{{ $expertise_total = clinical_expertise | count }}
+{{ $listed_locations = clinical_locations | without_editors_only }}
+{{ $listed_areas = clinical_expertise | without_editors_only }}
+{{ $location_total = $listed_locations | length }}
+{{ $expertise_total = $listed_areas | length }}
 {{ $resource_total = clinical_resources | count }}
 {{ $has_related = $provider_total || $location_total || $expertise_total || ( clinical_conditions | count ) || ( clinical_services | count ) || $resource_total }}
 
@@ -100,9 +102,9 @@
 				<h2 class="h5" id="related-locations-title" data-jump-link="Locations">Related Locations</h2>
 				<div class="card-list-container">
 					<div class="card-list">
-						{{ clinical_locations }}
+						{{ $listed_locations }}
 							{{ partial:clinical_locations/card card_heading_level="h3" card_class="location-card" }}
-						{{ /clinical_locations }}
+						{{ /$listed_locations }}
 					</div>
 				</div>
 			</section>
@@ -113,9 +115,9 @@
 				<h2 class="h5" id="related-expertise-title" data-jump-link="Areas of Expertise">Areas of Expertise</h2>
 				{{# The expertise card is an `itemListElement`, so its list is the ItemList. #}}
 				<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-					{{ clinical_expertise }}
+					{{ $listed_areas }}
 						{{ partial:clinical_expertise/card card_heading_level="h3" }}
-					{{ /clinical_expertise }}
+					{{ /$listed_areas }}
 				</div>
 			</section>
 		{{ /if }}

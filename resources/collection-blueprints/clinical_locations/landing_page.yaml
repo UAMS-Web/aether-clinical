@@ -50,8 +50,8 @@ tabs:
         display: 'Status and Visibility'
         fields:
           -
-            handle: status_and_visibility
-            field: aether-shared::uamsweb_common_status.status_and_visibility
+            handle: editors_only
+            field: aether-shared::uamsweb_common_status.editors_only
             config:
               localizable: false
           -
@@ -71,7 +71,7 @@ tabs:
               localizable: false
           -
             handle: date
-            field: aether-shared::uamsweb_common_status.date_scheduled
+            field: aether-shared::uamsweb_common_status.date
             config: {  }
       -
         display: Meta

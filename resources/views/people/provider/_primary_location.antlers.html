@@ -26,13 +26,14 @@
 	      `sanitize`d and every href `sanitize_url`ed (the UAMS-Web/uams-statamic-archive#1500 pattern).
 	@set people.provider.primary_location
 #}}
-{{ if clinical_locations | count }}
+{{ $primary_candidates = clinical_locations | without_editors_only }}
+{{ if $primary_candidates }}
 	<section class="container-fluid p-0 p-xs-8 p-sm-10 person-info bg-white profile-primary-location" data-sectiontitle="Primary Location">
 		<div class="row mx-0 mx-xs-n4 mx-sm-n8">
 			<div class="col-12 p-4 py-xs-0 px-xs-4 px-sm-8">
 				<h2 class="h3">{{ if appointment_context:eligible }}Primary Appointment Location{{ else }}Primary Location{{ /if }}</h2>
 
-				{{ clinical_locations limit="1" }}
+				{{ $primary_candidates limit="1" }}
 					{{# Capture the entry url before any asset pair inside can rebind it. #}}
 					{{ $primary_location_url = url }}
 					{{ $primary_location_name = generic_name ? generic_name : title }}
@@ -64,7 +65,7 @@
 							<a class="btn btn-outline-primary" href="#locations" aria-label="Jump to list of locations for this provider" data-categorytitle="View All Locations">View All Locations</a>
 						{{ /if }}
 					</div>
-				{{ /clinical_locations }}
+				{{ /$primary_candidates }}
 			</div>
 		</div>
 	</section>

@@ -97,6 +97,13 @@ it('lists only the published areas of expertise on the clinical_expertise bluepr
     ]);
 });
 
+it('leaves an "Editors Only" page out of the location options', function (): void {
+    facetEntry('clinical_locations', 'basic_page', 'open', ['title' => 'Open Page', 'editors_only' => false]);
+    facetEntry('clinical_locations', 'basic_page', 'staff', ['title' => 'Staff Page', 'editors_only' => true]);
+
+    expect(new ClinicalResourceFacets()->locations())->toBe([['slug' => 'open', 'title' => 'Open Page']]);
+});
+
 it('renders the options through the Antlers tag pair', function (): void {
     facetEntry('clinical_locations', 'location', 'main', ['title' => 'Main Campus']);
     facetEntry('clinical_expertise', 'clinical_expertise', 'cancer', ['title' => 'Cancer Care']);

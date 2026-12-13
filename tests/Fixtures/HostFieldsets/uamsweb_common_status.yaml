@@ -5,10 +5,6 @@ fields:
     field:
       type: date
   -
-    handle: date_scheduled
-    field:
-      type: text
-  -
     handle: is_password_hashed
     field:
       type: text
@@ -17,7 +13,7 @@ fields:
     field:
       type: text
   -
-    handle: status_and_visibility
+    handle: editors_only
     field:
       type: text
   -

@@ -278,6 +278,16 @@ it('leaves an unpublished person out of the list', function (): void {
         ->toBe(['prov-mccoy']);
 });
 
+it('leaves an "Editors Only" person out of the list and 404s their show', function (): void {
+    fadApiCast();
+    fadApiPerson('prov-uhura', 'nyota-uhura', 'Nyota', 'Uhura', ['editors_only' => true]);
+
+    expect(app(FindADocProviderRepository::class)->eligibleProviders()->map(fn (EntryInstance $e) => $e->id())->all())
+        ->toBe(['prov-mccoy']);
+
+    $this->getJson('/api/v1/find-a-doc/providers/prov-uhura')->assertNotFound();
+});
+
 it('exposes only people, however eligible an entry of another collection looks', function (): void {
     fadApiCast();
 

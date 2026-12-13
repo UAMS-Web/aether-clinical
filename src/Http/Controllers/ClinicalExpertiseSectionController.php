@@ -68,14 +68,14 @@ class ClinicalExpertiseSectionController extends Controller
 
     /**
      * Whether the AoE entry may be rendered publicly — published and not
-     * private / password-protected. Mirrors the front-end publish + visibility
+     * editors-only or password-protected. Mirrors the front-end publish + visibility
      * gate (UAMS-Web/uams-statamic-archive#223) the custom route would otherwise bypass. (The AoE blueprint has
      * no visibility fields today, so the visibility checks are defensive.)
      */
     public function isPubliclyRenderable(Entry $aoe): bool
     {
         return $aoe->status() === 'published'
-            && $aoe->value('status_and_visibility') !== 'private'
+            && $aoe->value('editors_only') !== true
             && $aoe->value('password_protected') !== true;
     }
 

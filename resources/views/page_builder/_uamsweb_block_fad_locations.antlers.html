@@ -1,3 +1,4 @@
+{{# cspell:ignore isnt #}}
 {{#
 	@name UAMS Health Locations List
 	@desc The UAMS Health Locations List page builder block (UAMS-Web/uams-statamic-archive#63) - the site's
@@ -41,7 +42,7 @@
 		{{ /if }}
 
 		{{# The live card directory. `fad_facet` has each card emit its facet data-*. #}}
-		{{ collection:clinical_locations sort="title:asc" paginate="12" as="locations" }}
+		{{ collection:clinical_locations editors_only:isnt="true" sort="title:asc" paginate="12" as="locations" }}
 			{{ partial:clinical_locations/list_body fad_facet="true" }}
 		{{ /collection:clinical_locations }}
 	{{ /partial:page_builder/uamsweb_block_fad }}

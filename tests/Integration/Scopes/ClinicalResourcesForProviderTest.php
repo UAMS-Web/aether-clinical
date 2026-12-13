@@ -168,7 +168,7 @@ it('leaves the archive unfiltered for a provider the public cannot open', functi
     expect(providerFilterResults('hidden'))->toEqualCanonicalizing([$mine, $other]);
 })->with([
     'unpublished' => [['published' => false]],
-    'private' => [['data' => ['status_and_visibility' => 'private']]],
+    'editors only' => [['data' => ['editors_only' => true]]],
     'password protected' => [['data' => ['password_protected' => true]]],
 ]);
 
@@ -176,7 +176,7 @@ it('filters for a published, publicly-visible provider', function (): void {
     // The control for the case above: the same shape, with nothing withheld.
     $mine = providerFilterResource('open-guide');
     providerFilterResource('somebody-elses-open-guide');
-    providerFilterPerson('open', [$mine], data: ['status_and_visibility' => 'public']);
+    providerFilterPerson('open', [$mine], data: ['editors_only' => false]);
 
     expect(providerFilterResults('open'))->toBe([$mine]);
 });

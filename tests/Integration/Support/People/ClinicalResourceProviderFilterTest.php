@@ -48,11 +48,11 @@ function clinicalProviderQuery(string $slug, mixed $rows): void
 /**
  * A person double with the given status and visibility values.
  */
-function clinicalProviderPerson(string $status = 'published', mixed $visibility = 'public', mixed $passwordProtected = false): Entry&MockInterface
+function clinicalProviderPerson(string $status = 'published', mixed $editorsOnly = false, mixed $passwordProtected = false): Entry&MockInterface
 {
     $person = Mockery::mock(Entry::class);
     $person->shouldReceive('status')->andReturn($status);
-    $person->shouldReceive('value')->with('status_and_visibility')->andReturn($visibility);
+    $person->shouldReceive('value')->with('editors_only')->andReturn($editorsOnly);
     $person->shouldReceive('value')->with('password_protected')->andReturn($passwordProtected);
 
     return $person;
@@ -99,13 +99,13 @@ it('rejects a person who is not publicly renderable', function (Entry $person): 
     expect((new ClinicalResourceProviderFilter)->find('spock'))->toBeNull();
 })->with([
     'unpublished' => fn (): Entry => clinicalProviderPerson(status: 'draft'),
-    'private' => fn (): Entry => clinicalProviderPerson(visibility: 'private'),
+    'editors only' => fn (): Entry => clinicalProviderPerson(editorsOnly: true),
     'password protected' => fn (): Entry => clinicalProviderPerson(passwordProtected: true),
 ]);
 
-it('treats a non-boolean password flag and a non-private visibility as public', function (): void {
-    // The checks are strict: only `'private'` and boolean `true` withhold a person.
-    $person = clinicalProviderPerson(visibility: null, passwordProtected: 'true');
+it('treats a non-boolean password flag and an unset editors-only value as public', function (): void {
+    // The checks are strict: only boolean `true` withholds a person.
+    $person = clinicalProviderPerson(editorsOnly: null, passwordProtected: 'true');
     clinicalProviderQuery('spock', [$person]);
 
     expect((new ClinicalResourceProviderFilter)->find('spock'))->toBe($person);

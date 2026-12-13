@@ -1,0 +1,189 @@
+<?php
+
+declare(strict_types=1);
+
+use Statamic\Assets\AssetContainer as AssetContainerInstance;
+use Statamic\Entries\Collection;
+use Statamic\Entries\Entry;
+use Statamic\Facades\Antlers;
+use Statamic\Facades\AssetContainer;
+use Statamic\Facades\Collection as CollectionFacade;
+use Statamic\Facades\Entry as EntryFacade;
+use Statamic\Facades\Stache;
+use Statamic\Facades\Taxonomy;
+use Statamic\Fields\FieldsetRepository;
+use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
+use UAMSWeb\Aether\People\Fieldtypes\PersonName;
+
+/**
+ * The listings and blocks that can hold an "Editors Only" page leave it out, for every reader.
+ *
+ * Only the location and area of expertise content pages carry the switch, so each surface here is
+ * one that lists those collections without narrowing to a blueprint, or renders a picked list.
+ *
+ * @command  vendor/bin/pest tests/Integration/Views/EditorsOnlyListingsTest.php
+ */
+beforeEach(function (): void {
+    Stache::clear();
+    // The rendering stand-ins come first, so the wrappers print their slots and the blocks show their lists
+    app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartialsRendered');
+    app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartials');
+    app(FieldsetRepository::class)->setDirectory(dirname(__DIR__, 2).'/Fixtures/HostFieldsets');
+    app('statamic.modifiers')->put('sanitize', SanitizeStandIn::class);
+
+    foreach (['clinical_locations', 'clinical_expertise'] as $handle) {
+        /** @var Collection $collection */
+        $collection = CollectionFacade::make($handle);
+        $collection->save();
+    }
+
+    // The containers the listed entries' image fields name
+    foreach (['images', 'portraits'] as $handle) {
+        config()->set('filesystems.disks.editors-only-'.$handle, ['driver' => 'local', 'root' => editorsOnlyDirectory().'/'.$handle, 'url' => '/'.$handle]);
+        $container = mustBe(AssetContainerInstance::class, AssetContainer::make($handle), 'the asset container');
+        $container->disk('editors-only-'.$handle);
+        $container->save();
+    }
+
+    // aether-people's own fieldtype, which the person blueprint uses
+    PersonName::register();
+
+    foreach (['regions', 'location_types'] as $handle) {
+        /** @var Statamic\Taxonomies\Taxonomy $taxonomy */
+        $taxonomy = Taxonomy::make($handle);
+        $taxonomy->save();
+    }
+
+    foreach (['clinical_locations', 'clinical_expertise'] as $collection) {
+        editorsOnlyEntry($collection, 'open-page', 'Open Page', false);
+        editorsOnlyEntry($collection, 'staff-page', 'Staff Page', true);
+    }
+});
+
+afterEach(function (): void {
+    app('files')->deleteDirectory(editorsOnlyDirectory());
+});
+
+/**
+ * This worker's directory for the containers' disks.
+ */
+function editorsOnlyDirectory(): string
+{
+    static $directory = null;
+
+    return $directory ??= sys_get_temp_dir().'/aether-clinical-editors-only-'.uniqid();
+}
+
+/**
+ * A saved, published entry whose slug is prefixed with its collection.
+ */
+function editorsOnlyEntry(string $collection, string $slug, string $title, bool $editorsOnly): Entry
+{
+    /** @var Entry $entry */
+    $entry = EntryFacade::make();
+    $entry->collection($collection);
+    $entry->id($collection.'-'.$slug);
+    $entry->slug($collection.'-'.$slug);
+    $entry->data(['title' => $title, 'editors_only' => $editorsOnly]);
+    $entry->saveQuietly();
+
+    return $entry;
+}
+
+/**
+ * Render a partial of the add-on.
+ *
+ * @param  array<string, mixed>  $context
+ */
+function editorsOnlyRender(string $template, array $context = []): string
+{
+    return (string) Antlers::parse($template, $context, true);
+}
+
+it('leaves an Editors Only page out of the location and area filter options', function (string $template, string $collection): void {
+    $html = editorsOnlyRender($template);
+
+    expect($html)->toContain('value="'.$collection.'-open-page"')
+        ->and($html)->not->toContain('value="'.$collection.'-staff-page"');
+})->with([
+    'provider directory, areas' => ['{{ partial:people/provider/directory_filters }}', 'clinical_expertise'],
+    'provider directory, locations' => ['{{ partial:people/provider/directory_filters }}', 'clinical_locations'],
+    'block filter, areas' => ['{{ partial:page_builder/components/block_fad_filter fad_filter_collection="people" }}', 'clinical_expertise'],
+]);
+
+it('leaves an Editors Only page out of the Locations List block and the locations archive', function (string $template): void {
+    $html = editorsOnlyRender($template, [
+        'block_heading' => 'Our locations',
+        'block_description' => 'Where to find us',
+        'background_color' => 'bg-white',
+        'more_query' => true,
+        'more_heading' => 'More',
+        'more_button_text' => 'All',
+        'more_button_url' => '/all',
+    ]);
+
+    expect($html)->toContain('Open Page')
+        ->and($html)->not->toContain('Staff Page');
+})->with([
+    'block' => ['{{ partial:page_builder/uamsweb_block_fad_locations }}'],
+    'archive' => ['{{ partial:clinical_locations/listing }}'],
+]);
+
+it('leaves a picked Editors Only page out of the Areas of Expertise block, whatever the hosting page is', function (bool $hostIsEditorsOnly): void {
+    $html = editorsOnlyRender('{{ partial:page_builder/uamsweb_block_fad_expertise }}', [
+        'block_heading' => 'Our care',
+        'block_description' => 'What we treat',
+        'background_color' => 'bg-white',
+        'more_query' => true,
+        'more_heading' => 'More',
+        'more_button_text' => 'All',
+        'more_button_url' => '/all',
+        'editors_only' => $hostIsEditorsOnly,
+        'expertise' => [
+            ['title' => 'Open Page'],
+            ['title' => 'Staff Page', 'editors_only' => true],
+        ],
+    ]);
+
+    expect($html)->toContain('Open Page')
+        ->and($html)->not->toContain('Staff Page');
+})->with(['on a public page' => [false], 'on an Editors Only page' => [true]]);
+
+it('leaves an Editors Only provider out of the provider directory and the Providers block', function (string $template): void {
+    /** @var Collection $people */
+    $people = CollectionFacade::make('people');
+    $people->save();
+
+    foreach (['Open' => false, 'Staff' => true] as $name => $editorsOnly) {
+        $person = editorsOnlyEntry('people', strtolower($name).'-person', $name.' Person', $editorsOnly);
+        $person->merge([
+            'uams_worker_query' => true,
+            'uams_worker_subtype' => 'employee',
+            'uams_employee_subtype' => 'regular',
+            'trainee_type' => 'none',
+            'clinical_role_query' => true,
+            'direct_patient_care_query' => true,
+            'clinical_locations' => ['clinical_locations-open-page'],
+            'credentials' => ['md'],
+            // aether-people computes this on a site; the test host registers no such computed field
+            'searchable' => true,
+        ]);
+        $person->saveQuietly();
+    }
+
+    $html = editorsOnlyRender($template, [
+        'block_heading' => 'Our providers',
+        'block_description' => 'Who cares for you',
+        'background_color' => 'bg-white',
+        'more_query' => true,
+        'more_heading' => 'More',
+        'more_button_text' => 'All',
+        'more_button_url' => '/all',
+    ]);
+
+    // One card: the public provider's. The other is eligible and searchable, and only the switch keeps it out
+    expect(preg_match_all('/<div class="card provider-card"/', $html))->toBe(1);
+})->with([
+    'directory' => ['{{ partial:people/provider/listing }}'],
+    'block' => ['{{ partial:page_builder/uamsweb_block_fad_providers }}'],
+]);

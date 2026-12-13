@@ -6,7 +6,7 @@ The add-on merges three configuration files into the host's config under their o
 
 ### `find_a_doc_api`
 
-The read-only JSON API behind the UAMS Health app. Only providers eligible for a clinical profile and currently searchable are exposed, through an explicit allow-list of fields.
+The read-only JSON API behind the UAMS Health app. Only providers eligible for a clinical profile and currently searchable are exposed, through an explicit allow-list of fields. A person marked "Editors Only" is left out.
 
 | Key | Values | Default | Effect |
 | --- | --- | --- | --- |
@@ -51,7 +51,8 @@ A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `n
 | `clinical_resource_filter:provider_name` | tag | Names the provider the clinical resources archive is filtered to, for the notice above the results. Empty when no provider is requested, the slug names nobody, or that person is unpublished. |
 | `clinical_resource_facets:locations`, `clinical_resource_facets:expertise` | tag | The `slug` and `title` of the published locations or areas of expertise, in title order, for the archive's facets. |
 | `ap_style_time` | modifier | Formats a time in AP style. |
-| `clinical_provider_eligible` | modifier | Filters a list of `people` entries to those eligible for a clinical profile and currently searchable. |
+| `clinical_provider_eligible` | modifier | Filters a list of `people` entries to those eligible for a clinical profile, currently searchable, and not marked "Editors Only". |
+| `without_editors_only` | modifier | Filters a list of related entries to those not marked "Editors Only". |
 | `clinical_titles_carried` | modifier | The distinct `clinical_specializations` entry ids a list of providers carries, in first-seen order. |
 
 ## Routes

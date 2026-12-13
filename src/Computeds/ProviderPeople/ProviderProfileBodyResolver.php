@@ -199,7 +199,8 @@ final readonly class ProviderProfileBodyResolver
     }
 
     /**
-     * Whether an `entries` relation resolves to at least one published entry.
+     * Whether an `entries` relation resolves to at least one published entry that the profile
+     * lists, which leaves "Editors Only" entries out.
      *
      * Publication is checked here for the reason `AppointmentContextResolver`
      * documents: the template gate is `| count`, which counts the published
@@ -227,7 +228,7 @@ final readonly class ProviderProfileBodyResolver
 
             $related = $this->entries->find($id);
 
-            if ($related instanceof Entry && $related->status() === 'published') {
+            if ($related instanceof Entry && $related->status() === 'published' && $related->value('editors_only') !== true) {
                 return true;
             }
         }

@@ -86,15 +86,16 @@
 			deprecated direct `conditions` / `treatments` edges. #}}
 		{{# UAMS-Web/uams-statamic-archive#919: filter providers at this location to clinical-provider-eligible, searchable people once, then reuse. #}}
 		{{ eligible_providers = physician_locations | clinical_provider_eligible }}
+		{{ $listed_areas = expertise | without_editors_only }}
 		{{# `expertise` and `clinical_resources` are RAW augmented `entries` values,
 			a query builder that is truthy even when empty, so they gate on a count.
 			`| count` counts the published entries the lists emit (UAMS-Web/uams-statamic-archive#1693, UAMS-Web/uams-statamic-archive#2422).
 			The other three are already plain arrays: the implied ontologies are
 			computed, and `clinical_provider_eligible` returns an array. #}}
-		{{ if ( expertise | count ) || ( implied_conditions | length ) || ( implied_services | length ) || ( eligible_providers | length ) || ( clinical_resources | count ) }}
+		{{ if ( $listed_areas | length ) || ( implied_conditions | length ) || ( implied_services | length ) || ( eligible_providers | length ) || ( clinical_resources | count ) }}
 			<aside class="location-related" aria-label="Related">
 				{{ partial:clinical_resources/related_list :entries="eligible_providers" heading="Providers at This Location" jump_link="Providers" }}
-				{{ partial:clinical_resources/related_list :entries="expertise" heading="Areas of Expertise" jump_link="Areas of Expertise" }}
+				{{ partial:clinical_resources/related_list :entries="$listed_areas" heading="Areas of Expertise" jump_link="Areas of Expertise" }}
 				{{ partial:clinical_resources/related_list :entries="implied_conditions" heading="Conditions" jump_link="Conditions" }}
 				{{ partial:clinical_resources/related_list :entries="implied_services" heading="Treatments" jump_link="Treatments & Procedures" }}
 				{{ partial:clinical_resources/related_list :entries="clinical_resources" heading="Clinical Resources" jump_link="Resources" }}
