@@ -1,3 +1,4 @@
+{{# cspell:ignore isnt #}}
 {{#
 	@name UAMS Health Providers List
 	@desc The UAMS Health Providers List page builder block.
@@ -54,6 +55,7 @@
 		recognition_lists="{{ recognition_lists | pluck:'id' | implode:',' }}"
 		searchable:is="true"
 		clinical_provider_profile_eligible_query:is="true"
+		editors_only:isnt="true"
 	}}
 		{{ if no_results }}
 			{{# No publishable provider resolved - suppress the whole section (heading +

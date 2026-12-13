@@ -28,8 +28,11 @@
 		{{ if expertise }}
 			{{# Editor-curated selection - render exactly the picked Areas of Expertise. #}}
 			<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-				{{ expertise }}
-					{{ partial:clinical_expertise/card card_align="left" }}
+				{{# The scope reads each picked entry's own switch: a bare name would fall back to the hosting page's. #}}
+				{{ expertise scope="picked" }}
+					{{ unless picked:editors_only }}
+						{{ partial:clinical_expertise/card card_align="left" }}
+					{{ /unless }}
 				{{ /expertise }}
 			</div>
 		{{ else }}

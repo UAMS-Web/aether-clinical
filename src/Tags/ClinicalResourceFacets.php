@@ -51,7 +51,7 @@ final class ClinicalResourceFacets extends Tags
     }
 
     /**
-     * The published entries of a collection as slug and title, in title order.
+     * The published entries of a collection as slug and title, in title order, "Editors Only" ones left out.
      *
      * @param  string  $collection  The collection handle.
      * @param  string|null  $blueprint  The blueprint to keep, or null for every blueprint.
@@ -66,6 +66,7 @@ final class ClinicalResourceFacets extends Tags
         $query = EntryFacade::query();
         $query->where('collection', $collection);
         $query->where('published', true);
+        $query->where('editors_only', '!=', true);
         if ($blueprint !== null) {
             $query->where('blueprint', $blueprint);
         }

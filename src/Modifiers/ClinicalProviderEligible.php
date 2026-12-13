@@ -73,9 +73,10 @@ class ClinicalProviderEligible extends Modifier
                 continue;
             }
 
-            // Keep only entries that are both clinical-provider eligible and currently searchable.
+            // Keep only entries that are clinical-provider eligible, currently searchable, and not "Editors Only".
             if (
-                $this->layer->computeClinicalProviderProfileEligibleQuery($entry)
+                $entry->value('editors_only') !== true
+                && $this->layer->computeClinicalProviderProfileEligibleQuery($entry)
                 && $this->people->computeSearchable($entry)
             ) {
                 $eligible[] = $entry;

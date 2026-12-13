@@ -1,3 +1,4 @@
+{{# cspell:ignore isnt #}}
 {{#
 	@name Clinical Locations Listing
 	@desc Paginated card directory of the site's clinical locations, rendered
@@ -77,6 +78,7 @@
 {{
 	collection:clinical_locations
 	query_scope="clinical_locations_archive_filter"
+	editors_only:isnt="true"
 	q="{{ $filter_q }}"
 	region="{{ $filter_region }}"
 	type="{{ $filter_type }}"

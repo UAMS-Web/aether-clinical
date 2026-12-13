@@ -89,6 +89,8 @@ function eligibleModifierPerson(string $id, string $title, array $fields = []): 
         fn (string $key, mixed $default = null): mixed => array_key_exists($key, $data) ? $data[$key] : $default
     );
 
+    $entry->shouldReceive('value')->with('editors_only')->andReturn($data['editors_only'] ?? null);
+
     $person = mustBe(Entry::class, $entry, 'the person double');
     eligibleModifierRegistry()[$id] = $person;
 
@@ -153,6 +155,12 @@ it('keeps only the eligible, searchable providers from a mixed population, in or
     $scott = eligibleModifierPerson('scott', 'Montgomery Scott');
 
     expect(eligibleModifierIds([$mccoy, $chekov, $sulu, $scott]))->toBe(['mccoy', 'scott']);
+});
+
+it('drops an "Editors Only" provider', function (): void {
+    $sulu = eligibleModifierPerson('sulu', 'Hikaru Sulu', ['editors_only' => true]);
+
+    expect(eligibleModifierIds([$sulu]))->toBe([]);
 });
 
 it('drops non-entry items without error', function (): void {

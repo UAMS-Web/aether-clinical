@@ -1,3 +1,4 @@
+{{# cspell:ignore isnt #}}
 {{#
 	@name Clinical Provider Directory Filters
 	@desc The reader-facing filter chrome for the shipped `/providers` provider
@@ -57,7 +58,7 @@
 				<label class="sr-only" for="provider_directory_expertise">Area of Expertise</label>
 				<select id="provider_directory_expertise" class="form-control" data-fad-facet="expertise" x-model="filters.expertise">
 					<option value="">Any Area of Expertise</option>
-					{{ collection:clinical_expertise sort="title:asc" }}
+					{{ collection:clinical_expertise editors_only:isnt="true" sort="title:asc" }}
 						<option value="{{ slug }}">{{ title | sanitize }}</option>
 					{{ /collection:clinical_expertise }}
 				</select>
@@ -128,7 +129,7 @@
 				<label class="sr-only" for="provider_directory_location">Location</label>
 				<select id="provider_directory_location" class="form-control" data-fad-facet="location" x-model="filters.location">
 					<option value="">Any Location</option>
-					{{ collection:clinical_locations sort="title:asc" }}
+					{{ collection:clinical_locations editors_only:isnt="true" sort="title:asc" }}
 						<option value="{{ slug }}">{{ title | sanitize }}</option>
 					{{ /collection:clinical_locations }}
 				</select>

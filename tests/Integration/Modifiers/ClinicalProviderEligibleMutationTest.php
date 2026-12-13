@@ -53,6 +53,7 @@ function clinicalProviderEligibleEntry(string $id): Entry
 {
     $entry = Mockery::mock(Entry::class);
     $entry->shouldReceive('id')->andReturn($id);
+    $entry->shouldReceive('value')->with('editors_only')->andReturnNull();
 
     return mustBe(Entry::class, $entry, 'the entry double');
 }

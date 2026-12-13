@@ -1,3 +1,4 @@
+{{# cspell:ignore isnt #}}
 {{#
 	@name UAMS Health Find-a-Doc Ontology List Filter
 	@desc The list filter UI for a UAMS Health Find-a-Doc ontology list page builder block. The facet `<select>`s are bound to the `fadFilter` Alpine engine (UAMS-Web/uams-statamic-archive#1242) via `x-model="filters.<facet>"` and tagged with `data-fad-facet="<facet>"` so the engine can prune options no card carries; the engine reads the matching `data-<facet>` slugs off each card. The block wraps this partial + its card list in the `x-data="fadFilter"` root. Without JavaScript the controls are inert and the list stays static.
@@ -127,7 +128,7 @@
 						<option value="">Any Area of Expertise</option>
 						{{# Options are the Areas of Expertise entries (archive-parity slugs); the
 						    fadFilter engine prunes any option no rendered card carries. #}}
-						{{ collection:clinical_expertise sort="title:asc" }}
+						{{ collection:clinical_expertise editors_only:isnt="true" sort="title:asc" }}
 							<option value="{{ slug }}">{{ title | sanitize }}</option>
 						{{ /collection:clinical_expertise }}
 					</select>

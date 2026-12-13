@@ -89,11 +89,12 @@ final class FindADocProviderRepository
     }
 
     /**
-     * Whether the person is published, provider-eligible, and searchable.
+     * Whether the person is published, not "Editors Only", provider-eligible, and searchable.
      */
     private function isExposable(Entry $person): bool
     {
         return $person->published()
+            && $person->value('editors_only') !== true
             && $this->layer->computeClinicalProviderProfileEligibleQuery($person)
             && $this->people->computeSearchable($person);
     }
