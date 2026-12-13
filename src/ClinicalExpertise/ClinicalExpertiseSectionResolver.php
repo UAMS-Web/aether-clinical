@@ -76,6 +76,14 @@ class ClinicalExpertiseSectionResolver
     ];
 
     /**
+     * The relationship handles whose entries can be "Editors Only", which the section page
+     * does not list.
+     *
+     * @var list<string>
+     */
+    private const array SWITCHED_SOURCES = ['clinical_locations', 'clinical_expertise_related'];
+
+    /**
      * The routed section tokens, in display order.
      *
      * @return list<string>
@@ -201,7 +209,13 @@ class ClinicalExpertiseSectionResolver
             return $this->hasPublishedExpertiseChildren($entry);
         }
 
-        return $this->relationshipHasItems($entry->value($config['source']));
+        $value = $entry->value($config['source']);
+
+        if (\in_array($config['source'], self::SWITCHED_SOURCES, true)) {
+            return $this->hasListedEntry($value);
+        }
+
+        return $this->relationshipHasItems($value);
     }
 
     /**
@@ -215,6 +229,30 @@ class ClinicalExpertiseSectionResolver
 
         // A single-item relationship (or scalar id) counts as populated.
         return $value !== null && $value !== '';
+    }
+
+    /**
+     * Whether a relationship holds at least one entry that is not "Editors Only".
+     */
+    private function hasListedEntry(mixed $value): bool
+    {
+        if (! $this->relationshipHasItems($value)) {
+            return false;
+        }
+
+        return array_any(\is_array($value) ? $value : [$value], fn (mixed $id): bool => ! \is_string($id) || ! $this->isEditorsOnly($id));
+    }
+
+    /**
+     * Whether the related entry has the "Editors Only" switch on. Isolated behind a
+     * protected seam, as {@see self::hasPublishedExpertiseChildren()} is, so unit tests
+     * run without a booted application.
+     */
+    protected function isEditorsOnly(string $id): bool
+    {
+        $related = EntryFacade::find($id);
+
+        return $related instanceof Entry && $related->value('editors_only') === true;
     }
 
     /**
