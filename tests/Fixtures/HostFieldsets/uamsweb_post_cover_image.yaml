@@ -12,3 +12,7 @@ fields:
     handle: featured_image_4_3
     field:
       type: text
+  -
+    handle: featured_image_credit_query
+    field:
+      type: text
