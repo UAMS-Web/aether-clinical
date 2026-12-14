@@ -112,8 +112,8 @@
         "test:mutate-ignore": "@php .claude/skills/pest-testing/scripts/check-mutate-ignore.php",
         "test:parallel-safe": "@php scripts/check-parallel-safe-tests.php",
         "test:bands": [
-            "@php .claude/skills/pest-testing/scripts/check-skip-baseline.php --report=junit-parallel.xml --band=parallel",
-            "@php .claude/skills/pest-testing/scripts/check-slowest-class.php --report=junit-parallel.xml --band=parallel"
+            "@php .claude/skills/pest-testing/scripts/check-skip-baseline.php --report=junit-parallel.xml --band=parallel --baseline=tests/skip-baseline.json",
+            "@php .claude/skills/pest-testing/scripts/check-slowest-class.php --report=junit-parallel.xml --band=parallel --share-ceiling=100 --ceiling=120"
         ],
         "test:scripts": [
             "node .claude/skills/writing-comments/scripts/check-no-emoji.mjs",
