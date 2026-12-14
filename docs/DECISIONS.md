@@ -114,6 +114,38 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 
 **Rejected.** Leaving the blueprint without the field.
 
+## 2026-12-14: A `provider_spotlight` of an "Editors Only" provider is hidden as a whole (UAMS-Web/aether-clinical#176)
+
+**Decision.** The public is redirected from the spotlight, it is left out of listings, and its edit screen says why. UAMS-Web/aether-clinical#181 builds it.
+
+**Why.** Editors Only is how a person is taken out of public view, and the whole spotlight is about one person. An article disappears when its provider is switched to Editors Only, which is what the edit-screen notice is for.
+
+**Rejected.** Dropping only the profile link and appointment block, which leaves the name, portrait and answers public. Leaving it as is, where the public page links a profile most readers cannot open.
+
+## 2026-12-14: A fellow qualifies for a clinical provider profile only with a complete Faculty Role (UAMS-Web/aether-clinical#184)
+
+**Decision.** A fellow is eligible only when a `faculty_role_title` row in `job_title` has both a title and a department, and every other rule passes. It is a general "unless" clause on the fellow rule, not a special case in code. UAMS-Web/aether-clinical#199 builds it.
+
+**Why.** A fellow with a faculty appointment can have a profile, and the title with its department is what shows the appointment.
+
+**Rejected.** Any Faculty Role row, including an empty one. A row with a title alone.
+
+## 2026-12-14: One location field and one person field waive individual appointments (UAMS-Web/aether-clinical#185, UAMS-Web/aether-clinical#186)
+
+**Decision.** A `clinical_locations` entry records how providers practicing there qualify: by the usual rules only, every provider, or treatment team members. The `person` blueprint asks whether the provider is part of a treatment team. A third eligibility path is satisfied by a linked published location set to every provider, or set to treatment team members for a person on a treatment team; every base rule still applies. Only Super Admins can set the location field. Built by UAMS-Web/aether-clinical#197, UAMS-Web/aether-clinical#198 and UAMS-Web/aether-people#342.
+
+**Why.** Neither field is specific to a clinic or program, so one pair covers the Student and Employee Health clinic (every provider) and Kids First locations (treatment team). Accepted limit: the person field is not tied to one location.
+
+**Rejected.** Two yes/no fields that must both be true. A Kids First specific person field.
+
+## 2026-12-14: `clinical_profile_disable_query` is the record of a provider's request for no profile (UAMS-Web/aether-clinical#187)
+
+**Decision.** The existing switch records the request and is relabelled to say so (UAMS-Web/aether-people#341). `profile_page_query` is left alone. The eligibility rules already make a person with the switch on ineligible.
+
+**Why.** The switch already does what the request needs on every eligibility path.
+
+**Rejected.** A separate request field with a date and reason.
+
 ## 2026-12-14: The `statamic/cms` floor is `^6.43.2` (UAMS-Web/aether-clinical#195)
 
 **Decision.** `composer.json` requires `statamic/cms` `^6.43.2`, as every repository now does.
