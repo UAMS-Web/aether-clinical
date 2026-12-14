@@ -105,3 +105,11 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Rejected.** One narrow contract in this add-on with a delegating adapter in the site: the add-on would carry the interface and the engine would stay in the site. Several small contracts: the same adapter work with more surface. Moving only the interface to `UAMS-Web/aether-shared`: the engine would still be the site's. Keeping the resolver in the site: the add-on's schema output would stay a host dependency.
 
 **Companion.** UAMS-Web/aether-clinical#15 stays open until the resolver arrives through the new add-on and the expertise listener is settled (UAMS-Web/uams-statamic#1995). The resolver's three Feature tests are host-bound, so each build ticket needs a host run before it is ready.
+
+## 2026-12-13: An area of expertise carries the featured image credit toggle (UAMS-Web/aether-clinical#180)
+
+**Decision.** The `clinical_expertise` blueprint takes `featured_image_credit_query` from the host's `uamsweb_post_cover_image` fieldset, beside the three featured image fields.
+
+**Why.** A credited featured image can then show its credit where another block renders it, as other content types do, and the importer can set the toggle on an imported area.
+
+**Rejected.** Leaving the blueprint without the field.

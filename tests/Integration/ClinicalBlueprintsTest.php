@@ -286,3 +286,11 @@ it('takes "Editors Only" from the shared status fieldset', function (string $col
     ['clinical_locations', 'basic_page'],
     ['clinical_locations', 'landing_page'],
 ]);
+
+it('carries the featured image credit toggle on an area of expertise', function (): void {
+    /** @var StatamicBlueprint $blueprint */
+    $blueprint = Blueprint::in('collections/clinical_expertise')->get('clinical_expertise');
+
+    // The host's cover-image fieldset owns the field, so the stand-in serves it under the same handle
+    expect($blueprint->hasField('featured_image_credit_query'))->toBeTrue();
+});
