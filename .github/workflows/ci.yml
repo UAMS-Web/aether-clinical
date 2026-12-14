@@ -2,7 +2,7 @@ name: CI
 
 # This workflow calls the shared job chain in UAMS-Web/uams-ci-workflows and adds the jobs that
 # chain does not provide, plus the one job a ruleset requires, `CI`. The chain (Composer validate,
-# synced files, no-emoji, aggregate-needs, Pint, Rector, PHPStan, mutate-ignore, mutate, Pest) lives
+# synced files, no-emoji, aggregate-needs, changed-tests, Pint, Rector, PHPStan, mutate-ignore, mutate, Pest) lives
 # in that repository; its checks report as `checks / <job name> (<operating system>)`. The
 # `.claude/skills/code-quality/templates/ci.yml` template in UAMS-Web/uams-claude-skills is the
 # form this file adopts (UAMS-Web/uams-claude-skills#492). The jobs below the call are this
@@ -67,9 +67,10 @@ on:
   schedule:
     - cron: '17 6 * * 1'
 
-# A new push to a pull request cancels that pull request's stale run.
+# A new push to a pull request cancels that pull request's stale run, so a pull request keeps one group.
+# Every other run gets a group of its own, keyed on the commit, so a later push never cancels it.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -82,8 +83,8 @@ jobs:
     # Budget kill-switch: see the RUN_REMOTE_CI note in the header.
     if: vars.RUN_REMOTE_CI != 'false'
     with:
-      linux-only: true
       mutate-timeout-minutes: 90
+      changed-tests-paths: tests/Unit tests/Integration
       mutate-paths: >-
         src/Computeds/Ontology/ImpliedOntologyComputedValues.php
         src/Computeds/ProviderPeople/ProviderLayerListingComputedValues.php
@@ -124,7 +125,7 @@ jobs:
           node-version: '22'
 
       # Fails, naming the two entries, when docs/DECISIONS.md is out of order.
-      - run: node scripts/check-decision-log-order.mjs
+      - run: node .claude/skills/decision-log/scripts/check-decision-log-order.mjs
 
   # Not in the chain: the shared spell check (UAMS-Web/uams-claude-skills#173). It needs no PHP.
   spell:
@@ -257,8 +258,8 @@ jobs:
   # Only the `statamic/cms` dependency closure is lowered; the dev tooling stays locked. The
   # update rewrites `composer.lock` in the runner only.
   # Two jobs rather than one matrix job: a job skipped by the RUN_REMOTE_CI gate is skipped before
-  # a matrix expands, so it would report the literal name `Compatibility (${{ matrix.name }})` and
-  # the two required checks below would never report. Each job's `name:` is a required check.
+  # a matrix expands, so it would report the literal name `Compatibility (${{ matrix.name }})` in
+  # place of the two checks below. Neither is required by name: `CI` needs both.
   compatibility-lowest:
     name: Compatibility (lowest statamic/cms)
     runs-on: ubuntu-latest

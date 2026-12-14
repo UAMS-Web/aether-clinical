@@ -4,7 +4,7 @@ A Statamic add-on that holds the clinical collections, the clinical provider lay
 
 ## Requirements
 
-PHP 8.4 or later and Statamic 6.35 or later.
+PHP 8.4 or later and Statamic 6.43.2 or later.
 
 ## Installation
 
