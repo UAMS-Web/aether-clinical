@@ -145,6 +145,7 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Why.** The switch already does what the request needs on every eligibility path.
 
 **Rejected.** A separate request field with a date and reason.
+
 ## 2026-12-14: The `statamic/cms` floor is `^6.43.2` (UAMS-Web/aether-clinical#195)
 
 **Decision.** `composer.json` requires `statamic/cms` `^6.43.2`, as every repository now does.
