@@ -201,3 +201,19 @@ it('handles both the saved and the deleted event', function (): void {
     $listener->handle(new EntryDeleted($location));
     expect(listenerEligibilityIndex()->get($chekov->id()))->toBeTrue();
 });
+
+it('makes a person eligible when the saved location is set to every provider, and not again when it is set back', function (): void {
+    $location = listenerEntry('clinical_locations', 'student-health');
+    $rand = listenerLinkedPerson('janice-rand', ['clinical_locations' => [$location->id()], 'credentials' => [], 'appointments_query' => false]);
+    listenerPlantEligibility($rand, false);
+
+    $location->set('provider_qualification', 'every_provider');
+    $location->save();
+
+    expect(listenerEligibilityIndex()->get($rand->id()))->toBeTrue();
+
+    $location->set('provider_qualification', 'usual_rules');
+    $location->save();
+
+    expect(listenerEligibilityIndex()->get($rand->id()))->toBeFalse();
+});

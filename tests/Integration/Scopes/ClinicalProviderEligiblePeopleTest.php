@@ -38,6 +38,7 @@ beforeEach(function (): void {
 
             $location = Mockery::mock(Entry::class);
             $location->shouldReceive('status')->andReturn('published');
+            $location->shouldReceive('get')->with('provider_qualification')->andReturn(null);
 
             return mustBe(Entry::class, $location, 'the location double');
         }

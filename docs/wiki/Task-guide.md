@@ -4,7 +4,7 @@ A provider should appear on the `health` site with a clinical profile and in the
 
 1. Open the person in the `people` collection and confirm the base rules hold: `uams_worker_query` is on, `uams_worker_subtype` is `employee`, `uams_employee_subtype` is `regular`, `trainee_type` is none of `resident`, `intern`, `student` or `fellow` (a fellow with a faculty appointment, a role title with a title and a department, passes), `clinical_role_query` and `direct_patient_care_query` are on, and `clinical_profile_disable_query` is not on.
 2. Add at least one entry to `clinical_locations` on the person, and publish that location. A scheduled location counts from its date.
-3. Satisfy one of the two paths. Either `appointments_query` and `appointments_individual_query` are both on, or `credentials` holds a clinical credential (`md`, `do`, `dpm`, `od`, `dds`, `dmd` or `cnm`, in either slug form listed in the file).
+3. Satisfy one of the three paths: `appointments_query` and `appointments_individual_query` are both on; a linked published location is set, by a Super Admin, to every provider (or to treatment team members, for a person marked as on a treatment team); or `credentials` holds a clinical credential (`md`, `do`, `dpm`, `od`, `dds`, `dmd` or `cnm`, in either slug form listed in the file).
 4. Save the person. The profile shows at `provider/{slug}` on `health`.
 5. Request `/api/v1/find-a-doc/providers` and confirm the provider is listed. The list is cached, so a change appears after at most `find_a_doc_api.index_cache_ttl` seconds.
 

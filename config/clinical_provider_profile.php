@@ -34,6 +34,11 @@ return [
     |     one enabled row of the set `set` with a value in every sub-field
     |     named in `filled`. A role title has a value when it names a role, or
     |     holds its own text when unstructured.
+    |   - has_qualifying_location: field value (location entry IDs) must name a
+    |     published location that waives individual appointments: one set to
+    |     every provider, or one set to treatment team members when the person's
+    |     `team_field` switch is on. A draft or future-dated location never
+    |     counts, and a location left on the usual rules qualifies no one.
     |
     | A rule may carry an `unless` rule: when that one passes, the rule it is
     | on passes too.
@@ -120,6 +125,15 @@ return [
                 'field' => 'appointments_individual_query',
                 'operator' => 'equals',
                 'value' => true,
+            ],
+        ],
+        // A linked location set to every provider, or to treatment team members for a person on a team
+        // (UAMS-Web/aether-clinical#185, UAMS-Web/aether-clinical#186)
+        'location_qualification' => [
+            [
+                'field' => 'clinical_locations',
+                'operator' => 'has_qualifying_location',
+                'team_field' => 'treatment_team_query',
             ],
         ],
         'clinical_credentials' => [
