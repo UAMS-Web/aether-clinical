@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace UAMSWeb\Aether\Clinical\Scopes;
+
+use Statamic\Query\Builder;
+use Statamic\Query\Scopes\Scope;
+use UAMSWeb\Aether\Clinical\Support\Spotlights\HiddenSpotlights;
+
+/**
+ * Leaves the spotlights of "Editors Only" providers out of a resource listing, for every reader.
+ */
+final class HideEditorsOnlySpotlights extends Scope
+{
+    /**
+     * Scope handle a collection tag names in `query_scope`.
+     *
+     * @var string
+     */
+    protected static $handle = 'hide_editors_only_spotlights';
+
+    /**
+     * Leave the hidden spotlights out of the query.
+     *
+     * @param  mixed  $query  The query, or any value when the scope is not bound to one
+     * @param  mixed  $values  The tag parameters (unused)
+     */
+    public function apply(mixed $query, mixed $values): void
+    {
+        if (! $query instanceof Builder) {
+            return;
+        }
+
+        $ids = app(HiddenSpotlights::class)->ids();
+
+        if ($ids !== []) {
+            $query->whereNotIn('id', $ids);
+        }
+    }
+}

@@ -144,7 +144,7 @@
 	with the resource-type and provider scopes. #}}
 {{
 	collection:clinical_resources
-	query_scope="clinical_resource_type|clinical_resources_for_provider|clinical_resources_archive_filter|exclude_suppressed_dependents"
+	query_scope="clinical_resource_type|clinical_resources_for_provider|clinical_resources_archive_filter|exclude_suppressed_dependents|hide_editors_only_spotlights"
 	type="{{ get:type }}"
 	provider="{{ get:provider }}"
 	q="{{ $filter_q }}"
