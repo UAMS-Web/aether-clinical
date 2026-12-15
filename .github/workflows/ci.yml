@@ -92,12 +92,14 @@ jobs:
         src/Computeds/Registration/LocationsInheritedParkingComputedsRegistrar.php
         src/Computeds/Registration/ProviderLayerComputedsRegistrar.php
         src/Console/Commands/MapPressGaneyIdentifiers.php
+        src/Console/Commands/ProposePressGaneyLocationIds.php
         src/Http/Controllers/ClinicalExpertiseSectionController.php
         src/Listeners/AddProviderFieldsToPersonBlueprint.php
         src/Listeners/ValidateClinicalLocationsEntry.php
         src/Locations/LocationInheritedGalleryService.php
         src/Modifiers/ApStyleTime.php
         src/PressGaney/IdentifierMatcher.php
+        src/PressGaney/LocationProposer.php
         src/PressGaney/PressGaneyDirectory.php
         src/Rules/SpecialtyTaxonomyTermType.php
         src/Scopes/ClinicalLocationsArchiveFilter.php
