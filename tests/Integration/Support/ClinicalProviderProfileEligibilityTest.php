@@ -21,10 +21,19 @@ covers(ClinicalProviderProfileEligibility::class);
  * date in a collection that keeps future entries private, and any other ID names no entry.
  */
 beforeEach(function (): void {
-    $statuses = ['loc-published' => 'published', 'loc-draft' => 'draft', 'loc-scheduled' => 'scheduled'];
+    $statuses = [
+        'loc-published' => 'published', 'loc-draft' => 'draft', 'loc-scheduled' => 'scheduled',
+        'loc-every' => 'published', 'loc-team' => 'published', 'loc-usual' => 'published', 'loc-odd' => 'published',
+        'loc-every-draft' => 'draft', 'loc-every-scheduled' => 'scheduled',
+    ];
+    // What each location stores in `provider_qualification`; the others store nothing
+    $stored = [
+        'loc-every' => 'every_provider', 'loc-team' => 'treatment_team', 'loc-usual' => 'usual_rules', 'loc-odd' => 'something_else',
+        'loc-every-draft' => 'every_provider', 'loc-every-scheduled' => 'every_provider',
+    ];
 
     EntryFacade::partialMock()->shouldReceive('find')->zeroOrMoreTimes()->andReturnUsing(
-        function (string $id) use ($statuses): ?Entry {
+        function (string $id) use ($statuses, $stored): ?Entry {
             if (! isset($statuses[$id])) {
                 return null;
             }
@@ -33,6 +42,7 @@ beforeEach(function (): void {
             $location = Mockery::mock(Entry::class);
             $location->shouldReceive('published')->andReturn($statuses[$id] !== 'draft');
             $location->shouldReceive('status')->andReturn($statuses[$id]);
+            $location->shouldReceive('get')->with('provider_qualification')->andReturn($stored[$id] ?? null);
 
             return mustBe(Entry::class, $location, 'the location double');
         }
@@ -415,6 +425,70 @@ it('keeps a fellow without a complete faculty role ineligible', function (mixed 
 it('keeps a resident with a complete faculty role ineligible', function (): void {
     expect(clinicalProviderTraineeQualifies('resident', [facultyRoleRow(['title' => 'Professor', 'department' => ['cardiology']])]))->toBeFalse();
 });
+
+/**
+ * A person who passes every base rule and no other path, linked to the given locations.
+ *
+ * @param  array<string, mixed>  $fields  Overrides
+ * @return array<string, mixed>
+ */
+function clinicalProviderLocationPathFields(array $fields): array
+{
+    return [...clinicalProviderBasePassFields(), 'appointments_query' => false, 'credentials' => [], ...$fields];
+}
+
+it('qualifies a person through a location set to every provider, with no appointments or credential', function (): void {
+    $fields = clinicalProviderLocationPathFields(['clinical_locations' => ['loc-every']]);
+
+    expect((new ClinicalProviderProfileEligibility)->qualifies(clinicalProviderEntryMockWithFields($fields)))->toBeTrue();
+});
+
+it('qualifies a person on a treatment team through a treatment team location and no one else', function (mixed $team, bool $expected): void {
+    $fields = clinicalProviderLocationPathFields(['clinical_locations' => ['loc-team'], 'treatment_team_query' => $team]);
+
+    expect((new ClinicalProviderProfileEligibility)->qualifies(clinicalProviderEntryMockWithFields($fields)))->toBe($expected);
+})->with([
+    'on a team' => [true, true],
+    'on a team as the string true' => ['true', true],
+    'not on a team' => [false, false],
+    'the string false' => ['false', false],
+    'no stored value' => [null, false],
+]);
+
+it('does not qualify through a location left on the usual rules or holding another value', function (string $location): void {
+    $fields = clinicalProviderLocationPathFields(['clinical_locations' => [$location], 'treatment_team_query' => true]);
+
+    expect((new ClinicalProviderProfileEligibility)->qualifies(clinicalProviderEntryMockWithFields($fields)))->toBeFalse();
+})->with(['usual_rules' => 'loc-usual', 'another value' => 'loc-odd', 'nothing stored' => 'loc-published']);
+
+it('qualifies through any one linked location that qualifies', function (): void {
+    $fields = clinicalProviderLocationPathFields(['clinical_locations' => ['loc-usual', 'loc-gone', 'loc-every']]);
+
+    expect((new ClinicalProviderProfileEligibility)->qualifies(clinicalProviderEntryMockWithFields($fields)))->toBeTrue();
+});
+
+it('lets a draft or future-dated location qualify no one through the path', function (string $location): void {
+    $rules = [['field' => 'clinical_locations', 'operator' => 'has_qualifying_location', 'team_field' => 'treatment_team_query']];
+
+    expect(clinicalProviderQualifiesUnder($rules, ['clinical_locations' => [$location]]))->toBeFalse();
+})->with(['draft' => 'loc-every-draft', 'scheduled' => 'loc-every-scheduled', 'missing' => 'loc-gone']);
+
+it('keeps a person who fails a base rule ineligible through a qualifying location', function (string $field, mixed $value): void {
+    $fields = clinicalProviderLocationPathFields(['clinical_locations' => ['loc-every'], $field => $value]);
+
+    expect((new ClinicalProviderProfileEligibility)->qualifies(clinicalProviderEntryMockWithFields($fields)))->toBeFalse();
+})->with([
+    'not a regular employee' => ['uams_employee_subtype', 'temporary'],
+    'a resident' => ['trainee_type', 'resident'],
+    'no direct patient care' => ['direct_patient_care_query', false],
+    'opted out of a profile' => ['clinical_profile_disable_query', true],
+]);
+
+it('never counts a treatment team location when the rule names no team field', function (mixed $teamField): void {
+    $rules = [['field' => 'clinical_locations', 'operator' => 'has_qualifying_location', 'team_field' => $teamField]];
+
+    expect(clinicalProviderQualifiesUnder($rules, ['clinical_locations' => ['loc-team'], 'treatment_team_query' => true]))->toBeFalse();
+})->with(['absent' => [null], 'empty' => [''], 'not a string' => [5]]);
 
 it('keeps an intern or a student with a complete faculty role ineligible', function (string $trainee): void {
     expect(clinicalProviderTraineeQualifies($trainee, [facultyRoleRow(['title' => 'Professor', 'department' => ['cardiology']])]))->toBeFalse();

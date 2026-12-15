@@ -19,7 +19,7 @@ The read-only JSON API behind the UAMS Health app. Only providers eligible for a
 | Key | Values | Default | Effect |
 | --- | --- | --- | --- |
 | `base` | list of rules | see the file | Every rule must pass. |
-| `paths` | named lists of rules | `appointments_and_locations`, `clinical_credentials` | At least one path must pass; within a path every rule must pass. |
+| `paths` | named lists of rules | `appointments_and_locations`, `location_qualification`, `clinical_credentials` | At least one path must pass; within a path every rule must pass. |
 | `location_date_refresh.enabled` | boolean | `true` (`PROVIDER_LOCATION_DATE_REFRESH_ENABLED`) | Runs the scheduled job that re-indexes people linked to a location whose date has passed. |
 | `location_date_refresh.cron` | cron expression | `*/15 * * * *` (`PROVIDER_LOCATION_DATE_REFRESH_CRON`) | When the job runs, read in `statamic.system.display_timezone`. |
 
@@ -32,7 +32,7 @@ The credential the read-only `press-ganey:map-identifiers` command exchanges for
 | `app_id` | string | none (`PRESS_GANEY_APP_ID`) | The Application ID. |
 | `app_secret` | string | none (`PRESS_GANEY_APP_SECRET`) | The Application Secret. It is never printed, logged or placed in a message. |
 
-A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `not_equals`, `not_empty`, `contains_any`, `has_published_entry` or `has_replicator_row`. `has_replicator_row` passes when the field holds at least one enabled row of the set named by `set` with a value in every sub-field listed in `filled`. A rule may carry an `unless` rule, and when that one passes the rule it is on passes too. The shipped `trainee_type` rule uses both, so a fellow with a faculty appointment (a `faculty_role_title` row with a title and a department) can have a profile.
+A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `not_equals`, `not_empty`, `contains_any`, `has_published_entry`, `has_replicator_row` or `has_qualifying_location`. `has_replicator_row` passes when the field holds at least one enabled row of the set named by `set` with a value in every sub-field listed in `filled`. A rule may carry an `unless` rule, and when that one passes the rule it is on passes too. The shipped `trainee_type` rule uses both, so a fellow with a faculty appointment (a `faculty_role_title` row with a title and a department) can have a profile. `has_qualifying_location` passes when a linked published location is set to every provider, or is set to treatment team members and the person's `team_field` switch (`treatment_team_query`) is on; a draft or future-dated location never counts.
 
 ```php
 // config/clinical_provider_profile.php

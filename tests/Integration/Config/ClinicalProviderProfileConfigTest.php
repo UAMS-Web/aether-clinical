@@ -32,11 +32,14 @@ it('holds the base rules, in order, with their fields, operators and values', fu
     ]);
 });
 
-it('holds the two paths with their rules and the credential slugs that qualify', function (): void {
+it('holds the three paths with their rules and the credential slugs that qualify', function (): void {
     expect(config('clinical_provider_profile.paths'))->toBe([
         'appointments_and_locations' => [
             ['field' => 'appointments_query', 'operator' => 'equals', 'value' => true],
             ['field' => 'appointments_individual_query', 'operator' => 'equals', 'value' => true],
+        ],
+        'location_qualification' => [
+            ['field' => 'clinical_locations', 'operator' => 'has_qualifying_location', 'team_field' => 'treatment_team_query'],
         ],
         'clinical_credentials' => [
             [

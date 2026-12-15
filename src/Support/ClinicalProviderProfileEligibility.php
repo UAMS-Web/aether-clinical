@@ -8,6 +8,7 @@ use Illuminate\Support\Collection as IlluminateCollection;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use UAMSWeb\Aether\Clinical\Jobs\RefreshProviderEligibilityForDatedLocations;
+use UAMSWeb\Aether\Clinical\Support\Locations\ProviderQualification;
 
 /**
  * Evaluates people entries against `config('clinical_provider_profile')` for UAMS
@@ -148,7 +149,12 @@ final class ClinicalProviderProfileEligibility
                 $actual,
                 $rule['values'] ?? []
             ),
-            'has_published_entry' => $this->referencesPublishedEntry($actual),
+            'has_published_entry' => $this->publishedEntries($actual) !== [],
+            'has_qualifying_location' => $this->hasQualifyingLocation(
+                $entry,
+                $actual,
+                $rule['team_field'] ?? null
+            ),
             'has_replicator_row' => $this->hasReplicatorRow(
                 $actual,
                 $rule['set'] ?? null,
@@ -260,7 +266,7 @@ final class ClinicalProviderProfileEligibility
     }
 
     /**
-     * Whether the value names at least one entry that exists and whose status is published.
+     * The entries the value names that exist and whose status is published.
      *
      * Drafts and IDs that resolve to no entry do not count, so a person linked only to
      * draft or deleted locations reads the same as one linked to none (UAMS-Web/uams-statamic-archive#3123). The status,
@@ -270,9 +276,9 @@ final class ClinicalProviderProfileEligibility
      * people when that date passes.
      *
      * @param  mixed  $value  Entry field (a list or collection of entry IDs, or one ID)
-     * @return bool True when at least one referenced entry's status is published
+     * @return list<Entry> The referenced entries whose status is published
      */
-    private function referencesPublishedEntry(mixed $value): bool
+    private function publishedEntries(mixed $value): array
     {
         // Normalize a collection or a single ID to a list of IDs
         if ($value instanceof IlluminateCollection) {
@@ -283,6 +289,8 @@ final class ClinicalProviderProfileEligibility
             $value = [$value];
         }
 
+        $published = [];
+
         foreach ($value as $id) {
             // Skip anything that cannot be an entry ID
             if (! \is_string($id)) {
@@ -292,6 +300,36 @@ final class ClinicalProviderProfileEligibility
             $referenced = EntryFacade::find($id);
 
             if ($referenced instanceof Entry && $referenced->status() === 'published') {
+                $published[] = $referenced;
+            }
+        }
+
+        return $published;
+    }
+
+    /**
+     * Whether a published linked location waives the individual appointments for this person.
+     *
+     * A location set to every provider qualifies anyone linked to it. A location set to treatment team
+     * members qualifies a person whose `$teamField` is on. A location left on the usual rules, or
+     * holding any other value, qualifies no one (UAMS-Web/aether-clinical#185, UAMS-Web/aether-clinical#186).
+     *
+     * @param  Entry  $person  People entry providing the treatment team switch
+     * @param  mixed  $locations  Entry field (a list or collection of location IDs, or one ID)
+     * @param  mixed  $teamField  Handle of the person's treatment team switch
+     * @return bool True when at least one published location qualifies the person
+     */
+    private function hasQualifyingLocation(
+        Entry $person,
+        mixed $locations,
+        mixed $teamField
+    ): bool {
+        $onTeam = \is_string($teamField) && $this->normalizeToBool($person->get($teamField));
+
+        foreach ($this->publishedEntries($locations) as $location) {
+            $choice = ProviderQualification::fromStored($location->get(ProviderQualification::FIELD));
+
+            if ($choice === ProviderQualification::EveryProvider || ($choice === ProviderQualification::TreatmentTeam && $onTeam)) {
                 return true;
             }
         }
