@@ -68,7 +68,7 @@ class MapPressGaneyIdentifiers extends Command
         $places = $this->entries('clinical_locations', 'press_ganey_id', $matcher);
         $this->section(
             'Locations (clinical_locations entries)',
-            $matcher->match($places['npis'], array_map($matcher->locationId(...), $locations['records']), false),
+            $matcher->match($places['npis'], array_map($matcher->locationId(...), $locations['records'])),
             $locations,
             $places['labels'],
             $limit,

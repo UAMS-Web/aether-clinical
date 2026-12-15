@@ -85,14 +85,6 @@ it('counts matches and names the unmatched, the duplicated and the malformed wit
         ->and($report->pressGaneyOnly)->toBe(['9999999999']);
 });
 
-it('does not report an identifier that is not 10 digits when told it is not an NPI', function (): void {
-    $report = (new IdentifierMatcher)->match(['a' => ['7730702'], 'b' => ['12345']], ['7730702'], false);
-
-    expect($report->cmsMalformed)->toBe([])
-        ->and($report->matchedEntries)->toBe(1)
-        ->and($report->unmatchedEntries)->toBe(['b' => ['12345']]);
-});
-
 it('does not call one entry holding an NPI twice a duplicate', function (): void {
     $report = (new IdentifierMatcher)->match(['a' => ['1111111111', '1111111111']], ['1111111111']);
 

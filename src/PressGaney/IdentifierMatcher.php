@@ -90,13 +90,13 @@ final class IdentifierMatcher
     }
 
     /**
-     * Match CMS entries' identifiers against Press Ganey's.
+     * Match CMS entries' identifiers against Press Ganey's. Every identifier is checked for being 10 digits, which only
+     * means something for an NPI; the caller reports `cmsMalformed` for NPIs alone.
      *
      * @param  array<string, list<string>>  $cms  Entry id to its identifiers
      * @param  list<?string>  $pressGaney  One identifier (or null when the record has none) per Press Ganey record
-     * @param  bool  $tenDigits  Whether an identifier that is not 10 digits is reported as malformed (true for NPIs, false for location IDs)
      */
-    public function match(array $cms, array $pressGaney, bool $tenDigits = true): MatchReport
+    public function match(array $cms, array $pressGaney): MatchReport
     {
         /** @var array<string, list<string>> $owners */
         $owners = [];
@@ -106,7 +106,7 @@ final class IdentifierMatcher
             foreach ($npis as $npi) {
                 $owners[$npi][] = $id;
 
-                if ($tenDigits && preg_match('/^\d{10}$/', $npi) !== 1) {
+                if (preg_match('/^\d{10}$/', $npi) !== 1) {
                     $malformed[$id][] = $npi;
                 }
             }

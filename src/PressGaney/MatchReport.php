@@ -15,7 +15,7 @@ final readonly class MatchReport
     /**
      * @param  int  $cmsEntriesWithNpi  Entries holding at least one NPI
      * @param  int  $cmsDistinctNpis  Distinct NPIs across those entries
-     * @param  array<string, list<string>>  $cmsMalformed  Entry id to its NPIs that are not 10 digits
+     * @param  array<string, list<string>>  $cmsMalformed  Entry id to its identifiers that are not 10 digits (meaningful for NPIs only)
      * @param  array<string, list<string>>  $cmsDuplicated  NPI to the ids of the entries holding it, where more than one does
      * @param  int  $pressGaneyRecords  Press Ganey records compared
      * @param  int  $pressGaneyWithoutNpi  Records carrying no NPI
