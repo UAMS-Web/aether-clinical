@@ -314,3 +314,24 @@ it('carries a Press Ganey location ID list on a location, a replicator of text I
         ->and(data_get($field->config(), $item.'.field.validate'))->toBe(['required'])
         ->and($blueprint->hasField('npi'))->toBeTrue();
 });
+
+it('carries an optional Patient Type(s) selection on a location, over the patient types collection', function (): void {
+    /** @var StatamicBlueprint $blueprint */
+    $blueprint = Blueprint::in('collections/clinical_locations')->get('location');
+    $field = $blueprint->field('patient_types');
+
+    if (! $field instanceof Field) {
+        throw new LogicException('The location blueprint has no patient_types field.');
+    }
+
+    $config = $field->config();
+
+    expect($field->type())->toBe('entries')
+        ->and($field->display())->toBe('Patient Type(s)')
+        ->and($field->isLocalizable())->toBeFalse()
+        ->and($field->isRequired())->toBeFalse()
+        ->and($config['collections'] ?? null)->toBe(['patient_types'])
+        ->and($config['select_across_sites'] ?? null)->toBeTrue()
+        ->and($config['create'] ?? null)->toBeFalse()
+        ->and($config['mode'] ?? null)->toBe('select');
+});
