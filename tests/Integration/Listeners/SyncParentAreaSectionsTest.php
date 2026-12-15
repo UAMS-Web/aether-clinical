@@ -14,8 +14,9 @@ use Statamic\Structures\CollectionTree;
 use UAMSWeb\Aether\Clinical\Listeners\SyncAreaOfExpertiseSectionSearchIndex;
 use UAMSWeb\Aether\Clinical\Listeners\SyncParentAreaSectionsOnTreeSave;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionDocument;
+use UAMSWeb\Aether\Clinical\ServiceProvider;
 
-covers(SyncParentAreaSectionsOnTreeSave::class, SyncAreaOfExpertiseSectionSearchIndex::class);
+covers(SyncParentAreaSectionsOnTreeSave::class, SyncAreaOfExpertiseSectionSearchIndex::class, ServiceProvider::class);
 
 /**
  * A change to a child area rewrites its parent's section search documents (#202).
