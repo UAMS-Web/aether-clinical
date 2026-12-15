@@ -10,6 +10,7 @@ use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Search;
+use Statamic\Search\Index;
 use UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseSectionResolver;
 use UAMSWeb\Aether\Clinical\Listeners\SyncAreaOfExpertiseSectionSearchIndex;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionDocument;
@@ -222,7 +223,7 @@ it('leaves the index alone for a location that no area lists', function (): void
 });
 
 it('does nothing until the index has been built', function (): void {
-    $index = Mockery::mock();
+    $index = Mockery::mock(Index::class);
     $index->shouldReceive('exists')->once()->andReturn(false);
     $index->shouldReceive('delete')->never();
     $index->shouldReceive('insert')->never();
@@ -240,7 +241,7 @@ it('purges every section document then re-inserts the valid ones on save', funct
     $aoeId = $aoe->id();
     $deletes = expectedSectionDeletes($aoeId);
 
-    $index = Mockery::mock();
+    $index = Mockery::mock(Index::class);
     $index->shouldReceive('exists')->once()->andReturn(true);
     // Every possible section document for this AoE is deleted (an idempotent purge).
     $index->shouldReceive('delete')
@@ -263,7 +264,7 @@ it('purges every section document and inserts nothing on delete', function (): v
     $aoeId = $aoe->id();
     $deletes = expectedSectionDeletes($aoeId);
 
-    $index = Mockery::mock();
+    $index = Mockery::mock(Index::class);
     $index->shouldReceive('exists')->once()->andReturn(true);
     $index->shouldReceive('delete')
         ->with(Mockery::on(fn ($doc): bool => $doc instanceof AreaOfExpertiseSectionDocument
@@ -282,7 +283,7 @@ it('purges every section document and inserts nothing on delete', function (): v
 function indexPurging(string ...$areaIds): MockInterface
 {
     $deletes = array_merge(...array_map(expectedSectionDeletes(...), $areaIds));
-    $index = Mockery::mock();
+    $index = Mockery::mock(Index::class);
     $index->shouldReceive('exists')->once()->andReturn(true);
     $index->shouldReceive('delete')
         ->with(Mockery::on(fn ($doc): bool => $doc instanceof AreaOfExpertiseSectionDocument
