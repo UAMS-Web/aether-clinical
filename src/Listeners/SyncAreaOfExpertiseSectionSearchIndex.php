@@ -7,11 +7,14 @@ namespace UAMSWeb\Aether\Clinical\Listeners;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Statamic\Entries\Collection;
 use Statamic\Entries\Entry;
+use Statamic\Entries\EntryCollection;
 use Statamic\Events\EntryDeleted;
 use Statamic\Events\EntrySaved;
+use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Search;
 use Statamic\Search\Index;
 use Statamic\Search\UpdateItemIndexes;
+use Statamic\Stache\Query\EntryQueryBuilder;
 use UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseSectionResolver;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionDocument;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionProvider;
@@ -25,9 +28,11 @@ use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionProvider;
  *
  * On every AoE save it removes all of that entry's section documents and re-inserts the
  * currently valid ones, so adding/removing a section's source items, toggling `searchable`,
- * or (un)publishing the AoE is reflected in search; on delete it removes them. The full
- * delete-then-reinsert is idempotent and bounded (five sections), and the actual index write
- * happens off the request via the driver's queued insert job.
+ * or (un)publishing the AoE is reflected in search; on delete it removes them. Saving or
+ * deleting a location or an area that other AoEs list resyncs those AoEs too, because
+ * "Editors Only" on the related entry can empty their section. Each resync is a
+ * delete-then-reinsert: idempotent and bounded (five sections an AoE), and the actual index
+ * write happens off the request via the driver's queued insert job.
  */
 final class SyncAreaOfExpertiseSectionSearchIndex implements ShouldQueue
 {
@@ -44,6 +49,11 @@ final class SyncAreaOfExpertiseSectionSearchIndex implements ShouldQueue
     private const array INDEXES = ['default'];
 
     /**
+     * The collection of the locations an AoE lists.
+     */
+    private const string LOCATIONS = 'clinical_locations';
+
+    /**
      * @param  AreaOfExpertiseSectionProvider  $provider  Computes an AoE's valid section references.
      */
     public function __construct(
@@ -51,27 +61,28 @@ final class SyncAreaOfExpertiseSectionSearchIndex implements ShouldQueue
     ) {}
 
     /**
-     * Only queue this listener for an Area-of-Expertise save/delete. `EntrySaved`/`EntryDeleted`
-     * fire for every collection site-wide, so gating here (Laravel consults `shouldQueue()`
-     * before enqueuing) keeps a non-AoE save: the vast majority, including bulk imports: from
-     * pushing a no-op `CallQueuedListener` job, while a qualifying AoE save still reindexes
+     * Only queue this listener for an Area-of-Expertise or location save/delete. `EntrySaved` and
+     * `EntryDeleted` fire for every collection site-wide, so gating here (Laravel consults
+     * `shouldQueue()` before enqueuing) keeps any other save, including bulk imports, from
+     * pushing a no-op `CallQueuedListener` job, while a qualifying save still reindexes
      * off-request.
      */
     public function shouldQueue(EntrySaved|EntryDeleted $event): bool
     {
-        return $this->isAreaOfExpertise($event->entry);
+        return $this->relationshipField($event->entry) !== null;
     }
 
     /**
-     * Resync (save) or purge (delete) an edited AoE's section documents across the indexes.
+     * Resync or purge the section documents an edited entry affects, across the indexes.
      */
     public function handle(EntrySaved|EntryDeleted $event): void
     {
         $entry = $event->entry;
-        // isAreaOfExpertise() refuses anything that is not an entry itself, so this guard is
-        // for phpstan.
+        $field = $this->relationshipField($entry);
+        // relationshipField() names nothing for anything that is not an entry, so the first
+        // operand is for phpstan.
         // @pest-mutate-ignore: InstanceOfToTrue
-        if (! $entry instanceof Entry || ! $this->isAreaOfExpertise($entry)) {
+        if (! $entry instanceof Entry || $field === null) {
             return;
         }
 
@@ -80,7 +91,20 @@ final class SyncAreaOfExpertiseSectionSearchIndex implements ShouldQueue
             return;
         }
 
-        $removing = $event instanceof EntryDeleted;
+        // An edited AoE has its own documents rewritten, or purged on delete
+        $areas = [];
+        if ($this->isAreaOfExpertise($entry)) {
+            $areas[$id] = [$entry, $event instanceof EntryDeleted];
+        }
+
+        // Every AoE that lists the entry has its documents rewritten
+        foreach ($this->areasListing($field, $id) as $areaId => $area) {
+            $areas[$areaId] ??= [$area, false];
+        }
+
+        if ($areas === []) {
+            return;
+        }
 
         foreach (self::INDEXES as $indexHandle) {
             /** @var Index $index */
@@ -95,51 +119,105 @@ final class SyncAreaOfExpertiseSectionSearchIndex implements ShouldQueue
                 continue;
             }
 
-            // Remove every possible section document for this AoE (idempotent) so an emptied
-            // section, a toggled-off `searchable`, an unpublish, or a delete drops its stale docs.
-            foreach (ClinicalExpertiseSectionResolver::tokens() as $token) {
-                // A delete reads only the reference, built from the id and the token, so the
-                // title, URL and site are never read.
-                $index->delete(new AreaOfExpertiseSectionDocument(
-                    $id,
-                    $token,
-                    // @pest-mutate-ignore: EmptyStringToNotEmpty
-                    '',
-                    // @pest-mutate-ignore: EmptyStringToNotEmpty
-                    '',
-                    // @pest-mutate-ignore: EmptyStringToNotEmpty
-                    '',
-                ));
-            }
-
-            // A save re-inserts the currently valid sections; a delete only removes.
-            // The list holds one index, so ending the loop and going on to the next end it
-            // alike.
-            // @pest-mutate-ignore: ContinueToBreak
-            if ($removing) {
-                continue;
-            }
-
-            foreach ($this->provider->sectionReferencesFor($entry) as $reference) {
-                $index->insert($reference);
+            foreach ($areas as $areaId => [$area, $removing]) {
+                $this->sync($index, (string) $areaId, $area, $removing);
             }
         }
     }
 
     /**
-     * Whether an event's entry is an Area of Expertise: the cheap collection-handle gate shared
-     * by {@see self::shouldQueue()} and {@see self::handle()}. The collection facade is loosely
-     * typed, so it is narrowed before the handle comparison.
+     * Remove every section document of one AoE from an index, then, unless the AoE is being
+     * removed, insert the currently valid ones.
+     */
+    private function sync(Index $index, string $id, Entry $area, bool $removing): void
+    {
+        // Remove every possible section document for this AoE (idempotent) so an emptied
+        // section, a toggled-off `searchable`, an unpublish, or a delete drops its stale docs.
+        foreach (ClinicalExpertiseSectionResolver::tokens() as $token) {
+            // A delete reads only the reference, built from the id and the token, so the
+            // title, URL and site are never read.
+            $index->delete(new AreaOfExpertiseSectionDocument(
+                $id,
+                $token,
+                // @pest-mutate-ignore: EmptyStringToNotEmpty
+                '',
+                // @pest-mutate-ignore: EmptyStringToNotEmpty
+                '',
+                // @pest-mutate-ignore: EmptyStringToNotEmpty
+                '',
+            ));
+        }
+
+        if ($removing) {
+            return;
+        }
+
+        foreach ($this->provider->sectionReferencesFor($area) as $reference) {
+            $index->insert($reference);
+        }
+    }
+
+    /**
+     * The AoEs whose relationship field lists the entry, keyed by id.
+     *
+     * @return array<string, Entry>
+     */
+    private function areasListing(string $field, string $id): array
+    {
+        /** @var EntryQueryBuilder $query */
+        $query = EntryFacade::query();
+        $query->where('collection', AreaOfExpertiseSectionProvider::COLLECTION);
+        $query->whereJsonContains($field, $id);
+
+        /** @var EntryCollection<int, Entry> $entries */
+        $entries = $query->get();
+
+        $areas = [];
+        foreach ($entries as $area) {
+            $areaId = $area->id();
+            if (\is_string($areaId)) {
+                $areas[$areaId] = $area;
+            }
+        }
+
+        return $areas;
+    }
+
+    /**
+     * The AoE field that lists entries of the event entry's collection, or null when AoEs list
+     * none of them.
+     */
+    private function relationshipField(mixed $entry): ?string
+    {
+        if ($this->isAreaOfExpertise($entry)) {
+            return 'clinical_expertise_related';
+        }
+
+        return $this->collectionHandle($entry) === self::LOCATIONS ? 'clinical_locations' : null;
+    }
+
+    /**
+     * Whether an event's entry is an Area of Expertise.
      */
     private function isAreaOfExpertise(mixed $entry): bool
     {
+        return $this->collectionHandle($entry) === AreaOfExpertiseSectionProvider::COLLECTION;
+    }
+
+    /**
+     * The handle of an event entry's collection: the collection facade is loosely typed, so it
+     * is narrowed before the handle is read.
+     */
+    private function collectionHandle(mixed $entry): ?string
+    {
         if (! $entry instanceof Entry) {
-            return false;
+            return null;
         }
 
         /** @var Collection|null $collection */
         $collection = $entry->collection();
+        $handle = $collection?->handle();
 
-        return $collection !== null && $collection->handle() === AreaOfExpertiseSectionProvider::COLLECTION;
+        return \is_string($handle) ? $handle : null;
     }
 }

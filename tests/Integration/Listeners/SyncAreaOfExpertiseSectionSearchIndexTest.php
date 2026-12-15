@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Mockery\MockInterface;
 use Statamic\Entries\Collection;
 use Statamic\Events\EntryDeleted;
 use Statamic\Events\EntrySaved;
@@ -9,6 +10,7 @@ use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Search;
+use Statamic\Search\Index;
 use UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseSectionResolver;
 use UAMSWeb\Aether\Clinical\Listeners\SyncAreaOfExpertiseSectionSearchIndex;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionDocument;
@@ -58,6 +60,7 @@ beforeEach(function (): void {
         'tabs' => ['main' => ['sections' => [['fields' => [
             ['handle' => 'title', 'field' => ['type' => 'text']],
             ['handle' => 'clinical_locations', 'field' => ['type' => 'entries', 'collections' => ['clinical_locations']]],
+            ['handle' => 'clinical_expertise_related', 'field' => ['type' => 'entries', 'collections' => ['clinical_expertise']]],
         ]]]]],
     ]);
     $expertiseBlueprint->save();
@@ -112,6 +115,40 @@ function aoeWithLocations(): Statamic\Entries\Entry
 }
 
 /**
+ * An unsaved published entry of a collection, built one call at a time so its class stays known.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function publishedEntry(string $collection, string $blueprint, string $slug, array $data): Statamic\Entries\Entry
+{
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = Entry::make();
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = $entry->collection($collection);
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = $entry->blueprint($blueprint);
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = $entry->slug($slug);
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = $entry->published(true);
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = $entry->data($data);
+
+    return $entry;
+}
+
+/** The id of a saved entry. */
+function savedId(Statamic\Entries\Entry $entry): string
+{
+    $id = $entry->id();
+    if (! is_string($id)) {
+        throw new LogicException('The entry has no id.');
+    }
+
+    return $id;
+}
+
+/**
  * The five `clinical_expertise_section::<id>::<token>` references a full purge deletes.
  *
  * @return array<int, string>
@@ -124,7 +161,7 @@ function expectedSectionDeletes(string $id): array
     );
 }
 
-it('queues only for an Area-of-Expertise save or delete', function (): void {
+it('queues only for an Area-of-Expertise or location save or delete', function (): void {
     $aoe = aoeWithLocations();
 
     /** @var Statamic\Entries\Entry $other */
@@ -144,10 +181,15 @@ it('queues only for an Area-of-Expertise save or delete', function (): void {
     /** @var SyncAreaOfExpertiseSectionSearchIndex $listener */
     $listener = $this->listener;
 
-    // The listener is ShouldQueue but gates itself so a non-AoE save never enqueues a no-op job.
+    CollectionFacade::make('pages')->save();
+    $page = publishedEntry('pages', 'pages', 'about', ['title' => 'About']);
+
+    // The listener is ShouldQueue but gates itself so an unrelated save never enqueues a no-op job.
     expect($listener->shouldQueue(new EntrySaved($aoe)))->toBeTrue()
         ->and($listener->shouldQueue(new EntryDeleted($aoe)))->toBeTrue()
-        ->and($listener->shouldQueue(new EntrySaved($other)))->toBeFalse();
+        ->and($listener->shouldQueue(new EntrySaved($other)))->toBeTrue()
+        ->and($listener->shouldQueue(new EntryDeleted($other)))->toBeTrue()
+        ->and($listener->shouldQueue(new EntrySaved($page)))->toBeFalse();
 });
 
 it('queues nothing for a delete whose payload is not an entry', function (): void {
@@ -157,7 +199,7 @@ it('queues nothing for a delete whose payload is not an entry', function (): voi
     expect($listener->shouldQueue(new EntryDeleted(new stdClass)))->toBeFalse();
 });
 
-it('ignores a save on a non-Area-of-Expertise collection', function (): void {
+it('leaves the index alone for a location that no area lists', function (): void {
     Search::shouldReceive('index')->never();
 
     /** @var Statamic\Entries\Entry $location */
@@ -181,7 +223,7 @@ it('ignores a save on a non-Area-of-Expertise collection', function (): void {
 });
 
 it('does nothing until the index has been built', function (): void {
-    $index = Mockery::mock();
+    $index = Mockery::mock(Index::class);
     $index->shouldReceive('exists')->once()->andReturn(false);
     $index->shouldReceive('delete')->never();
     $index->shouldReceive('insert')->never();
@@ -199,7 +241,7 @@ it('purges every section document then re-inserts the valid ones on save', funct
     $aoeId = $aoe->id();
     $deletes = expectedSectionDeletes($aoeId);
 
-    $index = Mockery::mock();
+    $index = Mockery::mock(Index::class);
     $index->shouldReceive('exists')->once()->andReturn(true);
     // Every possible section document for this AoE is deleted (an idempotent purge).
     $index->shouldReceive('delete')
@@ -222,7 +264,7 @@ it('purges every section document and inserts nothing on delete', function (): v
     $aoeId = $aoe->id();
     $deletes = expectedSectionDeletes($aoeId);
 
-    $index = Mockery::mock();
+    $index = Mockery::mock(Index::class);
     $index->shouldReceive('exists')->once()->andReturn(true);
     $index->shouldReceive('delete')
         ->with(Mockery::on(fn ($doc): bool => $doc instanceof AreaOfExpertiseSectionDocument
@@ -235,4 +277,66 @@ it('purges every section document and inserts nothing on delete', function (): v
     $listener = $this->listener;
 
     $listener->handle(new EntryDeleted($aoe));
+});
+
+/** A mocked index that expects the five deletes of each area, and no other delete. */
+function indexPurging(string ...$areaIds): MockInterface
+{
+    $deletes = array_merge(...array_map(expectedSectionDeletes(...), $areaIds));
+    $index = Mockery::mock(Index::class);
+    $index->shouldReceive('exists')->once()->andReturn(true);
+    $index->shouldReceive('delete')
+        ->with(Mockery::on(fn ($doc): bool => $doc instanceof AreaOfExpertiseSectionDocument
+            && in_array($doc->getSearchReference(), $deletes, true)))
+        ->times(count($deletes));
+    Search::shouldReceive('index')->with('default')->once()->andReturn($index);
+
+    return $index;
+}
+
+/** The location an area from `aoeWithLocations()` lists. */
+function locationOf(Statamic\Entries\Entry $aoe): Statamic\Entries\Entry
+{
+    /** @var array<int, string> $locationIds */
+    $locationIds = $aoe->get('clinical_locations');
+    /** @var Statamic\Entries\Entry $location */
+    $location = Entry::find($locationIds[0]);
+
+    return $location;
+}
+
+it('drops the section of an area whose only location turns "Editors Only"', function (): void {
+    $aoe = aoeWithLocations();
+    $location = locationOf($aoe);
+    $location->set('editors_only', true);
+    $location->saveQuietly();
+
+    indexPurging(savedId($aoe))->shouldReceive('insert')->never();
+
+    $this->listener->handle(new EntrySaved($location));
+});
+
+it('resyncs the areas that list a saved location', function (): void {
+    $aoe = aoeWithLocations();
+
+    indexPurging(savedId($aoe))
+        ->shouldReceive('insert')->with('clinical_expertise_section::'.savedId($aoe).'::locations')->once();
+
+    $this->listener->handle(new EntrySaved(locationOf($aoe)));
+});
+
+it('resyncs the area that lists a saved related area', function (): void {
+    $related = publishedEntry('clinical_expertise', 'clinical_expertise', 'oncology', ['title' => 'Oncology', 'editors_only' => true]);
+    $related->saveQuietly();
+
+    $aoe = publishedEntry('clinical_expertise', 'clinical_expertise', 'cancer', [
+        'title' => 'Cancer',
+        'clinical_expertise_related' => [savedId($related)],
+    ]);
+    $aoe->saveQuietly();
+
+    // Both areas are purged, and neither has a section left to insert
+    indexPurging(savedId($related), savedId($aoe))->shouldReceive('insert')->never();
+
+    $this->listener->handle(new EntrySaved($related));
 });
