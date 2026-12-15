@@ -122,7 +122,8 @@
 			{{ /if }}
 
 		{{ elseif section == 'resources' }}
-			{{ if clinical_resources }}
+			{{ $listed_resources = clinical_resources | without_hidden_spotlights }}
+			{{ if $listed_resources }}
 				{{# UAMS-Web/uams-statamic-archive#1439: client-side facet filtering by resource type (the entry's
 				    blueprint) over the in-DOM resource list. A descendant-Areas-of-Expertise
 				    facet is not offered here — clinical resources carry no Area-of-Expertise
@@ -134,11 +135,11 @@
 						filter_noun_plural="resources"
 					}}
 					<ul class="aoe-section-list aoe-section-resources">
-						{{ clinical_resources }}
+						{{ $listed_resources }}
 							<li data-fad-card data-name="{{ title | lower | strip_tags | sanitize }}" data-type="{{ blueprint:handle }}">
 								<a href="{{ url }}">{{ title }}</a>
 							</li>
-						{{ /clinical_resources }}
+						{{ /$listed_resources }}
 					</ul>
 					{{ partial:clinical_expertise/section_filter_status filter_noun_plural="resources" }}
 				</div>

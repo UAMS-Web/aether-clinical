@@ -35,11 +35,14 @@ use UAMSWeb\Aether\Clinical\Rules\CmsSpecialtyCode;
 use UAMSWeb\Aether\Clinical\Rules\HealthCareProviderTaxonomyCode;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionProvider;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSuggestionPresenter;
+use UAMSWeb\Aether\Clinical\Search\HidesEditorsOnlySpotlightSuggestions;
 use UAMSWeb\Aether\Clinical\Support\Locations\LocationBardAttributes;
+use UAMSWeb\Aether\Clinical\Support\Spotlights\HiddenSpotlights;
 use UAMSWeb\Aether\PageBuilder\BlockRegistry;
 use UAMSWeb\Aether\People\EditingScope\EditingScopeRegistry;
 use UAMSWeb\Aether\People\Lenses\PeopleLensRegistry;
 use UAMSWeb\Aether\Schema\Mergers\IdentifierMergerRegistry;
+use UAMSWeb\Aether\Search\Contracts\EntryVisibility;
 use UAMSWeb\Aether\Search\Contracts\SuggestionPresenter;
 use UAMSWeb\Aether\Shared\Validation\ValidationRuleRegistry;
 
@@ -306,6 +309,22 @@ class ServiceProvider extends AddonServiceProvider
     }
 
     /**
+     * Keep the spotlights of "Editors Only" providers out of search results and suggestions.
+     *
+     * The results listing pipes `aether-search.always_scope` into its query, so the add-on's scope
+     * is appended to the host's. The suggestions read the host's visibility, which is wrapped.
+     */
+    private function hideEditorsOnlySpotlightsFromSearch(): void
+    {
+        $scopes = config('aether-search.always_scope');
+        $handle = 'hide_editors_only_spotlight_search_results';
+
+        config(['aether-search.always_scope' => \is_string($scopes) && $scopes !== '' ? "{$scopes}|{$handle}" : $handle]);
+
+        $this->app->extend(EntryVisibility::class, static fn (EntryVisibility $inner): EntryVisibility => new HidesEditorsOnlySpotlightSuggestions($inner, new HiddenSpotlights));
+    }
+
+    /**
      * Register the CMS Specialty Code and Health Care Provider Taxonomy Code rules with the shared rule registry.
      *
      * A message the host's own language file defines for the same key wins over the one here.
@@ -355,6 +374,9 @@ class ServiceProvider extends AddonServiceProvider
 
         // Limit a scoped editor to the locations of their organizations
         $this->registerEditingScope();
+
+        // Hide the spotlights of "Editors Only" providers from search
+        $this->hideEditorsOnlySpotlightsFromSearch();
 
         // Offer the Find-a-Doc blocks in the page builder, which reads its registry when a field loads
         $this->registerPageBuilderBlocks();

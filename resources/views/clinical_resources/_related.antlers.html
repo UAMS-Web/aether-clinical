@@ -28,7 +28,8 @@
 {{ $listed_areas = clinical_expertise | without_editors_only }}
 {{ $location_total = $listed_locations | length }}
 {{ $expertise_total = $listed_areas | length }}
-{{ $resource_total = clinical_resources | count }}
+{{ $listed_resources = clinical_resources | without_hidden_spotlights }}
+{{ $resource_total = $listed_resources | length }}
 {{ $has_related = $provider_total || $location_total || $expertise_total || ( clinical_conditions | count ) || ( clinical_services | count ) || $resource_total }}
 
 {{# Find-a-Doc's provider cutoff: a list of up to 18 shows in full; a longer
@@ -126,14 +127,14 @@
 		{{ partial:clinical_resources/related_list :entries="clinical_services" heading="Treatments" jump_link="Treatments & Procedures" }}
 
 		{{ if $resource_total > 4 }}
-			{{ partial:clinical_resources/related_list :entries="clinical_resources" heading="Related Resources" jump_link="Resources" }}
+			{{ partial:clinical_resources/related_list :entries="$listed_resources" heading="Related Resources" jump_link="Resources" }}
 		{{ elseif $resource_total }}
 			<section class="clinical-resource-related-group clinical-resource-related-resources" aria-labelledby="related-resources-title">
 				<h2 class="h5" id="related-resources-title" data-jump-link="Resources">Related Resources</h2>
 				<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-					{{ clinical_resources }}
+					{{ $listed_resources }}
 						{{ partial:clinical_resources/card card_heading_level="h3" card_align="left" }}
-					{{ /clinical_resources }}
+					{{ /$listed_resources }}
 				</div>
 			</section>
 		{{ /if }}
