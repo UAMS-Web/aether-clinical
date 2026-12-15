@@ -19,8 +19,8 @@ use UAMSWeb\Aether\Clinical\PressGaney\PressGaneyException;
 /**
  * Read-only report of how Press Ganey's provider and location identifiers
  * reconcile to `people` and `clinical_locations` entries (UAMS-Web/aether-clinical#134).
- * Providers match on the `npi` field. Locations match on the `press_ganey_id` field
- * against the record's `id`, because no Press Ganey location record carries an NPI and
+ * Providers match on the `npi` field. Locations match on the `press_ganey_id` list
+ * (a repeater of IDs) against the record's `id`, because no Press Ganey location record carries an NPI and
  * only some carry a `code` (UAMS-Web/aether-clinical#216).
  *
  * It reads the entries and Press Ganey's two directories and prints counts and
@@ -95,7 +95,7 @@ class MapPressGaneyIdentifiers extends Command
     /**
      * Each entry's identifiers, keyed by entry id, and each entry's slug for naming it.
      *
-     * @param  string  $field  The entry field holding the identifier: `npi` or `press_ganey_id`
+     * @param  string  $field  The entry field holding the identifiers: `npi` or the `press_ganey_id` list
      * @return array{npis: array<string, list<string>>, labels: array<string, string>}
      */
     private function entries(string $collection, string $field, IdentifierMatcher $matcher): array

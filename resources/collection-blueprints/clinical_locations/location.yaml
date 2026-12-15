@@ -152,10 +152,26 @@ tabs:
           -
             handle: press_ganey_id
             field:
-              type: text
-              display: 'Press Ganey Location ID'
-              instructions: 'The numeric ID Press Ganey gives this location in its directory (for example 7730702). Leave blank when the location is not in Press Ganey. Used only to match this location to its Press Ganey record.'
+              type: replicator
+              display: 'Press Ganey Location ID(s)'
+              instructions: 'The numeric ID Press Ganey gives this location in its directory (for example 7730702). Add more than one when Press Ganey lists the location more than once. Leave empty when the location is not in Press Ganey. Used only to match this location to its Press Ganey record.'
+              button_label: 'Add Press Ganey Location ID'
               localizable: false
+              sets:
+                new_set_group:
+                  display: 'New Press Ganey Location ID Group'
+                  sets:
+                    new_set:
+                      display: 'New Press Ganey Location ID'
+                      fields:
+                        -
+                          handle: item
+                          field:
+                            type: text
+                            display: 'Individual Press Ganey Location ID'
+                            validate:
+                              - required
+                            localizable: false
   brand:
     display: Brand
     sections:

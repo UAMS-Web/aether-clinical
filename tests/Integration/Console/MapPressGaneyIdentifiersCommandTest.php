@@ -115,8 +115,8 @@ it('reports matches, the unmatched, the duplicated and the malformed for both co
             npiEntry('p6', 'chekov', null),
         ],
         [
-            idEntry('l1', 'main-campus', '7730702'),
-            idEntry('l2', 'clinic', '8024834'),
+            idEntry('l1', 'main-campus', [['type' => 'new_set', 'item' => '7730702']]),
+            idEntry('l2', 'clinic', [['type' => 'new_set', 'item' => '8024834']]),
         ],
     );
     fakePressGaney(
@@ -150,12 +150,12 @@ it('matches a location on its Press Ganey record id, with or without a code, in 
     fakeNpiQueries(
         [],
         [
-            idEntry('l1', 'main', ' 7730 702 '),
-            idEntry('l2', 'clinic', '8024834'),
-            idEntry('l3', 'north', '7730691'),
-            idEntry('l4', 'south', '7730691'),
-            idEntry('l5', 'blank', null),
-            idEntry('l6', 'short', '12345'),
+            idEntry('l1', 'main', [['type' => 'new_set', 'item' => ' 7730 702 ']]),
+            idEntry('l2', 'clinic', [['type' => 'new_set', 'item' => '8024834'], ['type' => 'new_set', 'item' => '7713646']]),
+            idEntry('l3', 'north', [['type' => 'new_set', 'item' => '7730691']]),
+            idEntry('l4', 'south', [['type' => 'new_set', 'item' => '7730691']]),
+            idEntry('l5', 'blank', []),
+            idEntry('l6', 'short', [['type' => 'new_set', 'item' => '12345'], ['type' => 'new_set']]),
         ],
     );
     fakePressGaney([], [
@@ -169,9 +169,9 @@ it('matches a location on its Press Ganey record id, with or without a code, in 
     Artisan::call('press-ganey:map-identifiers', ['--list' => -1]);
     $output = Artisan::output();
 
-    expect($output)->toContain('  CMS entries: 6, with an ID: 5, distinct IDs: 4')
+    expect($output)->toContain('  CMS entries: 6, with an ID: 5, distinct IDs: 5')
         ->and($output)->toContain('  Press Ganey records read: 5 of 5 reported, without an ID: 1')
-        ->and($output)->toContain('  Entries whose every ID Press Ganey holds: 3; entries with an ID it does not hold: 2; Press Ganey IDs no entry holds: 1')
+        ->and($output)->toContain('  Entries whose every ID Press Ganey holds: 3; entries with an ID it does not hold: 2; Press Ganey IDs no entry holds: 0')
         ->and($output)->toContain('  Entries with an ID Press Ganey does not hold: 2')
         ->and($output)->toContain('    l2 (clinic): 8024834')
         ->and($output)->toContain('    l6 (short): 12345')
@@ -180,7 +180,7 @@ it('matches a location on its Press Ganey record id, with or without a code, in 
         ->and($output)->toContain('    7730691 (-): l3, l4')
         ->and($output)->toContain('  IDs Press Ganey holds on more than one record: 1')
         ->and($output)->toContain('    7730691 x2')
-        ->and($output)->toContain('    7713646')
+        ->and($output)->not->toContain('    7713646')
         ->and($output)->not->toContain('1111111111')
         ->and($output)->not->toContain('15_49385_2')
         ->and(substr_count($output, 'that is not 10 digits'))->toBe(1);
