@@ -153,8 +153,8 @@ tabs:
             handle: press_ganey_id
             field:
               type: text
-              display: 'Press Ganey Location Code'
-              instructions: 'The code Press Ganey assigns this location (for example 15_49385_117). Leave blank when Press Ganey has not assigned one. Used only to match this location to its Press Ganey record.'
+              display: 'Press Ganey Location ID'
+              instructions: 'The numeric ID Press Ganey gives this location in its directory (for example 7730702). Leave blank when the location is not in Press Ganey. Used only to match this location to its Press Ganey record.'
               localizable: false
   brand:
     display: Brand

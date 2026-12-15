@@ -45,12 +45,12 @@ function npiEntry(string $id, ?string $slug, mixed $npi): Entry
 /**
  * A location entry the command reads an id, a slug and a `press_ganey_id` from.
  */
-function codeEntry(string $id, ?string $slug, mixed $code): Entry
+function idEntry(string $id, ?string $slug, mixed $pressGaneyId): Entry
 {
     $entry = Mockery::mock(Entry::class);
     $entry->shouldReceive('id')->andReturn($id);
     $entry->shouldReceive('slug')->andReturn($slug);
-    $entry->shouldReceive('get')->with('press_ganey_id')->andReturn($code);
+    $entry->shouldReceive('get')->with('press_ganey_id')->andReturn($pressGaneyId);
 
     return $entry;
 }
@@ -115,15 +115,15 @@ it('reports matches, the unmatched, the duplicated and the malformed for both co
             npiEntry('p6', 'chekov', null),
         ],
         [
-            codeEntry('l1', 'main-campus', '15_49385_1'),
-            codeEntry('l2', 'clinic', '15_49385_2'),
+            idEntry('l1', 'main-campus', '7730702'),
+            idEntry('l2', 'clinic', '8024834'),
         ],
     );
     fakePressGaney(
         [['npi' => '1111111111'], ['npi' => '2222222222'], ['npi' => '2222222222'], ['entityMappings' => ['NPI' => '7777777777']], ['id' => 'no-npi']],
         [
-            ['code' => '15_49385_1', 'codeType' => 'PX_ID'],
-            ['code' => '2_2184_49', 'codeType' => 'CLIENT'],
+            ['id' => 7730702, 'code' => '15_49385_1', 'codeType' => 'PX_ID'],
+            ['id' => 7730691, 'code' => '2_2184_49', 'codeType' => 'CLIENT'],
         ],
     );
 
@@ -138,50 +138,51 @@ it('reports matches, the unmatched, the duplicated and the malformed for both co
         ->expectsOutputToContain('2222222222 x2')
         ->expectsOutputToContain('7777777777')
         ->expectsOutputToContain('Locations (clinical_locations entries)')
-        ->expectsOutputToContain('CMS entries: 2, with a code: 2, distinct codes: 2')
-        ->expectsOutputToContain('Press Ganey records read: 2 of 2 reported, without a code: 0')
-        ->expectsOutputToContain('l2 (clinic): 15_49385_2')
-        ->expectsOutputToContain('Press Ganey codes no entry holds: 1')
+        ->expectsOutputToContain('CMS entries: 2, with an ID: 2, distinct IDs: 2')
+        ->expectsOutputToContain('Press Ganey records read: 2 of 2 reported, without an ID: 0')
+        ->expectsOutputToContain('l2 (clinic): 8024834')
+        ->expectsOutputToContain('Press Ganey IDs no entry holds: 1')
         ->expectsOutputToContain('Press Ganey location codeType values: CLIENT 1, PX_ID 1')
         ->assertSuccessful();
 });
 
-it('matches a location on its Press Ganey code under any codeType, in the code wording, with no 10 digit check', function (): void {
+it('matches a location on its Press Ganey record id, with or without a code, in the ID wording and with no 10 digit check', function (): void {
     fakeNpiQueries(
         [],
         [
-            codeEntry('l1', 'main', ' ab 1 '),
-            codeEntry('l2', 'clinic', '15_49385_9'),
-            codeEntry('l3', 'north', '2_2184_49'),
-            codeEntry('l4', 'south', '2_2184_49'),
-            codeEntry('l5', 'blank', null),
-            codeEntry('l6', 'short', '12345'),
+            idEntry('l1', 'main', ' 7730 702 '),
+            idEntry('l2', 'clinic', '8024834'),
+            idEntry('l3', 'north', '7730691'),
+            idEntry('l4', 'south', '7730691'),
+            idEntry('l5', 'blank', null),
+            idEntry('l6', 'short', '12345'),
         ],
     );
     fakePressGaney([], [
-        ['code' => 'AB1', 'codeType' => 'CLIENT'],
-        ['code' => '2_2184_49', 'codeType' => 'PX_ID'],
-        ['code' => '2_2184_49'],
-        ['codeType' => 'PX_ID'],
-        ['code' => '7_7_7', 'entityMappings' => ['NPI' => '1111111111']],
+        ['id' => 7730702, 'code' => '15_49385_1', 'codeType' => 'PX_ID'],
+        ['id' => 7730691, 'codeType' => 'CLIENT'],
+        ['id' => 7730691],
+        ['code' => '15_49385_2', 'codeType' => 'PX_ID'],
+        ['id' => 7713646, 'entityMappings' => ['NPI' => '1111111111']],
     ]);
 
     Artisan::call('press-ganey:map-identifiers', ['--list' => -1]);
     $output = Artisan::output();
 
-    expect($output)->toContain('  CMS entries: 6, with a code: 5, distinct codes: 4')
-        ->and($output)->toContain('  Press Ganey records read: 5 of 5 reported, without a code: 1')
-        ->and($output)->toContain('  Entries whose every code Press Ganey holds: 3; entries with a code it does not hold: 2; Press Ganey codes no entry holds: 1')
-        ->and($output)->toContain('  Entries with a code Press Ganey does not hold: 2')
-        ->and($output)->toContain('    l2 (clinic): 15_49385_9')
+    expect($output)->toContain('  CMS entries: 6, with an ID: 5, distinct IDs: 4')
+        ->and($output)->toContain('  Press Ganey records read: 5 of 5 reported, without an ID: 1')
+        ->and($output)->toContain('  Entries whose every ID Press Ganey holds: 3; entries with an ID it does not hold: 2; Press Ganey IDs no entry holds: 1')
+        ->and($output)->toContain('  Entries with an ID Press Ganey does not hold: 2')
+        ->and($output)->toContain('    l2 (clinic): 8024834')
         ->and($output)->toContain('    l6 (short): 12345')
         ->and($output)->not->toContain('l5 (blank)')
-        ->and($output)->toContain('  codes held by more than one entry: 1')
-        ->and($output)->toContain('    2_2184_49 (-): l3, l4')
-        ->and($output)->toContain('  codes Press Ganey holds on more than one record: 1')
-        ->and($output)->toContain('    2_2184_49 x2')
-        ->and($output)->toContain('    7_7_7')
+        ->and($output)->toContain('  IDs held by more than one entry: 1')
+        ->and($output)->toContain('    7730691 (-): l3, l4')
+        ->and($output)->toContain('  IDs Press Ganey holds on more than one record: 1')
+        ->and($output)->toContain('    7730691 x2')
+        ->and($output)->toContain('    7713646')
         ->and($output)->not->toContain('1111111111')
+        ->and($output)->not->toContain('15_49385_2')
         ->and(substr_count($output, 'that is not 10 digits'))->toBe(1);
 });
 

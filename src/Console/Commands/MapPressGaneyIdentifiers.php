@@ -20,8 +20,8 @@ use UAMSWeb\Aether\Clinical\PressGaney\PressGaneyException;
  * Read-only report of how Press Ganey's provider and location identifiers
  * reconcile to `people` and `clinical_locations` entries (UAMS-Web/aether-clinical#134).
  * Providers match on the `npi` field. Locations match on the `press_ganey_id` field
- * against the record's `code`, because no Press Ganey location record carries an NPI
- * (UAMS-Web/aether-clinical#216).
+ * against the record's `id`, because no Press Ganey location record carries an NPI and
+ * only some carry a `code` (UAMS-Web/aether-clinical#216).
  *
  * It reads the entries and Press Ganey's two directories and prints counts and
  * named lists of unmatched and duplicated identifiers. It writes nothing to
@@ -68,7 +68,7 @@ class MapPressGaneyIdentifiers extends Command
         $places = $this->entries('clinical_locations', 'press_ganey_id', $matcher);
         $this->section(
             'Locations (clinical_locations entries)',
-            $matcher->match($places['npis'], array_map($matcher->locationCode(...), $locations['records']), false),
+            $matcher->match($places['npis'], array_map($matcher->locationId(...), $locations['records']), false),
             $locations,
             $places['labels'],
             $limit,
@@ -131,13 +131,13 @@ class MapPressGaneyIdentifiers extends Command
      * @param  MatchReport  $report  The matcher's result
      * @param  array{records: list<array<string, mixed>>, totalCount: int}  $directory  What was read from Press Ganey
      * @param  array<string, string>  $labels  Entry id to slug
-     * @param  bool  $npi  Whether the identifier is an NPI (providers) or a Press Ganey code (locations)
+     * @param  bool  $npi  Whether the identifier is an NPI (providers) or a Press Ganey record ID (locations)
      */
     private function section(string $title, MatchReport $report, array $directory, array $labels, int $limit, bool $npi): void
     {
         $read = count($directory['records']);
-        $name = $npi ? 'NPI' : 'code';
-        $withOne = $npi ? 'an NPI' : 'a code';
+        $name = $npi ? 'NPI' : 'ID';
+        $withOne = 'an '.$name;
 
         $this->newLine();
         $this->info($title);
@@ -148,7 +148,7 @@ class MapPressGaneyIdentifiers extends Command
         $this->named(sprintf('Entries with %s Press Ganey does not hold', $withOne), $report->unmatchedEntries, $labels, $limit);
         $this->named(sprintf('%ss held by more than one entry', $name), $report->cmsDuplicated, $labels, $limit);
 
-        // A location code has no fixed length, so only an NPI is checked for being 10 digits.
+        // A location ID is not an NPI and has no fixed length, so only an NPI is checked for being 10 digits.
         if ($npi) {
             $this->named('Entries with an NPI that is not 10 digits', $report->cmsMalformed, $labels, $limit);
         }

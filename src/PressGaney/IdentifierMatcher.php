@@ -6,7 +6,7 @@ namespace UAMSWeb\Aether\Clinical\PressGaney;
 
 /**
  * Reconciles the identifiers on CMS entries with the identifiers Press Ganey holds
- * (NPIs for providers, Press Ganey location codes for locations), as counts and
+ * (NPIs for providers, Press Ganey record IDs for locations), as counts and
  * named lists, without guessing: an unmatched or duplicated identifier is reported,
  * never resolved.
  *
@@ -67,14 +67,15 @@ final class IdentifierMatcher
     }
 
     /**
-     * The code a Press Ganey location carries, whatever its `codeType`.
+     * The ID Press Ganey gives a location record: `id`, which every record carries and none repeats,
+     * unlike `code`, which only the records with a `codeType` hold.
      *
      * @param  array<string, mixed>  $record  A location record
-     * @return ?string Null when the record carries no code
+     * @return ?string Null when the record carries no ID
      */
-    public function locationCode(array $record): ?string
+    public function locationId(array $record): ?string
     {
-        return $this->normalize($record['code'] ?? null);
+        return $this->normalize($record['id'] ?? null);
     }
 
     /**
@@ -93,7 +94,7 @@ final class IdentifierMatcher
      *
      * @param  array<string, list<string>>  $cms  Entry id to its identifiers
      * @param  list<?string>  $pressGaney  One identifier (or null when the record has none) per Press Ganey record
-     * @param  bool  $tenDigits  Whether an identifier that is not 10 digits is reported as malformed (true for NPIs, false for location codes)
+     * @param  bool  $tenDigits  Whether an identifier that is not 10 digits is reported as malformed (true for NPIs, false for location IDs)
      */
     public function match(array $cms, array $pressGaney, bool $tenDigits = true): MatchReport
     {

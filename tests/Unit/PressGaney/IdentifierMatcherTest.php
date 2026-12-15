@@ -47,17 +47,17 @@ it('reads a provider NPI from its npi field, else from its NPI mapping in any ca
         ->and($matcher->providerNpi([]))->toBeNull();
 });
 
-it('reads a location code from its code under any code type, and nothing from a mapping', function (): void {
+it('reads a location ID from its id whether or not it has a code, and nothing from a code or a mapping', function (): void {
     $matcher = new IdentifierMatcher;
 
-    expect($matcher->locationCode(['code' => '15_49385_7', 'codeType' => 'PX_ID']))->toBe('15_49385_7')
-        ->and($matcher->locationCode(['code' => ' 2_2184_49 ', 'codeType' => 'client']))->toBe('2_2184_49')
-        ->and($matcher->locationCode(['code' => '74261l']))->toBe('74261L')
-        ->and($matcher->locationCode(['code' => 6987863]))->toBe('6987863')
-        ->and($matcher->locationCode(['code' => '  ']))->toBeNull()
-        ->and($matcher->locationCode(['code' => null, 'entityMappings' => ['NPI' => '1234567890', 'CLIENT' => '6987863']]))->toBeNull()
-        ->and($matcher->locationCode(['entityMappings' => ['PX_ID' => '15_49385_7']]))->toBeNull()
-        ->and($matcher->locationCode([]))->toBeNull();
+    expect($matcher->locationId(['id' => 7730702, 'code' => '15_49385_7', 'codeType' => 'PX_ID']))->toBe('7730702')
+        ->and($matcher->locationId(['id' => ' 7730 691 ']))->toBe('7730691')
+        ->and($matcher->locationId(['id' => '8024834', 'code' => null]))->toBe('8024834')
+        ->and($matcher->locationId(['id' => 'ab1']))->toBe('AB1')
+        ->and($matcher->locationId(['id' => '  ']))->toBeNull()
+        ->and($matcher->locationId(['code' => '74261L', 'codeType' => 'CLIENT']))->toBeNull()
+        ->and($matcher->locationId(['entityMappings' => ['NPI' => '1234567890', 'PX_ID' => '15_49385_7']]))->toBeNull()
+        ->and($matcher->locationId([]))->toBeNull();
 });
 
 it('counts matches and names the unmatched, the duplicated and the malformed without resolving them', function (): void {
@@ -86,7 +86,7 @@ it('counts matches and names the unmatched, the duplicated and the malformed wit
 });
 
 it('does not report an identifier that is not 10 digits when told it is not an NPI', function (): void {
-    $report = (new IdentifierMatcher)->match(['a' => ['15_49385_7'], 'b' => ['12345']], ['15_49385_7'], false);
+    $report = (new IdentifierMatcher)->match(['a' => ['7730702'], 'b' => ['12345']], ['7730702'], false);
 
     expect($report->cmsMalformed)->toBe([])
         ->and($report->matchedEntries)->toBe(1)
