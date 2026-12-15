@@ -15,6 +15,7 @@ use Statamic\Facades\Search;
 use Statamic\Search\Index;
 use Statamic\Search\UpdateItemIndexes;
 use Statamic\Stache\Query\EntryQueryBuilder;
+use Statamic\Structures\Page;
 use UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseSectionResolver;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionDocument;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionProvider;
@@ -33,6 +34,10 @@ use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionProvider;
  * "Editors Only" on the related entry can empty their section. Each resync is a
  * delete-then-reinsert: idempotent and bounded (five sections an AoE), and the actual index
  * write happens off the request via the driver's queued insert job.
+ *
+ * Saving a child AoE also resyncs its parent, whose `specialties` section lists it through the
+ * collection structure. {@see SyncParentAreaSectionsOnTreeSave} covers a change to the
+ * structure itself: a move, a new child, or a delete, which takes the entry out of the tree first.
  */
 final class SyncAreaOfExpertiseSectionSearchIndex implements ShouldQueue
 {
@@ -91,10 +96,16 @@ final class SyncAreaOfExpertiseSectionSearchIndex implements ShouldQueue
             return;
         }
 
-        // An edited AoE has its own documents rewritten, or purged on delete
+        // An edited AoE has its own documents rewritten, or purged on delete, and its parent's
         $areas = [];
         if ($this->isAreaOfExpertise($entry)) {
             $areas[$id] = [$entry, $event instanceof EntryDeleted];
+
+            $parent = $entry->parent();
+            $parentArea = $parent instanceof Page ? $this->area($parent->id()) : null;
+            if ($parentArea !== null) {
+                $areas[$parentArea[0]] = [$parentArea[1], false];
+            }
         }
 
         // Every AoE that lists the entry has its documents rewritten
@@ -102,6 +113,50 @@ final class SyncAreaOfExpertiseSectionSearchIndex implements ShouldQueue
             $areas[$areaId] ??= [$area, false];
         }
 
+        $this->write($areas);
+    }
+
+    /**
+     * Rewrite the section documents of the AoEs with the ids given.
+     *
+     * @param  list<string>  $ids
+     */
+    public function resync(array $ids): void
+    {
+        $areas = [];
+        foreach ($ids as $id) {
+            $area = $this->area($id);
+            if ($area !== null) {
+                $areas[$area[0]] = [$area[1], false];
+            }
+        }
+
+        $this->write($areas);
+    }
+
+    /**
+     * The AoE with an id, as its id and entry, or null when there is none.
+     *
+     * @return array{string, Entry}|null
+     */
+    private function area(mixed $id): ?array
+    {
+        if (! \is_string($id)) {
+            return null;
+        }
+
+        $area = EntryFacade::find($id);
+
+        return $area instanceof Entry && $this->isAreaOfExpertise($area) ? [$id, $area] : null;
+    }
+
+    /**
+     * Rewrite, or purge, the section documents of each AoE in every index.
+     *
+     * @param  array<string, array{Entry, bool}>  $areas  Each AoE and whether it is being removed, keyed by id
+     */
+    private function write(array $areas): void
+    {
         if ($areas === []) {
             return;
         }

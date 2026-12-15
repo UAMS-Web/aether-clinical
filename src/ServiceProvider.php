@@ -28,6 +28,7 @@ use UAMSWeb\Aether\Clinical\Http\Controllers\Api\V1\FindADoc\ProviderShowControl
 use UAMSWeb\Aether\Clinical\Http\Controllers\ClinicalExpertiseSectionController;
 use UAMSWeb\Aether\Clinical\Jobs\RefreshProviderEligibilityForDatedLocations;
 use UAMSWeb\Aether\Clinical\Lenses\Gates\ClinicalProviderLensGate;
+use UAMSWeb\Aether\Clinical\Listeners\SyncParentAreaSectionsOnTreeSave;
 use UAMSWeb\Aether\Clinical\Locations\CountyRegionMap;
 use UAMSWeb\Aether\Clinical\Mergers\CmsSpecialtyCodeMerger;
 use UAMSWeb\Aether\Clinical\Mergers\HealthCareProviderTaxonomyCodeMerger;
@@ -136,6 +137,9 @@ class ServiceProvider extends AddonServiceProvider
         // it stays so a parent that starts registering something is not skipped.
         // @pest-mutate-ignore: RemoveMethodCall
         parent::register();
+
+        // One instance carries what it notes while a tree saves to the event that follows
+        $this->app->singleton(SyncParentAreaSectionsOnTreeSave::class);
 
         // Merge the add-on's defaults under the keys the code reads
         $this->mergeConfigFrom(__DIR__.'/../config/clinical_provider_profile.php', 'clinical_provider_profile');
