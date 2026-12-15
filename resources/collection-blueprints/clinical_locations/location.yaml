@@ -58,6 +58,24 @@ tabs:
               validate:
                 - required
           -
+            handle: provider_qualification
+            field:
+              type: radio
+              display: 'How can providers here qualify?'
+              instructions: 'Which providers practicing at this location can qualify for a clinical provider profile. Only Super Admins see and set this.'
+              options:
+                -
+                  key: usual_rules
+                  value: 'The usual rules only'
+                -
+                  key: every_provider
+                  value: 'Every provider at this location'
+                -
+                  key: treatment_team
+                  value: 'Treatment team members at this location'
+              default: usual_rules
+              localizable: false
+          -
             handle: service_line_query
             field: aether-shared::uamsweb_common.true_false
             config:
