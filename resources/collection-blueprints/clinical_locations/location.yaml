@@ -676,6 +676,18 @@ tabs:
                 - anchor
               localizable: false
           -
+            handle: patient_types
+            field:
+              type: entries
+              collections:
+                - patient_types
+              select_across_sites: true
+              display: 'Patient Type(s)'
+              instructions: 'The kinds of patients this location serves. Leave empty when the location is not limited to particular patient types.'
+              create: false
+              localizable: false
+              mode: select
+          -
             handle: accepting_new_patients_query
             field: aether-shared::uamsweb_common.true_false
             config:
