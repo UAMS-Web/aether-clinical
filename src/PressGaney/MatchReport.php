@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\Clinical\PressGaney;
 
 /**
- * The result of matching CMS entries' NPIs against Press Ganey's.
+ * The result of matching CMS entries' identifiers against Press Ganey's: NPIs for providers,
+ * Press Ganey location codes for locations. The property names say NPI for both.
  *
- * Entry ids key the CMS-side lists; an NPI keys the lists that group by NPI.
+ * Entry ids key the CMS-side lists; an identifier keys the lists that group by identifier.
  */
 final readonly class MatchReport
 {

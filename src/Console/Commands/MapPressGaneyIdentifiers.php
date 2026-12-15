@@ -19,6 +19,9 @@ use UAMSWeb\Aether\Clinical\PressGaney\PressGaneyException;
 /**
  * Read-only report of how Press Ganey's provider and location identifiers
  * reconcile to `people` and `clinical_locations` entries (UAMS-Web/aether-clinical#134).
+ * Providers match on the `npi` field. Locations match on the `press_ganey_id` field
+ * against the record's `code`, because no Press Ganey location record carries an NPI
+ * (UAMS-Web/aether-clinical#216).
  *
  * It reads the entries and Press Ganey's two directories and prints counts and
  * named lists of unmatched and duplicated identifiers. It writes nothing to
@@ -52,22 +55,24 @@ class MapPressGaneyIdentifiers extends Command
 
         $limit = (int) $this->option('list');
 
-        $people = $this->entries('people', $matcher);
+        $people = $this->entries('people', 'npi', $matcher);
         $this->section(
             'Providers (people entries)',
             $matcher->match($people['npis'], array_map($matcher->providerNpi(...), $providers['records'])),
             $providers,
             $people['labels'],
             $limit,
+            true,
         );
 
-        $places = $this->entries('clinical_locations', $matcher);
+        $places = $this->entries('clinical_locations', 'press_ganey_id', $matcher);
         $this->section(
             'Locations (clinical_locations entries)',
-            $matcher->match($places['npis'], array_map($matcher->locationNpi(...), $locations['records'])),
+            $matcher->match($places['npis'], array_map($matcher->locationCode(...), $locations['records']), false),
             $locations,
             $places['labels'],
             $limit,
+            false,
         );
 
         $codeTypes = [];
@@ -88,11 +93,12 @@ class MapPressGaneyIdentifiers extends Command
     }
 
     /**
-     * Each entry's NPIs, keyed by entry id, and each entry's slug for naming it.
+     * Each entry's identifiers, keyed by entry id, and each entry's slug for naming it.
      *
+     * @param  string  $field  The entry field holding the identifier: `npi` or `press_ganey_id`
      * @return array{npis: array<string, list<string>>, labels: array<string, string>}
      */
-    private function entries(string $collection, IdentifierMatcher $matcher): array
+    private function entries(string $collection, string $field, IdentifierMatcher $matcher): array
     {
         /** @var EntryQueryBuilder $query */
         $query = Entry::query();
@@ -112,7 +118,7 @@ class MapPressGaneyIdentifiers extends Command
             }
 
             $slug = $entry->slug();
-            $npis[$id] = $matcher->extract($entry->get('npi'));
+            $npis[$id] = $matcher->extract($entry->get($field));
             $labels[$id] = \is_string($slug) ? $slug : '';
         }
 
@@ -125,22 +131,30 @@ class MapPressGaneyIdentifiers extends Command
      * @param  MatchReport  $report  The matcher's result
      * @param  array{records: list<array<string, mixed>>, totalCount: int}  $directory  What was read from Press Ganey
      * @param  array<string, string>  $labels  Entry id to slug
+     * @param  bool  $npi  Whether the identifier is an NPI (providers) or a Press Ganey code (locations)
      */
-    private function section(string $title, MatchReport $report, array $directory, array $labels, int $limit): void
+    private function section(string $title, MatchReport $report, array $directory, array $labels, int $limit, bool $npi): void
     {
         $read = count($directory['records']);
+        $name = $npi ? 'NPI' : 'code';
+        $withOne = $npi ? 'an NPI' : 'a code';
 
         $this->newLine();
         $this->info($title);
-        $this->line(sprintf('  CMS entries: %d, with an NPI: %d, distinct NPIs: %d', count($labels), $report->cmsEntriesWithNpi, $report->cmsDistinctNpis));
-        $this->line(sprintf('  Press Ganey records read: %d of %d reported%s, without an NPI: %d', $read, $directory['totalCount'], $read === $directory['totalCount'] ? '' : ' (MISMATCH)', $report->pressGaneyWithoutNpi));
-        $this->line(sprintf('  Entries whose every NPI Press Ganey holds: %d; entries with an NPI it does not hold: %d; Press Ganey NPIs no entry holds: %d', $report->matchedEntries, count($report->unmatchedEntries), count($report->pressGaneyOnly)));
+        $this->line(sprintf('  CMS entries: %d, with %s: %d, distinct %ss: %d', count($labels), $withOne, $report->cmsEntriesWithNpi, $name, $report->cmsDistinctNpis));
+        $this->line(sprintf('  Press Ganey records read: %d of %d reported%s, without %s: %d', $read, $directory['totalCount'], $read === $directory['totalCount'] ? '' : ' (MISMATCH)', $withOne, $report->pressGaneyWithoutNpi));
+        $this->line(sprintf('  Entries whose every %s Press Ganey holds: %d; entries with %s it does not hold: %d; Press Ganey %ss no entry holds: %d', $name, $report->matchedEntries, $withOne, count($report->unmatchedEntries), $name, count($report->pressGaneyOnly)));
 
-        $this->named('Entries with an NPI Press Ganey does not hold', $report->unmatchedEntries, $labels, $limit);
-        $this->named('NPIs held by more than one entry', $report->cmsDuplicated, $labels, $limit);
-        $this->named('Entries with an NPI that is not 10 digits', $report->cmsMalformed, $labels, $limit);
-        $this->listed('NPIs Press Ganey holds on more than one record', $this->counted($report->pressGaneyDuplicated), $limit);
-        $this->listed('Press Ganey NPIs no entry holds', $report->pressGaneyOnly, $limit);
+        $this->named(sprintf('Entries with %s Press Ganey does not hold', $withOne), $report->unmatchedEntries, $labels, $limit);
+        $this->named(sprintf('%ss held by more than one entry', $name), $report->cmsDuplicated, $labels, $limit);
+
+        // A location code has no fixed length, so only an NPI is checked for being 10 digits.
+        if ($npi) {
+            $this->named('Entries with an NPI that is not 10 digits', $report->cmsMalformed, $labels, $limit);
+        }
+
+        $this->listed(sprintf('%ss Press Ganey holds on more than one record', $name), $this->counted($report->pressGaneyDuplicated), $limit);
+        $this->listed(sprintf('Press Ganey %ss no entry holds', $name), $report->pressGaneyOnly, $limit);
     }
 
     /**
@@ -161,7 +175,7 @@ class MapPressGaneyIdentifiers extends Command
     }
 
     /**
-     * NPI to a count, as `NPI xN` lines.
+     * Identifier to a count, as `identifier xN` lines.
      *
      * @param  array<string, int>  $counts
      * @return list<string>

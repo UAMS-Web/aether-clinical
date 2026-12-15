@@ -43,6 +43,19 @@ function npiEntry(string $id, ?string $slug, mixed $npi): Entry
 }
 
 /**
+ * A location entry the command reads an id, a slug and a `press_ganey_id` from.
+ */
+function codeEntry(string $id, ?string $slug, mixed $code): Entry
+{
+    $entry = Mockery::mock(Entry::class);
+    $entry->shouldReceive('id')->andReturn($id);
+    $entry->shouldReceive('slug')->andReturn($slug);
+    $entry->shouldReceive('get')->with('press_ganey_id')->andReturn($code);
+
+    return $entry;
+}
+
+/**
  * Fake the two collection queries the command makes.
  *
  * @param  array<int, Entry>  $people
@@ -102,15 +115,15 @@ it('reports matches, the unmatched, the duplicated and the malformed for both co
             npiEntry('p6', 'chekov', null),
         ],
         [
-            npiEntry('l1', 'main-campus', [['type' => 'new_set', 'item' => '5555555555']]),
-            npiEntry('l2', 'clinic', [['type' => 'new_set', 'item' => '6666666666']]),
+            codeEntry('l1', 'main-campus', '15_49385_1'),
+            codeEntry('l2', 'clinic', '15_49385_2'),
         ],
     );
     fakePressGaney(
         [['npi' => '1111111111'], ['npi' => '2222222222'], ['npi' => '2222222222'], ['entityMappings' => ['NPI' => '7777777777']], ['id' => 'no-npi']],
         [
-            ['code' => '5555555555', 'codeType' => 'NPI'],
             ['code' => '15_49385_1', 'codeType' => 'PX_ID'],
+            ['code' => '2_2184_49', 'codeType' => 'CLIENT'],
         ],
     );
 
@@ -125,9 +138,51 @@ it('reports matches, the unmatched, the duplicated and the malformed for both co
         ->expectsOutputToContain('2222222222 x2')
         ->expectsOutputToContain('7777777777')
         ->expectsOutputToContain('Locations (clinical_locations entries)')
-        ->expectsOutputToContain('l2 (clinic): 6666666666')
-        ->expectsOutputToContain('Press Ganey location codeType values: NPI 1, PX_ID 1')
+        ->expectsOutputToContain('CMS entries: 2, with a code: 2, distinct codes: 2')
+        ->expectsOutputToContain('Press Ganey records read: 2 of 2 reported, without a code: 0')
+        ->expectsOutputToContain('l2 (clinic): 15_49385_2')
+        ->expectsOutputToContain('Press Ganey codes no entry holds: 1')
+        ->expectsOutputToContain('Press Ganey location codeType values: CLIENT 1, PX_ID 1')
         ->assertSuccessful();
+});
+
+it('matches a location on its Press Ganey code under any codeType, in the code wording, with no 10 digit check', function (): void {
+    fakeNpiQueries(
+        [],
+        [
+            codeEntry('l1', 'main', ' ab 1 '),
+            codeEntry('l2', 'clinic', '15_49385_9'),
+            codeEntry('l3', 'north', '2_2184_49'),
+            codeEntry('l4', 'south', '2_2184_49'),
+            codeEntry('l5', 'blank', null),
+            codeEntry('l6', 'short', '12345'),
+        ],
+    );
+    fakePressGaney([], [
+        ['code' => 'AB1', 'codeType' => 'CLIENT'],
+        ['code' => '2_2184_49', 'codeType' => 'PX_ID'],
+        ['code' => '2_2184_49'],
+        ['codeType' => 'PX_ID'],
+        ['code' => '7_7_7', 'entityMappings' => ['NPI' => '1111111111']],
+    ]);
+
+    Artisan::call('press-ganey:map-identifiers', ['--list' => -1]);
+    $output = Artisan::output();
+
+    expect($output)->toContain('  CMS entries: 6, with a code: 5, distinct codes: 4')
+        ->and($output)->toContain('  Press Ganey records read: 5 of 5 reported, without a code: 1')
+        ->and($output)->toContain('  Entries whose every code Press Ganey holds: 3; entries with a code it does not hold: 2; Press Ganey codes no entry holds: 1')
+        ->and($output)->toContain('  Entries with a code Press Ganey does not hold: 2')
+        ->and($output)->toContain('    l2 (clinic): 15_49385_9')
+        ->and($output)->toContain('    l6 (short): 12345')
+        ->and($output)->not->toContain('l5 (blank)')
+        ->and($output)->toContain('  codes held by more than one entry: 1')
+        ->and($output)->toContain('    2_2184_49 (-): l3, l4')
+        ->and($output)->toContain('  codes Press Ganey holds on more than one record: 1')
+        ->and($output)->toContain('    2_2184_49 x2')
+        ->and($output)->toContain('    7_7_7')
+        ->and($output)->not->toContain('1111111111')
+        ->and(substr_count($output, 'that is not 10 digits'))->toBe(1);
 });
 
 it('says so when a directory read returned fewer records than it reported', function (): void {

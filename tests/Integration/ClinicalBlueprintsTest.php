@@ -294,3 +294,17 @@ it('carries the featured image credit toggle on an area of expertise', function 
     // The host's cover-image fieldset owns the field, so the stand-in serves it under the same handle
     expect($blueprint->hasField('featured_image_credit_query'))->toBeTrue();
 });
+
+it('carries a plain text Press Ganey location code on a location, kept the same on every site', function (): void {
+    /** @var StatamicBlueprint $blueprint */
+    $blueprint = Blueprint::in('collections/clinical_locations')->get('location');
+    $field = $blueprint->field('press_ganey_id');
+
+    if (! $field instanceof Field) {
+        throw new LogicException('The location blueprint has no press_ganey_id field.');
+    }
+
+    expect($field->type())->toBe('text')
+        ->and($field->isLocalizable())->toBeFalse()
+        ->and($blueprint->hasField('npi'))->toBeTrue();
+});
