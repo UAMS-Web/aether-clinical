@@ -66,6 +66,16 @@ return [
         [
             'field' => 'trainee_type',
             'operator' => 'not_equals',
+            'value' => 'intern',
+        ],
+        [
+            'field' => 'trainee_type',
+            'operator' => 'not_equals',
+            'value' => 'student',
+        ],
+        [
+            'field' => 'trainee_type',
+            'operator' => 'not_equals',
             'value' => 'fellow',
             // A fellow with a faculty appointment may have a profile (UAMS-Web/aether-clinical#184)
             'unless' => [

@@ -416,6 +416,16 @@ it('keeps a resident with a complete faculty role ineligible', function (): void
     expect(clinicalProviderTraineeQualifies('resident', [facultyRoleRow(['title' => 'Professor', 'department' => ['cardiology']])]))->toBeFalse();
 });
 
+it('keeps an intern or a student with a complete faculty role ineligible', function (string $trainee): void {
+    expect(clinicalProviderTraineeQualifies($trainee, [facultyRoleRow(['title' => 'Professor', 'department' => ['cardiology']])]))->toBeFalse();
+})->with(['intern', 'student']);
+
+it('leaves a person with no trainee type, or none, eligible', function (?string $trainee): void {
+    $fields = [...clinicalProviderTraineeFields('none', null), 'trainee_type' => $trainee];
+
+    expect((new ClinicalProviderProfileEligibility)->qualifies(clinicalProviderEntryMockWithFields($fields)))->toBeTrue();
+})->with(['none', null]);
+
 it('matches no row for an exception that names no sub-field or set', function (array $unless): void {
     $rules = [['field' => 'trainee_type', 'operator' => 'not_equals', 'value' => 'fellow', 'unless' => $unless]];
 
