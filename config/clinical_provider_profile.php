@@ -30,6 +30,13 @@ return [
     |     IDs that resolve to no entry do not count, and a scheduled entry (one
     |     published with a future date in a collection that keeps future
     |     entries private, as `clinical_locations` does) counts from its date.
+    |   - has_replicator_row: field value (replicator rows) must hold at least
+    |     one enabled row of the set `set` with a value in every sub-field
+    |     named in `filled`. A role title has a value when it names a role, or
+    |     holds its own text when unstructured.
+    |
+    | A rule may carry an `unless` rule: when that one passes, the rule it is
+    | on passes too.
     |
     | Every `field` must be a field the people `person` blueprint defines.
     |
@@ -60,6 +67,13 @@ return [
             'field' => 'trainee_type',
             'operator' => 'not_equals',
             'value' => 'fellow',
+            // A fellow with a faculty appointment may have a profile (UAMS-Web/aether-clinical#184)
+            'unless' => [
+                'field' => 'job_title',
+                'operator' => 'has_replicator_row',
+                'set' => 'faculty_role_title',
+                'filled' => ['title', 'department'],
+            ],
         ],
         [
             'field' => 'clinical_role_query',
