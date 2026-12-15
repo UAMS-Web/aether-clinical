@@ -32,7 +32,7 @@ The credential the read-only `press-ganey:map-identifiers` command exchanges for
 | `app_id` | string | none (`PRESS_GANEY_APP_ID`) | The Application ID. |
 | `app_secret` | string | none (`PRESS_GANEY_APP_SECRET`) | The Application Secret. It is never printed, logged or placed in a message. |
 
-A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `not_equals`, `not_empty`, `contains_any` or `has_published_entry`.
+A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `not_equals`, `not_empty`, `contains_any`, `has_published_entry` or `has_replicator_row`. `has_replicator_row` passes when the field holds at least one enabled row of the set named by `set` with a value in every sub-field listed in `filled`. A rule may carry an `unless` rule, and when that one passes the rule it is on passes too. The shipped `trainee_type` rule uses both, so a fellow with a faculty appointment (a `faculty_role_title` row with a title and a department) can have a profile.
 
 ```php
 // config/clinical_provider_profile.php
@@ -53,6 +53,8 @@ A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `n
 | `ap_style_time` | modifier | Formats a time in AP style. |
 | `clinical_provider_eligible` | modifier | Filters a list of `people` entries to those eligible for a clinical profile, currently searchable, and not marked "Editors Only". |
 | `without_editors_only` | modifier | Filters a list of related entries to those not marked "Editors Only". |
+| `without_hidden_spotlights` | modifier | Filters a list of clinical resources to those that are not the Provider Spotlight of an "Editors Only" provider. `without_hidden_spotlights:newest` also puts the list newest first. |
+| `hide_editors_only_spotlights` | query scope | Names in a collection tag's `query_scope` to leave those spotlights out of a resource listing. The add-on also appends it to `aether-search.always_scope`, so search results and suggestions leave them out. |
 | `clinical_titles_carried` | modifier | The distinct `clinical_specializations` entry ids a list of providers carries, in first-seen order. |
 
 ## Routes
