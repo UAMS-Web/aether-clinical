@@ -47,14 +47,17 @@ it('reads a provider NPI from its npi field, else from its NPI mapping in any ca
         ->and($matcher->providerNpi([]))->toBeNull();
 });
 
-it('reads a location NPI from its code when the code type is NPI, else from its mapping', function (): void {
+it('reads a location ID from its id whether or not it has a code, and nothing from a code or a mapping', function (): void {
     $matcher = new IdentifierMatcher;
 
-    expect($matcher->locationNpi(['code' => '1234567890', 'codeType' => 'npi']))->toBe('1234567890')
-        ->and($matcher->locationNpi(['code' => '15_49385_7', 'codeType' => 'PX_ID']))->toBeNull()
-        ->and($matcher->locationNpi(['code' => '15_49385_7', 'codeType' => 'PX_ID', 'entityMappings' => ['NPI' => '1234567890']]))->toBe('1234567890')
-        ->and($matcher->locationNpi(['entityMappings' => ['NPI' => '1234567890']]))->toBe('1234567890')
-        ->and($matcher->locationNpi(['code' => '1234567890']))->toBeNull();
+    expect($matcher->locationId(['id' => 7730702, 'code' => '15_49385_7', 'codeType' => 'PX_ID']))->toBe('7730702')
+        ->and($matcher->locationId(['id' => ' 7730 691 ']))->toBe('7730691')
+        ->and($matcher->locationId(['id' => '8024834', 'code' => null]))->toBe('8024834')
+        ->and($matcher->locationId(['id' => 'ab1']))->toBe('AB1')
+        ->and($matcher->locationId(['id' => '  ']))->toBeNull()
+        ->and($matcher->locationId(['code' => '74261L', 'codeType' => 'CLIENT']))->toBeNull()
+        ->and($matcher->locationId(['entityMappings' => ['NPI' => '1234567890', 'PX_ID' => '15_49385_7']]))->toBeNull()
+        ->and($matcher->locationId([]))->toBeNull();
 });
 
 it('counts matches and names the unmatched, the duplicated and the malformed without resolving them', function (): void {
@@ -107,5 +110,5 @@ it('reads an NPI mapping held in a list, whose keys are integers', function (): 
     $matcher = new IdentifierMatcher;
 
     expect($matcher->providerNpi(['entityMappings' => ['1841276169']]))->toBeNull()
-        ->and($matcher->locationNpi(['entityMappings' => [0 => 'x', 'npi' => '1841276169']]))->toBe('1841276169');
+        ->and($matcher->providerNpi(['entityMappings' => [0 => 'x', 'npi' => '1841276169']]))->toBe('1841276169');
 });

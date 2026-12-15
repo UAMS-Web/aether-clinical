@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\Clinical\PressGaney;
 
 /**
- * Reconciles the NPIs on CMS entries with the NPIs Press Ganey holds, as counts
- * and named lists, without guessing: an unmatched or duplicated identifier is
- * reported, never resolved.
+ * Reconciles the identifiers on CMS entries with the identifiers Press Ganey holds
+ * (NPIs for providers, Press Ganey record IDs for locations), as counts and
+ * named lists, without guessing: an unmatched or duplicated identifier is reported,
+ * never resolved.
  *
  * Pure: it reads arrays and returns arrays, so the command that gathers the
  * entries and the Press Ganey pages is the only part that touches the world.
@@ -66,20 +67,15 @@ final class IdentifierMatcher
     }
 
     /**
-     * The NPI a Press Ganey location carries: its `code` when `codeType` is NPI, else an `NPI` entry in `entityMappings`.
+     * The ID Press Ganey gives a location record: `id`, which every record carries and none repeats,
+     * unlike `code`, which only the records with a `codeType` hold.
      *
      * @param  array<string, mixed>  $record  A location record
-     * @return ?string Null when the record carries no NPI
+     * @return ?string Null when the record carries no ID
      */
-    public function locationNpi(array $record): ?string
+    public function locationId(array $record): ?string
     {
-        $codeType = $this->normalize($record['codeType'] ?? null);
-
-        if ($codeType === 'NPI') {
-            return $this->normalize($record['code'] ?? null);
-        }
-
-        return $this->mappedNpi($record);
+        return $this->normalize($record['id'] ?? null);
     }
 
     /**
@@ -94,10 +90,11 @@ final class IdentifierMatcher
     }
 
     /**
-     * Match CMS entries' NPIs against Press Ganey's.
+     * Match CMS entries' identifiers against Press Ganey's. Every identifier is checked for being 10 digits, which only
+     * means something for an NPI; the caller reports `cmsMalformed` for NPIs alone.
      *
-     * @param  array<string, list<string>>  $cms  Entry id to its NPIs
-     * @param  list<?string>  $pressGaney  One NPI (or null when the record has none) per Press Ganey record
+     * @param  array<string, list<string>>  $cms  Entry id to its identifiers
+     * @param  list<?string>  $pressGaney  One identifier (or null when the record has none) per Press Ganey record
      */
     public function match(array $cms, array $pressGaney): MatchReport
     {
