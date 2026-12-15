@@ -83,7 +83,30 @@ final class ClinicalProviderProfileEligibility
         return array_all($rules, fn (array $rule): bool => $this->rulePasses(
             $entry,
             $rule
+        ) || $this->exceptionApplies(
+            $entry,
+            $rule['unless'] ?? null
         ));
+    }
+
+    /**
+     * Whether a rule's `unless` rule passes, which lets the rule it is on pass.
+     *
+     * @param  Entry  $entry  People entry providing field values
+     * @param  mixed  $unless  The `unless` rule, when the rule carries one
+     * @return bool True when there is an exception and it passes
+     */
+    private function exceptionApplies(Entry $entry, mixed $unless): bool
+    {
+        if (! \is_array($unless)) {
+            return false;
+        }
+
+        /** @var array<string, mixed> $unless */
+        return $this->rulePasses(
+            $entry,
+            $unless
+        );
     }
 
     /**
@@ -126,6 +149,11 @@ final class ClinicalProviderProfileEligibility
                 $rule['values'] ?? []
             ),
             'has_published_entry' => $this->referencesPublishedEntry($actual),
+            'has_replicator_row' => $this->hasReplicatorRow(
+                $actual,
+                $rule['set'] ?? null,
+                $rule['filled'] ?? null
+            ),
             default => false,
         };
     }
@@ -269,6 +297,67 @@ final class ClinicalProviderProfileEligibility
         }
 
         return false;
+    }
+
+    /**
+     * Whether an enabled replicator row of one set holds a value in every named sub-field.
+     *
+     * @param  mixed  $value  Entry field (a list of replicator rows)
+     * @param  mixed  $set  Handle of the set a row must be
+     * @param  mixed  $filled  Sub-field handles that must each hold a value
+     * @return bool True when at least one row matches
+     */
+    private function hasReplicatorRow(
+        mixed $value,
+        mixed $set,
+        mixed $filled
+    ): bool {
+        if ($value instanceof IlluminateCollection) {
+            $value = $value->all();
+        }
+
+        // A rule that names no sub-field would match an empty row, so it matches none
+        if (! \is_array($value) || ! \is_string($set) || ! \is_array($filled) || $filled === []) {
+            return false;
+        }
+
+        foreach ($value as $row) {
+            if (! \is_array($row) || ($row['type'] ?? null) !== $set || ($row['enabled'] ?? true) === false) {
+                continue;
+            }
+
+            if (array_all($filled, fn (mixed $handle): bool => \is_string($handle) && $this->isFilled($row[$handle] ?? null))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether a replicator sub-field holds a value.
+     *
+     * A role title is stored as a payload that is not empty when blank: it has a value when it
+     * names a role, or holds its own text when unstructured.
+     *
+     * @param  mixed  $value  Raw sub-field value
+     * @return bool True for non-blank text, a list with such an item, or a role title with one
+     */
+    private function isFilled(mixed $value): bool
+    {
+        if (\is_string($value)) {
+            return \trim($value) !== '';
+        }
+
+        if (! \is_array($value)) {
+            return false;
+        }
+
+        if (\array_is_list($value)) {
+            return array_any($value, fn (mixed $item): bool => $this->isFilled($item));
+        }
+
+        return $this->isFilled(($value['mode'] ?? null) === 'unstructured' ? $value['value'] ?? null : $value['role'] ?? null);
     }
 
     /**

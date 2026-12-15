@@ -22,7 +22,7 @@ it('holds the base rules, in order, with their fields, operators and values', fu
         ['field' => 'uams_worker_subtype', 'operator' => 'equals', 'value' => 'employee'],
         ['field' => 'uams_employee_subtype', 'operator' => 'equals', 'value' => 'regular'],
         ['field' => 'trainee_type', 'operator' => 'not_equals', 'value' => 'resident'],
-        ['field' => 'trainee_type', 'operator' => 'not_equals', 'value' => 'fellow'],
+        ['field' => 'trainee_type', 'operator' => 'not_equals', 'value' => 'fellow', 'unless' => ['field' => 'job_title', 'operator' => 'has_replicator_row', 'set' => 'faculty_role_title', 'filled' => ['title', 'department']]],
         ['field' => 'clinical_role_query', 'operator' => 'equals', 'value' => true],
         ['field' => 'direct_patient_care_query', 'operator' => 'equals', 'value' => true],
         ['field' => 'clinical_profile_disable_query', 'operator' => 'not_equals', 'value' => true],
