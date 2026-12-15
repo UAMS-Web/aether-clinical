@@ -170,9 +170,10 @@ it('reads no field the person blueprint does not define', function (): void {
     /** @var Statamic\Fields\Blueprint $blueprint */
     // The people blueprint has no provider fields of its own: add them as the listener does when a host finds it
     (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
-    /** @var array{base: list<array{field: string}>, paths: array<string, list<array{field: string}>>} $config */
+    /** @var array{base: list<array{field: string, unless?: array{field: string}}>, paths: array<string, list<array{field: string, unless?: array{field: string}}>>} $config */
     $config = config('clinical_provider_profile');
     $rules = [...$config['base'], ...array_merge(...array_values($config['paths']))];
+    $rules = [...$rules, ...array_column($rules, 'unless')];
 
     $undefined = array_values(array_filter(
         array_map(fn (array $rule): string => $rule['field'], $rules),
@@ -351,3 +352,76 @@ it('fails an empty field handle before reading any value', function (): void {
 it('reads uppercase or other text as true, since only the lowercase string false is special', function (): void {
     expect(clinicalProviderQualifiesUnder([['field' => 'f', 'operator' => 'equals', 'value' => true]], ['f' => 'FALSE']))->toBeTrue();
 });
+
+/**
+ * A trainee eligible but for the trainee rules, with the role rows given.
+ *
+ * @param  mixed  $rows  The stored `job_title` rows
+ * @return array<string, mixed>
+ */
+function clinicalProviderTraineeFields(string $trainee, mixed $rows): array
+{
+    return [
+        ...clinicalProviderBasePassFields(),
+        'trainee_type' => $trainee,
+        'appointments_query' => true,
+        'appointments_individual_query' => true,
+        'job_title' => $rows,
+    ];
+}
+
+/**
+ * A stored Faculty Role row.
+ *
+ * @param  array<string, mixed>  $values  The row's sub-fields
+ * @return array<string, mixed>
+ */
+function facultyRoleRow(array $values): array
+{
+    return ['id' => 'row', 'type' => 'faculty_role_title', 'enabled' => true, ...$values];
+}
+
+/**
+ * Whether a trainee with those rows is eligible.
+ */
+function clinicalProviderTraineeQualifies(string $trainee, mixed $rows): bool
+{
+    return (new ClinicalProviderProfileEligibility)->qualifies(clinicalProviderEntryMockWithFields(clinicalProviderTraineeFields($trainee, $rows)));
+}
+
+it('lets a fellow with a faculty title and department have a profile', function (mixed $title, mixed $department): void {
+    expect(clinicalProviderTraineeQualifies('fellow', [facultyRoleRow(['title' => $title, 'department' => $department])]))->toBeTrue();
+})->with([
+    'a structured title' => [['mode' => 'structured', 'configuration' => 'faculty', 'role' => 'professor'], ['cardiology']],
+    'an unstructured title' => [['mode' => 'unstructured', 'value' => 'Visiting Professor'], 'cardiology'],
+    'a plain string title' => ['Professor', ['cardiology']],
+]);
+
+it('keeps a fellow without a complete faculty role ineligible', function (mixed $rows): void {
+    expect(clinicalProviderTraineeQualifies('fellow', $rows))->toBeFalse();
+})->with([
+    'no role rows' => [null],
+    'an empty list' => [[]],
+    'an empty row' => [[facultyRoleRow([])]],
+    'a blank title payload' => [[facultyRoleRow(['title' => ['mode' => 'structured', 'configuration' => 'faculty', 'role' => null], 'department' => ['cardiology']])]],
+    'a blank unstructured title' => [[facultyRoleRow(['title' => ['mode' => 'unstructured', 'value' => '  '], 'department' => ['cardiology']])]],
+    'a title alone' => [[facultyRoleRow(['title' => 'Professor', 'department' => []])]],
+    'a department alone' => [[facultyRoleRow(['department' => ['cardiology']])]],
+    'title and department in different rows' => [[facultyRoleRow(['title' => 'Professor']), facultyRoleRow(['department' => ['cardiology']])]],
+    'a disabled row' => [[facultyRoleRow(['title' => 'Professor', 'department' => ['cardiology'], 'enabled' => false])]],
+    'another kind of row' => [[['type' => 'staff_role_title', 'title' => 'Professor', 'department' => ['cardiology']]]],
+]);
+
+it('keeps a resident with a complete faculty role ineligible', function (): void {
+    expect(clinicalProviderTraineeQualifies('resident', [facultyRoleRow(['title' => 'Professor', 'department' => ['cardiology']])]))->toBeFalse();
+});
+
+it('matches no row for an exception that names no sub-field or set', function (array $unless): void {
+    $rules = [['field' => 'trainee_type', 'operator' => 'not_equals', 'value' => 'fellow', 'unless' => $unless]];
+
+    expect(clinicalProviderQualifiesUnder($rules, ['trainee_type' => 'fellow', 'job_title' => [facultyRoleRow(['title' => 'Professor'])]]))->toBeFalse();
+})->with([
+    'no sub-fields' => [['field' => 'job_title', 'operator' => 'has_replicator_row', 'set' => 'faculty_role_title', 'filled' => []]],
+    'no set' => [['field' => 'job_title', 'operator' => 'has_replicator_row', 'filled' => ['title']]],
+    'a sub-field that is not a handle' => [['field' => 'job_title', 'operator' => 'has_replicator_row', 'set' => 'faculty_role_title', 'filled' => [1]]],
+]);

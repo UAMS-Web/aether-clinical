@@ -8,6 +8,7 @@ use Statamic\Entries\Entry;
 use Statamic\Facades\GlobalSet;
 use Statamic\Globals\Variables;
 use Statamic\Stache\Repositories\EntryRepository as StacheEntryRepository;
+use UAMSWeb\Aether\Clinical\Support\Spotlights\HiddenSpotlights;
 
 /**
  * Answers one question for the clinical provider lens: does anything render
@@ -228,7 +229,7 @@ final readonly class ProviderProfileBodyResolver
 
             $related = $this->entries->find($id);
 
-            if ($related instanceof Entry && $related->status() === 'published' && $related->value('editors_only') !== true) {
+            if ($related instanceof Entry && $related->status() === 'published' && $related->value('editors_only') !== true && ! app(HiddenSpotlights::class)->isHidden($related)) {
                 return true;
             }
         }
