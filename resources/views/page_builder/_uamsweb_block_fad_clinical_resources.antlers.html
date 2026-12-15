@@ -38,13 +38,14 @@
 			{{ if clinical_resources }}
 				{{# Editor-curated selection - render exactly the picked resources. #}}
 				<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-					{{ clinical_resources }}
+					{{ $listed_resources = clinical_resources | without_hidden_spotlights }}
+					{{ $listed_resources }}
 						{{ partial:clinical_resources/card fad_facet="true" card_align="left" }}
-					{{ /clinical_resources }}
+					{{ /$listed_resources }}
 				</div>
 			{{ else }}
 				{{# No curation → every clinical resource, newest first. #}}
-				{{ collection:clinical_resources sort="date:desc" as="resources" }}
+				{{ collection:clinical_resources sort="date:desc" query_scope="hide_editors_only_spotlights" as="resources" }}
 					{{ if no_results }}
 						<p class="resources-empty">No clinical resources found.</p>
 					{{ else }}

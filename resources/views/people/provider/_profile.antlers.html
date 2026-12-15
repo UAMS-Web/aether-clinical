@@ -362,11 +362,13 @@
 	gets no empty heading (UAMS-Web/uams-statamic-archive#1693, UAMS-Web/uams-statamic-archive#2422). Publication filtering itself comes from that
 	augmentation (`StatusQueryBuilder`), not from anything here.
 #}}
+{{# Without the spotlights of "Editors Only" providers. #}}
+{{ $listed_resources = clinical_resources | without_hidden_spotlights }}
 {{
 	partial:page_builder/uamsweb_block
 	block_id="provider-resources"
 	block_class="profile-resources"
-	:when="clinical_resources | count"
+	:when="$listed_resources | length"
 }}
 	{{ partial:page_builder/components/container_row }}
 		{{
@@ -376,9 +378,9 @@
 		}}
 		<div class="col-12">
 			<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-				{{ clinical_resources }}
+				{{ $listed_resources }}
 					{{ partial:clinical_resources/card card_align="left" }}
-				{{ /clinical_resources }}
+				{{ /$listed_resources }}
 			</div>
 		</div>
 		{{ if provider_resources_url }}

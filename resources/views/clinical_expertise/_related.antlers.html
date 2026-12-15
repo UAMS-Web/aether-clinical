@@ -25,7 +25,9 @@
 {{# Hand-picked relations, without their "Editors Only" entries. #}}
 {{ $listed_locations = clinical_locations | without_editors_only }}
 {{ $listed_areas = clinical_expertise_related | without_editors_only:title }}
-{{ if eligible_providers || $listed_locations || $listed_areas || clinical_conditions || clinical_services || clinical_resources }}
+{{# Without the spotlights of "Editors Only" providers. #}}
+{{ $listed_resources = clinical_resources | without_hidden_spotlights:newest }}
+{{ if eligible_providers || $listed_locations || $listed_areas || clinical_conditions || clinical_services || $listed_resources }}
 	<div class="aoe-related">
 		{{ partial:related_list :entries="eligible_providers" heading="Related Clinical Providers" jump_link="Providers" section_class="aoe-related-section aoe-related-providers" heading_class="aoe-related-title" list_class="aoe-related-list" }}
 
@@ -52,14 +54,14 @@
 
 		{{ partial:related_list :entries="clinical_services" heading="Related Treatments and Procedures" jump_link="Treatments & Procedures" section_class="aoe-related-section aoe-related-services" heading_class="aoe-related-title" list_class="aoe-related-list" }}
 
-		{{ if clinical_resources }}
-			{{ $resource_count = clinical_resources | count }}
+		{{ if $listed_resources }}
+			{{ $resource_count = $listed_resources | length }}
 			<section class="aoe-related-section aoe-related-resources" id="related-resources" aria-labelledby="related-resources-title">
 				<h2 class="aoe-related-title" id="related-resources-title" data-jump-link="Resources">Related Resources</h2>
 				<div class="card-list">
-					{{ clinical_resources sort="date:desc" limit="4" }}
+					{{ $listed_resources limit="4" }}
 						{{ partial:clinical_resources/card card_align="left" }}
-					{{ /clinical_resources }}
+					{{ /$listed_resources }}
 				</div>
 				{{ if $resource_count > 4 }}
 					<div class="more">
