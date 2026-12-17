@@ -349,6 +349,20 @@ tabs:
               validate:
                 - required
                 - sometimes
+          -
+            handle: service_areas
+            field:
+              type: list
+              display: 'Service Areas'
+              instructions: 'The places a mobile unit serves, such as a city, a county or a ZIP code, at most 20. They appear on the profile in this order and are read by the structured data and the Business Profile sync.'
+              add_row: 'Add Service Area'
+              localizable: false
+              replicator_preview: false
+              if:
+                location_types: 'contains mobile-unit'
+              validate:
+                - array
+                - 'max:20'
   parking_information:
     display: 'Parking Information'
     sections:
