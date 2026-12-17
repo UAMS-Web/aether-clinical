@@ -151,3 +151,13 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Decision.** `composer.json` requires `statamic/cms` `^6.43.2`, as every repository now does.
 
 **Why.** `uams-web/patches-statamic-cms` pins an exact 6.43 release and the version in use is on that line or later, so the older releases the constraint allowed were not tested.
+
+## 2026-12-17: A mobile unit is an ordinary location with a `mobile-unit` term and one stored service-area list (UAMS-Web/aether-clinical#230)
+
+**Decision.** A mobile unit stays a location: its address is its home base, labeled as such, and the `mobile-unit` term of `location_types` marks it. Its service areas, up to 20, live once in a new `service_areas` list on the location, read by the profile, the `areaServed` structured data and the Business Profile sync. Whether Get Directions is offered follows the unit's case: a unit with variable hours is a service-area business and gets none, and one with premises hours keeps it. The sync gets service-area support, with the address hidden, once, in `uams-web/aether-listings-management`, and none in the WordPress plugin. Both current units stay excluded from Business Profile until then.
+
+**Why.** Each fact is stored once and has several readers. The stored list is the only fact with no home today, and the sync's long-term home is the add-on (`UAMS-Web/uams-statamic#418`). Both live profiles carry one real street address, have variable hours on, and keep their schedule in an external calendar.
+
+**Rejected.** A mobile location type that swaps the address block for a stops schedule: a second blueprint shape every address reader must branch on, and it discards an address both profiles hold. A home base plus a dated stops list: a second copy of a schedule that already lives in a calendar, to be revisited when the add-on becomes the source of truth for where a unit is or a third unit appears. Copy only with no stored list: the service areas would live in sync configuration and in profile prose.
+
+**Companion.** `UAMS-Web/aether-clinical#230`, with the follow-ups `UAMS-Web/aether-clinical#231`, `UAMS-Web/aether-clinical#232`, `UAMS-Web/aether-listings-management#329` and `UAMS-Web/uams-statamic#2119`.
