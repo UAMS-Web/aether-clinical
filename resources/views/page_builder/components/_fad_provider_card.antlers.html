@@ -59,7 +59,7 @@
 			<ul class="card-locations">
 				{{ $card_locations }}
 					<li class="card-location">
-						<span class="location-name">{{ title | sanitize }}</span>{{ if resolved_city }}<span class="location-separator" aria-hidden="true"> &#8212; </span><span class="location-city">{{ resolved_city | sanitize }}</span>{{ /if }}
+						<span class="location-name">{{ title | sanitize }}</span>{{ if resolved_city && ! is_mobile_unit }}<span class="location-separator" aria-hidden="true"> &#8212; </span><span class="location-city">{{ resolved_city | sanitize }}</span>{{ /if }}
 					</li>
 				{{ /$card_locations }}
 			</ul>

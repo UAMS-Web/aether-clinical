@@ -8,7 +8,8 @@
 	      so there are no dangling separators. The address is the universal source: the
 	      `map` coordinate is populated only for standalone locations, while the
 	      `resolved_*` computeds also answer for a child or a location inside a facility.
-	      Renders nothing when no address part exists.
+	      Renders nothing when no address part exists, and nothing for a mobile unit
+	      (`is_mobile_unit`, UAMS-Web/aether-clinical#231), whose stored address is not shown.
 
 	      Parameters: `name`, the location name for the accessible label; `class`, the
 	      link's classes (default `btn btn-outline-primary`).
@@ -18,6 +19,6 @@
 {{ if resolved_city }}{{ $directions_dest += ($directions_dest ? ', ' : '') + resolved_city }}{{ /if }}
 {{ if resolved_state }}{{ $directions_dest += ($directions_dest ? ', ' : '') + resolved_state }}{{ /if }}
 {{ if resolved_postal_code }}{{ $directions_dest += ($directions_dest ? ' ' : '') + resolved_postal_code }}{{ /if }}
-{{ if $directions_dest }}
+{{ if $directions_dest && ! is_mobile_unit }}
 	<a href="https://www.google.com/maps/dir/?api=1&amp;destination={{ $directions_dest | rawurlencode }}" class="{{ class ?? 'btn btn-outline-primary' }}" target="_blank" rel="noopener noreferrer" aria-label="Get directions to {{ name | striptags | sanitize }}">Get Directions</a>
 {{ /if }}

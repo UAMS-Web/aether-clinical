@@ -67,12 +67,29 @@ function parentLocation(array $values, mixed $url = '/locations/parent'): Entry
  *
  * @command vendor/bin/pest tests/Integration/Services/ComputedFields/Registration/ClinicalLocationsStructureComputedsRegistrarTest.php
  */
-it('registers the parent name and URL computeds on clinical_locations', function (): void {
+it('registers the parent name and URL computeds and the mobile-unit flag on clinical_locations', function (): void {
     $captured = locationsStructureComputeds();
 
-    expect(array_keys($captured))->toBe(['parent_location_name', 'parent_location_url'])
-        ->and(array_column($captured, 0))->toBe(['clinical_locations', 'clinical_locations']);
+    expect(array_keys($captured))->toBe(['parent_location_name', 'parent_location_url', 'is_mobile_unit'])
+        ->and(array_column($captured, 0))->toBe(['clinical_locations', 'clinical_locations', 'clinical_locations']);
 });
+
+it('flags a location carrying the mobile-unit term, in either stored form', function (mixed $types, bool $expected): void {
+    $captured = locationsStructureComputeds();
+    $location = Mockery::mock(Entry::class);
+    $location->shouldReceive('get')->with('location_types')->andReturn($types);
+
+    expect(($captured['is_mobile_unit'][1])($location, null))->toBe($expected);
+})->with([
+    'slug in a list' => [['clinic', 'mobile-unit'], true],
+    'prefixed slug' => [['location_types::mobile-unit'], true],
+    'a bare slug' => ['mobile-unit', true],
+    'other types only' => [['clinic', 'pharmacy'], false],
+    'a near miss' => [['mobile-units', 'mobile'], false],
+    'empty list' => [[], false],
+    'unset' => [null, false],
+    'a non-string entry' => [[7, null], false],
+]);
 
 it('names the parent by its generic name over its title, and links its URL', function (): void {
     $captured = locationsStructureComputeds();
