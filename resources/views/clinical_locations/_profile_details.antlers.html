@@ -104,6 +104,21 @@
 	</section>
 {{ /if }}
 
+{{# Serves (UAMS-Web/aether-clinical#232). The places a mobile unit serves, in the order the
+	editor entered them, from the stored `service_areas` list that the structured data and the
+	Business Profile sync also read. Renders only when the list has an entry, so every other
+	location is unchanged. `sanitize` on every value: these are editor-entered. #}}
+{{ if service_areas }}
+	<section class="location-service-areas" id="service-areas">
+		<h2 data-jump-link="Serves">Serves</h2>
+		<ul class="location-service-area-list">
+			{{ service_areas }}
+				{{ if value | trim }}<li>{{ value | trim | sanitize }}</li>{{ /if }}
+			{{ /service_areas }}
+		</ul>
+	</section>
+{{ /if }}
+
 {{# Parking and directions (UAMS-Web/uams-statamic-archive#2389). The same rule: read the `resolved_*` computeds UAMS-Web/uams-statamic-archive#976
 	registered on this collection, which already walk a wing to its building and a child
 	location to its parent. The facility's name comes from `resolved_parking_facility_name`,

@@ -70,6 +70,10 @@ A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `n
 
 Registered in the `uams_health` group: `uamsweb_block_fad_expertise` (Areas of Expertise), `uamsweb_block_fad_clinical_resources` (Clinical Resources), `uamsweb_block_fad_locations` (Locations) and `uamsweb_block_fad_providers` (Providers).
 
+## Location fields read by other add-ons
+
+A `clinical_locations` entry carries a `service_areas` list: the places a mobile unit serves, such as a city, a county or a ZIP code, up to 20, in the order they are entered. The field shows in the Control Panel only when the location carries the `mobile-unit` term of the `location_types` taxonomy, and the stored list is kept if the term is removed later. A twenty-first entry fails validation. The location profile shows the list as a "Serves" section when it has an entry, and shows nothing otherwise. The handle is the one the structured data and the Business Profile sync read, so renaming it breaks both. The single-term `regions` field is separate and stays the region used for filtering.
+
 ## Validation messages
 
 The `specialty_taxonomy_term_type` rule reports five messages, which the add-on ships in `lang/en/validation.php` and reads as `aether-clinical::validation.specialty_taxonomy_term_type.<key>`: `invalid_rule_config`, `not_found`, `wrong_taxonomy`, `wrong_type` and `wrong_medical_query`. A host changes a line by defining the same key in `lang/vendor/aether-clinical/en/validation.php`; a key it leaves out keeps the add-on's text. A copy under `lang/vendor/statamic/` no longer applies.
