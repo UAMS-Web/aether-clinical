@@ -17,11 +17,20 @@ use Statamic\Structures\Page;
  * `{{ parent }}` is not exposed in the collection-tag listing augmentation: these
  * computeds surface it as ordinary augmented keys the card can read in the loop. A
  * top-level location has no tree parent, so both resolve to `null`.
+ *
+ * It also registers `is_mobile_unit` (UAMS-Web/aether-clinical#231): the one place the
+ * `mobile-unit` term of `location_types` is named, so every view that hides a mobile unit's
+ * address, map pin and Get Directions button reads the same flag.
  */
 final class ClinicalLocationsStructureComputedsRegistrar
 {
     /**
-     * Register the parent-location name and URL computeds on `clinical_locations`.
+     * The slug of the `location_types` term that marks a mobile unit.
+     */
+    public const string MOBILE_UNIT_TERM = 'mobile-unit';
+
+    /**
+     * Register the parent-location name and URL computeds and the mobile-unit flag on `clinical_locations`.
      */
     public function register(): void
     {
@@ -44,6 +53,23 @@ final class ClinicalLocationsStructureComputedsRegistrar
                 return is_string($url) ? $url : null;
             }
         );
+
+        // Whether the location carries the `mobile-unit` term, which hides its address, map pin and
+        // Get Directions button (UAMS-Web/aether-clinical#231). A terms field stores a slug, or
+        // `location_types::<slug>` on a field spanning taxonomies, so both forms count.
+        Collection::computed(
+            'clinical_locations',
+            'is_mobile_unit',
+            static fn (Entry $entry, mixed $_stored): bool => self::isMobileUnit($entry->get('location_types'))
+        );
+    }
+
+    /**
+     * Whether a stored `location_types` value includes the mobile-unit term.
+     */
+    private static function isMobileUnit(mixed $types): bool
+    {
+        return array_any(is_array($types) ? $types : [$types], fn ($type): bool => is_string($type) && in_array($type, [self::MOBILE_UNIT_TERM, 'location_types::'.self::MOBILE_UNIT_TERM], true));
     }
 
     /**

@@ -52,8 +52,9 @@
 			renders nothing when the coordinate or tile provider is absent).
 			`resolved_map` rather than the stored `map`: a child that does not own its
 			map group shows its parent's pin, and a location inside a facility shows
-			none (UAMS-Web/uams-statamic-archive#2608). #}}
-		{{ if resolved_map }}
+			none (UAMS-Web/uams-statamic-archive#2608). A mobile unit shows no pin
+			(`is_mobile_unit`, UAMS-Web/aether-clinical#231), though the pin stays stored. #}}
+		{{ if resolved_map && ! is_mobile_unit }}
 			<section class="location-map">
 				{{ partial:map :coordinate="resolved_map" :label="title" height="360" }}
 			</section>

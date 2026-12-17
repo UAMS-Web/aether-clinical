@@ -78,7 +78,7 @@
 			{{ if short_desc }}
 				<div class="card-text" itemprop="https://schema.org/description">{{ short_desc | sanitize }}</div>
 			{{ /if }}
-			{{ if resolved_city || resolved_street_address }}
+			{{ if (resolved_city || resolved_street_address) && ! is_mobile_unit }}
 				{{# Compact address for the directory card (UAMS-Web/uams-statamic-archive#63), from the resolved computeds. #}}
 				<p class="card-address" itemprop="https://schema.org/address" itemscope itemtype="https://schema.org/PostalAddress">
 					{{ if resolved_street_address }}<span itemprop="https://schema.org/streetAddress">{{ resolved_street_address | sanitize }}</span>{{ /if }}

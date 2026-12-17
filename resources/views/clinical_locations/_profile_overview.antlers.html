@@ -12,7 +12,7 @@
 	uses (`clinical_locations/directions_link`, which renders nothing without an address
 	part). The parking link jumps to the Parking and Directions section, so it shows
 	under the same condition that section does. #}}
-{{ $has_directions = resolved_street_address || resolved_city || resolved_state || resolved_postal_code }}
+{{ $has_directions = (resolved_street_address || resolved_city || resolved_state || resolved_postal_code) && ! is_mobile_unit }}
 {{ $has_parking_section = resolved_parking_facility_name || resolved_parking_instructions || resolved_directions_from_parking }}
 {{ if $has_directions || $has_parking_section }}
 	<p class="location-actions">

@@ -85,7 +85,7 @@
 	is already the option's label rather than its key.
 
 	`sanitize` on every value: these are editor-entered and Antlers is raw by default. #}}
-{{ if resolved_street_address || resolved_city || resolved_state || resolved_postal_code || resolved_facility_name || resolved_facility_level || resolved_suite }}
+{{ if ! is_mobile_unit && (resolved_street_address || resolved_city || resolved_state || resolved_postal_code || resolved_facility_name || resolved_facility_level || resolved_suite) }}
 	<section class="location-address">
 		<h2>Address</h2>
 		{{ if resolved_facility_name || resolved_facility_level || resolved_suite }}
