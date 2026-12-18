@@ -253,6 +253,17 @@ it('labels the page controls, hides them in the server HTML and adds a polite st
         ->and($html)->toContain("window.Alpine.data('fadTablePager'");
 });
 
+it('lets the page buttons wrap through the style object rather than a markup style attribute', function (): void {
+    // Seven or more page buttons are wider than a 320 px container, so the group must wrap (UAMS-Web/aether-clinical#246).
+    $html = renderLocationTable([tableLocation('Main Campus')], [], ['paginate' => true, 'per_page' => 5]);
+
+    expect($html)->toContain("list.style.display = 'flex';")
+        ->and($html)->toContain("list.style.flexWrap = 'wrap';")
+        ->and($html)->toContain("list.style.gap = '0.25rem';")
+        ->and($html)->not->toContain("'btn-group'")
+        ->and($html)->not->toMatch('/<(?:nav|div)[^>]*\bstyle=/');
+});
+
 it('falls back to 12 rows a page for a missing, zero, negative or empty page size', function (mixed $perPage): void {
     $html = renderLocationTable([tableLocation('Main Campus')], [], ['paginate' => true, 'per_page' => $perPage]);
 

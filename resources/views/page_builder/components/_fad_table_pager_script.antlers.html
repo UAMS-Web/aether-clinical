@@ -58,7 +58,12 @@
 						var number;
 						var self = this;
 
-						list.className = 'btn-group';
+						// Wrap rather than overflow: seven or more page buttons are wider than a narrow container (UAMS-Web/aether-clinical#246).
+						// Set through the style object, which a style-src nonce policy does not block, unlike a style attribute in markup.
+						list.className = 'fad-table-pager-controls';
+						list.style.display = 'flex';
+						list.style.flexWrap = 'wrap';
+						list.style.gap = '0.25rem';
 						this.previous = this.control('Previous', function () {
 							this.show(this.page - 1, true);
 						});
