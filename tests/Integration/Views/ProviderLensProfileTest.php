@@ -708,7 +708,10 @@ it('renders no subtitle, not the job title, when a provider has no resolvable sp
 it('renders no subtitle at all when a provider has neither title', function (): void {
     $html = renderProviderLensBody(providerIdentityScope());
 
-    expect($html)->not->toContain('class="subtitle');
+    // A failure prints the rendered subtitle element, so a flaky run names the text that leaked in (UAMS-Web/aether-clinical#256)
+    $subtitle = preg_match('/<span class="subtitle[^>]*>.*?<\/span>/s', $html, $matches) === 1 ? $matches[0] : '';
+
+    $this->assertStringNotContainsString('class="subtitle', $html, 'rendered: '.$subtitle);
 });
 
 it('substitutes the resident title for the specialization, as WordPress does', function (): void {
