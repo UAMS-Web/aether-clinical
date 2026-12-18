@@ -706,10 +706,12 @@ it('renders no subtitle, not the job title, when a provider has no resolvable sp
 });
 
 it('renders no subtitle at all when a provider has neither title', function (): void {
-    $html = renderProviderLensBody(providerIdentityScope());
+    // `clinical_title` is set to '' rather than left absent. An absent key resolved to "Title 3", the last row of an earlier
+    // table test's render, on remote runs only (UAMS-Web/aether-clinical#256), so the scope states the provider has none.
+    $html = renderProviderLensBody(providerIdentityScope() + ['clinical_title' => '']);
 
-    // Pest prints a failing `not->toContain` as the whole body and drops any message, so the leaked element is compared as a
-    // value: a failure shows its text (UAMS-Web/aether-clinical#256)
+    // The leaked element is compared as a value because Pest prints a failing `not->toContain` as the whole body and drops a
+    // message: a failure shows the text of any subtitle that renders
     $at = strpos($html, 'class="subtitle');
     $leaked = $at === false ? '' : substr($html, $at, 240);
 
