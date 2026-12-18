@@ -41,9 +41,23 @@
 			}}
 		{{ /if }}
 
-		{{# The live card directory. `fad_facet` has each card emit its facet data-*. #}}
-		{{ collection:clinical_locations editors_only:isnt="true" sort="title:asc" paginate="12" as="locations" }}
-			{{ partial:clinical_locations/list_body fad_facet="true" }}
-		{{ /collection:clinical_locations }}
+		{{ if layout == 'table' }}
+			{{# Layout Table (UAMS-Web/aether-clinical#239): the same locations, published and not Editors Only,
+			    in the same order, as a table. Nothing narrows the list here either, and the cards' own
+			    twelve-a-page paging is not applied: the editor's `table_paginate` decides whether the
+			    rows are paged, and every row is in the HTML either way. #}}
+			{{ $fad_namespace = {page_builder_block_auto_id} }}
+			{{ collection:clinical_locations editors_only:isnt="true" sort="title:asc" as="locations" }}
+				{{ if no_results }}{{ else }}
+					{{ partial:page_builder/components/fad_location_table :fad_table_items="locations" :fad_table_caption="block_heading" :fad_table_columns="table_columns"
+						:fad_table_paginate="table_paginate" :fad_table_per_page="table_per_page" :fad_table_namespace="$fad_namespace" }}
+				{{ /if }}
+			{{ /collection:clinical_locations }}
+		{{ else }}
+			{{# The live card directory. `fad_facet` has each card emit its facet data-*. #}}
+			{{ collection:clinical_locations editors_only:isnt="true" sort="title:asc" paginate="12" as="locations" }}
+				{{ partial:clinical_locations/list_body fad_facet="true" }}
+			{{ /collection:clinical_locations }}
+		{{ /if }}
 	{{ /partial:page_builder/uamsweb_block_fad }}
 {{ /if }}

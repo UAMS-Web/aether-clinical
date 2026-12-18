@@ -1,0 +1,129 @@
+{{#
+	@name Find-a-Doc Table Pager Script
+	@desc The `fadTablePager` Alpine component the paginated Find-a-Doc tables share (UAMS-Web/aether-clinical#238, UAMS-Web/aether-clinical#239): one nonce-carrying inline script that registers the component once per page, however many paginated tables the page holds. The component shows one page of the table's `tr[data-fad-row]` rows at a time by setting `hidden` on the others, builds Previous, Next and numbered buttons inside the table's `nav`, reveals the `nav` only when there is more than one page, marks the current page with `aria-current="page"`, and writes the visible range to the table's `[data-fad-pager-status]` region on a page change. It uses methods and plain properties only, which the Alpine CSP build allows.
+	The markup it binds to is rendered by `fad_provider_table` and `fad_location_table`.
+#}}
+
+{{# Registered once per page, however many paginated tables it holds. #}}
+<script nonce="{{ csp_nonce }}">
+	(function () {
+		var register = function () {
+			if (window.fadTablePagerRegistered || !window.Alpine) {
+				return;
+			}
+
+			window.fadTablePagerRegistered = true;
+
+			window.Alpine.data('fadTablePager', function () {
+				return {
+					page: 1,
+					pages: 1,
+					perPage: 12,
+					rows: [],
+					buttons: [],
+					previous: null,
+					next: null,
+					init: function () {
+						var root = this.$el;
+						var nav = root.querySelector('nav');
+
+						this.perPage = parseInt(root.getAttribute('data-per-page'), 10) || 12;
+						this.rows = Array.prototype.slice.call(root.querySelectorAll('tbody tr[data-fad-row]'));
+						this.pages = Math.max(1, Math.ceil(this.rows.length / this.perPage));
+						this.status = root.querySelector('[data-fad-pager-status]');
+
+						if (this.pages < 2 || !nav) {
+							return;
+						}
+
+						this.build(nav);
+						nav.hidden = false;
+						this.show(1, false);
+					},
+					control: function (label, onClick) {
+						var button = document.createElement('button');
+						var self = this;
+
+						button.type = 'button';
+						button.className = 'btn btn-outline-primary btn-sm';
+						button.textContent = label;
+						button.addEventListener('click', function () {
+							onClick.call(self);
+						});
+
+						return button;
+					},
+					build: function (nav) {
+						var list = document.createElement('div');
+						var number;
+						var self = this;
+
+						list.className = 'btn-group';
+						this.previous = this.control('Previous', function () {
+							this.show(this.page - 1, true);
+						});
+						this.next = this.control('Next', function () {
+							this.show(this.page + 1, true);
+						});
+						list.appendChild(this.previous);
+
+						for (number = 1; number <= this.pages; number += 1) {
+							(function (target) {
+								var button = self.control(String(target), function () {
+									this.show(target, true);
+								});
+
+								button.setAttribute('aria-label', 'Page ' + target);
+								self.buttons.push(button);
+								list.appendChild(button);
+							}(number));
+						}
+
+						list.appendChild(this.next);
+						nav.appendChild(list);
+					},
+					show: function (target, announce) {
+						var first;
+						var last;
+						var index;
+
+						if (target < 1 || target > this.pages) {
+							return;
+						}
+
+						this.page = target;
+						first = (target - 1) * this.perPage;
+						last = Math.min(first + this.perPage, this.rows.length);
+
+						for (index = 0; index < this.rows.length; index += 1) {
+							this.rows[index].hidden = index < first || index >= last;
+						}
+
+						for (index = 0; index < this.buttons.length; index += 1) {
+							if (index + 1 === target) {
+								this.buttons[index].setAttribute('aria-current', 'page');
+								this.buttons[index].className = 'btn btn-primary btn-sm';
+							} else {
+								this.buttons[index].removeAttribute('aria-current');
+								this.buttons[index].className = 'btn btn-outline-primary btn-sm';
+							}
+						}
+
+						this.previous.setAttribute('aria-disabled', target === 1 ? 'true' : 'false');
+						this.next.setAttribute('aria-disabled', target === this.pages ? 'true' : 'false');
+
+						if (announce && this.status) {
+							this.status.textContent = 'Showing ' + (first + 1) + ' to ' + last + ' of ' + this.rows.length;
+						}
+					}
+				};
+			});
+		};
+
+		if (window.Alpine) {
+			register();
+		} else {
+			document.addEventListener('alpine:init', register);
+		}
+	}());
+</script>
