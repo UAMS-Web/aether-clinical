@@ -87,6 +87,23 @@ fields:
       validate:
         - required
   -
+    handle: layout
+    field:
+      type: button_group
+      display: Layout
+      instructions: 'Cards shows each provider as a card with a portrait. Table shows a plain list of names and titles. Table is available while reader filtering is off, and a block with reader filtering on always shows cards.'
+      options:
+        -
+          key: cards
+          value: Cards
+        -
+          key: table
+          value: Table
+      default: cards
+      localizable: false
+      if:
+        enable_filtering: 'equals false'
+  -
     handle: more_query
     field: aether-page-builder::uamsweb_common_block.more_query
   -
