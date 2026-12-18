@@ -254,3 +254,43 @@ it('prints no description element from the shared block header when the descript
     'empty description' => ['', false],
     'a description' => ['Who cares for you', true],
 ]);
+
+it('renders the Areas of Expertise and Clinical Resources blocks when the editor leaves the description empty', function (string $template, string $marker, mixed $description): void {
+    $html = editorsOnlyRender($template, [
+        'block_heading' => 'Our block',
+        'block_description' => $description,
+        'background_color' => 'bg-white',
+        'more_query' => true,
+        'more_heading' => 'More',
+        'more_button_text' => 'All',
+        'more_button_url' => '/all',
+        'expertise' => [['title' => 'Open Page']],
+    ]);
+
+    expect($html)->toContain($marker);
+})->with([
+    'expertise, no description' => ['{{ partial:page_builder/uamsweb_block_fad_expertise }}', 'Open Page', null],
+    'expertise, empty description' => ['{{ partial:page_builder/uamsweb_block_fad_expertise }}', 'Open Page', ''],
+    'expertise, a description' => ['{{ partial:page_builder/uamsweb_block_fad_expertise }}', 'Open Page', 'What we treat'],
+    'clinical resources, no description' => ['{{ partial:page_builder/uamsweb_block_fad_clinical_resources }}', 'clinical-resource-list', null],
+    'clinical resources, empty description' => ['{{ partial:page_builder/uamsweb_block_fad_clinical_resources }}', 'clinical-resource-list', ''],
+    'clinical resources, a description' => ['{{ partial:page_builder/uamsweb_block_fad_clinical_resources }}', 'clinical-resource-list', 'What to read'],
+]);
+
+it('still leaves the Areas of Expertise and Clinical Resources blocks out when the heading is missing', function (string $template, string $marker): void {
+    $html = editorsOnlyRender($template, [
+        'block_heading' => null,
+        'block_description' => 'A description alone is not enough',
+        'background_color' => 'bg-white',
+        'more_query' => true,
+        'more_heading' => 'More',
+        'more_button_text' => 'All',
+        'more_button_url' => '/all',
+        'expertise' => [['title' => 'Open Page']],
+    ]);
+
+    expect($html)->not->toContain($marker);
+})->with([
+    'expertise' => ['{{ partial:page_builder/uamsweb_block_fad_expertise }}', 'Open Page'],
+    'clinical resources' => ['{{ partial:page_builder/uamsweb_block_fad_clinical_resources }}', 'clinical-resource-list'],
+]);
