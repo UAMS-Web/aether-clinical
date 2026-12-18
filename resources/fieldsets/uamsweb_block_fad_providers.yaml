@@ -18,8 +18,6 @@ fields:
     field: aether-page-builder::uamsweb_common_block.description_textarea_centered
     config:
       display: 'Block Description'
-      validate:
-        - required
   -
     handle: section_filtering
     field:

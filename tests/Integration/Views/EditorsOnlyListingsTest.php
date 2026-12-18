@@ -91,6 +91,33 @@ function editorsOnlyEntry(string $collection, string $slug, string $title, bool 
 }
 
 /**
+ * Save one public and one Editors Only provider, both eligible and searchable.
+ */
+function editorsOnlySeedProviders(): void
+{
+    /** @var Collection $people */
+    $people = CollectionFacade::make('people');
+    $people->save();
+
+    foreach (['Open' => false, 'Staff' => true] as $name => $editorsOnly) {
+        $person = editorsOnlyEntry('people', strtolower($name).'-person', $name.' Person', $editorsOnly);
+        $person->merge([
+            'uams_worker_query' => true,
+            'uams_worker_subtype' => 'employee',
+            'uams_employee_subtype' => 'regular',
+            'trainee_type' => 'none',
+            'clinical_role_query' => true,
+            'direct_patient_care_query' => true,
+            'clinical_locations' => ['clinical_locations-open-page'],
+            'credentials' => ['md'],
+            // aether-people computes this on a site; the test host registers no such computed field
+            'searchable' => true,
+        ]);
+        $person->saveQuietly();
+    }
+}
+
+/**
  * Render a partial of the add-on.
  *
  * @param  array<string, mixed>  $context
@@ -150,26 +177,7 @@ it('leaves a picked Editors Only page out of the Areas of Expertise block, whate
 })->with(['on a public page' => [false], 'on an Editors Only page' => [true]]);
 
 it('leaves an Editors Only provider out of the provider directory and the Providers block', function (string $template): void {
-    /** @var Collection $people */
-    $people = CollectionFacade::make('people');
-    $people->save();
-
-    foreach (['Open' => false, 'Staff' => true] as $name => $editorsOnly) {
-        $person = editorsOnlyEntry('people', strtolower($name).'-person', $name.' Person', $editorsOnly);
-        $person->merge([
-            'uams_worker_query' => true,
-            'uams_worker_subtype' => 'employee',
-            'uams_employee_subtype' => 'regular',
-            'trainee_type' => 'none',
-            'clinical_role_query' => true,
-            'direct_patient_care_query' => true,
-            'clinical_locations' => ['clinical_locations-open-page'],
-            'credentials' => ['md'],
-            // aether-people computes this on a site; the test host registers no such computed field
-            'searchable' => true,
-        ]);
-        $person->saveQuietly();
-    }
+    editorsOnlySeedProviders();
 
     $html = editorsOnlyRender($template, [
         'block_heading' => 'Our providers',
@@ -186,4 +194,63 @@ it('leaves an Editors Only provider out of the provider directory and the Provid
 })->with([
     'directory' => ['{{ partial:people/provider/listing }}'],
     'block' => ['{{ partial:page_builder/uamsweb_block_fad_providers }}'],
+]);
+
+it('renders the Providers and Locations blocks when the editor leaves the description empty', function (string $template, string $card, mixed $description): void {
+    editorsOnlySeedProviders();
+
+    $html = editorsOnlyRender($template, [
+        'block_heading' => 'Our block',
+        'block_description' => $description,
+        'background_color' => 'bg-white',
+        'more_query' => true,
+        'more_heading' => 'More',
+        'more_button_text' => 'All',
+        'more_button_url' => '/all',
+    ]);
+
+    expect($html)->toContain($card);
+})->with([
+    'providers, no description' => ['{{ partial:page_builder/uamsweb_block_fad_providers }}', '<div class="card provider-card"', null],
+    'providers, empty description' => ['{{ partial:page_builder/uamsweb_block_fad_providers }}', '<div class="card provider-card"', ''],
+    'providers, a description' => ['{{ partial:page_builder/uamsweb_block_fad_providers }}', '<div class="card provider-card"', 'Who cares for you'],
+    'locations, no description' => ['{{ partial:page_builder/uamsweb_block_fad_locations }}', 'Open Page', null],
+    'locations, empty description' => ['{{ partial:page_builder/uamsweb_block_fad_locations }}', 'Open Page', ''],
+    'locations, a description' => ['{{ partial:page_builder/uamsweb_block_fad_locations }}', 'Open Page', 'Where to find us'],
+]);
+
+it('still leaves a block out when its heading is missing, so the gate dropped only the description', function (string $template, string $card): void {
+    editorsOnlySeedProviders();
+
+    $html = editorsOnlyRender($template, [
+        'block_heading' => null,
+        'block_description' => 'A description alone is not enough',
+        'background_color' => 'bg-white',
+        'more_query' => true,
+        'more_heading' => 'More',
+        'more_button_text' => 'All',
+        'more_button_url' => '/all',
+    ]);
+
+    expect($html)->not->toContain($card);
+})->with([
+    'providers' => ['{{ partial:page_builder/uamsweb_block_fad_providers }}', '<div class="card provider-card"'],
+    'locations' => ['{{ partial:page_builder/uamsweb_block_fad_locations }}', 'Open Page'],
+]);
+
+it('prints no description element from the shared block header when the description is empty', function (mixed $description, bool $expectsElement): void {
+    $header = (string) file_get_contents(dirname(__DIR__, 3).'/vendor/uams-web/aether-page-builder/resources/views/page_builder/components/_block_header.antlers.html');
+
+    $html = editorsOnlyRender($header, [
+        'heading' => 'Providers',
+        'description' => $description,
+        'block' => ['hide_block_heading' => false],
+    ]);
+
+    expect($html)->toContain('>Providers<')
+        ->and(str_contains($html, 'module-description'))->toBe($expectsElement);
+})->with([
+    'no description' => [null, false],
+    'empty description' => ['', false],
+    'a description' => ['Who cares for you', true],
 ]);
