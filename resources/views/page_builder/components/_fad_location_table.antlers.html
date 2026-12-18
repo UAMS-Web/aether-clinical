@@ -11,9 +11,16 @@
 #}}
 
 {{ if fad_table_per_page >= 1 }}{{ $fad_table_page_size = fad_table_per_page }}{{ else }}{{ $fad_table_page_size = 12 }}{{ /if }}
-{{ $show_information = fad_table_columns | contains:'general_phone' }}
-{{ $show_appointments = fad_table_columns | contains:'appointment_phone' }}
-{{ $show_fax = fad_table_columns | contains:'fax' }}
+{{# The checkboxes value arrives as a list of keys, or, where the host's checkboxes fieldtype augments it,
+    as a list of key/value/label objects; each item's `value` is the key in both shapes (UAMS-Web/aether-clinical#245). #}}
+{{ $show_information = false }}
+{{ $show_appointments = false }}
+{{ $show_fax = false }}
+{{ fad_table_columns }}
+	{{ if value == 'general_phone' }}{{ $show_information = true }}{{ /if }}
+	{{ if value == 'appointment_phone' }}{{ $show_appointments = true }}{{ /if }}
+	{{ if value == 'fax' }}{{ $show_fax = true }}{{ /if }}
+{{ /fad_table_columns }}
 
 {{ if fad_table_paginate }}
 <div class="fad-table-pager" x-data="fadTablePager" data-per-page="{{ $fad_table_page_size | sanitize }}">
