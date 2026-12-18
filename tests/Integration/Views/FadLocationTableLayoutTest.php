@@ -134,6 +134,29 @@ it('adds no column that was not chosen', function (array $columns, array $header
     'all three' => [['general_phone', 'appointment_phone', 'fax'], ['Name', 'Information', 'Appointments', 'Fax']],
 ]);
 
+it('reads the chosen columns when the host augments the checkboxes into key, value and label objects', function (array $keys, array $headers): void {
+    // The host's checkboxes fieldtype hands a template `{key, value, label}` objects, not the stored strings (UAMS-Web/aether-clinical#245).
+    $labels = ['general_phone' => 'General Information Phone Number', 'appointment_phone' => 'Appointments Phone Number', 'fax' => 'Fax'];
+    $augmented = [];
+
+    foreach ($labels as $key => $label) {
+        if (in_array($key, $keys, true)) {
+            $augmented[] = ['key' => $key, 'value' => $key, 'label' => $label];
+        }
+    }
+
+    $html = renderLocationTable([tableLocation('Main Campus')], $augmented);
+
+    preg_match_all('/<th scope="col">([^<]*)<\/th>/', $html, $found);
+
+    expect($found[1])->toBe($headers)
+        ->and(count(locationTableCells($html)[0]))->toBe(count($headers));
+})->with([
+    'general phone' => [['general_phone'], ['Name', 'Information']],
+    'fax' => [['fax'], ['Name', 'Fax']],
+    'all three' => [['general_phone', 'appointment_phone', 'fax'], ['Name', 'Information', 'Appointments', 'Fax']],
+]);
+
 it('shows no contact column for a block saved before the field existed', function (): void {
     $html = renderLocationTable([tableLocation('Main Campus')]);
 
