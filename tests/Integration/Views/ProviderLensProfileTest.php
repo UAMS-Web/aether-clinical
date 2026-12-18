@@ -12,6 +12,8 @@ use Statamic\Fields\Blueprint as StatamicBlueprint;
 use Statamic\Fields\Field;
 use Statamic\Fields\FieldsetRepository;
 use Statamic\Fields\LabeledValue;
+use Statamic\View\Antlers\Language\Runtime\GlobalRuntimeState;
+use Statamic\View\Cascade;
 use UAMSWeb\Aether\Clinical\Listeners\AddProviderFieldsToPersonBlueprint;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\CspNonceStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeUrlStandIn;
@@ -715,15 +717,15 @@ it('renders no subtitle at all when a provider has neither title', function (): 
     $at = strpos($html, 'class="subtitle');
     $leaked = $at === false ? '' : substr($html, $at, 240);
 
-    $grs = \Statamic\View\Antlers\Language\Runtime\GlobalRuntimeState::class;
+    $grs = GlobalRuntimeState::class;
     $probe = json_encode([
-        'order' => array_slice($GLOBALS['__probe_order'] ?? [], -12),
+        'order' => array_slice((array) ($GLOBALS['__probe_order'] ?? []), -12),
         'traced' => $grs::$tracedRuntimeAssignments,
         'trace' => $grs::$traceTagAssignments,
         'interp' => $grs::$interpolatedVariables,
         'layout' => $grs::$layoutVariables,
         'prefix' => $grs::$prefixState,
-        'cascadeHasTitle3' => str_contains(json_encode(app(\Statamic\View\Cascade::class)->toArray(), JSON_PARTIAL_OUTPUT_ON_ERROR) ?: '', 'Title 3'),
+        'cascadeHasTitle3' => str_contains(json_encode(app(Cascade::class)->toArray(), JSON_PARTIAL_OUTPUT_ON_ERROR) ?: '', 'Title 3'),
     ], JSON_PARTIAL_OUTPUT_ON_ERROR);
 
     expect($leaked === '' ? '' : $leaked.' PROBE '.$probe)->toBe('');

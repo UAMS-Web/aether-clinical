@@ -23,6 +23,7 @@ require_once __DIR__.'/Support/TypeNarrowing.php';
 
 // Every Integration test runs against a throwaway Stache, blueprint directory and stand-in host collections
 pest()->extend(TestCase::class)->beforeEach(function (): void {
-    $GLOBALS['__probe_order'][] = static::class.'::'.$this->name();
+    // @phpstan-ignore method.internal, offsetAccess.nonOffsetAccessible
+    $GLOBALS['__probe_order'][] = $this::class.'::'.$this->name();
     isolateStacheAndBlueprintsIn('clinical');
 })->in('Integration');
