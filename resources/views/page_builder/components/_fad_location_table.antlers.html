@@ -1,0 +1,52 @@
+{{#
+	@name Find-a-Doc Location Table
+	@desc The table form of the Find-a-Doc Locations list: one row per location with a Name column and the contact columns the editor chose (UAMS-Web/aether-clinical#239). The Name cell is the row header and links to the location profile. Rendered by the Locations block when its Layout is Table, over the same collection the cards list, so the block lists the same locations in the same order in either layout.
+
+	Pass `fad_table_items` (the collection result), `fad_table_caption` (the block heading, the table's visually hidden caption and so its accessible name) and `fad_table_columns` (the block's `table_columns` value: any of `general_phone`, `appointment_phone` and `fax`). Each chosen option adds one column, in that order. A location with no value for a column gets an empty cell, never a placeholder.
+
+	The numbers resolve as the location profile resolves them (`clinical_locations/_profile_details`): when `shared_phone_number` is on, the single `shared_phone` is both the information and the appointments number; otherwise the separate `phone` and `phone_appointment_new` apply. Numbers are `tel:` links formatted by `format_phone`. The fax number is not a link, as on the profile, and carries the profile's purpose label (Referrals Fax when `takes_referrals` is on, otherwise Records Fax) beside it. The profile shows no other appointment number: the Arkansas Children's primary and specialty numbers have no display there, so they have none here.
+
+	Pagination takes `fad_table_paginate`, `fad_table_per_page` and `fad_table_namespace` and behaves as it does in `fad_provider_table`, through the shared `fad_table_pager_script` partial. Editor-controlled text is escaped with `sanitize` because Antlers output is raw by default.
+	@set page.page_builder.uamsweb_block_fad_locations
+#}}
+
+{{ if fad_table_per_page >= 1 }}{{ $fad_table_page_size = fad_table_per_page }}{{ else }}{{ $fad_table_page_size = 12 }}{{ /if }}
+{{ $show_information = fad_table_columns | contains:'general_phone' }}
+{{ $show_appointments = fad_table_columns | contains:'appointment_phone' }}
+{{ $show_fax = fad_table_columns | contains:'fax' }}
+
+{{ if fad_table_paginate }}
+<div class="fad-table-pager" x-data="fadTablePager" data-per-page="{{ $fad_table_page_size | sanitize }}">
+{{ /if }}
+<div class="table-responsive">
+	<table class="table table-striped location-table">
+		<caption class="sr-only">{{ fad_table_caption | strip_tags | sanitize }}</caption>
+		<thead>
+			<tr>
+				<th scope="col">Name</th>
+				{{ if $show_information }}<th scope="col">Information</th>{{ /if }}
+				{{ if $show_appointments }}<th scope="col">Appointments</th>{{ /if }}
+				{{ if $show_fax }}<th scope="col">Fax</th>{{ /if }}
+			</tr>
+		</thead>
+		<tbody>
+			{{ fad_table_items }}
+				{{ $shared_number = shared_phone_number ? shared_phone : '' }}
+				{{ $display_info_phone = $shared_number ? $shared_number : phone }}
+				{{ $display_appointment_phone = $shared_number ? $shared_number : phone_appointment_new }}
+				<tr{{ if fad_table_paginate }} data-fad-row{{ /if }}>
+					<th scope="row"><a href="{{ url }}">{{ title | sanitize }}</a></th>
+					{{ if $show_information }}<td>{{ if $display_info_phone }}<a href="tel:{{ $display_info_phone | sanitize }}">{{ $display_info_phone | format_phone | sanitize }}</a>{{ /if }}</td>{{ /if }}
+					{{ if $show_appointments }}<td>{{ if $display_appointment_phone }}<a href="tel:{{ $display_appointment_phone | sanitize }}">{{ $display_appointment_phone | format_phone | sanitize }}</a>{{ /if }}</td>{{ /if }}
+					{{ if $show_fax }}<td>{{ if fax }}{{ fax | format_phone | sanitize }} <span class="fax-purpose">({{ takes_referrals ? 'Referrals Fax' : 'Records Fax' }})</span>{{ /if }}</td>{{ /if }}
+				</tr>
+			{{ /fad_table_items }}
+		</tbody>
+	</table>
+</div>
+{{ if fad_table_paginate }}
+	<nav class="fad-table-pager-nav" aria-label="{{ fad_table_caption | strip_tags | sanitize }} pages" id="{{ fad_table_namespace | sanitize }}-pager" hidden></nav>
+	<div class="sr-only" role="status" aria-live="polite" data-fad-pager-status></div>
+</div>
+	{{ partial:page_builder/components/fad_table_pager_script }}
+{{ /if }}
