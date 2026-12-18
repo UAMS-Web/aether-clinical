@@ -104,6 +104,32 @@ fields:
       if:
         enable_filtering: 'equals false'
   -
+    handle: table_paginate
+    field:
+      type: toggle
+      display: 'Paginate the table'
+      instructions: 'Show the table a page at a time, with page controls. Every row is still in the page for search engines and for readers without scripting. Off shows every row.'
+      default: false
+      localizable: false
+      if:
+        layout: 'equals table'
+  -
+    handle: table_per_page
+    field:
+      type: integer
+      display: 'Rows per page'
+      instructions: 'How many rows each page of the table shows. At least 1.'
+      default: 12
+      localizable: false
+      validate:
+        - required
+        - integer
+        - 'min:1'
+        - sometimes
+      if:
+        layout: 'equals table'
+        table_paginate: 'equals true'
+  -
     handle: more_query
     field: aether-page-builder::uamsweb_common_block.more_query
   -

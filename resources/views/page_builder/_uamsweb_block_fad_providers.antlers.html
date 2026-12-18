@@ -101,7 +101,8 @@
 					{{# Layout Table (UAMS-Web/aether-clinical#238): the same eligible, sorted providers as a
 					    two-column Name and Title table. The Layout field is hidden while reader filtering is
 					    on, and the filtering branch above wins, so there is no facet markup here. #}}
-					{{ partial:page_builder/components/fad_provider_table :fad_table_items="items" :fad_table_caption="block_heading" }}
+					{{ partial:page_builder/components/fad_provider_table :fad_table_items="items" :fad_table_caption="block_heading"
+						:fad_table_paginate="table_paginate" :fad_table_per_page="table_per_page" :fad_table_namespace="$fad_namespace" }}
 				{{ else }}
 					{{# Reader filtering off: the static list, byte-for-byte unchanged (no filter
 					    UI, no Alpine, no facet data-* on the cards). #}}

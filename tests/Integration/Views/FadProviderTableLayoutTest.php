@@ -27,13 +27,20 @@ beforeEach(function (): void {
  *
  * @param  list<array<string, mixed>>  $providers  The providers, as the block's collection yields them.
  * @param  string  $caption  The block heading.
+ * @param  array{paginate?: bool, per_page?: int|string|null, namespace?: string}  $pagination  The block's pagination values.
  * @return string The rendered table.
  */
-function renderProviderTable(array $providers, string $caption = 'Top Doctors'): string
+function renderProviderTable(array $providers, string $caption = 'Top Doctors', array $pagination = []): string
 {
     return (string) Antlers::parse(
-        '{{ partial:page_builder/components/fad_provider_table :fad_table_items="providers" :fad_table_caption="caption" }}',
-        ['providers' => $providers, 'caption' => $caption],
+        '{{ partial:page_builder/components/fad_provider_table :fad_table_items="providers" :fad_table_caption="caption" :fad_table_paginate="paginate" :fad_table_per_page="per_page" :fad_table_namespace="namespace" }}',
+        [
+            'providers' => $providers,
+            'caption' => $caption,
+            'paginate' => $pagination['paginate'] ?? false,
+            'per_page' => $pagination['per_page'] ?? null,
+            'namespace' => $pagination['namespace'] ?? 'module-1',
+        ],
         true,
     );
 }
@@ -185,4 +192,92 @@ it('declares the Layout field with Cards and Table, defaulting to Cards, shown o
         ->and($layout['options'])->toBe([['key' => 'cards', 'value' => 'Cards'], ['key' => 'table', 'value' => 'Table']])
         ->and($layout['default'])->toBe('cards')
         ->and($layout['if'])->toBe(['enable_filtering' => 'equals false']);
+});
+
+/**
+ * Providers, named from one to the count.
+ *
+ * @return list<array<string, mixed>>
+ */
+function numberedProviders(int $count): array
+{
+    $providers = [];
+
+    for ($number = 1; $number <= $count; $number++) {
+        $providers[] = tableProvider('Provider '.$number, 'Title '.$number, '/people/p-'.$number);
+    }
+
+    return $providers;
+}
+
+it('renders no pager markup, row markers or script when pagination is off', function (): void {
+    $html = renderProviderTable(numberedProviders(30));
+
+    expect($html)->not->toContain('data-fad-row')
+        ->and($html)->not->toContain('fadTablePager')
+        ->and($html)->not->toContain('<nav')
+        ->and($html)->not->toContain('<script')
+        ->and(substr_count($html, '<tr>'))->toBe(31);
+});
+
+it('renders every row into the HTML whatever the page size, so a crawler and a reader without scripting get them all', function (): void {
+    $html = renderProviderTable(numberedProviders(30), 'Top Doctors', ['paginate' => true, 'per_page' => 5]);
+
+    expect(substr_count($html, '<tr data-fad-row>'))->toBe(30)
+        ->and($html)->toContain('data-per-page="5"')
+        ->and($html)->not->toMatch('/<tr[^>]*hidden/');
+});
+
+it('keeps the page controls hidden until the script reveals them, and carries a labeled nav and a polite status region', function (): void {
+    $html = renderProviderTable(numberedProviders(30), 'Top Doctors', ['paginate' => true, 'per_page' => 5]);
+
+    expect($html)->toContain('x-data="fadTablePager"')
+        ->and($html)->toMatch('/<nav [^>]*aria-label="Top Doctors pages"[^>]* hidden><\/nav>/')
+        ->and($html)->toContain('role="status" aria-live="polite" data-fad-pager-status')
+        ->and(substr_count($html, '<script'))->toBe(1)
+        ->and($html)->toContain("window.Alpine.data('fadTablePager'")
+        ->and($html)->toContain('fadTablePagerRegistered');
+});
+
+it('falls back to twelve rows a page for a missing or invalid page size', function (?string $size): void {
+    $html = renderProviderTable(numberedProviders(30), 'Top Doctors', ['paginate' => true, 'per_page' => $size]);
+
+    expect($html)->toContain('data-per-page="12"');
+})->with([[null], ['0'], ['-3'], ['']]);
+
+it('gives each paginated block its own control id', function (): void {
+    $first = renderProviderTable(numberedProviders(3), 'One', ['paginate' => true, 'per_page' => 2, 'namespace' => 'module-a']);
+    $second = renderProviderTable(numberedProviders(3), 'Two', ['paginate' => true, 'per_page' => 2, 'namespace' => 'module-b']);
+
+    expect($first)->toContain('id="module-a-pager"')
+        ->and($second)->toContain('id="module-b-pager"')
+        ->and($first)->not->toContain('module-b');
+});
+
+it('passes the pagination fields from the block to the table', function (): void {
+    $block = tableLayoutSource('resources/views/page_builder/_uamsweb_block_fad_providers.antlers.html');
+
+    expect($block)->toContain(':fad_table_paginate="table_paginate"')
+        ->and($block)->toContain(':fad_table_per_page="table_per_page"')
+        ->and($block)->toContain(':fad_table_namespace="$fad_namespace"');
+});
+
+it('declares the pagination fields: a toggle off by default for Table, and a whole number of at least 1 defaulting to 12 while pagination is on', function (): void {
+    /** @var array{fields: list<array{handle: string, field?: array<string, mixed>}>} $fieldset */
+    $fieldset = Yaml::parse(tableLayoutSource('resources/fieldsets/uamsweb_block_fad_providers.yaml'));
+    $handles = array_column($fieldset['fields'], 'handle');
+    $at = array_flip($handles);
+    $paginate = $fieldset['fields'][$at['table_paginate'] ?? -1]['field'] ?? [];
+    $perPage = $fieldset['fields'][$at['table_per_page'] ?? -1]['field'] ?? [];
+
+    expect($at['table_paginate'])->toBeGreaterThan($at['layout'])
+        ->and($at['table_per_page'])->toBeGreaterThan($at['table_paginate'])
+        ->and($at['table_per_page'])->toBeLessThan($at['more_query'])
+        ->and($paginate['type'])->toBe('toggle')
+        ->and($paginate['default'])->toBeFalse()
+        ->and($paginate['if'])->toBe(['layout' => 'equals table'])
+        ->and($perPage['type'])->toBe('integer')
+        ->and($perPage['default'])->toBe(12)
+        ->and($perPage['validate'])->toBe(['required', 'integer', 'min:1', 'sometimes'])
+        ->and($perPage['if'])->toBe(['layout' => 'equals table', 'table_paginate' => 'equals true']);
 });
