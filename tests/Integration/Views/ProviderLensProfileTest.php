@@ -708,14 +708,25 @@ it('renders no subtitle, not the job title, when a provider has no resolvable sp
 it('renders no subtitle at all when a provider has neither title', function (): void {
     // `clinical_title` is set to '' rather than left absent. An absent key resolved to "Title 3", the last row of an earlier
     // table test's render, on remote runs only (UAMS-Web/aether-clinical#256), so the scope states the provider has none.
-    $html = renderProviderLensBody(providerIdentityScope() + ['clinical_title' => '']);
+    $html = renderProviderLensBody(providerIdentityScope());
 
     // The leaked element is compared as a value because Pest prints a failing `not->toContain` as the whole body and drops a
     // message: a failure shows the text of any subtitle that renders
     $at = strpos($html, 'class="subtitle');
     $leaked = $at === false ? '' : substr($html, $at, 240);
 
-    expect($leaked)->toBe('');
+    $grs = \Statamic\View\Antlers\Language\Runtime\GlobalRuntimeState::class;
+    $probe = json_encode([
+        'order' => array_slice($GLOBALS['__probe_order'] ?? [], -12),
+        'traced' => $grs::$tracedRuntimeAssignments,
+        'trace' => $grs::$traceTagAssignments,
+        'interp' => $grs::$interpolatedVariables,
+        'layout' => $grs::$layoutVariables,
+        'prefix' => $grs::$prefixState,
+        'cascadeHasTitle3' => str_contains(json_encode(app(\Statamic\View\Cascade::class)->toArray(), JSON_PARTIAL_OUTPUT_ON_ERROR) ?: '', 'Title 3'),
+    ], JSON_PARTIAL_OUTPUT_ON_ERROR);
+
+    expect($leaked === '' ? '' : $leaked.' PROBE '.$probe)->toBe('');
 });
 
 it('substitutes the resident title for the specialization, as WordPress does', function (): void {
