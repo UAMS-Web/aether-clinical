@@ -70,6 +70,8 @@ A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `n
 
 Registered in the `uams_health` group: `uamsweb_block_fad_expertise` (Areas of Expertise), `uamsweb_block_fad_clinical_resources` (Clinical Resources), `uamsweb_block_fad_locations` (Locations) and `uamsweb_block_fad_providers` (Providers).
 
+The Providers block has a **Layout** field in its Display Settings with two options, `Cards` (the default) and `Table`. `Table` lists the same providers as a two-column table, Name and Title, one row per provider, with the name linking to the provider. The table is named by the block heading, which is read aloud by screen readers and not repeated on screen. The field is shown only while **Enable reader filtering** is off, and a block with filtering on always renders cards. A block saved before the field existed has no value and renders cards.
+
 ## Location fields read by other add-ons
 
 A `clinical_locations` entry carries a `service_areas` list: the places a mobile unit serves, such as a city, a county or a ZIP code, up to 20, in the order they are entered. The field shows in the Control Panel only when the location carries the `mobile-unit` term of the `location_types` taxonomy, and the stored list is kept if the term is removed later. A twenty-first entry fails validation. The location profile shows the list as a "Serves" section when it has an entry, and shows nothing otherwise. The handle is the one the structured data and the Business Profile sync read, so renaming it breaks both. The single-term `regions` field is separate and stays the region used for filtering.

@@ -1,0 +1,27 @@
+{{#
+	@name Find-a-Doc Provider Table
+	@desc The table form of the Find-a-Doc Providers list: one row per provider with two columns, Name and Title (UAMS-Web/aether-clinical#238). The Name cell is the row header and links to the provider (the permalink, or `profile_url` where a caller passes one, as the card does); the Title cell carries the patient-facing clinical title the card shows. Rendered by the Providers block when its Layout is Table, inside the same collection loop that feeds the cards, so the list keeps the order and the eligibility the cards have.
+
+	Pass `fad_table_items` (the collection result) and `fad_table_caption` (the block heading). The caption is visually hidden and is the table's accessible name, so the heading the block already shows above the table is not repeated. Editor- and taxonomy-controlled text is escaped with `sanitize` because Antlers output is raw by default.
+	@set page.page_builder.uamsweb_block_fad_providers
+#}}
+
+<div class="table-responsive">
+	<table class="table table-striped provider-table">
+		<caption class="sr-only">{{ fad_table_caption | strip_tags | sanitize }}</caption>
+		<thead>
+			<tr>
+				<th scope="col">Name</th>
+				<th scope="col">Title</th>
+			</tr>
+		</thead>
+		<tbody>
+			{{ fad_table_items }}
+				<tr>
+					<th scope="row"><a href="{{ if profile_url }}{{ profile_url }}{{ else }}{{ url }}{{ /if }}">{{ display_name_full_with_clinical_credentials.text | sanitize }}</a></th>
+					<td>{{ if clinical_title }}{{ clinical_title | sanitize }}{{ /if }}</td>
+				</tr>
+			{{ /fad_table_items }}
+		</tbody>
+	</table>
+</div>
