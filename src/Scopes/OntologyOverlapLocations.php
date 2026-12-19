@@ -26,7 +26,7 @@ use Statamic\Query\Scopes\Scope;
  *
  * Example usage in a template:
  * ```
- * {{ collection:providers query_scope="ontology_overlap_location" locations="{{ locations | pluck:'id' | implode:',' }}" }}
+ * {{ collection:people query_scope="ontology_overlap_location" locations="{{ locations | pluck:'id' | implode:',' }}" }}
  * ```
  * - The `locations` parameter passes a comma-separated string of location IDs
  *   from the block.

@@ -30,7 +30,7 @@ use Statamic\Query\Scopes\Scope;
  *
  * Example usage in a template (once those tickets build the live card):
  * ```
- * {{ collection:clinical_providers
+ * {{ collection:people
  *      query_scope="ontology_overlap_special_interests"
  *      special_interest_clinical_conditions="{{ special_interest_clinical_conditions | pluck:'id' | implode:',' }}"
  *      special_interest_clinical_services="{{ special_interest_clinical_services | pluck:'id' | implode:',' }}"
