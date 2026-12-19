@@ -294,3 +294,55 @@ it('still leaves the Areas of Expertise and Clinical Resources blocks out when t
     'expertise' => ['{{ partial:page_builder/uamsweb_block_fad_expertise }}', 'Open Page'],
     'clinical resources' => ['{{ partial:page_builder/uamsweb_block_fad_clinical_resources }}', 'clinical-resource-list'],
 ]);
+
+/**
+ * Render a Find-a-Doc block over the seeded content, with the settings that decide whether it shows.
+ *
+ * @param  array<string, mixed>  $settings  Merged over a heading and a background; an omitted key stays unset.
+ */
+function fadBlockRender(string $block, array $settings): string
+{
+    editorsOnlySeedProviders();
+
+    /** @var Collection $resources */
+    $resources = CollectionFacade::make('clinical_resources');
+    $resources->save();
+
+    return editorsOnlyRender('{{ partial:page_builder/uamsweb_block_fad_'.$block.' }}', array_merge([
+        'block_heading' => 'Our block',
+        'background_color' => 'bg-white',
+        'expertise' => [['title' => 'Open Page']],
+    ], $settings));
+}
+
+dataset('find-a-doc blocks', [
+    'areas of expertise' => ['expertise', 'Open Page'],
+    'clinical resources' => ['clinical_resources', 'No clinical resources found.'],
+    'locations' => ['locations', 'Open Page'],
+    'providers' => ['providers', '<div class="card provider-card"'],
+]);
+
+it('renders a Find-a-Doc block when its link switch is off or unset', function (string $block, string $content, ?bool $switch): void {
+    $html = fadBlockRender($block, $switch === null ? [] : ['more_query' => $switch]);
+
+    expect($html)->toContain($content)
+        ->and($html)->not->toContain('/footer-link');
+})->with('find-a-doc blocks')->with([
+    'off' => [false],
+    'unset' => [null],
+]);
+
+it('renders a Find-a-Doc block when its link switch is on and the link is filled in', function (string $block, string $content): void {
+    $html = fadBlockRender($block, ['more_query' => true, 'more_heading' => 'More', 'more_button_text' => 'All', 'more_button_url' => '/footer-link']);
+
+    expect($html)->toContain($content);
+})->with('find-a-doc blocks');
+
+it('leaves a Find-a-Doc block out when its link switch is on and part of the link is missing', function (string $block, string $content, string $missing): void {
+    $settings = ['more_query' => true, 'more_heading' => 'More', 'more_button_text' => 'All', 'more_button_url' => '/footer-link'];
+    unset($settings[$missing]);
+
+    $html = fadBlockRender($block, $settings);
+
+    expect($html)->not->toContain($content);
+})->with('find-a-doc blocks')->with(['more_heading', 'more_button_text', 'more_button_url']);
