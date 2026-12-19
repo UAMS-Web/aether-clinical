@@ -16,5 +16,8 @@
 		<div class="col-12">
 			{{ slot }}
 		</div>
+		{{ if more_query }}
+			{{ partial:page_builder/components/block_more block_item_button_outline="true" }}
+		{{ /if }}
 	{{ /partial:page_builder/components/container_row }}
 {{ /partial:page_builder/uamsweb_block }}
