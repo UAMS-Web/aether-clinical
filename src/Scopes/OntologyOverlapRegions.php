@@ -34,7 +34,7 @@ use Statamic\Stache\Query\EntryQueryBuilder;
  *
  * Example usage in a template:
  * ```
- * {{ collection:providers query_scope="ontology_overlap_regions" regions="{{ regions | pluck:'id' | implode:',' }}" }}
+ * {{ collection:people query_scope="ontology_overlap_regions" regions="{{ regions | pluck:'id' | implode:',' }}" }}
  * ```
  */
 class OntologyOverlapRegions extends Scope

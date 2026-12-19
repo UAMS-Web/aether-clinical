@@ -22,7 +22,7 @@ use Statamic\Query\Scopes\Scope;
  *
  * Example usage in a template:
  * ```
- * {{ collection:providers query_scope="ontology_overlap_expertise" expertise="{{ expertise | pluck:'id' | implode:',' }}" }}
+ * {{ collection:people query_scope="ontology_overlap_expertise" expertise="{{ expertise | pluck:'id' | implode:',' }}" }}
  * ```
  * - The `expertise` parameter passes a comma-separated string of expertise IDs
  *   from the block.
