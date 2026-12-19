@@ -115,19 +115,19 @@ tabs:
                   sets:
                     youtube:
                       display: 'YouTube Video'
-                      icon: media-webcam-video
+                      icon: movie-video-clip
                       fields:
                         -
                           import: uamsweb_video_segment_youtube
                     vimeo:
                       display: 'Vimeo Video'
-                      icon: media-webcam-video
+                      icon: movie-video-clip
                       fields:
                         -
                           import: uamsweb_video_segment_vimeo
                     box:
                       display: 'Box.com Video'
-                      icon: media-webcam-video
+                      icon: movie-video-clip
                       fields:
                         -
                           import: uamsweb_video_segment_box

@@ -257,8 +257,8 @@ class ServiceProvider extends AddonServiceProvider
 
         // Register the blocks in the order the host listed them
         $blocks = [
-            'uamsweb_block_fad_expertise' => ['Areas of Expertise', 'Filtered list of areas of expertise', 'favorite-award', 10],
-            'uamsweb_block_fad_clinical_resources' => ['Clinical Resources', 'Filtered list of clinical resources', 'media-webcam-video', 20],
+            'uamsweb_block_fad_expertise' => ['Areas of Expertise', 'Filtered list of areas of expertise', 'favorite-award-prize', 10],
+            'uamsweb_block_fad_clinical_resources' => ['Clinical Resources', 'Filtered list of clinical resources', 'movie-video-clip', 20],
             'uamsweb_block_fad_locations' => ['Locations', 'Filtered list of locations', 'home-house', 30],
             'uamsweb_block_fad_providers' => ['Providers', 'Filtered list of providers', 'user-avatar', 40],
         ];

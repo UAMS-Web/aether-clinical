@@ -163,8 +163,8 @@ it('registers each block with the display, instructions, icon, group and order t
     $entries = new ReflectionProperty($registry, 'entries')->getValue($registry);
 
     expect(is_array($entries) ? $entries[BlockRegistry::BLOCK] ?? null : null)->toBe([
-        'uamsweb_block_fad_expertise' => ['fieldset' => 'aether-clinical::uamsweb_block_fad_expertise', 'display' => 'Areas of Expertise', 'instructions' => 'Filtered list of areas of expertise', 'icon' => 'favorite-award', 'group' => 'uams_health', 'order' => 10],
-        'uamsweb_block_fad_clinical_resources' => ['fieldset' => 'aether-clinical::uamsweb_block_fad_clinical_resources', 'display' => 'Clinical Resources', 'instructions' => 'Filtered list of clinical resources', 'icon' => 'media-webcam-video', 'group' => 'uams_health', 'order' => 20],
+        'uamsweb_block_fad_expertise' => ['fieldset' => 'aether-clinical::uamsweb_block_fad_expertise', 'display' => 'Areas of Expertise', 'instructions' => 'Filtered list of areas of expertise', 'icon' => 'favorite-award-prize', 'group' => 'uams_health', 'order' => 10],
+        'uamsweb_block_fad_clinical_resources' => ['fieldset' => 'aether-clinical::uamsweb_block_fad_clinical_resources', 'display' => 'Clinical Resources', 'instructions' => 'Filtered list of clinical resources', 'icon' => 'movie-video-clip', 'group' => 'uams_health', 'order' => 20],
         'uamsweb_block_fad_locations' => ['fieldset' => 'aether-clinical::uamsweb_block_fad_locations', 'display' => 'Locations', 'instructions' => 'Filtered list of locations', 'icon' => 'home-house', 'group' => 'uams_health', 'order' => 30],
         'uamsweb_block_fad_providers' => ['fieldset' => 'aether-clinical::uamsweb_block_fad_providers', 'display' => 'Providers', 'instructions' => 'Filtered list of providers', 'icon' => 'user-avatar', 'group' => 'uams_health', 'order' => 40],
     ]);
