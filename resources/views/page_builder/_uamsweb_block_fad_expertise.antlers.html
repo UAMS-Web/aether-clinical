@@ -15,7 +15,7 @@
 #}}
 
 {{# Only render if required fields (and conditionals) have values. #}}
-{{ $block_valid = block_heading && background_color && more_query != null }}
+{{ $block_valid = block_heading && background_color }}
 {{ if $block_valid && more_query }}
 	{{ $block_valid = more_heading && more_button_text && more_button_url }}
 {{ /if }}
