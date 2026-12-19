@@ -28,6 +28,8 @@ beforeEach(function (): void {
     // The rendering stand-ins come first, so the wrappers print their slots and the blocks show their lists
     app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartialsRendered');
     app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartials');
+    // Behind the stand-ins, the page builder's own views supply the footer link partial and its button
+    app('view')->addLocation(dirname(__DIR__, 3).'/vendor/uams-web/aether-page-builder/resources/views');
     app(FieldsetRepository::class)->setDirectory(dirname(__DIR__, 2).'/Fixtures/HostFieldsets');
     app('statamic.modifiers')->put('sanitize', SanitizeStandIn::class);
 
@@ -332,10 +334,12 @@ it('renders a Find-a-Doc block when its link switch is off or unset', function (
     'unset' => [null],
 ]);
 
-it('renders a Find-a-Doc block when its link switch is on and the link is filled in', function (string $block, string $content): void {
+it('prints the footer heading and link once when a Find-a-Doc block has its link switch on', function (string $block, string $content): void {
     $html = fadBlockRender($block, ['more_query' => true, 'more_heading' => 'More', 'more_button_text' => 'All', 'more_button_url' => '/footer-link']);
 
-    expect($html)->toContain($content);
+    expect($html)->toContain($content)
+        ->and(substr_count($html, 'href="/footer-link"'))->toBe(1)
+        ->and(substr_count($html, '<p class="lead">More</p>'))->toBe(1);
 })->with('find-a-doc blocks');
 
 it('leaves a Find-a-Doc block out when its link switch is on and part of the link is missing', function (string $block, string $content, string $missing): void {

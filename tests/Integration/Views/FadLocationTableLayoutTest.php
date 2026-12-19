@@ -31,6 +31,8 @@ beforeEach(function (): void {
     Stache::clear();
     app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartialsRendered');
     app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartials');
+    // Behind the stand-ins, the page builder's own views supply the footer link partial and its button
+    app('view')->addLocation(dirname(__DIR__, 3).'/vendor/uams-web/aether-page-builder/resources/views');
     app(FieldsetRepository::class)->setDirectory(dirname(__DIR__, 2).'/Fixtures/HostFieldsets');
     app('statamic.modifiers')->put('sanitize', SanitizeStandIn::class);
     app('statamic.modifiers')->put('format_phone', FormatPhoneStandIn::class);
