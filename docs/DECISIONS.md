@@ -161,3 +161,13 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Rejected.** A mobile location type that swaps the address block for a stops schedule: a second blueprint shape every address reader must branch on, and it discards an address both profiles hold. A home base plus a dated stops list: a second copy of a schedule that already lives in a calendar, to be revisited when the add-on becomes the source of truth for where a unit is or a third unit appears. Copy only with no stored list: the service areas would live in sync configuration and in profile prose.
 
 **Companion.** `UAMS-Web/aether-clinical#230`, with the follow-ups `UAMS-Web/aether-clinical#231`, `UAMS-Web/aether-clinical#232`, `UAMS-Web/aether-listings-management#329` and `UAMS-Web/uams-statamic#2119`.
+
+## 2026-12-18: A location stores the Press Ganey record `id`, and the ratings call takes its `code` (UAMS-Web/aether-clinical#262)
+
+**Decision.** `press_ganey_id` keeps holding the locations-directory record `id`. The ratings job looks up that record's `code` in the directory and passes it as `locationId`. A record with no `code` gets no rating.
+
+**Why.** Of the 110 records with a `code`, the ratings call accepted 7 by `code`, 1 of them also by `id`, and none by `id` alone. Keeping the `id` leaves every value already entered valid. The `id` is unique across all 243 records and the `code` across the 110 that hold one.
+
+**Rejected.** Storing the `code`: it saves a directory read, but every entered value would have to be re-entered, and a record with no `code` could not be given one.
+
+**Companion.** `UAMS-Web/aether-clinical#262`, with the build in `UAMS-Web/aether-clinical#135`.
