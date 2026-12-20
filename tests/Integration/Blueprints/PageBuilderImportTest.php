@@ -7,11 +7,12 @@ use Symfony\Component\Yaml\Yaml;
 
 /*
 |--------------------------------------------------------------------------
-| The page builder import of the clinical landing-page blueprints resolves
+| The page builder import of the clinical blueprints resolves
 |--------------------------------------------------------------------------
 |
-| Three blueprints pull the page builder in with `import: aether-page-builder::page_builder`
-| (UAMS-Web/aether-clinical#162). An import of a fieldset no add-on serves would leave the
+| Five blueprints pull the page builder in with `import: aether-page-builder::page_builder`
+| (UAMS-Web/aether-clinical#162,
+| UAMS-Web/aether-clinical#279). An import of a fieldset no add-on serves would leave the
 | page without its page builder, and nothing else in the suite resolves it. The test reads
 | the import handle out of each blueprint and resolves it against the fieldsets this suite
 | boots, so a renamed or removed fieldset fails here instead of in a host.
@@ -23,6 +24,8 @@ dataset('page builder blueprints', [
     'clinical_expertise' => ['collection-blueprints/clinical_expertise/clinical_expertise.yaml'],
     'clinical_expertise landing page' => ['collection-blueprints/clinical_expertise/landing_page.yaml'],
     'clinical_locations landing page' => ['collection-blueprints/clinical_locations/landing_page.yaml'],
+    'clinical_conditions' => ['collection-blueprints/clinical_conditions/clinical_condition.yaml'],
+    'clinical_services' => ['collection-blueprints/clinical_services/clinical_service.yaml'],
 ]);
 
 /**

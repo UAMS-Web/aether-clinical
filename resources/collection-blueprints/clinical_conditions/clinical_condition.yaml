@@ -28,6 +28,12 @@ tabs:
             field: aether-shared::uamsweb_common.excerpt
             config:
               display: 'Short Description for This Clinical Condition'
+      -
+        display: 'Page Builder'
+        collapsible: true
+        fields:
+          -
+            import: aether-page-builder::page_builder
   schema:
     display: 'Schema Data'
     sections:
