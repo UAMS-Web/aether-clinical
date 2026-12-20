@@ -108,7 +108,7 @@ it('takes the facility address when the location is contained within one', funct
 
     $facility = Mockery::mock(Entry::class);
     $facility->shouldReceive('blueprint')->andReturn($facilityBlueprint);
-    $facility->shouldReceive('get')->with('streetaddress')->andReturn('2422 N. Thompson St.');
+    $facility->shouldReceive('get')->with('address')->andReturn(['street_address' => '2422 N. Thompson St.']);
 
     EntryFacade::shouldReceive('find')->with('fac1')->andReturn($facility);
 
@@ -258,7 +258,7 @@ it('takes the facility city when the location is contained within one', function
 
     $facility = Mockery::mock(Entry::class);
     $facility->shouldReceive('blueprint')->andReturn($facilityBlueprint);
-    $facility->shouldReceive('get')->with('city')->andReturn('Fort Smith');
+    $facility->shouldReceive('get')->with('address')->andReturn(['city' => 'Fort Smith']);
 
     EntryFacade::shouldReceive('find')->with('fac1')->andReturn($facility);
 
@@ -342,17 +342,15 @@ it('falls back to the American variant when no preset is stored', function (): v
     expect(locationAddressResolver()->resolveState($location))->toBe('AR');
 });
 
-it('takes the facility state and zip when the location is contained within one', function (): void {
-    // The facility keeps one flat `state` and calls the postal code `zip`; the location
-    // side has three state variants and calls it `postal_code`. Both differences are
-    // reconciled by the resolvers rather than by the caller.
+it('takes the facility state and postal code when the location is contained within one', function (): void {
+    // A facility keeps both in its `address` value, as a location does, and the facilities
+    // resolver reads them there.
     $facilityBlueprint = Mockery::mock(Blueprint::class);
     $facilityBlueprint->shouldReceive('handle')->andReturn('building');
 
     $facility = Mockery::mock(Entry::class);
     $facility->shouldReceive('blueprint')->andReturn($facilityBlueprint);
-    $facility->shouldReceive('get')->with('state')->andReturn('AR');
-    $facility->shouldReceive('get')->with('zip')->andReturn('72205');
+    $facility->shouldReceive('get')->with('address')->andReturn(['state_province_region' => 'AR', 'postal_code' => '72205']);
 
     EntryFacade::shouldReceive('find')->with('fac1')->andReturn($facility);
 
@@ -415,7 +413,7 @@ function locationGroupsFacility(string $id, string $street): Entry&MockInterface
     $facility = Mockery::mock(Entry::class);
     $facility->shouldReceive('id')->andReturn($id);
     $facility->shouldReceive('blueprint')->andReturn($facilityBlueprint);
-    $facility->shouldReceive('get')->with('streetaddress')->andReturn($street);
+    $facility->shouldReceive('get')->with('address')->andReturn(['street_address' => $street]);
     $facility->shouldReceive('get')->with('regions')->andReturn($id.'-region');
 
     EntryFacade::shouldReceive('find')->with($id)->andReturn($facility);

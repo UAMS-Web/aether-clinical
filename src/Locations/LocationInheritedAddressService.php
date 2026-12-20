@@ -238,8 +238,7 @@ final readonly class LocationInheritedAddressService
     /**
      * Resolve the effective postal code for a location, or null when none resolves (UAMS-Web/uams-statamic-archive#2389).
      *
-     * Named `postal_code` in the location's address value and `zip` on a facility; the
-     * facilities resolver owns that difference.
+     * The `postal_code` subfield of the `address` value, on a location and a facility alike.
      */
     public function resolvePostalCode(
         Entry $location
@@ -258,8 +257,8 @@ final readonly class LocationInheritedAddressService
      *
      * The only component whose storage handle is not fixed: the location side keeps three
      * preset-specific variants and shows one, so which handle holds the value is a property
-     * of the stored address rather than of the field. A facility keeps a single flat
-     * `state`, so the two sides are reconciled here rather than in the walk.
+     * of the stored address rather than of the field. A facility's state is read by the
+     * facilities resolver, which knows its own field.
      */
     public function resolveState(
         Entry $location

@@ -46,7 +46,7 @@
     "require": {
         "php": "^8.4",
         "statamic/cms": "^6.43.2",
-        "uams-web/aether-campus": ">=0.1 <1.0",
+        "uams-web/aether-campus": ">=0.3 <1.0",
         "uams-web/aether-fieldtypes": ">=0.1 <1.0",
         "uams-web/aether-geography": ">=0.1 <1.0",
         "uams-web/aether-page-builder": ">=0.1 <1.0",
