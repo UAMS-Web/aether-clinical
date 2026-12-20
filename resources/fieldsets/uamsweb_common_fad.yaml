@@ -171,9 +171,10 @@ fields:
       query_scopes:
         - entries_by_blueprint_building
         - entries_by_blueprint_building_division
+        - entries_by_blueprint_building_complex
       select_across_sites: true
       display: Facility
-      instructions: 'Choose the most specific building or wing where this entity is situated.'
+      instructions: 'Choose the most specific building or wing where this entity is situated, or its building complex when no single building applies.'
       replicator_preview: false
       localizable: false
   -

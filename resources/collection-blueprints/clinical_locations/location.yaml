@@ -282,7 +282,7 @@ tabs:
             handle: facility
             field: aether-clinical::uamsweb_common_fad.facility
             config:
-              instructions: 'Choose the most specific building or wing where this location is situated.'
+              instructions: 'Choose the most specific building or wing where this location is situated, or its building complex when no single building applies.'
               if:
                 facility_query: 'equals true'
                 parent_address_override_query: 'custom parentOverride:facility'
