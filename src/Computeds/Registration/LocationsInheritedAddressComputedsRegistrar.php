@@ -59,7 +59,7 @@ final readonly class LocationsInheritedAddressComputedsRegistrar
             fn (Entry $entry, mixed $_stored): ?string => $service->resolveState($entry)
         );
 
-        // Register the effective postal code, stored as `zip` on a facility (UAMS-Web/uams-statamic-archive#2389)
+        // Register the effective postal code (UAMS-Web/uams-statamic-archive#2389)
         Collection::computed(
             'clinical_locations',
             'resolved_postal_code',
