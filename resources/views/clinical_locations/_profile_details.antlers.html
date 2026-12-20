@@ -278,7 +278,13 @@
 	The modified-hours notice below renders IN ADDITION to this, never instead of it,
 	so an exception is read against the regular hours it modifies (UAMS-Web/uams-statamic-archive#1328). #}}
 {{ if hours_variable_query }}
-	{{ if variable_hours_description }}
+	{{ if hours_calendar_query && hours_calendar_id }}
+		<section class="location-hours location-hours-variable location-hours-calendar" aria-label="Hours">
+			<h2>Hours</h2>
+			<div class="lwcw" data-options="id={{ hours_calendar_id }}&format=html"></div>
+			<script type="text/javascript" id="lw_lwcw" src="https://calendar.uams.edu/livewhale/theme/core/scripts/lwcw.js"></script>
+		</section>
+	{{ elseif variable_hours_description }}
 		<section class="location-hours location-hours-variable" aria-label="Hours">
 			<h2>Hours</h2>
 			<div class="location-hours-variable-description">{{ variable_hours_description }}</div>
