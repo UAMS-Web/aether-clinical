@@ -143,6 +143,8 @@ fields:
         - organizations
       query_scopes:
         - entries_by_organization_role_service_line
+        - entries_by_organization_role_college
+        - entries_by_organization_role_department_academic
       select_across_sites: true
       replicator_preview: false
       localizable: false
@@ -157,6 +159,8 @@ fields:
         - organizations
       query_scopes:
         - entries_by_organization_role_service_line
+        - entries_by_organization_role_college
+        - entries_by_organization_role_department_academic
       select_across_sites: true
       replicator_preview: false
       localizable: false
