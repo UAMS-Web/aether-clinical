@@ -426,9 +426,6 @@ it('places the fields into a blueprint that changed since the last one was place
 
 it('places a field again once the fieldset a blueprint imports stops supplying it', function (): void {
     AddProviderFieldsToPersonBlueprint::flush();
-    $directory = sys_get_temp_dir().'/aether-clinical-person-import-'.uniqid();
-    mkdir($directory);
-    Fieldset::addNamespace('changing', $directory);
 
     // Build the blueprint, with the computed fields section holding only the import
     $importing = function (): StatamicBlueprint {
@@ -440,24 +437,31 @@ it('places a field again once the fieldset a blueprint imports stops supplying i
         return $blueprint;
     };
 
-    // The fieldset supplies the field, so the listener adds nothing for it
+    // The handles of the computed fields section once the listener has run
+    $placed = function (StatamicBlueprint $blueprint): array {
+        (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
+
+        return array_map(fn (array $field): string => is_string($handle = data_get($field, 'handle')) ? $handle : 'import', tabsOf($blueprint)['computed_fields']['sections'][0]['fields']);
+    };
+
+    // Saving a namespaced fieldset needs the namespace registered, and writes under the test host's fieldset directory, which is removed below
+    Fieldset::addNamespace('changing', sys_get_temp_dir().'/aether-clinical-no-such-fieldsets');
+    $directory = __DIR__.'/../Fixtures/HostFieldsets/vendor/changing';
     $fieldset = mustBe(Statamic\Fields\Fieldset::class, Fieldset::make('changing::computed'), 'the fieldset');
-    $fieldset->setContents(['title' => 'Computed', 'fields' => [['handle' => 'clinical_provider_entry', 'field' => ['type' => 'text']]]]);
-    $fieldset->save();
 
-    $first = $importing();
-    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($first));
-    $before = array_map(fn (array $field): string => is_string($handle = data_get($field, 'handle')) ? $handle : 'import', tabsOf($first)['computed_fields']['sections'][0]['fields']);
+    try {
+        // The fieldset supplies the field, so the listener adds nothing for it
+        $fieldset->setContents(['title' => 'Computed', 'fields' => [['handle' => 'clinical_provider_entry', 'field' => ['type' => 'text']]]]);
+        $fieldset->save();
+        $before = $placed($importing());
 
-    // The fieldset changes in the same process, and an identical blueprint is resolved again
-    $fieldset->setContents(['title' => 'Computed', 'fields' => [['handle' => 'unrelated_field', 'field' => ['type' => 'text']]]]);
-    $fieldset->save();
-
-    $second = $importing();
-    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($second));
-    $after = array_map(fn (array $field): string => is_string($handle = data_get($field, 'handle')) ? $handle : 'import', tabsOf($second)['computed_fields']['sections'][0]['fields']);
-
-    app('files')->deleteDirectory($directory);
+        // The fieldset changes in the same process, and an identical blueprint is resolved again
+        $fieldset->setContents(['title' => 'Computed', 'fields' => [['handle' => 'unrelated_field', 'field' => ['type' => 'text']]]]);
+        $fieldset->save();
+        $after = $placed($importing());
+    } finally {
+        app('files')->deleteDirectory($directory);
+    }
 
     expect($before)->toContain('import')
         ->and($before)->not->toContain('clinical_provider_entry')
