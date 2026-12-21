@@ -1,0 +1,228 @@
+<?php
+
+declare(strict_types=1);
+
+use Statamic\Assets\AssetContainer as AssetContainerInstance;
+use Statamic\Entries\Collection;
+use Statamic\Entries\Entry;
+use Statamic\Facades\Antlers;
+use Statamic\Facades\AssetContainer;
+use Statamic\Facades\Collection as CollectionFacade;
+use Statamic\Facades\Entry as EntryFacade;
+use Statamic\Facades\Stache;
+use Statamic\Facades\Taxonomy;
+use Statamic\Fields\FieldsetRepository;
+use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\FormatPhoneStandIn;
+use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
+use UAMSWeb\Aether\People\Fieldtypes\PersonName;
+
+/**
+ * The Find-a-Doc locations and providers blocks list what the editor chose (UAMS-Web/aether-clinical#276).
+ *
+ * Both blocks are rendered over saved entries. The choices combine as they do in the WordPress blocks: the
+ * entries picked by name are always in, the other choices are filters that an entry must all pass, a
+ * filter holds any of its values, and a block with no choice lists what it listed before.
+ *
+ * Four locations and four providers carry the data the choices read (a provider needs a location to be eligible, so Dogwood's provider has the one
+ * location that carries nothing else):
+ *
+ * | Location | Type     | Region | Expertise | Provider | Location | Expertise |
+ * | -------- | -------- | ------ | --------- | -------- | -------- | --------- |
+ * | Alder    | clinic   | north  | exp-heart | Pat Ash  | Alder    | exp-heart |
+ * | Birch    | clinic   | south  | exp-heart | Pat Birch| Birch    | exp-heart |
+ * | Cedar    | hospital | north  | exp-bone  | Pat Cedar| Cedar    | exp-bone  |
+ * | Dogwood  | none     | none   | none      | Pat Dogwood | Dogwood | none    |
+ *
+ * @command  vendor/bin/pest tests/Integration/Views/FadBlocksHonorChoicesTest.php
+ */
+beforeEach(function (): void {
+    Stache::clear();
+    app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartialsRendered');
+    app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartials');
+    app('view')->addLocation(dirname(__DIR__, 3).'/vendor/uams-web/aether-page-builder/resources/views');
+    app(FieldsetRepository::class)->setDirectory(dirname(__DIR__, 2).'/Fixtures/HostFieldsets');
+    app('statamic.modifiers')->put('sanitize', SanitizeStandIn::class);
+    app('statamic.modifiers')->put('format_phone', FormatPhoneStandIn::class);
+
+    foreach (['clinical_locations', 'clinical_expertise', 'people'] as $handle) {
+        /** @var Collection $collection */
+        $collection = CollectionFacade::make($handle);
+        $collection->save();
+    }
+
+    foreach (['images', 'portraits'] as $handle) {
+        config()->set('filesystems.disks.fad-choices-'.$handle, ['driver' => 'local', 'root' => fadChoicesDirectory().'/'.$handle, 'url' => '/'.$handle]);
+        $container = mustBe(AssetContainerInstance::class, AssetContainer::make($handle), 'the asset container');
+        $container->disk('fad-choices-'.$handle);
+        $container->save();
+    }
+
+    PersonName::register();
+
+    foreach (['regions', 'location_types'] as $handle) {
+        /** @var Statamic\Taxonomies\Taxonomy $taxonomy */
+        $taxonomy = Taxonomy::make($handle);
+        $taxonomy->save();
+    }
+
+    // Stored as a term field stores them: the slug, and in one place the `taxonomy::slug` reference
+    fadChoicesLocation('alder', 'Alder', ['location_types' => ['clinic'], 'regions' => ['north'], 'expertise' => ['exp-heart']]);
+    fadChoicesLocation('birch', 'Birch', ['location_types' => ['clinic'], 'regions' => ['south'], 'expertise' => ['exp-heart']]);
+    fadChoicesLocation('cedar', 'Cedar', ['location_types' => ['location_types::hospital'], 'regions' => ['regions::north'], 'expertise' => ['exp-bone']]);
+    fadChoicesLocation('dogwood', 'Dogwood', []);
+
+    fadChoicesProvider('ash', 'Pat Ash', ['alder'], ['exp-heart']);
+    fadChoicesProvider('birch', 'Pat Birch', ['birch'], ['exp-heart']);
+    fadChoicesProvider('cedar', 'Pat Cedar', ['cedar'], ['exp-bone']);
+    fadChoicesProvider('dogwood', 'Pat Dogwood', ['dogwood'], []);
+});
+
+afterEach(function (): void {
+    app('files')->deleteDirectory(fadChoicesDirectory());
+});
+
+/**
+ * This worker's directory for the containers' disks.
+ */
+function fadChoicesDirectory(): string
+{
+    static $directory = null;
+
+    return $directory ??= sys_get_temp_dir().'/aether-clinical-fad-choices-'.uniqid();
+}
+
+/**
+ * A saved, published location.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function fadChoicesLocation(string $slug, string $title, array $data): Entry
+{
+    /** @var Entry $entry */
+    $entry = EntryFacade::make();
+    $entry->collection('clinical_locations');
+    $entry->id('location-'.$slug);
+    $entry->slug($slug);
+    $entry->data(array_merge(['title' => $title, 'editors_only' => false], $data));
+    $entry->saveQuietly();
+
+    return $entry;
+}
+
+/**
+ * A saved, published provider that is eligible and searchable.
+ *
+ * @param  list<string>  $locations  The slugs of the locations the provider sees patients at.
+ * @param  list<string>  $expertise
+ */
+function fadChoicesProvider(string $slug, string $title, array $locations, array $expertise): Entry
+{
+    /** @var Entry $entry */
+    $entry = EntryFacade::make();
+    $entry->collection('people');
+    $entry->id('person-'.$slug);
+    $entry->slug($slug);
+    $entry->data([
+        'title' => $title,
+        // aether-people computes the name the cards print; the test host registers no such computed field
+        'display_name_full_with_clinical_credentials' => ['text' => $title],
+        'editors_only' => false,
+        'uams_worker_query' => true,
+        'uams_worker_subtype' => 'employee',
+        'uams_employee_subtype' => 'regular',
+        'trainee_type' => 'none',
+        'clinical_role_query' => true,
+        'direct_patient_care_query' => true,
+        'clinical_locations' => array_map(static fn (string $location): string => 'location-'.$location, $locations),
+        'expertise' => $expertise,
+        'credentials' => ['md'],
+        // aether-people computes this on a site; the test host registers no such computed field
+        'searchable' => true,
+    ]);
+    $entry->saveQuietly();
+
+    return $entry;
+}
+
+/**
+ * The shape a relationship or terms field hands the template: a list of items, each with an `id`.
+ *
+ * @param  list<string>  $ids
+ * @return list<array{id: string}>
+ */
+function fadChoicesItems(array $ids): array
+{
+    return array_map(static fn (string $id): array => ['id' => $id], $ids);
+}
+
+/**
+ * Render a block with the editor's choices, and name the entries it lists, in the listing's own order.
+ *
+ * @param  array<array-key, mixed>  $choices  The block's choice fields, as lists of ids.
+ * @param  list<string>  $names  Every entry the fixture holds; the ones in the output are returned.
+ * @return list<string>
+ */
+function fadChoicesListed(string $block, array $choices, array $names, string $layout = 'cards'): array
+{
+    $context = [
+        'block_heading' => 'The block',
+        'block_description' => 'What the editor chose',
+        'background_color' => 'bg-white',
+        'layout' => $layout,
+        'table_columns' => [],
+        'table_paginate' => false,
+        'more_query' => false,
+    ];
+
+    foreach ($choices as $handle => $ids) {
+        $context[(string) $handle] = fadChoicesItems(array_values(array_map(static fn (mixed $id): string => is_string($id) ? $id : '', (array) $ids)));
+    }
+
+    $html = (string) Antlers::parse('{{ partial:page_builder/'.$block.' }}', $context, true);
+
+    return array_values(array_filter($names, static fn (string $name): bool => str_contains($html, $name)));
+}
+
+const FAD_CHOICES_LOCATIONS = ['Alder', 'Birch', 'Cedar', 'Dogwood'];
+
+const FAD_CHOICES_PROVIDERS = ['Pat Ash', 'Pat Birch', 'Pat Cedar', 'Pat Dogwood'];
+
+it('lists every location when the block names no choice', function (string $layout): void {
+    expect(fadChoicesListed('uamsweb_block_fad_locations', [], FAD_CHOICES_LOCATIONS, $layout))->toBe(FAD_CHOICES_LOCATIONS);
+})->with(['cards' => ['cards'], 'table' => ['table']]);
+
+it('lists the locations the locations block selects', function (array $choices, array $expected, string $layout): void {
+    expect(fadChoicesListed('uamsweb_block_fad_locations', $choices, FAD_CHOICES_LOCATIONS, $layout))->toBe($expected);
+})->with(function (): Generator {
+    foreach (['cards', 'table'] as $layout) {
+        yield "$layout, chosen locations" => [['clinical_locations' => ['location-alder', 'location-dogwood']], ['Alder', 'Dogwood'], $layout];
+        yield "$layout, a location type" => [['location_types' => ['location_types::clinic']], ['Alder', 'Birch'], $layout];
+        yield "$layout, a type stored with its taxonomy" => [['location_types' => ['location_types::hospital']], ['Cedar'], $layout];
+        yield "$layout, either of two types" => [['location_types' => ['location_types::clinic', 'location_types::hospital']], ['Alder', 'Birch', 'Cedar'], $layout];
+        yield "$layout, a region" => [['regions' => ['regions::north']], ['Alder', 'Cedar'], $layout];
+        yield "$layout, an area of expertise" => [['expertise' => ['exp-bone']], ['Cedar'], $layout];
+        yield "$layout, a type and a region" => [['location_types' => ['location_types::clinic'], 'regions' => ['regions::north']], ['Alder'], $layout];
+        yield "$layout, a filter and a chosen location" => [['location_types' => ['location_types::hospital'], 'clinical_locations' => ['location-dogwood']], ['Cedar', 'Dogwood'], $layout];
+        yield "$layout, a filter that selects nothing" => [['regions' => ['regions::nowhere']], [], $layout];
+        yield "$layout, a filter that selects nothing and a chosen location" => [['regions' => ['regions::nowhere'], 'clinical_locations' => ['location-birch']], ['Birch'], $layout];
+    }
+});
+
+it('lists every provider when the block names no choice', function (string $layout): void {
+    expect(fadChoicesListed('uamsweb_block_fad_providers', [], FAD_CHOICES_PROVIDERS, $layout))->toBe(FAD_CHOICES_PROVIDERS);
+})->with(['cards' => ['cards'], 'table' => ['table']]);
+
+it('lists the providers the providers block selects', function (array $choices, array $expected, string $layout): void {
+    expect(fadChoicesListed('uamsweb_block_fad_providers', $choices, FAD_CHOICES_PROVIDERS, $layout))->toBe($expected);
+})->with(function (): Generator {
+    foreach (['cards', 'table'] as $layout) {
+        yield "$layout, chosen providers" => [['providers' => ['person-dogwood', 'person-ash']], ['Pat Ash', 'Pat Dogwood'], $layout];
+        yield "$layout, a location" => [['clinical_locations' => ['location-alder', 'location-birch']], ['Pat Ash', 'Pat Birch'], $layout];
+        yield "$layout, a region" => [['regions' => ['regions::north']], ['Pat Ash', 'Pat Cedar'], $layout];
+        yield "$layout, an area of expertise" => [['expertise' => ['exp-heart']], ['Pat Ash', 'Pat Birch'], $layout];
+        yield "$layout, a location and an area of expertise" => [['clinical_locations' => ['location-alder', 'location-cedar'], 'expertise' => ['exp-heart']], ['Pat Ash'], $layout];
+        yield "$layout, a region and a chosen provider" => [['regions' => ['regions::north'], 'providers' => ['person-dogwood']], ['Pat Ash', 'Pat Cedar', 'Pat Dogwood'], $layout];
+        yield "$layout, a filter that selects nothing" => [['regions' => ['regions::nowhere']], [], $layout];
+        yield "$layout, a filter that selects nothing and a chosen provider" => [['regions' => ['regions::nowhere'], 'providers' => ['person-birch']], ['Pat Birch'], $layout];
+    }
+});

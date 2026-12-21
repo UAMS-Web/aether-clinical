@@ -43,11 +43,18 @@
 
 		{{ if layout == 'table' }}
 			{{# Layout Table (UAMS-Web/aether-clinical#239): the same locations, published and not Editors Only,
-			    in the same order, as a table. Nothing narrows the list here either, and the cards' own
+			    in the same order, as a table, narrowed by the same choices (UAMS-Web/aether-clinical#276). The cards' own
 			    twelve-a-page paging is not applied: the editor's `table_paginate` decides whether the
 			    rows are paged, and every row is in the HTML either way. #}}
 			{{ $fad_namespace = {page_builder_block_auto_id} }}
-			{{ collection:clinical_locations editors_only:isnt="true" sort="title:asc" as="locations" }}
+			{{ collection:clinical_locations editors_only:isnt="true" sort="title:asc" as="locations"
+				query_scope="fad_block_choices"
+				fad_collection="clinical_locations"
+				fad_ids="{{ clinical_locations | pluck:'id' | implode:',' }}"
+				fad_types="{{ location_types | pluck:'id' | implode:',' }}"
+				fad_regions="{{ regions | pluck:'id' | implode:',' }}"
+				fad_expertise="{{ expertise | pluck:'id' | implode:',' }}"
+			}}
 				{{ if no_results }}{{ else }}
 					{{ partial:page_builder/components/fad_location_table :fad_table_items="locations" :fad_table_caption="block_heading" :fad_table_columns="table_columns"
 						:fad_table_paginate="table_paginate" :fad_table_per_page="table_per_page" :fad_table_namespace="$fad_namespace" }}
@@ -55,7 +62,14 @@
 			{{ /collection:clinical_locations }}
 		{{ else }}
 			{{# The live card directory. `fad_facet` has each card emit its facet data-*. #}}
-			{{ collection:clinical_locations editors_only:isnt="true" sort="title:asc" paginate="12" as="locations" }}
+			{{ collection:clinical_locations editors_only:isnt="true" sort="title:asc" paginate="12" as="locations"
+				query_scope="fad_block_choices"
+				fad_collection="clinical_locations"
+				fad_ids="{{ clinical_locations | pluck:'id' | implode:',' }}"
+				fad_types="{{ location_types | pluck:'id' | implode:',' }}"
+				fad_regions="{{ regions | pluck:'id' | implode:',' }}"
+				fad_expertise="{{ expertise | pluck:'id' | implode:',' }}"
+			}}
 				{{ partial:clinical_locations/list_body fad_facet="true" }}
 			{{ /collection:clinical_locations }}
 		{{ /if }}
