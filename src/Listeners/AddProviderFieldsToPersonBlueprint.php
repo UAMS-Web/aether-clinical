@@ -37,6 +37,27 @@ final class AddProviderFieldsToPersonBlueprint
     public const string HANDLE = 'person';
 
     /**
+     * The fields file as parsed, kept for the life of the process: the file ships with the add-on and does not change.
+     *
+     * @var list<array{handle: string, field: string|array<string, mixed>, tab: string, section: string, after: string|null, section_after?: string, collapsible?: bool, config?: array<string, mixed>}>|null
+     */
+    private static ?array $parsed = null;
+
+    // The tests read this count as a difference between two readings, so its starting value is never observed
+    // @pest-mutate-ignore: DecrementInteger, IncrementInteger
+    /**
+     * How many times the fields file has been parsed.
+     */
+    private static int $parseCount = 0;
+
+    /**
+     * The last placement: the contents it was given, the imported handles it saw and the contents it produced.
+     *
+     * @var array{contents: array<mixed>, imported: list<string>, result: array<mixed>}|null
+     */
+    private static ?array $placed = null;
+
+    /**
      * Add the provider fields to the person blueprint.
      *
      * A field the blueprint already has is left where it is, so a second dispatch adds nothing.
@@ -53,13 +74,44 @@ final class AddProviderFieldsToPersonBlueprint
             return;
         }
 
-        // Read the contents once and place each field into them
+        // The contents as found, and the handles the fieldsets they import supply right now
         $contents = $blueprint->contents();
-        foreach (self::fields() as $field) {
-            $contents = self::place($contents, $field);
+        $imported = self::importedHandlesOf($contents);
+
+        // The same contents and imports as the last blueprint get the same result, so reuse it. A blueprint
+        // edited since, or a fieldset whose handles changed, differs on one of the two and is placed afresh.
+        if (self::$placed !== null && self::$placed['contents'] === $contents && self::$placed['imported'] === $imported) {
+            $blueprint->setContents(self::$placed['result']);
+
+            return;
         }
 
-        $blueprint->setContents($contents);
+        // Place each field into the contents
+        $result = $contents;
+        foreach (self::fields() as $field) {
+            $result = self::place($result, $field, $imported);
+        }
+
+        self::$placed = ['contents' => $contents, 'imported' => $imported, 'result' => $result];
+
+        $blueprint->setContents($result);
+    }
+
+    /**
+     * Forget what the listener kept for the life of the process: the parsed fields and the last placement.
+     */
+    public static function flush(): void
+    {
+        self::$parsed = null;
+        self::$placed = null;
+    }
+
+    /**
+     * How many times the fields file has been parsed since the process started or the cache was flushed.
+     */
+    public static function parseCount(): int
+    {
+        return self::$parseCount;
     }
 
     /**
@@ -69,6 +121,18 @@ final class AddProviderFieldsToPersonBlueprint
      */
     public static function fields(): array
     {
+        return self::$parsed ??= self::parseFields();
+    }
+
+    /**
+     * Read the fields file.
+     *
+     * @return list<array{handle: string, field: string|array<string, mixed>, tab: string, section: string, after: string|null, section_after?: string, collapsible?: bool, config?: array<string, mixed>}> The field definitions.
+     */
+    private static function parseFields(): array
+    {
+        self::$parseCount++;
+
         $parsed = Yaml::parseFile(\dirname(__DIR__, 2).'/resources/person-blueprint-fields.yaml');
         // The file ships with the add-on and parses to a map with a fields list, so both
         // operands are false and `||` and `&&` give the same result; only a broken file differs.
@@ -108,13 +172,37 @@ final class AddProviderFieldsToPersonBlueprint
     }
 
     /**
+     * The handles the fieldsets a blueprint's contents import supply, in the order the contents name them.
+     *
+     * @param  array<mixed>  $contents  The blueprint's contents.
+     * @return list<string> The handles, with a repeat where two imports supply one.
+     */
+    private static function importedHandlesOf(array $contents): array
+    {
+        /** @var array<string, array{sections?: list<array{fields?: list<array<string, mixed>>}>}> $tabs */
+        $tabs = \is_array($contents['tabs'] ?? null) ? $contents['tabs'] : [];
+
+        $handles = [];
+        foreach ($tabs as $tab) {
+            foreach ($tab['sections'] ?? [] as $section) {
+                foreach ($section['fields'] ?? [] as $entry) {
+                    array_push($handles, ...self::importedHandles($entry));
+                }
+            }
+        }
+
+        return $handles;
+    }
+
+    /**
      * Place one field into blueprint contents.
      *
      * @param  array<mixed>  $contents  The blueprint's contents.
      * @param  array{handle: string, field: string|array<string, mixed>, tab: string, section: string, after: string|null, section_after?: string, collapsible?: bool, config?: array<string, mixed>}  $field  The field to place.
+     * @param  list<string>  $imported  The handles the contents' imports supply.
      * @return array<mixed> The contents with the field placed, or unchanged.
      */
-    private static function place(array $contents, array $field): array
+    private static function place(array $contents, array $field, array $imported): array
     {
         // Find the tab, or log and stop when the blueprint has none
         /** @var array<string, array{display?: string, sections?: list<array{display?: string, collapsible?: bool, fields?: list<array<string, mixed>>}>}> $tabs */
@@ -131,7 +219,7 @@ final class AddProviderFieldsToPersonBlueprint
                 foreach ($section['fields'] ?? [] as $existing) {
                     // Field handles are non-numeric strings, which loose and strict in_array() compare alike.
                     // @pest-mutate-ignore: TrueToFalse
-                    if (($existing['handle'] ?? null) === $field['handle'] || \in_array($field['handle'], self::importedHandles($existing), true)) {
+                    if (($existing['handle'] ?? null) === $field['handle'] || \in_array($field['handle'], $imported, true)) {
                         return $contents;
                     }
                 }

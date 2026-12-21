@@ -378,3 +378,92 @@ it('adds a missing section with its display, its fields, then its collapsible fl
 it('registers the listener for the entry blueprint event', function (): void {
     expect(app('events')->hasListeners(EntryBlueprintFound::class))->toBeTrue();
 });
+
+it('parses the fields file once when many person blueprints are resolved', function (): void {
+    AddProviderFieldsToPersonBlueprint::flush();
+    $before = AddProviderFieldsToPersonBlueprint::parseCount();
+
+    // Each blueprint differs from the last, so each one is placed and reads the fields
+    for ($i = 0; $i < 5; $i++) {
+        $blueprint = personBlueprintWithout();
+        $tabs = tabsOf($blueprint);
+        $tabs['clinical_role']['sections'][] = ['display' => 'Extra '.$i, 'fields' => []];
+        $blueprint->setContents(['tabs' => $tabs]);
+
+        (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
+    }
+
+    expect(AddProviderFieldsToPersonBlueprint::parseCount() - $before)->toBe(1);
+});
+
+it('gives a blueprint the same layout whether or not an earlier one was placed', function (): void {
+    AddProviderFieldsToPersonBlueprint::flush();
+    $cold = personBlueprintWithout();
+    $warm = personBlueprintWithout();
+
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($cold));
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($warm));
+
+    expect(layoutOf($warm))->toBe(layoutOf($cold))
+        ->and(layoutOf($warm))->toBe(expectedPersonLayout())
+        ->and($warm->contents())->toBe($cold->contents());
+});
+
+it('places the fields into a blueprint that changed since the last one was placed', function (): void {
+    AddProviderFieldsToPersonBlueprint::flush();
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound(personBlueprintWithout()));
+
+    $edited = personBlueprintWithout();
+    $tabs = tabsOf($edited);
+    $tabs['clinical_role']['sections'][] = ['display' => 'Added Later', 'fields' => [['handle' => 'added_later', 'field' => ['type' => 'text']]]];
+    $edited->setContents(['tabs' => $tabs]);
+
+    (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($edited));
+
+    $handles = collect(layoutOf($edited))->flatten()->all();
+    expect($handles)->toContain('added_later', 'expertise', 'clinical_locations');
+});
+
+it('places a field again once the fieldset a blueprint imports stops supplying it', function (): void {
+    AddProviderFieldsToPersonBlueprint::flush();
+
+    // Build the blueprint, with the computed fields section holding only the import
+    $importing = function (): StatamicBlueprint {
+        $blueprint = personBlueprintWithout();
+        $tabs = tabsOf($blueprint);
+        $tabs['computed_fields']['sections'][0]['fields'] = [['import' => 'changing::computed']];
+        $blueprint->setContents(['tabs' => $tabs]);
+
+        return $blueprint;
+    };
+
+    // The handles of the computed fields section once the listener has run
+    $placed = function (StatamicBlueprint $blueprint): array {
+        (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
+
+        return array_map(fn (array $field): string => is_string($handle = data_get($field, 'handle')) ? $handle : 'import', tabsOf($blueprint)['computed_fields']['sections'][0]['fields']);
+    };
+
+    // Saving a namespaced fieldset needs the namespace registered, and writes under the test host's fieldset directory, which is removed below
+    Fieldset::addNamespace('changing', sys_get_temp_dir().'/aether-clinical-no-such-fieldsets');
+    $directory = __DIR__.'/../Fixtures/HostFieldsets/vendor/changing';
+    $fieldset = mustBe(Statamic\Fields\Fieldset::class, Fieldset::make('changing::computed'), 'the fieldset');
+
+    try {
+        // The fieldset supplies the field, so the listener adds nothing for it
+        $fieldset->setContents(['title' => 'Computed', 'fields' => [['handle' => 'clinical_provider_entry', 'field' => ['type' => 'text']]]]);
+        $fieldset->save();
+        $before = $placed($importing());
+
+        // The fieldset changes in the same process, and an identical blueprint is resolved again
+        $fieldset->setContents(['title' => 'Computed', 'fields' => [['handle' => 'unrelated_field', 'field' => ['type' => 'text']]]]);
+        $fieldset->save();
+        $after = $placed($importing());
+    } finally {
+        app('files')->deleteDirectory($directory);
+    }
+
+    expect($before)->toContain('import')
+        ->and($before)->not->toContain('clinical_provider_entry')
+        ->and($after)->toContain('import', 'clinical_provider_entry');
+});
