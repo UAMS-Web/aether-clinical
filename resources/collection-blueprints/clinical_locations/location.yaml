@@ -1219,6 +1219,31 @@ tabs:
               validate:
                 - required
           -
+            handle: hours_calendar_query
+            field: aether-shared::uamsweb_common.true_false
+            config:
+              display: "Are this location's in-person hours represented on a calendar?"
+              instructions: 'Choose Yes to show a LiveWhale calendar in place of a written description.'
+              clearable: true
+              if:
+                hours_variable_query: 'equals true'
+              validate:
+                - required
+                - sometimes
+          -
+            handle: hours_calendar_id
+            field:
+              type: integer
+              display: 'LiveWhale Calendar ID Number of Widget'
+              instructions: 'e.g., 2 (<code>&lt;div class="lwcw" data-options="id=<b>2</b>&format=html"&gt;</code>)'
+              if:
+                hours_variable_query: 'equals true'
+                hours_calendar_query: 'equals true'
+              validate:
+                - required
+                - sometimes
+              localizable: false
+          -
             handle: variable_hours_description
             field: aether-shared::uamsweb_common.bard_simple_lists_links
             config:
@@ -1226,6 +1251,7 @@ tabs:
               instructions: 'Describe how the hours of operation work for this location.'
               if:
                 hours_variable_query: 'equals true'
+                hours_calendar_query: 'not true'
               validate:
                 - required
                 - sometimes
