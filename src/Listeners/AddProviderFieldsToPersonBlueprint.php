@@ -43,6 +43,8 @@ final class AddProviderFieldsToPersonBlueprint
      */
     private static ?array $parsed = null;
 
+    // The tests read this count as a difference between two readings, so its starting value is never observed
+    // @pest-mutate-ignore: DecrementInteger, IncrementInteger
     /**
      * How many times the fields file has been parsed.
      */

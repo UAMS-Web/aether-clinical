@@ -383,8 +383,14 @@ it('parses the fields file once when many person blueprints are resolved', funct
     AddProviderFieldsToPersonBlueprint::flush();
     $before = AddProviderFieldsToPersonBlueprint::parseCount();
 
-    for ($i = 0; $i < 25; $i++) {
-        (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound(personBlueprintWithout()));
+    // Each blueprint differs from the last, so each one is placed and reads the fields
+    for ($i = 0; $i < 5; $i++) {
+        $blueprint = personBlueprintWithout();
+        $tabs = tabsOf($blueprint);
+        $tabs['clinical_role']['sections'][] = ['display' => 'Extra '.$i, 'fields' => []];
+        $blueprint->setContents(['tabs' => $tabs]);
+
+        (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
     }
 
     expect(AddProviderFieldsToPersonBlueprint::parseCount() - $before)->toBe(1);
