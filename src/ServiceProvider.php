@@ -12,6 +12,7 @@ use Statamic\Facades\Blueprint;
 use Statamic\Facades\Search;
 use Statamic\Providers\AddonServiceProvider;
 use Statamic\Statamic;
+use UAMSWeb\Aether\Clinical\Canonical\SyndicatedSourceResolver;
 use UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseSectionResolver;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalExpertiseCollectionComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalExpertiseStructureComputedsRegistrar;
@@ -45,6 +46,7 @@ use UAMSWeb\Aether\People\Lenses\PeopleLensRegistry;
 use UAMSWeb\Aether\Schema\Mergers\IdentifierMergerRegistry;
 use UAMSWeb\Aether\Search\Contracts\EntryVisibility;
 use UAMSWeb\Aether\Search\Contracts\SuggestionPresenter;
+use UAMSWeb\Aether\Seo\Canonical\CanonicalUrl;
 use UAMSWeb\Aether\Shared\Validation\ValidationRuleRegistry;
 
 /**
@@ -167,6 +169,9 @@ class ServiceProvider extends AddonServiceProvider
 
         // Offer the clinical identifier mergers to the schema add-on, which binds its registry while registering
         $this->registerSchemaIdentifierMergers();
+
+        // Offer the syndicated-resource canonical rule to the SEO add-on
+        $this->app->make(CanonicalUrl::class)->register(new SyndicatedSourceResolver);
     }
 
     /**

@@ -54,11 +54,12 @@ abstract class TestCase extends AddonTestCase
     {
         parent::setUp();
 
-        // None of the page builder, geography, people and shared add-ons is in the test manifest, so their fieldset namespaces are added here
+        // None of the page builder, geography, people, SEO and shared add-ons is in the test manifest, so their fieldset namespaces are added here
         Fieldset::addNamespace('aether-geography', __DIR__.'/../vendor/uams-web/aether-geography/resources/fieldsets');
         Fieldset::addNamespace('aether-page-builder', __DIR__.'/../vendor/uams-web/aether-page-builder/resources/fieldsets');
         Fieldset::addNamespace('aether-people', __DIR__.'/../vendor/uams-web/aether-people/resources/fieldsets');
         Fieldset::addNamespace('aether-shared', __DIR__.'/../vendor/uams-web/aether-shared/resources/fieldsets');
+        Fieldset::addNamespace('aether-seo', __DIR__.'/../vendor/uams-web/aether-seo/resources/fieldsets');
 
         // The shared fields the blueprints name (UAMS-Web/aether-clinical#106) use these fieldtypes, which
         // statamic/cms does not ship; aether-fieldtypes registers them on boot only where it is in the add-on
