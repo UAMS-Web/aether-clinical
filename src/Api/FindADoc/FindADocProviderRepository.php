@@ -90,10 +90,14 @@ final class FindADocProviderRepository
 
     /**
      * Whether the person is published, not "Editors Only", provider-eligible, and searchable.
+     *
+     * "Published" is the entry's status, as the index's `whereStatus('published')` reads it: in a
+     * dated collection that keeps future or past entries private, a person whose publish flag is on can
+     * still be `scheduled` or `expired`, and is left out here as the index leaves them out.
      */
     private function isExposable(Entry $person): bool
     {
-        return $person->published()
+        return $person->status() === 'published'
             && $person->value('editors_only') !== true
             && $this->layer->computeClinicalProviderProfileEligibleQuery($person)
             && $this->people->computeSearchable($person);
