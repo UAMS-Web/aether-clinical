@@ -86,6 +86,8 @@ A location whose hours vary or follow an irregular schedule (`hours_variable_que
 
 A location carrying the `mobile-unit` term of `location_types` is a mobile unit, and the add-on registers an `is_mobile_unit` computed on `clinical_locations` for it. A mobile unit shows no address, no map pin and no Get Directions button on its profile, on the directory card, in a provider's primary-location block and in a provider card's location line; its name, phone, email, hours and other contact information still show. The address, map pin and region fields stay stored and required, so the region is still filled from the pin.
 
+The Get Directions link on a location's profile and directory card goes to the location's stored map coordinates when it has them, through the `directions_url` tag of the `aether-map-embeds` add-on, which is a required add-on. The link is Google's universal directions URL, so it works without JavaScript; the add-on's script then opens the native maps app on Android and Apple Maps on iPhone and iPad. A location with no coordinates keeps the link built from its address, and a location with neither coordinates nor address, and a mobile unit, shows no link.
+
 ## Validation messages
 
 The `specialty_taxonomy_term_type` rule reports five messages, which the add-on ships in `lang/en/validation.php` and reads as `aether-clinical::validation.specialty_taxonomy_term_type.<key>`: `invalid_rule_config`, `not_found`, `wrong_taxonomy`, `wrong_type` and `wrong_medical_query`. A host changes a line by defining the same key in `lang/vendor/aether-clinical/en/validation.php`; a key it leaves out keeps the add-on's text. A copy under `lang/vendor/statamic/` no longer applies.
