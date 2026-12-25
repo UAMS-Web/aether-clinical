@@ -328,6 +328,34 @@ it('leaves out a published person whose date has not come, in a collection that 
         ->and(app(FindADocProviderRepository::class)->eligibleProviders()->map(fn (EntryInstance $e) => $e->id())->all())->toBe(['prov-current']);
 });
 
+it('404s show for a published person whose date keeps them private, as the index leaves them out', function (string $status, string $future, string $past, Closure $hiddenDate, Closure $currentDate): void {
+    $people = CollectionFacade::make('people');
+    $people->title('People');
+    $people->dated(true);
+    $people->futureDateBehavior($future);
+    $people->pastDateBehavior($past);
+    $people->save();
+
+    $hidden = fadApiPerson('prov-hidden', 'hidden-person', 'Hidden', 'Person');
+    $hidden->date($hiddenDate());
+    $hidden->saveQuietly();
+
+    // The control: a person dated within the window is still served
+    $current = fadApiPerson('prov-current', 'current-person', 'Current', 'Person');
+    $current->date($currentDate());
+    $current->saveQuietly();
+
+    expect($hidden->published())->toBeTrue()
+        ->and($hidden->status())->toBe($status)
+        ->and($current->status())->toBe('published');
+    $this->getJson('/api/v1/find-a-doc/providers/prov-hidden')->assertNotFound();
+    $this->getJson('/api/v1/find-a-doc/providers/prov-current')->assertOk();
+    expect(app(FindADocProviderRepository::class)->findEligible('prov-hidden'))->toBeNull();
+})->with([
+    'scheduled' => ['scheduled', 'private', 'public', fn (): Carbon => Carbon::tomorrow(), fn (): Carbon => Carbon::yesterday()],
+    'expired' => ['expired', 'public', 'private', fn (): Carbon => Carbon::yesterday(), fn (): Carbon => Carbon::tomorrow()],
+]);
+
 it('lists each eligible person once', function (): void {
     fadApiCast();
     fadApiPerson('prov-kirk', 'james-kirk', 'James', 'Kirk');

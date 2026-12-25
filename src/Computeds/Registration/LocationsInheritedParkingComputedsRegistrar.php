@@ -13,7 +13,7 @@ use UAMSWeb\Aether\Campus\Contracts\ResolvesFacilityParking;
  * exposing each location's effective parking entity and its name, instructions, directions
  * and free/validated flags for templates and structured data.
  *
- * `uams-web/aether-campus` registers the same handles on `facilities` and leaves this
+ * `uams-web/aether-campus` registers the same handles on `points_of_interest` and leaves this
  * collection to the clinical add-on, which resolves them through the campus add-on's
  * {@see ResolvesFacilityParking} contract.
  */

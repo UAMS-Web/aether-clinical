@@ -79,10 +79,12 @@ permissions:
 jobs:
   # The shared chain. Its checks report as `checks / <job name> (<operating system>)`.
   checks:
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.30.1
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.39.0
     # Budget kill-switch: see the RUN_REMOTE_CI note in the header.
     if: vars.RUN_REMOTE_CI != 'false'
     with:
+      # Raises statamic/cms to the newest release the constraint allows, in the runner only, then runs stan and the tests (UAMS-Web/aether-clinical#312)
+      compatibility-highest: true
       mutate-timeout-minutes: 90
       changed-tests-paths: tests/Unit tests/Integration
       mutate-paths: >-
