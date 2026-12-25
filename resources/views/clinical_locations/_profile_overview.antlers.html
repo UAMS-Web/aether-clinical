@@ -75,3 +75,12 @@
 		{{ /description_sections }}
 	</section>
 {{ /if }}
+
+{{# Schedule (UAMS-Web/aether-clinical#292): a location whose hours vary and are shown on a calendar gets the calendar under its own heading, below About, in place of the Hours section. The calendar loads in the browser, so the only guard is the two Yes answers and a non-empty ID; nothing is fetched at render time. The widget markup is the LiveWhale calendar block's. #}}
+{{ if hours_variable_query && hours_calendar_query && hours_calendar_id }}
+	<section class="location-schedule" id="schedule">
+		<h2 data-jump-link="Schedule">{{ title | sanitize }} Schedule</h2>
+		<div class="lwcw" data-options="id={{ hours_calendar_id }}&format=html"></div>
+		<script type="text/javascript" id="lw_lwcw" src="https://calendar.uams.edu/livewhale/theme/core/scripts/lwcw.js"></script>
+	</section>
+{{ /if }}
