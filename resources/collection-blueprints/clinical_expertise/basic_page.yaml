@@ -41,17 +41,17 @@ tabs:
         display: 'Meta'
         fields:
           -
-            import: uamsweb_entry_seo_meta
+            import: aether-seo::uamsweb_entry_seo_meta
       -
         display: 'Meta Robots Settings'
         fields:
           -
-            import: uamsweb_entry_seo_robots
+            import: aether-seo::uamsweb_entry_seo_robots
       -
         display: 'Sitemap'
         fields:
           -
-            import: uamsweb_entry_sitemap
+            import: aether-seo::uamsweb_entry_sitemap
   sidebar:
     display: Sidebar
     sections:
