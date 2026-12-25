@@ -48,6 +48,7 @@ function serviceAreaRowsAsEdited(array $stored): array
     $field = serviceAreasField();
 
     $field->setValue($stored);
+
     $prepared = $field->preProcess();
     if (! $prepared instanceof Field) {
         throw new RuntimeException('The field did not return itself.');
