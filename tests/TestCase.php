@@ -12,6 +12,7 @@ use UAMSWeb\Aether\Campus\ServiceProvider as CampusServiceProvider;
 use UAMSWeb\Aether\Clinical\ServiceProvider;
 use UAMSWeb\Aether\Clinical\Tests\Support\HidesPrivateEntries;
 use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Email;
+use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Gps;
 use UAMSWeb\Aether\Fieldtypes\Fieldtypes\MaskField;
 use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Phone;
 use UAMSWeb\Aether\Fieldtypes\Fieldtypes\TermsSearchIndex;
@@ -64,7 +65,7 @@ abstract class TestCase extends AddonTestCase
         // statamic/cms does not ship; aether-fieldtypes registers them on boot only where it is in the add-on
         // manifest, so they are registered here. Its other fieldtypes stay out: several share a handle with a
         // core fieldtype and would replace it in every test.
-        foreach ([Email::class, MaskField::class, Phone::class, TermsSearchIndex::class, TrueFalse::class, Url::class] as $fieldtype) {
+        foreach ([Email::class, Gps::class, MaskField::class, Phone::class, TermsSearchIndex::class, TrueFalse::class, Url::class] as $fieldtype) {
             $fieldtype::register();
         }
 
