@@ -17,7 +17,7 @@ use UAMSWeb\Aether\Campus\Contracts\ResolvesFacilityParking;
  * Resolves the effective street address for a `clinical_locations` entry (UAMS-Web/uams-statamic-archive#1269).
  *
  * The sibling {@see ResolvesFacilityAddress} answers the same question for the
- * `facilities` collection, and this exists because it could not be asked of a location: that
+ * `points_of_interest` collection, and this exists because it could not be asked of a location: that
  * service walks a facility's structural ancestors, while a location reaches its address by one
  * of three different routes.
  *
@@ -44,8 +44,8 @@ use UAMSWeb\Aether\Campus\Contracts\ResolvesFacilityParking;
  * Until this class the address was the one component of the location inherit-with-override
  * model with no resolver: parking, its instructions and its directions all resolve through
  * {@see ResolvesFacilityParking}, which registers computeds on
- * `clinical_locations` as well as `facilities`, while `resolved_street_address` was registered
- * on `facilities` only. A template rendering a location's address therefore had to reimplement
+ * `clinical_locations` as well as `points_of_interest`, while `resolved_street_address` was registered
+ * on `points_of_interest` only. A template rendering a location's address therefore had to reimplement
  * the ancestor walk that already existed for parking.
  *
  * The location profile reads these computeds since UAMS-Web/uams-statamic-archive#2389, and the location card and a
