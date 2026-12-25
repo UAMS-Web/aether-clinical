@@ -69,6 +69,7 @@
 
 			{{ elseif blueprint == 'audio' }}
 				{{ partial:clinical_resources/segments media_type="audio" }}
+				{{ partial:clinical_resources/episode_notes }}
 
 			{{ elseif blueprint == 'document' }}
 				{{ if documents_description }}<div class="clinical-resource-documents-description">{{ documents_description }}</div>{{ /if }}
