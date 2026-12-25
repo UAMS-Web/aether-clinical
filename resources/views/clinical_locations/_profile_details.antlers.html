@@ -105,7 +105,7 @@
 {{ /if }}
 
 {{# Serves (UAMS-Web/aether-clinical#232). The places a mobile unit serves, in the order the
-	editor entered them, from the stored `service_areas` list that the structured data and the
+	editor entered them, from the stored `service_areas` grid (names only) that the structured data and the
 	Business Profile sync also read. Renders only when the list has an entry, so every other
 	location is unchanged. `sanitize` on every value: these are editor-entered. #}}
 {{ if service_areas }}
@@ -113,7 +113,9 @@
 		<h2 data-jump-link="Serves">Serves</h2>
 		<ul class="location-service-area-list">
 			{{ service_areas }}
-				{{ if value | trim }}<li>{{ value | trim | sanitize }}</li>{{ /if }}
+				{{# A row is `name` and `place_id`; a plain text entry stored before the grid (UAMS-Web/aether-clinical#314) is the row's `value`. Names only: the place ID is never printed. #}}
+				{{ $area_name = name ? name : value }}
+				{{ if $area_name | trim }}<li>{{ $area_name | trim | sanitize }}</li>{{ /if }}
 			{{ /service_areas }}
 		</ul>
 	</section>
