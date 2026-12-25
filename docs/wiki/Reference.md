@@ -86,6 +86,10 @@ A location whose hours vary or follow an irregular schedule (`hours_variable_que
 
 A location carrying the `mobile-unit` term of `location_types` is a mobile unit, and the add-on registers an `is_mobile_unit` computed on `clinical_locations` for it. A mobile unit shows no address, no map pin and no Get Directions button on its profile, on the directory card, in a provider's primary-location block and in a provider card's location line; its name, phone, email, hours and other contact information still show. The address, map pin and region fields stay stored and required, so the region is still filled from the pin.
 
+## Canonical URL of a syndicated resource
+
+A `clinical_resources` entry with the syndication toggle (`syndication_query`) on and a `syndication_url` set gives that URL as its canonical URL to `uams-web/aether-seo`, which the add-on requires. The rule applies when a site renders the canonical link through `{{ partial:aether-seo::canonical }}`. A stored `robots_canonical_meta` override still wins over it, and with the toggle off or the URL empty the resource falls through to the next source, ending at its own page address.
+
 ## Validation messages
 
 The `specialty_taxonomy_term_type` rule reports five messages, which the add-on ships in `lang/en/validation.php` and reads as `aether-clinical::validation.specialty_taxonomy_term_type.<key>`: `invalid_rule_config`, `not_found`, `wrong_taxonomy`, `wrong_type` and `wrong_medical_query`. A host changes a line by defining the same key in `lang/vendor/aether-clinical/en/validation.php`; a key it leaves out keeps the add-on's text. A copy under `lang/vendor/statamic/` no longer applies.
