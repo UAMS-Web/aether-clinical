@@ -352,7 +352,7 @@ tabs:
           -
             handle: service_areas
             field:
-              type: grid
+              type: clinical_service_areas
               display: 'Service Areas'
               instructions: 'The places a mobile unit serves, such as a city, a county or a ZIP code, at most 20. They appear on the profile by name, in this order. The Business Profile sync reads `name` and `place_id`, and the structured data reads `name`.'
               add_row: 'Add Service Area'

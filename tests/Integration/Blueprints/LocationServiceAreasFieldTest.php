@@ -49,7 +49,7 @@ function locationServiceAreasField(): array
 
 it('declares one grid field under the handle the sync and the structured data read', function (): void {
     expect(locationServiceAreasField())
-        ->toHaveKey('type', 'grid')
+        ->toHaveKey('type', 'clinical_service_areas')
         ->toHaveKey('max_rows', 20)
         ->toHaveKey('localizable', false);
 });
