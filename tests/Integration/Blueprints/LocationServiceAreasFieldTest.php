@@ -11,9 +11,9 @@ use Symfony\Component\Yaml\Yaml;
 | The location's stored service-area list (UAMS-Web/aether-clinical#232)
 |--------------------------------------------------------------------------
 |
-| One `service_areas` list on the `location` blueprint feeds the profile's "Serves" section, and
+| One `service_areas` grid on the `location` blueprint feeds the profile's "Serves" section, and
 | is the handle the structured data and the Business Profile sync read. The tests pin the handle,
-| the 20-place limit, the condition that shows the field for a mobile unit only, and the profile
+| the three columns, the 20-place limit, the condition that shows the field for a mobile unit only, and the profile
 | section with and without entries.
 |
 | @command vendor/bin/pest tests/Integration/Blueprints/LocationServiceAreasFieldTest.php
@@ -47,10 +47,33 @@ function locationServiceAreasField(): array
     return $found[0];
 }
 
-it('declares one list field under the handle the sync and the structured data read', function (): void {
+it('declares one grid field under the handle the sync and the structured data read', function (): void {
     expect(locationServiceAreasField())
-        ->toHaveKey('type', 'list')
+        ->toHaveKey('type', 'clinical_service_areas')
+        ->toHaveKey('max_rows', 20)
         ->toHaveKey('localizable', false);
+});
+
+it('gives each row a required name, a place ID and the date the ID was checked', function (): void {
+    $rowFields = locationServiceAreasField()['fields'] ?? null;
+    $columns = [];
+
+    if (! \is_array($rowFields)) {
+        throw new RuntimeException('The service_areas grid declares no row fields.');
+    }
+
+    foreach ($rowFields as $column) {
+        if (! \is_array($column) || ! \is_string($column['handle'] ?? null)) {
+            throw new RuntimeException('A service_areas row field has no handle.');
+        }
+
+        $columns[$column['handle']] = $column['field'] ?? [];
+    }
+
+    expect(array_keys($columns))->toBe(['name', 'place_id', 'place_id_checked'])
+        ->and($columns['name'])->toHaveKey('type', 'text')->toHaveKey('validate', ['required'])
+        ->and($columns['place_id'])->toHaveKey('type', 'text')->not->toHaveKey('validate')
+        ->and($columns['place_id_checked'])->toHaveKey('type', 'date')->not->toHaveKey('validate');
 });
 
 it('shows the field only for a location carrying the mobile-unit term', function (): void {
@@ -60,8 +83,8 @@ it('shows the field only for a location carrying the mobile-unit term', function
 it('refuses a twenty-first service area and accepts twenty', function (): void {
     $rules = locationServiceAreasField()['validate'];
 
-    $twenty = array_map(fn (int $n): string => "Place {$n}", range(1, 20));
-    $twentyOne = [...$twenty, 'Place 21'];
+    $twenty = array_map(fn (int $n): array => ['name' => "Place {$n}"], range(1, 20));
+    $twentyOne = [...$twenty, ['name' => 'Place 21']];
 
     expect(Validator::make(['service_areas' => $twenty], ['service_areas' => $rules])->passes())->toBeTrue()
         ->and(Validator::make(['service_areas' => $twentyOne], ['service_areas' => $rules])->passes())->toBeFalse();
@@ -85,8 +108,12 @@ function renderServesSection(array $data): string
     return trim((string) Antlers::parse(substr($source, (int) $start, (int) $end - (int) $start), $data));
 }
 
-it('renders the service areas in the order entered, escaping each', function (): void {
-    $html = renderServesSection(['service_areas' => ['Pulaski County', '  Conway  ', '<b>72201</b>']]);
+it('renders the service areas in the order entered, escaping each and never printing a place ID', function (): void {
+    $html = renderServesSection(['service_areas' => [
+        ['name' => 'Pulaski County', 'place_id' => 'ChIJ-pulaski', 'place_id_checked' => '2026-12-01'],
+        ['name' => '  Conway  ', 'place_id' => null, 'place_id_checked' => null],
+        ['name' => '<b>72201</b>'],
+    ]]);
 
     $first = strpos($html, 'Pulaski County');
     $second = strpos($html, 'Conway');
@@ -96,6 +123,8 @@ it('renders the service areas in the order entered, escaping each', function ():
         ->toContain('<li>Pulaski County</li>')
         ->toContain('<li>Conway</li>')
         ->not->toContain('<b>72201</b>')
+        ->not->toContain('ChIJ-pulaski')
+        ->not->toContain('2026-12-01')
         ->and($first !== false && $second !== false && $first < $second)->toBeTrue()
         ->and(substr_count($html, '<li>'))->toBe(3);
 });
@@ -103,4 +132,22 @@ it('renders the service areas in the order entered, escaping each', function ():
 it('renders nothing for a location with no service areas', function (): void {
     expect(renderServesSection(['service_areas' => []]))->toBe('')
         ->and(renderServesSection([]))->toBe('');
+});
+
+it('still renders a plain text entry stored before the grid, beside grid rows', function (): void {
+    $html = renderServesSection(['service_areas' => ['Pulaski County', '  Conway  ', ['name' => 'Saline County', 'place_id' => 'ChIJ-saline']]]);
+
+    expect($html)
+        ->toContain('<li>Pulaski County</li>')
+        ->toContain('<li>Conway</li>')
+        ->toContain('<li>Saline County</li>')
+        ->not->toContain('ChIJ-saline')
+        ->and(substr_count($html, '<li>'))->toBe(3);
+});
+
+it('skips a row with no name', function (): void {
+    $html = renderServesSection(['service_areas' => [['name' => '', 'place_id' => 'ChIJ-orphan'], ['name' => 'Conway']]]);
+
+    expect(substr_count($html, '<li>'))->toBe(1)
+        ->and($html)->not->toContain('ChIJ-orphan');
 });

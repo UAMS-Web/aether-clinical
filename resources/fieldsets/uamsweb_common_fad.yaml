@@ -167,7 +167,7 @@ fields:
       create: false
       type: entries
       collections:
-        - facilities
+        - points_of_interest
       query_scopes:
         - entries_by_blueprint_building
         - entries_by_blueprint_building_division

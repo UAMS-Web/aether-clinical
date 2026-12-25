@@ -424,7 +424,7 @@ tabs:
         collapsible: true
         fields:
           -
-            import: uamsweb_entry_sitemap
+            import: aether-seo::uamsweb_entry_sitemap
       -
         display: 'Search'
         collapsible: true

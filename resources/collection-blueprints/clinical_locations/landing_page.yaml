@@ -37,12 +37,12 @@ tabs:
         display: 'Meta'
         fields:
           -
-            import: uamsweb_entry_seo_meta
+            import: aether-seo::uamsweb_entry_seo_meta
       -
         display: 'Meta Robots Settings'
         fields:
           -
-            import: uamsweb_entry_seo_robots
+            import: aether-seo::uamsweb_entry_seo_robots
   sidebar:
     display: Sidebar
     sections:

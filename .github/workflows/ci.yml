@@ -83,6 +83,8 @@ jobs:
     # Budget kill-switch: see the RUN_REMOTE_CI note in the header.
     if: vars.RUN_REMOTE_CI != 'false'
     with:
+      # Raises statamic/cms to the newest release the constraint allows, in the runner only, then runs stan and the tests (UAMS-Web/aether-clinical#312)
+      compatibility-highest: true
       mutate-timeout-minutes: 90
       changed-tests-paths: tests/Unit tests/Integration
       mutate-paths: >-
