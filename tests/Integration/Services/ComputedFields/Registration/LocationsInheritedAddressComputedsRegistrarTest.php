@@ -60,7 +60,7 @@ it('registers every effective address computed on the clinical_locations collect
         ->withArgs(function ($collection, $key, $callback) use (&$captured): bool {
             $captured[is_string($key) ? $key : ''] = $callback;
 
-            // The handles deliberately match the ones on `facilities`, so a template reading
+            // The handles deliberately match the ones on `points_of_interest`, so a template reading
             // them need not know which collection it is looking at.
             return $collection === 'clinical_locations' && \is_callable($callback);
         });

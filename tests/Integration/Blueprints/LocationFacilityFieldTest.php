@@ -10,7 +10,7 @@ use Symfony\Component\Yaml\Yaml;
 | The location's containing facility picker (UAMS-Web/aether-clinical#282)
 |--------------------------------------------------------------------------
 |
-| The `facility` field filters the `facilities` collection to the kinds of facility a location
+| The `facility` field filters the `points_of_interest` collection to the kinds of facility a location
 | can sit in: a building, a building division, or a building complex. The scopes are the host's,
 | so the test pins the handles the fieldset names, and the instructions an editor reads.
 |
@@ -48,4 +48,18 @@ it('tells the editor a building complex can be chosen', function (): void {
     expect($overrides)->toHaveCount(1)
         ->and($overrides[0])->toContain('building complex')
         ->and($shared)->toContain('building complex');
+});
+
+it('lists the points_of_interest collection and not the old facilities handle', function (): void {
+    $files = [
+        servedResourcePath('collection-blueprints/clinical_locations/location.yaml'),
+        servedResourcePath('fieldsets/uamsweb_common_fad.yaml'),
+    ];
+
+    foreach ($files as $file) {
+        $contents = (string) file_get_contents($file);
+
+        expect($contents)->toContain('- points_of_interest')
+            ->and(preg_match('/^\s*- facilities\s*$/m', $contents))->toBe(0);
+    }
 });
