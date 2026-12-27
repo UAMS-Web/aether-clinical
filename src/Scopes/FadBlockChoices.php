@@ -29,7 +29,7 @@ use Statamic\Tags\Parameters;
  * | Collection          | Picked entries | Filters                                                        |
  * | ------------------- | -------------- | -------------------------------------------------------------- |
  * | `clinical_locations`| `fad_ids`      | `fad_types`, `fad_regions`, `fad_expertise`                    |
- * | `people`            | `fad_ids`      | `fad_locations`, `fad_regions`, `fad_expertise`                |
+ * | `people`            | `fad_ids`      | `fad_locations`, `fad_regions`, `fad_expertise`, `fad_groups`  |
  *
  * Example usage in a template:
  * ```
@@ -91,7 +91,7 @@ class FadBlockChoices extends Scope
     {
         // Each collection has its own filters
         $parameters = $collection === 'people'
-            ? ['fad_locations', 'fad_regions', 'fad_expertise']
+            ? ['fad_locations', 'fad_regions', 'fad_expertise', 'fad_groups']
             : ['fad_types', 'fad_regions', 'fad_expertise'];
 
         $filters = [];
@@ -127,6 +127,7 @@ class FadBlockChoices extends Scope
                     : $lookup->whereJsonOverlaps('regions', $this->termCandidates($ids, 'regions')),
                 'fad_types' => $lookup->whereJsonOverlaps('location_types', $this->termCandidates($ids, 'location_types')),
                 'fad_locations' => $lookup->whereJsonOverlaps('clinical_locations', $ids),
+                'fad_groups' => $lookup->whereJsonOverlaps('people_groups', $ids),
                 default => $lookup->whereJsonOverlaps('expertise', $ids),
             };
         }
