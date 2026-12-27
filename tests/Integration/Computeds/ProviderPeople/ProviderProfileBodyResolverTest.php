@@ -29,9 +29,7 @@ covers(ProviderProfileBodyResolver::class);
  * relation RESOLVES, so an unpublished-only relation has to actually resolve to
  * nothing rather than be asserted against a mock.
  *
- * The site keeps the two drift-guard cases, which read the host's `_profile.antlers.html`
- * to count the sections it renders between the two CTAs; that template is a host file. The
- * provider is an unsaved entry, because saving one would resolve the host's `person` blueprint.
+ * The provider is an unsaved entry, because saving one would resolve the host's `person` blueprint.
  *
  * @command  vendor/bin/pest tests/Integration/ComputedFields/ProviderPeople/ProviderProfileBodyResolverTest.php
  */

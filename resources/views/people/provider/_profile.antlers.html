@@ -453,8 +453,7 @@
 	`provider_profile_body_rendered` is a computed rather than a restatement of the
 	section conditions here, which is the duplication that drifts the moment a
 	section is added or re-gated. `ProviderProfileBodyResolver` is the one place that
-	list lives, and `ProviderProfileBodyResolverTest` counts the sections rendered
-	between the two CTAs so adding one here reddens the suite until that list follows.
+	list lives, and no test counts the sections here: add a new one to that list too.
 #}}
 {{ if provider_profile_body_rendered }}
 	{{ partial:people/provider/appointment_cta instance="2" }}
