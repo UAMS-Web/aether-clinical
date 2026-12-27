@@ -38,6 +38,7 @@ it('lists the news in the order given, with its heading and jump link, when noth
 });
 
 it('renders nothing when there is no news and nothing else is related', function (array $context): void {
+    /** @var array<string, mixed> $context */
     expect(trim(relatedNewsHtml($context)))->toBe('');
 })->with([
     'no post names the area' => [['related_news' => []]],
