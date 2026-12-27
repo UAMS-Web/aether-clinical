@@ -96,6 +96,12 @@ A `clinical_resources` entry with the syndication toggle (`syndication_query`) o
 
 The `specialty_taxonomy_term_type` rule reports five messages, which the add-on ships in `lang/en/validation.php` and reads as `aether-clinical::validation.specialty_taxonomy_term_type.<key>`: `invalid_rule_config`, `not_found`, `wrong_taxonomy`, `wrong_type` and `wrong_medical_query`. A host changes a line by defining the same key in `lang/vendor/aether-clinical/en/validation.php`; a key it leaves out keeps the add-on's text. A copy under `lang/vendor/statamic/` no longer applies.
 
+## Locations that have not opened yet
+
+A location's Opening tab announces a location before it opens. With **Is this location opening on a future date?** (`opening_query`) on and an **Opening Date** (`opening_date`) after today, the profile shows a notice with the date, says whether appointments can be made before it (`opening_appointments`: `not_accepting` or `accepting`), and shows the **Opening Information** text (`opening_info`) in a section of its own. The date is a calendar date in the site's display timezone, and the notice goes away by itself on that day. With the question off or no date the profile renders as it does for any open location.
+
+The appointments answer changes the notice only. The profile's phone numbers, appointment text and scheduling links show as they are filled in, so leave out the ones patients should not use yet.
+
 ## Validation rules
 
 The add-on registers two rules with the shared validation registry, so a blueprint field can name them in its `validate` list: `cms_specialty_code` (a Centers for Medicare & Medicaid Services specialty code: one digit or capital letter, then one digit) and `health_care_provider_taxonomy_code` (ten characters: three digits, two digits or capital letters, four digits, then `X`). Each reports its own message on a value that does not match.
