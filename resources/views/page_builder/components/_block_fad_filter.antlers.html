@@ -176,7 +176,7 @@
 				}}"
 			>
 					<label class="sr-only" for="{{ $fad_id_prefix }}location_type">Location Type</label>
-					<select name="{{ $fad_id_prefix }}location_type" id="{{ $fad_id_prefix }}location_type" class="form-control">
+					<select name="{{ $fad_id_prefix }}location_type" id="{{ $fad_id_prefix }}location_type" class="form-control" data-fad-facet="location_type" x-model="filters.location_type">
 						<option value="">Any Type</option>
 						{{ taxonomy:location_types sort="title:asc" }}
 							<option value="{{ slug }}">{{ title | sanitize }}</option>
