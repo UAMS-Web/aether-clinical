@@ -58,8 +58,11 @@
 				<label class="sr-only" for="provider_directory_expertise">Area of Expertise</label>
 				<select id="provider_directory_expertise" class="form-control" data-fad-facet="expertise" x-model="filters.expertise">
 					<option value="">Any Area of Expertise</option>
+					{{# The first alternate name follows the title in parentheses, so a reader who knows
+					    the clinical term finds the option (UAMS-Web/uams-statamic#72). Keep it the same as
+					    the Areas of Expertise options in `page_builder/components/_block_fad_filter`. #}}
 					{{ collection:clinical_expertise editors_only:isnt="true" sort="title:asc" }}
-						<option value="{{ slug }}">{{ title | sanitize }}</option>
+						<option value="{{ slug }}">{{ title | sanitize }}{{ if alternate_name }}{{ $first_alternate_name = alternate_name | pluck('text') | filter_empty | first }}{{ if $first_alternate_name }} ({{ $first_alternate_name | strip_tags | sanitize | trim }}){{ /if }}{{ /if }}</option>
 					{{ /collection:clinical_expertise }}
 				</select>
 			</div>
