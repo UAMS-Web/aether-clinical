@@ -33,7 +33,7 @@ it('compares the current minute with inclusive, optional bounds', function (stri
     'end alone, long before it' => ['2020-01-01 00:00:00', null, '2026-07-11 16:00', false],
     'end alone, after it' => ['2026-07-11 17:00:00', null, '2026-07-11 16:00', true],
     'an end before the start' => ['2026-07-11 15:00:00', '2026-07-11 16:00', '2026-07-11 14:00', true],
-    'unreadable bounds never hide the alert' => ['2026-07-11 15:00:00', 'Stardate 41153.7', ['2026'], false],
+    'unreadable bounds never hide the alert' => ['2026-07-11 15:00:00', 'warp nine', ['2026'], false],
     'date objects, the seconds dropped' => ['2026-07-11 14:00:10', new DateTimeImmutable('2026-07-11 14:00:30 UTC'), new DateTimeImmutable('2026-07-11 14:00:05 UTC'), false],
 ]);
 
