@@ -66,6 +66,10 @@ A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `n
 | `GET /api/v1/find-a-doc/providers` | The eligible providers. |
 | `GET /api/v1/find-a-doc/providers/{provider}` | One provider. |
 
+## Provider directory filters
+
+The provider directory's filters include **New Patients**, with one choice, "Accepting new patients". It lists only the providers whose **Is the person accepting new patients?** answer is Yes. A provider whose answer is No, or who has no answer, is left out while the filter is set. With the filter not set, every provider is listed whatever the answer. The filter works only on a site whose filter script knows the `accepting_patients` key.
+
 ## Page builder blocks
 
 Registered in the `uams_health` group: `uamsweb_block_fad_expertise` (Areas of Expertise), `uamsweb_block_fad_clinical_resources` (Clinical Resources), `uamsweb_block_fad_locations` (Locations) and `uamsweb_block_fad_providers` (Providers).
@@ -104,6 +108,14 @@ A mobile unit has no Get Directions action. On a location profile the row replac
 ## Canonical URL of a syndicated resource
 
 A `clinical_resources` entry with the syndication toggle (`syndication_query`) on and a `syndication_url` set gives that URL as its canonical URL to `uams-web/aether-seo`, which the add-on requires. The rule applies when a site renders the canonical link through `{{ partial:aether-seo::canonical }}`. A stored `robots_canonical_meta` override still wins over it, and with the toggle off or the URL empty the resource falls through to the next source, ending at its own page address.
+
+## Scheduled location alerts
+
+A location's Alert tab has two optional fields, **Alert Start** (`alert_start`) and **Alert End** (`alert_end`), each a date with a time entered in Central time. They schedule the location's own alert modification, whichever one is chosen. Outside the window the location behaves as if **Alert Modification** were "No modification", so it shows the alert from Find-a-Doc Settings. Both ends are inclusive to the minute, one field alone leaves the other side open, and with both empty the modification always applies. An end earlier than the start leaves no time at which it applies.
+
+The system-wide alert follows the same rules when the site's `uams_fad_settings` global has the date fields `location_alert_start` and `location_alert_end`. Outside that window its heading and body do not show, and a location's own alert still does.
+
+The add-on registers two computeds on `clinical_locations` for this, `alert_outside_window` and `system_alert_outside_window`. A site that caches whole pages shows a change at a window's edge only once the page is rendered again.
 
 ## Validation messages
 

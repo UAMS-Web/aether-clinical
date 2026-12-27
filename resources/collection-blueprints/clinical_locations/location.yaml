@@ -2047,6 +2047,30 @@ tabs:
               if:
                 alert_modification: 'equals override'
               localizable: false
+          -
+            handle: alert_start
+            field:
+              type: date
+              time_enabled: true
+              timezone: America/Chicago
+              display: 'Alert Start'
+              instructions: 'Optional. When this modification takes effect, in Central time. Leave empty to apply it right away.'
+              if:
+                alert_modification: 'contains_any suppress, override, prepend, append'
+              width: 50
+              localizable: false
+          -
+            handle: alert_end
+            field:
+              type: date
+              time_enabled: true
+              timezone: America/Chicago
+              display: 'Alert End'
+              instructions: 'Optional. The last minute this modification applies, in Central time. Afterward, the location goes back to the alert from Find-a-Doc Settings. Leave empty to apply it with no end.'
+              if:
+                alert_modification: 'contains_any suppress, override, prepend, append'
+              width: 50
+              localizable: false
   closing:
     display: Closing
     sections:
