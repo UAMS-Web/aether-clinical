@@ -70,12 +70,12 @@ it('offers other locations on the Related Items tab, and leaves the location its
 it('lists the chosen locations in title order', function (): void {
     $html = renderRelatedLocations([
         ['title' => 'Vulcan Clinic', 'url' => '/locations/vulcan-clinic'],
-        ['title' => 'Andorian Clinic', 'url' => '/locations/andorian-clinic'],
+        ['title' => 'Academy Clinic', 'url' => '/locations/academy-clinic'],
     ]);
 
     expect($html)->toContain('location-related')
         ->toContain('/locations/vulcan-clinic')
-        ->and(strpos($html, 'Andorian Clinic'))->toBeLessThan(strpos($html, 'Vulcan Clinic'));
+        ->toMatch('/Academy Clinic.*Vulcan Clinic/s');
 });
 
 it('shows no related block when no location is chosen, or only an Editors Only one', function (array $related): void {
