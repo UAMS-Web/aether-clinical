@@ -9,7 +9,7 @@
 	      `data-fad-facet="<key>"` + `x-model="filters.<key>"`, matching the card's
 	      `data-<key>` slugs), and a name sort (`data-fad-sort`). Option labels are
 	      `sanitize`d because Antlers output is raw by default; option values are
-	      URL-safe entry/taxonomy slugs (or the controlled gender/primary-care tokens).
+	      URL-safe entry/taxonomy slugs (or the controlled gender/primary-care/accepting-patients tokens).
 	      Without JavaScript the controls are inert and the full list stays static.
 #}}
 
@@ -58,8 +58,11 @@
 				<label class="sr-only" for="provider_directory_expertise">Area of Expertise</label>
 				<select id="provider_directory_expertise" class="form-control" data-fad-facet="expertise" x-model="filters.expertise">
 					<option value="">Any Area of Expertise</option>
+					{{# The first alternate name follows the title in parentheses, so a reader who knows
+					    the clinical term finds the option (UAMS-Web/uams-statamic#72). Keep it the same as
+					    the Areas of Expertise options in `page_builder/components/_block_fad_filter`. #}}
 					{{ collection:clinical_expertise editors_only:isnt="true" sort="title:asc" }}
-						<option value="{{ slug }}">{{ title | sanitize }}</option>
+						<option value="{{ slug }}">{{ title | sanitize }}{{ if alternate_name }}{{ $first_alternate_name = alternate_name | pluck('text') | filter_empty | first }}{{ if $first_alternate_name }} ({{ $first_alternate_name | strip_tags | sanitize | trim }}){{ /if }}{{ /if }}</option>
 					{{ /collection:clinical_expertise }}
 				</select>
 			</div>
@@ -152,6 +155,17 @@
 				<select id="provider_directory_primary_care" class="form-control" data-fad-facet="primary_care" x-model="filters.primary_care">
 					<option value="">Any Provider</option>
 					<option value="yes">Primary care providers</option>
+				</select>
+			</div>
+
+			{{# Accepting new patients - the `accepting_patients_query` toggle; the card emits `yes`
+			    (UAMS-Web/uams-statamic#81). A provider with no answer carries no value, so is
+			    left out while this is set and listed while it is not. #}}
+			<div class="col-12 mb-3 col-md-6 col-lg-4">
+				<label class="sr-only" for="provider_directory_accepting_patients">New Patients</label>
+				<select id="provider_directory_accepting_patients" class="form-control" data-fad-facet="accepting_patients" x-model="filters.accepting_patients">
+					<option value="">Any New Patient Status</option>
+					<option value="yes">Accepting new patients</option>
 				</select>
 			</div>
 

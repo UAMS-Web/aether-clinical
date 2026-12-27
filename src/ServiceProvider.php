@@ -12,12 +12,15 @@ use Statamic\Facades\Blueprint;
 use Statamic\Facades\Search;
 use Statamic\Providers\AddonServiceProvider;
 use Statamic\Statamic;
+use UAMSWeb\Aether\CampusWayfinding\Places\PlaceSources;
+use UAMSWeb\Aether\CampusWayfinding\Places\SuppliedPlace;
 use UAMSWeb\Aether\Clinical\Canonical\SyndicatedSourceResolver;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalExpertiseCollectionComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalExpertiseStructureComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalLocationsStructureComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalResourcesProviderSpotlightComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ImpliedOntologyCollectionComputedsRegistrar;
+use UAMSWeb\Aether\Clinical\Computeds\Registration\LocationsAlertWindowComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\LocationsInheritedAddressComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\LocationsInheritedGalleryComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\LocationsInheritedParkingComputedsRegistrar;
@@ -40,6 +43,7 @@ use UAMSWeb\Aether\Clinical\Search\HidesEditorsOnlySpotlightSuggestions;
 use UAMSWeb\Aether\Clinical\Sections\SectionStrategies;
 use UAMSWeb\Aether\Clinical\Support\Locations\LocationBardAttributes;
 use UAMSWeb\Aether\Clinical\Support\Spotlights\HiddenSpotlights;
+use UAMSWeb\Aether\Clinical\Wayfinding\ClinicalLocationPlaces;
 use UAMSWeb\Aether\PageBuilder\BlockRegistry;
 use UAMSWeb\Aether\People\EditingScope\EditingScopeRegistry;
 use UAMSWeb\Aether\People\Lenses\PeopleLensRegistry;
@@ -104,6 +108,7 @@ class ServiceProvider extends AddonServiceProvider
         ClinicalLocationsStructureComputedsRegistrar::class,
         ClinicalResourcesProviderSpotlightComputedsRegistrar::class,
         ImpliedOntologyCollectionComputedsRegistrar::class,
+        LocationsAlertWindowComputedsRegistrar::class,
         LocationsInheritedAddressComputedsRegistrar::class,
         LocationsInheritedGalleryComputedsRegistrar::class,
         LocationsInheritedParkingComputedsRegistrar::class,
@@ -150,8 +155,45 @@ class ServiceProvider extends AddonServiceProvider
 
         $this->app->bindIf(SuggestionPresenter::class, AreaOfExpertiseSuggestionPresenter::class);
 
+        // Offer the published locations to campus wayfinding, which is an optional add-on
+        $this->registerWayfindingPlaces();
+
         // Memoize the county-to-region map for the whole process: a bulk import saving many locations builds it from the taxonomy once, not per entry
         $this->app->singleton(CountyRegionMap::class);
+    }
+
+    /**
+     * Register the clinical locations as a source of places for `uams-web/aether-campus-wayfinding` (UAMS-Web/aether-clinical#340).
+     *
+     * The wayfinding add-on is not required: the registration waits until the container resolves its
+     * place sources, so a site without it never reaches this code. The source is called once per request
+     * for each site and answers for the current site.
+     */
+    private function registerWayfindingPlaces(): void
+    {
+        // The wayfinding add-on's types are named as strings, so this file loads without it
+        $sources = PlaceSources::class;
+        $place = SuppliedPlace::class;
+
+        $this->callAfterResolving($sources, function (object $registry) use ($place): void {
+            // Name the registry's one method, which the wayfinding add-on documents
+            $register = [$registry, 'register'];
+
+            if (! \is_callable($register) || ! class_exists($place)) {
+                return;
+            }
+
+            $register('clinical-locations', function () use ($place): array {
+                // Build one place from each set of arguments
+                $supplied = [];
+
+                foreach ($this->app->make(ClinicalLocationPlaces::class)->places() as $arguments) {
+                    $supplied[] = new $place(...$arguments);
+                }
+
+                return $supplied;
+            });
+        });
     }
 
     /**
