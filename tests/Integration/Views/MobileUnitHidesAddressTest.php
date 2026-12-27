@@ -101,7 +101,7 @@ it('prints the card address for a location, and not for a mobile unit', function
 });
 
 it('keeps the profile directions block from counting a mobile unit address', function (): void {
-    $source = mobileUnitViewSource('clinical_locations/_profile_overview');
+    $source = mobileUnitViewSource('clinical_locations/_action_bar');
 
     expect($source)->toContain('&& ! is_mobile_unit }}');
 });
