@@ -207,3 +207,14 @@ it('registers the places with campus wayfinding as supplied places when that add
         ->and($supplied[0]->coterminousBuilding)->toBe('hospital')
         ->and($supplied[0]->lat)->toBe(34.7);
 });
+
+it('leaves a place registry without a register method alone', function (): void {
+    require_once __DIR__.'/../../Fixtures/Wayfinding/WayfindingStubs.php';
+
+    // A registry from some other version of the add-on, which has no `register` method to call
+    $registry = new stdClass;
+    app()->bind(PlaceSources::class, fn (): object => $registry);
+
+    expect(app(PlaceSources::class))->toBe($registry)
+        ->and(get_object_vars($registry))->toBe([]);
+});
