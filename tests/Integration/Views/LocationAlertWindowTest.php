@@ -41,6 +41,7 @@ function renderAlertWindowDetails(array $location): string
 }
 
 it('applies the modification inside its window, and with no window at all', function (array $window): void {
+    /** @var array<string, mixed> $window */
     $override = renderAlertWindowDetails(['alert_modification' => 'override', ...$window]);
     $suppress = renderAlertWindowDetails(['alert_modification' => 'suppress', ...$window]);
 

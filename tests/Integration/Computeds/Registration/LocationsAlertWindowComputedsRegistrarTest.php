@@ -70,8 +70,10 @@ function saveAlertWindowSettings(array $values): void
 }
 
 it('reads the location and the system-wide windows from their own fields', function (array $location, array $settings, bool $local, bool $system): void {
+    /** @var array<string, mixed> $settings */
     saveAlertWindowSettings($settings);
 
+    /** @var array<string, mixed> $location */
     expect(alertWindowComputedValues($location))->toBe([
         'clinical_locations.alert_outside_window' => $local,
         'clinical_locations.system_alert_outside_window' => $system,
