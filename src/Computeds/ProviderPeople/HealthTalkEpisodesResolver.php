@@ -63,7 +63,7 @@ final readonly class HealthTalkEpisodesResolver
 
         $episodes = [];
 
-        foreach ((new ListNormalizer)->normalize($provider->value(self::CREDITED_CONTENT)) as $credited) {
+        foreach (new ListNormalizer()->normalize($provider->value(self::CREDITED_CONTENT)) as $credited) {
             if ($credited instanceof Entry && $this->isListedEpisode($credited)) {
                 $episodes[] = $credited;
             }
