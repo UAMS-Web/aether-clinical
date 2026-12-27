@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Statamic\Entries\Entry as EntryInstance;
 use Statamic\Entries\EntryCollection;
+use Statamic\Facades\Blink;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Facades\GlobalSet;
@@ -164,14 +165,16 @@ function profileBodyEpisode(): void
     $episode->date('2020-01-01');
     $episode->saveQuietly();
 
+    // Registered before the person is stored: Statamic remembers a collection's computeds from the first read
+    CollectionFacade::computed('people', 'credited_content', static fn (): EntryCollection => EntryCollection::make([Entry::find('space-fever')]));
+    Blink::flush();
+
     $person = mustBe(EntryInstance::class, Entry::make(), 'a person');
     $person->collection('people');
     $person->id('mccoy');
     $person->slug('mccoy');
     $person->data(['title' => 'Leonard McCoy']);
     $person->saveQuietly();
-
-    CollectionFacade::computed('people', 'credited_content', static fn (): EntryCollection => EntryCollection::make([Entry::find('space-fever')]));
 }
 
 // --- The empty profile -------------------------------------------------------

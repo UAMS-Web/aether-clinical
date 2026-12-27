@@ -6,6 +6,7 @@ use Statamic\Entries\Collection as CollectionInstance;
 use Statamic\Entries\Entry as EntryInstance;
 use Statamic\Entries\EntryCollection;
 use Statamic\Facades\Antlers;
+use Statamic\Facades\Blink;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Path;
@@ -60,7 +61,26 @@ function healthTalkEpisode(string $id, string $date, array $data = [], string $b
 }
 
 /**
+ * Save the two people.
+ */
+function healthTalkPeople(): void
+{
+    foreach (['mccoy', 'chapel'] as $id) {
+        $person = mustBe(EntryInstance::class, Entry::make(), 'a person');
+        $person->collection('people');
+        $person->locale('default');
+        $person->id($id);
+        $person->slug($id);
+        $person->data(['title' => $id]);
+        $person->saveQuietly();
+    }
+}
+
+/**
  * Credit McCoy on the given entries, as the site's `credited_content` computed does.
+ *
+ * Statamic remembers a collection's computeds, in Blink and on each entry, from the first time one is
+ * read. A site registers them at boot, before that. A test does so later, so the people are saved again.
  *
  * @param  list<string>  $ids
  */
@@ -69,6 +89,9 @@ function healthTalkCredit(array $ids): void
     Collection::computed('people', 'credited_content', static fn (EntryInstance $person): EntryCollection => EntryCollection::make(
         $person->id() === 'mccoy' ? array_map(static fn (string $id): mixed => Entry::find($id), $ids) : []
     ));
+
+    Blink::flush();
+    healthTalkPeople();
 }
 
 /**
@@ -103,15 +126,7 @@ beforeEach(function (): void {
     Collection::make('people')->save();
     healthTalkResources();
 
-    foreach (['mccoy', 'chapel'] as $id) {
-        $person = mustBe(EntryInstance::class, Entry::make(), 'a person');
-        $person->collection('people');
-        $person->locale('default');
-        $person->id($id);
-        $person->slug($id);
-        $person->data(['title' => $id]);
-        $person->saveQuietly();
-    }
+    healthTalkPeople();
 });
 
 it('lists the episodes a person is credited on, newest first', function (): void {
@@ -128,7 +143,6 @@ it('still finds the episodes when Statamic runs it as a computed', function (): 
     // The copy a computed callback is handed has its computeds off, so `credited_content` is null
     // on it. Reading the credits from that copy would list nothing on every profile.
     healthTalkEpisode('bones', '2025-06-01');
-    healthTalkCredit(['bones']);
 
     $onTheCopy = 'not read';
     Collection::computed('people', 'credits_on_the_copy', static function (EntryInstance $copy) use (&$onTheCopy): bool {
@@ -136,6 +150,7 @@ it('still finds the episodes when Statamic runs it as a computed', function (): 
 
         return true;
     });
+    healthTalkCredit(['bones']);
 
     $person = healthTalkPerson();
     $person->value('credits_on_the_copy');
