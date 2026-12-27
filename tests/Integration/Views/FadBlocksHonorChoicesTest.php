@@ -212,6 +212,26 @@ it('lists every provider when the block names no choice', function (string $layo
     expect(fadChoicesListed('uamsweb_block_fad_providers', [], FAD_CHOICES_PROVIDERS, $layout))->toBe(FAD_CHOICES_PROVIDERS);
 })->with(['cards' => ['cards'], 'table' => ['table']]);
 
+it('lists the providers in the groups the providers block selects', function (array $choices, array $expected, string $layout): void {
+    // Two providers who share a group and no location, region or area of expertise, one of them in a second group
+    foreach (['person-ash' => ['group-therapy', 'group-spine'], 'person-cedar' => ['group-therapy'], 'person-birch' => ['group-sleep']] as $id => $groups) {
+        $person = mustBe(Entry::class, EntryFacade::find($id), 'the provider');
+        $person->set('people_groups', $groups);
+        $person->saveQuietly();
+    }
+
+    expect(fadChoicesListed('uamsweb_block_fad_providers', $choices, FAD_CHOICES_PROVIDERS, $layout))->toBe($expected);
+})->with(function (): Generator {
+    foreach (['cards', 'table'] as $layout) {
+        yield "$layout, no group" => [[], FAD_CHOICES_PROVIDERS, $layout];
+        yield "$layout, a group" => [['people_groups' => ['group-therapy']], ['Pat Ash', 'Pat Cedar'], $layout];
+        yield "$layout, either of two groups" => [['people_groups' => ['group-spine', 'group-sleep']], ['Pat Ash', 'Pat Birch'], $layout];
+        yield "$layout, a group and an area of expertise" => [['people_groups' => ['group-therapy'], 'expertise' => ['exp-bone']], ['Pat Cedar'], $layout];
+        yield "$layout, a group and a chosen provider" => [['people_groups' => ['group-sleep'], 'providers' => ['person-dogwood']], ['Pat Birch', 'Pat Dogwood'], $layout];
+        yield "$layout, a group with nobody in it" => [['people_groups' => ['group-empty']], [], $layout];
+    }
+});
+
 it('lists the providers the providers block selects', function (array $choices, array $expected, string $layout): void {
     expect(fadChoicesListed('uamsweb_block_fad_providers', $choices, FAD_CHOICES_PROVIDERS, $layout))->toBe($expected);
 })->with(function (): Generator {

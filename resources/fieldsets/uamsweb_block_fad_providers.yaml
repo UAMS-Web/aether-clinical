@@ -67,6 +67,17 @@ fields:
         - recognition_lists
       localizable: false
   -
+    handle: people_groups
+    field:
+      type: entries
+      display: Groups
+      instructions: 'Filter the listing to providers in any of the selected groups. A provider''s groups are chosen on their profile. Leave blank (the default) for no group constraint.'
+      collections:
+        - people_groups
+      mode: select
+      create: false
+      localizable: false
+  -
     handle: providers
     field: aether-clinical::uamsweb_common_fad.providers
     config:
