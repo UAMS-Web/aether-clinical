@@ -8,6 +8,7 @@ use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\AppointmentContextResolver;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\ClinicalTitleResolver;
+use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\HealthTalkEpisodesResolver;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\MedicalOntologySuppressionResolver;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\ProviderLayerListingComputedValues;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\ProviderProfileBodyResolver;
@@ -32,6 +33,7 @@ final readonly class ProviderLayerComputedsRegistrar
      * @param  ProviderProfileBodyResolver  $profileBodyResolver  Whether anything renders between the two appointment CTAs.
      * @param  ProviderResourcesArchiveUrlResolver  $resourcesArchiveUrlResolver  The provider-filtered clinical resources archive URL.
      * @param  MedicalOntologySuppressionResolver  $ontologySuppressionResolver  Whether a removal rule suppresses this provider's Areas of Expertise.
+     * @param  HealthTalkEpisodesResolver  $healthTalkEpisodesResolver  The UAMS Health Talk episodes the provider is credited on.
      */
     public function __construct(
         private ProviderLayerListingComputedValues $listingComputed,
@@ -39,7 +41,8 @@ final readonly class ProviderLayerComputedsRegistrar
         private AppointmentContextResolver $appointmentContextResolver,
         private ProviderProfileBodyResolver $profileBodyResolver,
         private ProviderResourcesArchiveUrlResolver $resourcesArchiveUrlResolver,
-        private MedicalOntologySuppressionResolver $ontologySuppressionResolver
+        private MedicalOntologySuppressionResolver $ontologySuppressionResolver,
+        private HealthTalkEpisodesResolver $healthTalkEpisodesResolver
     ) {}
 
     /**
@@ -54,6 +57,7 @@ final readonly class ProviderLayerComputedsRegistrar
         $profileBody = $this->profileBodyResolver;
         $resourcesArchiveUrl = $this->resourcesArchiveUrlResolver;
         $ontologySuppression = $this->ontologySuppressionResolver;
+        $healthTalkEpisodes = $this->healthTalkEpisodesResolver;
 
         // Register brand_organizations: the aggregated brand organizations of the linked locations
         Collection::computed(
@@ -122,6 +126,14 @@ final readonly class ProviderLayerComputedsRegistrar
             PeopleCollection::handle(),
             'hide_medical_ontology',
             fn (Entry $entry): bool => $ontologySuppression->resolve($entry)
+        );
+
+        // Register health_talk_episodes: the UAMS Health Talk episodes the provider is credited on,
+        // newest first, which the lens's podcast section lists
+        Collection::computed(
+            PeopleCollection::handle(),
+            'health_talk_episodes',
+            fn (Entry $entry): array => $healthTalkEpisodes->resolve($entry)
         );
 
         // Register the clinical provider profile eligibility flag: the index that

@@ -101,6 +101,12 @@ A provider profile and a location profile each show one row of the main actions 
 
 A mobile unit has no Get Directions action. On a location profile the row replaces the Get Directions and Parking Instructions buttons that sat below the map. On a provider profile it sits above the primary location and the appointment section, neither of which it replaces. Each action's accessible name starts with its visible text and names the provider or the location.
 
+## UAMS Health Talk episodes on a provider profile
+
+The add-on registers a `health_talk_episodes` computed on `people`: the UAMS Health Talk episodes the person is credited on, newest first. A provider profile lists them in its "UAMS Health Talk Podcast" section, each with its title, a link to its page and its date. Nothing in the section loads from another site.
+
+An entry is listed when the site's `credited_content` computed returns it for that person and it is published, uses the `audio` blueprint, has the `uams-health-talk` term in `series`, and has a page to link to. The host application provides `credited_content`; without it, no episodes are listed. A provider with no episodes has no section, and turning off `health_talk_query` in the Find a Doc Settings global removes the section from every profile. `podcast_guest_name_uams_health_talk` does not affect the section.
+
 ## Canonical URL of a syndicated resource
 
 A `clinical_resources` entry with the syndication toggle (`syndication_query`) on and a `syndication_url` set gives that URL as its canonical URL to `uams-web/aether-seo`, which the add-on requires. The rule applies when a site renders the canonical link through `{{ partial:aether-seo::canonical }}`. A stored `robots_canonical_meta` override still wins over it, and with the toggle off or the URL empty the resource falls through to the next source, ending at its own page address.

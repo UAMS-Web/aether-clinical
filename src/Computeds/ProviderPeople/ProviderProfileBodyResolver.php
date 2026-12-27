@@ -39,9 +39,9 @@ use UAMSWeb\Aether\Clinical\Support\Spotlights\HiddenSpotlights;
  *
  * What is deliberately NOT verified, and is an accepted gap: that a given section's
  * gate and its check here agree on the same EDGE value. No test evaluates the two
- * against one another. That gap already bit once - a whitespace-only podcast guest
- * name rendered the section while this returned false - so each check names the
- * gate it mirrors, to be re-read as a pair whenever either side moves.
+ * against one another. That gap already bit once, in the podcast section's former
+ * gate on a guest name, so each check names the gate it mirrors, to be re-read as a
+ * pair whenever either side moves.
  *
  * The bias is deliberately toward rendering: an unrecognized shape counts as
  * content. Over-reporting reproduces the pre-existing duplicate CTA in a narrow
@@ -91,10 +91,12 @@ final readonly class ProviderProfileBodyResolver
     /**
      * @param  StacheEntryRepository  $entries  Statamic Stache entry repository (`find`).
      * @param  MedicalOntologySuppressionResolver  $ontologySuppression  Whether a removal rule hides Areas of Expertise (UAMS-Web/uams-statamic-archive#1687).
+     * @param  HealthTalkEpisodesResolver  $healthTalkEpisodes  The UAMS Health Talk episodes the podcast section lists.
      */
     public function __construct(
         private StacheEntryRepository $entries,
-        private MedicalOntologySuppressionResolver $ontologySuppression
+        private MedicalOntologySuppressionResolver $ontologySuppression,
+        private HealthTalkEpisodesResolver $healthTalkEpisodes
     ) {}
 
     /**
@@ -240,18 +242,15 @@ final readonly class ProviderProfileBodyResolver
     /**
      * Whether the UAMS Health Talk podcast section renders.
      *
-     * Mirrors the partial's own gate: a provider carrying a podcast guest name,
-     * and the Find-a-Doc toggle not explicitly off. It tests against `false`
+     * Mirrors the partial's own gate: a provider with at least one episode to
+     * list, and the Find-a-Doc toggle not explicitly off. It tests against `false`
      * rather than `true` so an unsaved global (null, before an editor has opened
      * the tab) still counts, matching the field's `default: true`.
      */
     private function rendersPodcast(Entry $entry): bool
     {
-        if (! $this->hasContent($entry->get('podcast_guest_name_uams_health_talk'))) {
-            return false;
-        }
-
-        return $this->settingValue('health_talk_query') !== false;
+        return $this->settingValue('health_talk_query') !== false
+            && $this->healthTalkEpisodes->resolve($entry) !== [];
     }
 
     /**
