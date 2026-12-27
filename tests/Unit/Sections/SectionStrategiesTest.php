@@ -15,10 +15,10 @@ use UAMSWeb\Aether\Clinical\Sections\SectionStrategies;
 it('offers an address to the area of expertise sections', function (): void {
     $resolver = new ClinicalExpertiseSectionResolver;
 
-    expect((new SectionStrategies($resolver))->all())->toBe([$resolver]);
+    expect(new SectionStrategies($resolver)->all())->toBe([$resolver]);
 });
 
 it('holds the route to the tokens of every strategy', function (): void {
-    expect((new SectionStrategies(new ClinicalExpertiseSectionResolver))->routeConstraint())
+    expect(new SectionStrategies(new ClinicalExpertiseSectionResolver)->routeConstraint())
         ->toBe('providers|locations|specialties|related|resources');
 });
