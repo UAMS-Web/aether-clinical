@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Statamic\Entries\Collection;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Stache;
@@ -74,7 +75,7 @@ it('leaves the value off a card in the Providers block, whose filter has no such
 
 it('offers the filter in the provider directory, off until a reader sets it', function (): void {
     foreach (['clinical_expertise', 'clinical_locations'] as $handle) {
-        /** @var Statamic\Entries\Collection $collection */
+        /** @var Collection $collection */
         $collection = CollectionFacade::make($handle);
         $collection->save();
     }
