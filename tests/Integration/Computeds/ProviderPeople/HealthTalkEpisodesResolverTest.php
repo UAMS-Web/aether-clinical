@@ -139,6 +139,7 @@ it('still finds the episodes when Statamic runs it as a computed', function (): 
 
     $person = healthTalkPerson();
     $person->value('credits_on_the_copy');
+
     $listed = mustBeArray($person->value('health_talk_episodes'), 'the computed');
 
     expect($onTheCopy)->toBeNull()
@@ -153,7 +154,7 @@ it('reaches a template as a list it can count and loop over', function (): void 
 
     $out = (string) Antlers::parse(
         '{{ health_talk_episodes | length }}:{{ health_talk_episodes }}[{{ title }} {{ url }}]{{ /health_talk_episodes }}',
-        mustBeArray(healthTalkPerson()->toAugmentedArray(['health_talk_episodes']), 'the person\'s values'),
+        mustBeArray(healthTalkPerson()->toAugmentedArray(['health_talk_episodes']), "the person's values"),
         true
     );
 
