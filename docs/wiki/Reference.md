@@ -42,6 +42,15 @@ A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `n
 ],
 ```
 
+## Areas of Expertise search
+
+The search box on the Areas of Expertise archive lists an area when the words typed are part of any of these, in any letter case:
+
+- The area's own title or one of its alternate names.
+- The title or an alternate name of a condition or treatment linked to the area.
+
+An area, condition or treatment that is switched off for search is not matched by its own name. An area switched off for search still appears for a condition or treatment linked to it.
+
 ## Antlers tags and modifiers
 
 | Handle | Kind | What it does |
@@ -77,15 +86,6 @@ The Providers block has a **Layout** field in its Display Settings with two opti
 With `Table` selected, **Paginate the table** (off by default) shows the table a page at a time, and **Rows per page** (a whole number of at least 1, default 12) sets the page size. Every row is in the page's HTML whatever the page size, so search engines and readers without scripting get the whole table, and the page controls (Previous, Next and a numbered button per page, in a labeled `nav`) appear only once the page's script runs. Changing page does not reload the page, the current page is marked with `aria-current="page"`, and a polite status message announces the visible range, for example "Showing 13 to 24 of 340". Two paginated blocks on one page change page independently. The script carries the page's CSP nonce, so a Content Security Policy that allows scripts with that nonce allows it.
 
 The Locations block has the same **Layout** field (`Cards`, the default, or `Table`) and the same **Paginate the table** and **Rows per page** fields, with the same behavior as the Providers block's. `Table` lists every published location that is not Editors Only, in title order, with a **Name** column linking to the location and the columns picked in **Table columns**: **General Information Phone Number**, **Appointments Phone Number** and **Fax**, with the first two selected by default. A phone number is a dialable link, formatted as on the location's own page, and when a location shares one number for both purposes (the Arkansas Children's switch) that number fills both phone columns. The fax number is plain text followed by its purpose, Referrals Fax or Records Fax, as on the location's page. A location with no value for a column has an empty cell. A block saved before these fields existed has no value and renders cards. The Arkansas Children's primary and specialty care appointment numbers are not shown, because the location's own page does not show them.
-
-## Areas of Expertise search
-
-The search box on the Areas of Expertise archive lists an area when the words typed are part of any of these, in any letter case:
-
-- The area's own title or one of its alternate names.
-- The title or an alternate name of a condition or treatment linked to the area.
-
-An area, condition or treatment that is switched off for search is not matched by its own name. An area switched off for search still appears for a condition or treatment linked to it.
 
 ## Location fields read by other add-ons
 
