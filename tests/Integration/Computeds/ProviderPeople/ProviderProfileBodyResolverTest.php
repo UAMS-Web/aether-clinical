@@ -445,6 +445,7 @@ it('reports a rendered body for a provider with a colleague the care team lists'
 });
 
 it('reports nothing rendered for a care team that lists nobody', function (array $colleague): void {
+    /** @var array{data?: array<string, mixed>, published?: bool} $colleague */
     expect(resolvesCareTeam(['chapel' => $colleague]))->toBeFalse();
 })->with([
     'an unpublished colleague' => [['published' => false]],

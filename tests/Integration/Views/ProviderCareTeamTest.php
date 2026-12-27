@@ -70,6 +70,7 @@ it('leaves out a colleague with no public clinical profile', function (): void {
 });
 
 it('renders no section when there is nobody to list', function (array $colleagues): void {
+    /** @var list<array<string, mixed>> $colleagues */
     expect(trim(renderCareTeam($colleagues)))->toBe('');
 })->with([
     'no colleagues' => [[]],
