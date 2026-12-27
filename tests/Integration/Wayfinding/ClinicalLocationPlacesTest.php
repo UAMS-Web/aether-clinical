@@ -13,9 +13,10 @@ use Statamic\Stache\Stores\Store;
 use UAMSWeb\Aether\CampusWayfinding\Places\PlaceSources;
 use UAMSWeb\Aether\CampusWayfinding\Places\SuppliedPlace;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalLocationsStructureComputedsRegistrar;
+use UAMSWeb\Aether\Clinical\ServiceProvider;
 use UAMSWeb\Aether\Clinical\Wayfinding\ClinicalLocationPlaces;
 
-covers(ClinicalLocationPlaces::class);
+covers(ClinicalLocationPlaces::class, ServiceProvider::class);
 
 /**
  * The places the clinical locations supply to campus wayfinding (UAMS-Web/aether-clinical#340).
