@@ -88,6 +88,14 @@ A standalone location (`facility_query` is not Yes) that takes up a whole buildi
 
 A location carrying the `mobile-unit` term of `location_types` is a mobile unit, and the add-on registers an `is_mobile_unit` computed on `clinical_locations` for it. A mobile unit shows no address, no map pin and no Get Directions button on its profile, on the directory card, in a provider's primary-location block and in a provider card's location line; its name, phone, email, hours and other contact information still show. The address, map pin and region fields stay stored and required, so the region is still filled from the pin.
 
+## Scheduled location alerts
+
+A location's Alert tab has two optional fields, **Alert Start** (`alert_start`) and **Alert End** (`alert_end`), each a date with a time entered in Central time. They schedule the location's own alert modification, whichever one is chosen. Outside the window the location behaves as if **Alert Modification** were "No modification", so it shows the alert from Find-a-Doc Settings. Both ends are inclusive to the minute, one field alone leaves the other side open, and with both empty the modification always applies. An end earlier than the start leaves no time at which it applies.
+
+The system-wide alert follows the same rules when the site's `uams_fad_settings` global has the date fields `location_alert_start` and `location_alert_end`. Outside that window its heading and body do not show, and a location's own alert still does.
+
+The add-on registers two computeds on `clinical_locations` for this, `alert_outside_window` and `system_alert_outside_window`. A site that caches whole pages shows a change at a window's edge only once the page is rendered again.
+
 ## Canonical URL of a syndicated resource
 
 A `clinical_resources` entry with the syndication toggle (`syndication_query`) on and a `syndication_url` set gives that URL as its canonical URL to `uams-web/aether-seo`, which the add-on requires. The rule applies when a site renders the canonical link through `{{ partial:aether-seo::canonical }}`. A stored `robots_canonical_meta` override still wins over it, and with the toggle off or the URL empty the resource falls through to the next source, ending at its own page address.
