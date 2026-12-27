@@ -13,7 +13,6 @@ use Statamic\Facades\Search;
 use Statamic\Providers\AddonServiceProvider;
 use Statamic\Statamic;
 use UAMSWeb\Aether\Clinical\Canonical\SyndicatedSourceResolver;
-use UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseSectionResolver;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalExpertiseCollectionComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalExpertiseStructureComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalLocationsStructureComputedsRegistrar;
@@ -26,7 +25,7 @@ use UAMSWeb\Aether\Clinical\Computeds\Registration\ProviderLayerComputedsRegistr
 use UAMSWeb\Aether\Clinical\Computeds\Registration\SpecialInterestInverseComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Http\Controllers\Api\V1\FindADoc\ProviderIndexController;
 use UAMSWeb\Aether\Clinical\Http\Controllers\Api\V1\FindADoc\ProviderShowController;
-use UAMSWeb\Aether\Clinical\Http\Controllers\ClinicalExpertiseSectionController;
+use UAMSWeb\Aether\Clinical\Http\Controllers\EntrySectionController;
 use UAMSWeb\Aether\Clinical\Jobs\RefreshProviderEligibilityForDatedLocations;
 use UAMSWeb\Aether\Clinical\Lenses\Gates\ClinicalProviderLensGate;
 use UAMSWeb\Aether\Clinical\Listeners\SyncParentAreaSectionsOnTreeSave;
@@ -38,6 +37,7 @@ use UAMSWeb\Aether\Clinical\Rules\HealthCareProviderTaxonomyCode;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionProvider;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSuggestionPresenter;
 use UAMSWeb\Aether\Clinical\Search\HidesEditorsOnlySpotlightSuggestions;
+use UAMSWeb\Aether\Clinical\Sections\SectionStrategies;
 use UAMSWeb\Aether\Clinical\Support\Locations\LocationBardAttributes;
 use UAMSWeb\Aether\Clinical\Support\Spotlights\HiddenSpotlights;
 use UAMSWeb\Aether\PageBuilder\BlockRegistry;
@@ -398,26 +398,26 @@ class ServiceProvider extends AddonServiceProvider
             $this->app->make($registrar)->register();
         }
 
-        // Route the expertise sections ahead of Statamic's catch-all
+        // Route the section pages ahead of Statamic's catch-all
         Statamic::pushWebRoutes(static fn () => self::registerSectionRoute());
     }
 
     /**
-     * Route `/{entry}/{section}` to the Area of Expertise section controller.
+     * Route `/{entry}/{section}` to the section controller.
      *
      * One wildcard route renders each relationship-derived section of a `clinical_expertise`
      * entry at its own URL, at any nesting depth. `{section}` is held to the sections the
-     * resolver knows, so only a URL ending in one reaches the controller, which delegates
+     * strategies know, so only a URL ending in one reaches the controller, which delegates
      * any other entry to the front end. `{entry}` never starts with `api/`, because the
      * Find a Doc read API's `/api/v1/find-a-doc/providers` ends in the section token
      * `providers`.
      */
     private static function registerSectionRoute(): void
     {
-        Route::get('{entry}/{section}', ClinicalExpertiseSectionController::class)
+        Route::get('{entry}/{section}', EntrySectionController::class)
             ->middleware('statamic.web')
             ->where('entry', '(?!api/).*')
-            ->where('section', ClinicalExpertiseSectionResolver::routeConstraint());
+            ->where('section', app(SectionStrategies::class)->routeConstraint());
     }
 
     /**

@@ -12,7 +12,7 @@ name: CI
 # the chain reaches this repository only when the tag here moves. Dependabot does not move it.
 # THE MUTATION PASS. `src/` now holds code a mutator changes, so the chain's `mutate` job runs
 # (the `mutate` input is left at its default, true). `mutate-paths` names the classes held to the
-# mutation-clean bar so far, space-separated: `ClinicalExpertiseSectionController` (UAMS-Web/aether-clinical#83),
+# mutation-clean bar so far, space-separated: `EntrySectionController` (UAMS-Web/aether-clinical#83),
 # the three query scopes (UAMS-Web/aether-clinical#94), the provider and ontology computeds
 # (UAMS-Web/aether-clinical#96), the specialty rule and support classes (UAMS-Web/aether-clinical#98),
 # the hours and facet tags and the time modifier (UAMS-Web/aether-clinical#97), and the service
@@ -94,7 +94,7 @@ jobs:
         src/Computeds/Registration/LocationsInheritedParkingComputedsRegistrar.php
         src/Computeds/Registration/ProviderLayerComputedsRegistrar.php
         src/Console/Commands/MapPressGaneyIdentifiers.php
-        src/Http/Controllers/ClinicalExpertiseSectionController.php
+        src/Http/Controllers/EntrySectionController.php
         src/Listeners/AddProviderFieldsToPersonBlueprint.php
         src/Listeners/ValidateClinicalLocationsEntry.php
         src/Locations/LocationInheritedGalleryService.php
@@ -106,6 +106,7 @@ jobs:
         src/Scopes/ClinicalResourcesArchiveFilter.php
         src/Scopes/OntologyOverlapRegions.php
         src/Search/AreaOfExpertiseSuggestionPresenter.php
+        src/Sections/SectionStrategies.php
         src/ServiceProvider.php
         src/Support/ProviderEligibilityIndexRefresher.php
         src/Support/ReplicatorSetFlattener.php
