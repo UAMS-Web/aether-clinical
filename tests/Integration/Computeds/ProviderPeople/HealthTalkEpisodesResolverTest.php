@@ -153,7 +153,7 @@ it('reaches a template as a list it can count and loop over', function (): void 
 
     $out = (string) Antlers::parse(
         '{{ health_talk_episodes | length }}:{{ health_talk_episodes }}[{{ title }} {{ url }}]{{ /health_talk_episodes }}',
-        healthTalkPerson()->toAugmentedArray(['health_talk_episodes']),
+        mustBeArray(healthTalkPerson()->toAugmentedArray(['health_talk_episodes']), 'the person\'s values'),
         true
     );
 
