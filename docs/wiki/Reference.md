@@ -66,6 +66,10 @@ A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `n
 | `GET /api/v1/find-a-doc/providers` | The eligible providers. |
 | `GET /api/v1/find-a-doc/providers/{provider}` | One provider. |
 
+## Provider directory filters
+
+The provider directory's filters include **New Patients**, with one choice, "Accepting new patients". It lists only the providers whose **Is the person accepting new patients?** answer is Yes. A provider whose answer is No, or who has no answer, is left out while the filter is set. With the filter not set, every provider is listed whatever the answer. The filter works only on a site whose filter script knows the `accepting_patients` key.
+
 ## Page builder blocks
 
 Registered in the `uams_health` group: `uamsweb_block_fad_expertise` (Areas of Expertise), `uamsweb_block_fad_clinical_resources` (Clinical Resources), `uamsweb_block_fad_locations` (Locations) and `uamsweb_block_fad_providers` (Providers).
