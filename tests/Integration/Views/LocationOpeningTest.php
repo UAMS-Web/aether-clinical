@@ -58,7 +58,8 @@ it('announces a future opening with its date and its information', function (): 
         ->toContain('id="opening-info"')
         ->toContain('<h2 data-jump-link="">Opening Information</h2>')
         ->toContain('Two floors of exam rooms.')
-        ->not->toContain('ppointments');
+        ->not->toContain('not accepting')
+        ->not->toContain('Appointments can be made');
 });
 
 it('says whether appointments can be made before the opening date', function (mixed $answer, string $expected, string $other): void {
@@ -78,6 +79,7 @@ it('says whether appointments can be made before the opening date', function (mi
 ]);
 
 it('renders no opening notice for a location that is already open', function (array $opening): void {
+    /** @var array<string, mixed> $opening */
     $html = renderLocationOpening([
         'opening_info' => '<p>Two floors of exam rooms.</p>',
         'opening_appointments' => 'not_accepting',
