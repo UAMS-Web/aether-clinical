@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Facades\File;
 use Statamic\Entries\Entry as EntryInstance;
 use UAMSWeb\Aether\Clinical\Nppes\IndividualTaxonomyCodes;
 use UAMSWeb\Aether\Clinical\Nppes\NpiTaxonomyCode;
@@ -26,10 +25,6 @@ beforeEach(function (): void {
     // Extensions store no code-set fields; these two do, so only the extension mark can leave them out
     taxonomyEntry('nursing-support', ['title' => 'Nursing Support', 'code' => '999900000X', 'code_valid' => true, 'extension_query' => true]);
     taxonomyEntry('unpublished', ['title' => 'Chiropractor', 'code' => '111N00000X', 'code_valid' => true, 'extension_query' => false], false);
-});
-
-afterEach(function (): void {
-    File::deleteDirectory(storage_path('framework/testing/individual-taxonomy-codes'));
 });
 
 /**
@@ -77,7 +72,10 @@ it('has nothing to ask about when no code is primary', function (): void {
 it('offers the valid codes by title, with no extension, grouping code or unpublished entry', function (): void {
     $ids = [];
 
-    foreach (new IndividualTaxonomyCodes()->replacements()->get() as $entry) {
+    /** @var iterable<mixed> $entries */
+    $entries = new IndividualTaxonomyCodes()->replacements()->get();
+
+    foreach ($entries as $entry) {
         $ids[] = $entry instanceof EntryInstance ? $entry->id() : null;
     }
 

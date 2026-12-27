@@ -30,7 +30,7 @@ beforeEach(function (): void {
  */
 function nppesAnswers(array $taxonomies): void
 {
-    Http::fake(['npiregistry.cms.hhs.gov/*' => Http::response([
+    Http::fake(['https://npiregistry.cms.hhs.gov/api/*' => Http::response([
         'result_count' => 1,
         'results' => [['number' => '1234567893', 'enumeration_type' => 'NPI-1', 'taxonomies' => $taxonomies]],
     ])]);
