@@ -7,6 +7,7 @@ use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
 use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Site;
+use Statamic\Globals\Variables;
 use Statamic\Stache\Repositories\CollectionRepository;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\LocationsAlertWindowComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Locations\AlertWindow;
@@ -62,7 +63,7 @@ function saveAlertWindowSettings(array $values): void
     /** @var Statamic\Sites\Site $site */
     $site = Site::default();
 
-    /** @var Statamic\Globals\Variables $variables */
+    /** @var Variables $variables */
     $variables = $set->makeLocalization($site->handle());
     $variables->data($values);
     $variables->save();
