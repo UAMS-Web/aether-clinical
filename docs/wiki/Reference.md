@@ -66,6 +66,10 @@ A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `n
 | `GET /api/v1/find-a-doc/providers` | The eligible providers. |
 | `GET /api/v1/find-a-doc/providers/{provider}` | One provider. |
 
+## Provider directory filters
+
+The provider directory's filters include **New Patients**, with one choice, "Accepting new patients". It lists only the providers whose **Is the person accepting new patients?** answer is Yes. A provider whose answer is No, or who has no answer, is left out while the filter is set. With the filter not set, every provider is listed whatever the answer. The filter works only on a site whose filter script knows the `accepting_patients` key.
+
 ## Page builder blocks
 
 Registered in the `uams_health` group: `uamsweb_block_fad_expertise` (Areas of Expertise), `uamsweb_block_fad_clinical_resources` (Clinical Resources), `uamsweb_block_fad_locations` (Locations) and `uamsweb_block_fad_providers` (Providers).
@@ -88,9 +92,30 @@ A standalone location (`facility_query` is not Yes) that takes up a whole buildi
 
 A location carrying the `mobile-unit` term of `location_types` is a mobile unit, and the add-on registers an `is_mobile_unit` computed on `clinical_locations` for it. A mobile unit shows no address, no map pin and no Get Directions button on its profile, on the directory card, in a provider's primary-location block and in a provider card's location line; its name, phone, email, hours and other contact information still show. The address, map pin and region fields stay stored and required, so the region is still filled from the pin.
 
+## Profile action bar
+
+A provider profile and a location profile each show one row of the main actions near the top, filled from the entry's own fields. An action with no data is left out, and a row with no actions is not rendered at all.
+
+| Action | Location profile | Provider profile |
+| --- | --- | --- |
+| Make an Appointment | not shown | jumps to the first appointment section, when the provider is eligible for appointments |
+| Call | the location's number: `shared_phone` when the shared number is on, then `phone_appointment_new`, then `phone` | the same number from the provider's first listed location that is not "Editors Only" |
+| Get Directions | the location's resolved address | the same location's address |
+| Parking Instructions | when the page has a Parking and Directions section | not shown |
+
+A mobile unit has no Get Directions action. On a location profile the row replaces the Get Directions and Parking Instructions buttons that sat below the map. On a provider profile it sits above the primary location and the appointment section, neither of which it replaces. Each action's accessible name starts with its visible text and names the provider or the location.
+
 ## Canonical URL of a syndicated resource
 
 A `clinical_resources` entry with the syndication toggle (`syndication_query`) on and a `syndication_url` set gives that URL as its canonical URL to `uams-web/aether-seo`, which the add-on requires. The rule applies when a site renders the canonical link through `{{ partial:aether-seo::canonical }}`. A stored `robots_canonical_meta` override still wins over it, and with the toggle off or the URL empty the resource falls through to the next source, ending at its own page address.
+
+## Scheduled location alerts
+
+A location's Alert tab has two optional fields, **Alert Start** (`alert_start`) and **Alert End** (`alert_end`), each a date with a time entered in Central time. They schedule the location's own alert modification, whichever one is chosen. Outside the window the location behaves as if **Alert Modification** were "No modification", so it shows the alert from Find-a-Doc Settings. Both ends are inclusive to the minute, one field alone leaves the other side open, and with both empty the modification always applies. An end earlier than the start leaves no time at which it applies.
+
+The system-wide alert follows the same rules when the site's `uams_fad_settings` global has the date fields `location_alert_start` and `location_alert_end`. Outside that window its heading and body do not show, and a location's own alert still does.
+
+The add-on registers two computeds on `clinical_locations` for this, `alert_outside_window` and `system_alert_outside_window`. A site that caches whole pages shows a change at a window's edge only once the page is rendered again.
 
 ## Validation messages
 

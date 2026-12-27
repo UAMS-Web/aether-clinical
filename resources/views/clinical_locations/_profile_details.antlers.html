@@ -46,19 +46,28 @@
 	suppresses it, overrides its heading, body and color, or inserts its own body before or
 	after it. An empty heading reads "Alert" and is visually hidden, as Find-a-Doc does. The
 	section is withheld while the location is closed, where the closure banner speaks
-	instead. #}}
-{{ $alert_override = alert_modification == 'override' }}
-{{ $alert_heading = $alert_override && alert_heading ? alert_heading : uams_fad_settings:location_alert_heading }}
+	instead. Either alert may carry a start and an end (UAMS-Web/uams-statamic#75), which the
+	`alert_outside_window` and `system_alert_outside_window` computeds compare with the current
+	time: outside its window the location's modification is ignored, and the system alert
+	contributes no heading or body. #}}
+{{ $alert_local = alert_outside_window ? false : true }}
+{{ $alert_system = system_alert_outside_window ? false : true }}
+{{ $alert_suppress = $alert_local && alert_modification == 'suppress' }}
+{{ $alert_override = $alert_local && alert_modification == 'override' }}
+{{ $alert_prepend = $alert_local && alert_modification == 'prepend' }}
+{{ $alert_append = $alert_local && alert_modification == 'append' }}
+{{ $alert_system_heading = $alert_system ? uams_fad_settings:location_alert_heading : '' }}
+{{ $alert_heading = $alert_override && alert_heading ? alert_heading : $alert_system_heading }}
 {{ $alert_color = $alert_override && alert_color && alert_color != 'inherit' ? alert_color : (uams_fad_settings:location_alert_color ? uams_fad_settings:location_alert_color : 'alert-warning') }}
-{{ $alert_local_body = alert_modification == 'override' || alert_modification == 'prepend' || alert_modification == 'append' ? alert_body : '' }}
-{{ $alert_system_body = $alert_override && alert_body ? '' : uams_fad_settings:location_alert_body }}
-{{ if alert_modification != 'suppress' && ! $closing_closed_now && ($alert_heading || $alert_local_body || $alert_system_body) }}
+{{ $alert_local_body = $alert_override || $alert_prepend || $alert_append ? alert_body : '' }}
+{{ $alert_system_body = ! $alert_system || ($alert_override && alert_body) ? '' : uams_fad_settings:location_alert_body }}
+{{ if ! $alert_suppress && ! $closing_closed_now && ($alert_heading || $alert_local_body || $alert_system_body) }}
 	<section class="location-alert location-{{ $alert_color | sanitize }}" id="location-alert" role="note" aria-labelledby="location-alert-heading">
 		<h2 id="location-alert-heading" data-jump-link=""{{ if ! $alert_heading }} class="sr-only"{{ /if }}>{{ if $alert_heading }}{{ $alert_heading | sanitize }}{{ else }}Alert{{ /if }}</h2>
 		<div class="location-alert-body">
-			{{ if alert_modification == 'prepend' }}{{ $alert_local_body }}{{ /if }}
+			{{ if $alert_prepend }}{{ $alert_local_body }}{{ /if }}
 			{{ $alert_system_body }}
-			{{ if alert_modification == 'append' || alert_modification == 'override' }}{{ $alert_local_body }}{{ /if }}
+			{{ if $alert_append || $alert_override }}{{ $alert_local_body }}{{ /if }}
 		</div>
 	</section>
 {{ /if }}
