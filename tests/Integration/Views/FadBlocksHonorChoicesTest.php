@@ -259,6 +259,9 @@ describe('reader filtering on the locations block (UAMS-Web/uams-statamic#140)',
                 $term->saveQuietly();
             }
         }
+
+        // Store Cedar's terms as the Control Panel does, because the prefixed form names no term a card can read
+        fadChoicesLocation('cedar', 'Cedar', ['location_types' => ['hospital'], 'regions' => ['north'], 'expertise' => ['exp-bone']]);
     });
 
     it('adds nothing while the switch is off or was never saved', function (mixed $switch): void {
