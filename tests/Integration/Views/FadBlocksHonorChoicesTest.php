@@ -14,6 +14,7 @@ use Statamic\Facades\Stache;
 use Statamic\Facades\Taxonomy;
 use Statamic\Fields\Field;
 use Statamic\Fields\FieldsetRepository;
+use Statamic\Fields\Fieldtype;
 use Statamic\Query\StatusQueryBuilder;
 use Symfony\Component\Yaml\Yaml;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\FormatPhoneStandIn;
@@ -269,7 +270,8 @@ it('reads a choice kept on the main site from a page on another site', function 
     $field = new Field($handle, $config);
     $field->setParent($page);
 
-    $query = mustBe(StatusQueryBuilder::class, $field->fieldtype()->augment(['choice-main-site']), 'the chosen entries');
+    $fieldtype = mustBe(Fieldtype::class, $field->fieldtype(), 'the fieldtype');
+    $query = mustBe(StatusQueryBuilder::class, $fieldtype->augment(['choice-main-site']), 'the chosen entries');
     /** @var iterable<Entry> $entries */
     $entries = $query->get();
     $ids = [];
