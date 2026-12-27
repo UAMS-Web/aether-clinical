@@ -1,0 +1,30 @@
+{{#
+	@name Provider action bar
+	@desc The provider profile's action bar (UAMS-Web/aether-clinical#344, decided in
+	      UAMS-Web/uams-statamic#84), rendered above the primary location and the appointment
+	      section, neither of which it replaces. The section's wording covers referrals, new
+	      patients and existing patients, which a button cannot.
+
+	      - Make an Appointment jumps to the first appointment section
+	        (`appointment-info-1`, `people/provider/appointment_cta`), and shows only when
+	        `appointment_context:eligible` is true, the same condition that renders it.
+	      - Call and Get Directions come from the FIRST LISTED location that is not Editors
+	        Only, the same one the primary location block shows, through the shared
+	        `clinical_locations/action_bar` partial.
+
+	      A provider with no location still gets the appointment action when eligible. Nothing
+	      renders when no action has data.
+	@set people.provider.action_bar
+#}}
+{{ $bar_appointment_href = appointment_context:eligible ? '#appointment-info-1' : '' }}
+{{ $bar_appointment_name = display_name_short_with_prefix.text }}
+{{ $bar_candidates = clinical_locations | without_editors_only }}
+{{ if $bar_candidates }}
+	{{ $bar_candidates limit="1" }}
+		{{ partial:clinical_locations/action_bar :name="generic_name ? generic_name : title" :appointment_href="$bar_appointment_href" :appointment_name="$bar_appointment_name" }}
+	{{ /$bar_candidates }}
+{{ elseif $bar_appointment_href }}
+	<div class="profile-action-bar btn-container">
+		<a class="btn btn-primary" href="{{ $bar_appointment_href | sanitize }}" aria-label="Make an Appointment with {{ $bar_appointment_name | striptags | sanitize }}">Make an Appointment</a>
+	</div>
+{{ /if }}

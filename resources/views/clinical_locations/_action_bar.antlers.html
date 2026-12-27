@@ -1,0 +1,45 @@
+{{#
+	@name Profile action bar
+	@desc The one fixed row of main actions near the top of a provider or location profile
+	      (UAMS-Web/aether-clinical#344, decided in UAMS-Web/uams-statamic#84): Make an
+	      Appointment, Call, Get Directions and Parking Instructions, each filled from the
+	      entry's own data. An action with no data is left out, and a bar with no actions
+	      renders nothing, not even its container.
+
+	      Rendered within a location entry's scope, so `resolved_*`, the phone fields and
+	      `is_mobile_unit` are the location's: a location profile renders it in its own
+	      scope, and the provider profile renders it inside the loop over the first listed
+	      location that is not Editors Only.
+
+	      Parameters:
+	      - `name`: the location or provider name, for the accessible labels.
+	      - `appointment_href` and `appointment_name`: the in-page anchor of the first
+	        appointment section and the provider's name. Passed only by the provider profile,
+	        and only when `appointment_context:eligible` is true; both absent leaves the action out.
+	      - `show_parking`: true on a location profile, which has the Parking section to jump to.
+
+	      The Call number is the one the location card shows: `shared_phone` when the shared
+	      number is on, then `phone_appointment_new`, then `phone`.
+
+	      Antlers is raw by default, so every editor-controlled string is `sanitize`d.
+#}}
+{{ $has_directions = (resolved_street_address || resolved_city || resolved_state || resolved_postal_code) && ! is_mobile_unit }}
+{{ $has_parking = show_parking && (resolved_parking_facility_name || resolved_parking_instructions || resolved_directions_from_parking) }}
+{{ $shared_number = shared_phone_number ? shared_phone : '' }}
+{{ $call_number = $shared_number ? $shared_number : ( phone_appointment_new ? phone_appointment_new : phone ) }}
+{{ if appointment_href || $call_number || $has_directions || $has_parking }}
+	<div class="profile-action-bar btn-container">
+		{{ if appointment_href }}
+			<a class="btn btn-primary" href="{{ appointment_href | sanitize }}" aria-label="Make an Appointment with {{ appointment_name | striptags | sanitize }}">Make an Appointment</a>
+		{{ /if }}
+		{{ if $call_number }}
+			<a class="btn btn-primary" href="tel:{{ $call_number | sanitize }}" aria-label="Call {{ name | striptags | sanitize }} at {{ $call_number | format_phone | sanitize }}">Call</a>
+		{{ /if }}
+		{{ if $has_directions }}
+			{{ partial:clinical_locations/directions_link :name="name" class="btn btn-outline-primary" }}
+		{{ /if }}
+		{{ if $has_parking }}
+			<a class="btn btn-outline-primary" href="#parking-info" aria-label="Parking instructions for {{ name | striptags | sanitize }}">Parking Instructions</a>
+		{{ /if }}
+	</div>
+{{ /if }}
