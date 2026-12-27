@@ -78,6 +78,15 @@ With `Table` selected, **Paginate the table** (off by default) shows the table a
 
 The Locations block has the same **Layout** field (`Cards`, the default, or `Table`) and the same **Paginate the table** and **Rows per page** fields, with the same behavior as the Providers block's. `Table` lists every published location that is not Editors Only, in title order, with a **Name** column linking to the location and the columns picked in **Table columns**: **General Information Phone Number**, **Appointments Phone Number** and **Fax**, with the first two selected by default. A phone number is a dialable link, formatted as on the location's own page, and when a location shares one number for both purposes (the Arkansas Children's switch) that number fills both phone columns. The fax number is plain text followed by its purpose, Referrals Fax or Records Fax, as on the location's page. A location with no value for a column has an empty cell. A block saved before these fields existed has no value and renders cards. The Arkansas Children's primary and specialty care appointment numbers are not shown, because the location's own page does not show them.
 
+## Areas of Expertise search
+
+The search box on the Areas of Expertise archive lists an area when the words typed are part of any of these, in any letter case:
+
+- The area's own title or one of its alternate names.
+- The title or an alternate name of a condition or treatment linked to the area.
+
+An area, condition or treatment that is switched off for search is not matched by its own name. An area switched off for search still appears for a condition or treatment linked to it.
+
 ## Location fields read by other add-ons
 
 A `clinical_locations` entry carries a `service_areas` grid: the places a mobile unit serves, such as a city, a county or a ZIP code, up to 20 rows, in the order they are entered. Each row has three columns: `name` (required text), `place_id` (text, may be empty: the Google place ID, which Business Profile requires beside each place) and `place_id_checked` (a date, may be empty: when the ID was last confirmed). The Business Profile sync reads `name` and `place_id`; the structured data reads `name`; the profile prints names only and never a place ID. A plain text entry saved before the grid existed still reads as a row with that name and no ID on the profile. The field shows in the Control Panel only when the location carries the `mobile-unit` term of the `location_types` taxonomy, and the stored list is kept if the term is removed later. A twenty-first entry fails validation. The location profile shows the list as a "Serves" section when it has an entry, and shows nothing otherwise. The handle is the one the structured data and the Business Profile sync read, so renaming it breaks both. The single-term `regions` field is separate and stays the region used for filtering.
@@ -91,15 +100,6 @@ A location carrying the `mobile-unit` term of `location_types` is a mobile unit,
 ## Canonical URL of a syndicated resource
 
 A `clinical_resources` entry with the syndication toggle (`syndication_query`) on and a `syndication_url` set gives that URL as its canonical URL to `uams-web/aether-seo`, which the add-on requires. The rule applies when a site renders the canonical link through `{{ partial:aether-seo::canonical }}`. A stored `robots_canonical_meta` override still wins over it, and with the toggle off or the URL empty the resource falls through to the next source, ending at its own page address.
-
-## Areas of Expertise search
-
-The search box on the Areas of Expertise archive lists an area when the words typed are part of any of these, in any letter case:
-
-- The area's own title or one of its alternate names.
-- The title or an alternate name of a condition or treatment linked to the area.
-
-An area, condition or treatment that is switched off for search is not matched by its own name. An area switched off for search still appears for a condition or treatment linked to it.
 
 ## Validation messages
 
