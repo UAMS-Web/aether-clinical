@@ -182,3 +182,13 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 
 **Companion.** `UAMS-Web/aether-clinical#339`, with the build in `UAMS-Web/aether-clinical#341`.
 
+
+## 2026-12-27: The care team field lives here, and the host keeps its two sides in step (UAMS-Web/uams-statamic#135)
+
+**Decision.** This add-on adds `related_providers` to the `person` blueprint, as it does the other provider fields, and shows it on the clinical profile as a Care Team section of provider cards. It declares the field to the people add-on's editing scope as a sync that rewrites people. The host registers the two-way sync itself.
+
+**Why.** Every provider field on the blueprint already comes from this add-on, and who counts as a provider is decided here. The host owns `stillat/relationships`, which this add-on does not require.
+
+**Rejected.** Adding the field in `aether-people`: a site without the clinical add-on would get a provider field with no profile to show it on. Working the second side out when a page renders: the ticket decided on a stored sync, so an editor sees the link on both people.
+
+**Companion.** `UAMS-Web/uams-statamic#135`.

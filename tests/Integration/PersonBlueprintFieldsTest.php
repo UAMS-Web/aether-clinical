@@ -34,6 +34,7 @@ const INJECTED_HANDLES = [
     'conditions',
     'treatments',
     'clinical_resources',
+    'related_providers',
 ];
 
 /**
@@ -67,6 +68,9 @@ function recordedPersonLayout(): array
 function expectedPersonLayout(): array
 {
     $layout = recordedPersonLayout();
+    // The care team field is newer than the record
+    $after = array_search('Clinical Resources', array_column($layout['clinical_role'], 'display'), true);
+    array_splice($layout['clinical_role'], (int) $after + 1, 0, [['display' => 'Care Team', 'fields' => ['related_providers']]]);
     $section = $layout['computed_fields'][0];
     $layout['computed_fields'][0] = ['display' => $section['display'], 'fields' => [...COMPUTED_HANDLES, ...$section['fields']]];
 
@@ -143,7 +147,7 @@ function layoutOf(StatamicBlueprint $blueprint): array
     return $layout;
 }
 
-it('puts the ten fields back in the tabs, sections and order the person blueprint had', function (): void {
+it('puts the provider fields in the tabs, sections and order the person blueprint had', function (): void {
     $blueprint = personBlueprintWithout();
 
     (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
@@ -163,7 +167,7 @@ it("puts the removed sections back in their places on the people add-on's own bl
 
     expect($names('associated_media'))->toBe(['Featured Videos', 'UAMS Health Talk Podcast', 'Reference Webpages'])
         ->and($tabs['associated_media']['sections'][1]['collapsible'] ?? false)->toBeTrue()
-        ->and(array_slice($names('clinical_role'), 4, 4))->toBe(['Areas of Expertise', 'Conditions', 'Treatments and Procedures', 'Clinical Resources'])
+        ->and(array_slice($names('clinical_role'), 4, 5))->toBe(['Areas of Expertise', 'Conditions', 'Treatments and Procedures', 'Clinical Resources', 'Care Team'])
         ->and($tabs['clinical_role']['sections'][5])->not->toHaveKey('collapsible');
 });
 
@@ -205,7 +209,8 @@ it('keeps the field reference and configuration each field had', function (): vo
         }
     }
 
-    expect($found)->toHaveCount(10)
+    expect($found)->toHaveCount(11)
+        ->and($found['related_providers'] ?? '')->toContain('"field":"aether-clinical::uamsweb_common_fad.providers"', '"query_scopes":["exclude_self","clinical_provider_eligible_people"]', '"localizable":false')
         ->and($found['service_line'] ?? '')->toContain('"field":"aether-clinical::uamsweb_common_fad.service_line"', '"localizable":false')
         ->and($found['clinical_locations'] ?? '')->toContain('"validate":["required_unless:clinical_separated_query,true","sometimes"]');
 });
@@ -318,8 +323,8 @@ it('logs each field whose tab the blueprint lacks', function (): void {
 
     (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound(personBlueprintWithTabs([])));
 
-    // One warning for each of the fifteen fields, each naming its tab and field
-    $log->shouldHaveReceived('warning')->times(15);
+    // One warning for each of the sixteen fields, each naming its tab and field
+    $log->shouldHaveReceived('warning')->times(16);
     $log->shouldHaveReceived('warning', ['The person blueprint has no associated_media tab, so the podcast_guest_name_uams_health_talk field was not added.'])->once();
 });
 

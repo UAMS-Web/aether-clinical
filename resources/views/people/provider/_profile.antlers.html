@@ -396,6 +396,10 @@
 	{{ /partial:page_builder/components/container_row }}
 {{ /partial:page_builder/uamsweb_block }}
 
+{{# The providers this one works with (UAMS-Web/uams-statamic#135). After the resources, whose cards
+    read `portrait`: this partial blanks it. #}}
+{{ partial:people/provider/care_team }}
+
 {{# Credentials a patient reads as clinical assurance. Education and training are the
     academic lens's business; board certifications and professional memberships are the
     clinical one's, so a fellowship reads here in words rather than as letters after the
@@ -444,10 +448,10 @@
 	which sets `$appointment_block_instance = 2` only when an intervening section
 	rendered. Without the gate a provider with an appointment CTA and nothing else -
 	no bio, clinical focus, expertise, conditions, treatments, locations, podcast,
-	resources, credentials, or awards - got the same block twice, back to back.
+	resources, care team, credentials, or awards - got the same block twice, back to back.
 
 	`provider_profile_body_rendered` is a computed rather than a restatement of the
-	ten section conditions here, which is the duplication that drifts the moment a
+	section conditions here, which is the duplication that drifts the moment a
 	section is added or re-gated. `ProviderProfileBodyResolver` is the one place that
 	list lives, and `ProviderProfileBodyResolverTest` counts the sections rendered
 	between the two CTAs so adding one here reddens the suite until that list follows.

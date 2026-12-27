@@ -148,6 +148,23 @@ fields:
         clinical_role_query: 'equals true'
         direct_patient_care_query: 'equals true'
   -
+    handle: related_providers
+    field: 'aether-clinical::uamsweb_common_fad.providers'
+    tab: clinical_role
+    section: 'Care Team'
+    after: null
+    section_after: 'Clinical Resources'
+    config:
+      display: 'Care Team'
+      instructions: 'Select the other clinical providers this person regularly works with. They are listed on this person''s clinical profile in the order they are arranged. You may click and drag to rearrange.'
+      localizable: false
+      query_scopes:
+        - exclude_self
+        - clinical_provider_eligible_people
+      if:
+        clinical_role_query: 'equals true'
+        direct_patient_care_query: 'equals true'
+  -
     handle: clinical_provider_profile_eligible_query
     field:
       type: toggle

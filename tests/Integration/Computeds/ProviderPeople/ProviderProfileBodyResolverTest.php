@@ -12,8 +12,11 @@ use Statamic\Facades\Stache;
 use Statamic\Globals\GlobalSet as GlobalSetInstance;
 use Statamic\Globals\Variables;
 use Statamic\Sites\Site as SiteInstance;
+use Statamic\Stache\Repositories\EntryRepository as StacheEntryRepository;
 use Statamic\Stache\Stores\Store;
+use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\MedicalOntologySuppressionResolver;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\ProviderProfileBodyResolver;
+use UAMSWeb\Aether\Clinical\Modifiers\ClinicalProviderEligible;
 
 covers(ProviderProfileBodyResolver::class);
 
@@ -387,4 +390,78 @@ it('reports nothing rendered for a relation holding only an "Editors Only" entry
     profileBodyRelated('clinical_locations', 'staffroom', data: ['editors_only' => true]);
 
     expect(resolvesProfileBody(['clinical_locations' => ['staffroom']]))->toBeFalse();
+});
+
+// --- The Care Team section (UAMS-Web/uams-statamic#135) --------------------------------------
+
+/**
+ * Whether the profile body renders for a provider whose care team holds these ids, with the given
+ * colleagues in the repository. The colleagues are unsaved, for the reason the provider is.
+ *
+ * @param  array<string, array{data?: array<string, mixed>, published?: bool}>  $colleagues  The colleagues by id: changes to an eligible provider's data, and whether it is published.
+ * @param  mixed  $stored  The stored field, or null for the ids of the colleagues.
+ */
+function resolvesCareTeam(array $colleagues, mixed $stored = null): bool
+{
+    $clinic = profileBodyRelated('clinical_locations', 'sickbay');
+
+    $found = [];
+    foreach ($colleagues as $id => $colleague) {
+        $entry = new EntryInstance;
+        $entry->collection('people');
+        $entry->id($id);
+        $entry->slug($id);
+        $entry->published($colleague['published'] ?? true);
+        $entry->data(($colleague['data'] ?? []) + [
+            'title' => ucfirst($id),
+            'uams_worker_query' => true,
+            'uams_worker_subtype' => 'employee',
+            'uams_employee_subtype' => 'regular',
+            'trainee_type' => 'none',
+            'clinical_role_query' => true,
+            'direct_patient_care_query' => true,
+            'clinical_locations' => [$clinic],
+            'credentials' => ['md'],
+        ]);
+        $found[$id] = $entry;
+    }
+
+    $entries = Mockery::mock(StacheEntryRepository::class);
+    $entries->shouldReceive('find')->andReturnUsing(fn (string $id): ?EntryInstance => $found[$id] ?? null);
+
+    $provider = new EntryInstance;
+    $provider->collection('people');
+    $provider->id('mccoy');
+    $provider->slug('mccoy');
+    $provider->data(['title' => 'Leonard McCoy', 'related_providers' => $stored ?? array_keys($colleagues)]);
+
+    return new ProviderProfileBodyResolver(
+        mustBe(StacheEntryRepository::class, $entries, 'the entry repository double'),
+        app(MedicalOntologySuppressionResolver::class),
+        app(ClinicalProviderEligible::class),
+    )->resolve($provider);
+}
+
+it('reports a rendered body for a provider with a colleague the care team lists', function (): void {
+    expect(resolvesCareTeam(['chapel' => []]))->toBeTrue();
+});
+
+it('reports nothing rendered for a care team that lists nobody', function (array $colleague): void {
+    expect(resolvesCareTeam(['chapel' => $colleague]))->toBeFalse();
+})->with([
+    'an unpublished colleague' => [['published' => false]],
+    'a colleague hidden from provider lists' => [['data' => ['hidden_from_provider_list_query' => true]]],
+    'a colleague with no clinical role' => [['data' => ['clinical_role_query' => false]]],
+    'an "Editors Only" colleague' => [['data' => ['editors_only' => true]]],
+]);
+
+it('skips care team members it cannot list and finds the one after them', function (): void {
+    expect(resolvesCareTeam(
+        ['chapel' => ['data' => ['clinical_role_query' => false]], 'rand' => []],
+        [1701, 'no-such-person', 'chapel', 'rand'],
+    ))->toBeTrue();
+});
+
+it('reports nothing rendered for a care team that is not stored as a list', function (): void {
+    expect(resolvesCareTeam(['chapel' => []], 'chapel'))->toBeFalse();
 });

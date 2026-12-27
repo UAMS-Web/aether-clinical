@@ -19,7 +19,8 @@ use Symfony\Component\Yaml\Yaml;
  * This add-on owns the clinical collections and the `uamsweb_common_fad` fieldset, so it adds
  * those fields to `collections/people`: with this add-on installed the person blueprint shows
  * them where it did before the move, and without it the blueprint has none of them
- * (UAMS-Web/aether-clinical#6 and #31).
+ * (UAMS-Web/aether-clinical#6 and #31). `related_providers` is newer than the move
+ * (UAMS-Web/uams-statamic#135).
  *
  * `resources/person-blueprint-fields.yaml` records, for each field, the tab and section it
  * sits in, the sibling it follows and the configuration the person blueprint gave it.

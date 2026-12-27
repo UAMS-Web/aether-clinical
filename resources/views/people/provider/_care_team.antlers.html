@@ -1,0 +1,35 @@
+{{#
+	@name Clinical provider care team
+	@desc The other providers this provider works with (UAMS-Web/uams-statamic#135), as the same
+	      provider cards the directory shows, in the order the editor gave them.
+
+	      `clinical_provider_eligible` leaves out anyone who has no public clinical profile, so the
+	      section is absent when nobody is left. `ProviderProfileBodyResolver` applies the same rule.
+
+	      Expects the `people` entry in scope.
+	@set people.provider.care_team
+#}}
+{{ $care_team = related_providers | clinical_provider_eligible }}
+{{ if $care_team | length }}
+	{{# This page is a person too, and Antlers reads a field a colleague has not filled in from the
+		page around the card. Blank the two a card can lack, so nobody is shown with this
+		provider's portrait or title. No section after this one reads them. #}}
+	{{ portrait = null }}
+	{{ clinical_title = null }}
+	{{ partial:page_builder/uamsweb_block block_id="provider-care-team" block_class="profile-care-team" }}
+		{{ partial:page_builder/components/container_row }}
+			{{
+				partial:page_builder/components/block_header
+				heading="Care Team"
+				block_id="provider-care-team"
+			}}
+			<div class="col-12">
+				<div class="card-list card-list-doctors" itemscope itemtype="https://schema.org/ItemList">
+					{{ $care_team }}
+						{{ partial:page_builder/components/fad_provider_card profile_url="{{ people_lens_url lens='provider' }}" card_class="provider-card" }}
+					{{ /$care_team }}
+				</div>
+			</div>
+		{{ /partial:page_builder/components/container_row }}
+	{{ /partial:page_builder/uamsweb_block }}
+{{ /if }}

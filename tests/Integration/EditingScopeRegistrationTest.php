@@ -72,6 +72,10 @@ it('registers locations without naming fields, so the scope reads every organiza
     expect(app(EditingScopeRegistry::class)->fields('clinical_locations'))->toBeNull();
 });
 
+it('declares the care team field as a sync that rewrites people', function (): void {
+    expect(app(EditingScopeRegistry::class)->syncs('people'))->toContain(['field' => 'related_providers', 'target' => 'people']);
+});
+
 it('reads the service line of a location as its organizations', function (): void {
     $entry = scopeTestEntry('clinical_locations', 'location', ['service_line' => ['org-a', 'org-b']]);
 

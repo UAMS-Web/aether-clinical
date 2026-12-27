@@ -8,6 +8,7 @@ use Statamic\Entries\Entry;
 use Statamic\Facades\GlobalSet;
 use Statamic\Globals\Variables;
 use Statamic\Stache\Repositories\EntryRepository as StacheEntryRepository;
+use UAMSWeb\Aether\Clinical\Modifiers\ClinicalProviderEligible;
 use UAMSWeb\Aether\Clinical\Support\Spotlights\HiddenSpotlights;
 
 /**
@@ -20,12 +21,12 @@ use UAMSWeb\Aether\Clinical\Support\Spotlights\HiddenSpotlights;
  *
  * Ours rendered instance 2 whenever instance 1 rendered, so a provider with an
  * appointment CTA and nothing else - no bio, clinical focus, expertise,
- * conditions, treatments, locations, podcast, resources, credentials, or awards
+ * conditions, treatments, locations, podcast, resources, care team, credentials, or awards
  * - saw the same block twice with nothing between them.
  *
  * Why a resolver rather than the call site: reproducing the gate in Antlers means
  * restating every intervening section's own condition where the second CTA is
- * included, and ten conditions copied into an eleventh place drift the moment a
+ * included, and those conditions copied into another place drift the moment a
  * section is added, removed, or re-gated. This is the one place that list lives.
  *
  * The irreducible coupling is the LIST of sections, not their semantics: each
@@ -91,10 +92,12 @@ final readonly class ProviderProfileBodyResolver
     /**
      * @param  StacheEntryRepository  $entries  Statamic Stache entry repository (`find`).
      * @param  MedicalOntologySuppressionResolver  $ontologySuppression  Whether a removal rule hides Areas of Expertise (UAMS-Web/uams-statamic-archive#1687).
+     * @param  ClinicalProviderEligible  $providerFilter  The filter the Care Team section lists its providers through (UAMS-Web/uams-statamic#135).
      */
     public function __construct(
         private StacheEntryRepository $entries,
-        private MedicalOntologySuppressionResolver $ontologySuppression
+        private MedicalOntologySuppressionResolver $ontologySuppression,
+        private ClinicalProviderEligible $providerFilter
     ) {}
 
     /**
@@ -126,7 +129,30 @@ final readonly class ProviderProfileBodyResolver
             }
         }
 
-        return $this->rendersPodcast($entry);
+        return $this->rendersCareTeam($entry) || $this->rendersPodcast($entry);
+    }
+
+    /**
+     * Whether the Care Team section renders: at least one related provider is published and
+     * passes the filter the section lists its providers through (UAMS-Web/uams-statamic#135).
+     */
+    private function rendersCareTeam(Entry $entry): bool
+    {
+        $ids = $entry->get('related_providers');
+
+        if (! \is_array($ids)) {
+            return false;
+        }
+
+        foreach ($ids as $id) {
+            $provider = \is_string($id) ? $this->entries->find($id) : null;
+
+            if ($provider instanceof Entry && $provider->status() === 'published' && $this->providerFilter->index([$provider], [], []) !== []) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

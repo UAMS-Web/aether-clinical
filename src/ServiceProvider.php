@@ -306,7 +306,8 @@ class ServiceProvider extends AddonServiceProvider
      * Register the clinical collections with the people add-on's editing scope.
      *
      * The scope reads every `entries` field that targets `organizations` in a collection's blueprint, so a
-     * field added to a location later is in scope with no change here.
+     * field added to a location later is in scope with no change here. It also covers the field that links
+     * two people.
      */
     private function registerEditingScope(): void
     {
@@ -315,6 +316,10 @@ class ServiceProvider extends AddonServiceProvider
         foreach (self::EDITING_SCOPED_COLLECTIONS as $collection) {
             $registry->register($collection);
         }
+
+        // A host syncs `related_providers` to both people, so an editor cannot use it to change a
+        // person outside their organizations (UAMS-Web/uams-statamic#135)
+        $registry->registerSync('people', 'related_providers', 'people');
     }
 
     /**
