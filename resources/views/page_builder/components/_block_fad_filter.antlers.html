@@ -127,9 +127,11 @@
 					<select name="{{ $fad_id_prefix }}provider_expertise" id="{{ $fad_id_prefix }}provider_expertise" class="form-control" data-fad-facet="expertise" x-model="filters.expertise">
 						<option value="">Any Area of Expertise</option>
 						{{# Options are the Areas of Expertise entries (archive-parity slugs); the
-						    fadFilter engine prunes any option no rendered card carries. #}}
+						    fadFilter engine prunes any option no rendered card carries. The first alternate
+						    name follows the title in parentheses, as in the provider directory's own
+						    filter (UAMS-Web/uams-statamic#72). #}}
 						{{ collection:clinical_expertise editors_only:isnt="true" sort="title:asc" }}
-							<option value="{{ slug }}">{{ title | sanitize }}</option>
+							<option value="{{ slug }}">{{ title | sanitize }}{{ if alternate_name }}{{ $first_alternate_name = alternate_name | pluck('text') | filter_empty | first }}{{ if $first_alternate_name }} ({{ $first_alternate_name | strip_tags | sanitize | trim }}){{ /if }}{{ /if }}</option>
 						{{ /collection:clinical_expertise }}
 					</select>
 				</div>
@@ -174,7 +176,7 @@
 				}}"
 			>
 					<label class="sr-only" for="{{ $fad_id_prefix }}location_type">Location Type</label>
-					<select name="{{ $fad_id_prefix }}location_type" id="{{ $fad_id_prefix }}location_type" class="form-control">
+					<select name="{{ $fad_id_prefix }}location_type" id="{{ $fad_id_prefix }}location_type" class="form-control" data-fad-facet="location_type" x-model="filters.location_type">
 						<option value="">Any Type</option>
 						{{ taxonomy:location_types sort="title:asc" }}
 							<option value="{{ slug }}">{{ title | sanitize }}</option>
