@@ -11,3 +11,12 @@ A provider should appear on the `health` site with a clinical profile and in the
 ## Reference
 
 - [Reference](Reference.md): `clinical_provider_profile` (the eligibility rules and the scheduled location refresh) and `find_a_doc_api` (the cache and rate limit).
+
+## Link a location to its building
+
+A location should show on the map at its building's main entrance, and does not.
+
+1. Open the location in `clinical_locations` and confirm it is standalone: "Is this location contained within a larger facility" is No. A location that is only part of a building is contained instead, and names the building in **Facility**.
+2. Choose the building in **Coterminous Building**, which lists `building` entries only. Use it only when the location takes up the whole building.
+3. Save. The profile map moves to the building's main entrance, or to the building's own map point when no entrance is flagged main; with neither, the location's own pin stays.
+
