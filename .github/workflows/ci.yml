@@ -25,8 +25,8 @@ name: CI
 # `mutate-timeout-minutes` was raised from the default 45 to 90: a pull request that changes `ServiceProvider` and the
 # two listeners mutates 317 mutants after an 8-minute base suite, and run 47876612186 was cancelled at
 # 45 minutes with 277 of them tested (UAMS-Web/aether-clinical#95).
-# It is now 150: on 2026-12-27, with the Actions queue contended, the 163 mutants of `ServiceProvider` did not finish
-# inside 85 minutes on either of two runs of the same pull request (UAMS-Web/aether-clinical#345).
+# It is now 150: the 163 mutants of `ServiceProvider` follow a 12-minute base suite, and two runs of
+# UAMS-Web/aether-clinical#345 stopped at 85 minutes with about 145 of them tested.
 #
 # RUN_REMOTE_CI: budget kill-switch.
 # GitHub Actions minutes bill at the organization level, one pool shared by every UAMS-Web
