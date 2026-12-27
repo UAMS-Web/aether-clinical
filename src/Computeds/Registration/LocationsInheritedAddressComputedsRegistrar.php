@@ -87,6 +87,13 @@ final readonly class LocationsInheritedAddressComputedsRegistrar
             fn (Entry $entry, mixed $_stored): ?string => $service->resolveFacilityName($entry)
         );
 
+        // Register the id of the building a standalone location is the same place as (UAMS-Web/aether-clinical#341)
+        Collection::computed(
+            'clinical_locations',
+            'resolved_coterminous_facility_id',
+            fn (Entry $entry, mixed $_stored): ?string => $service->resolveCoterminousFacilityId($entry)
+        );
+
         // Register the facility level's label, from whichever location owns the unit group (UAMS-Web/uams-statamic-archive#2608)
         Collection::computed(
             'clinical_locations',

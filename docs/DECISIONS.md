@@ -171,3 +171,14 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Rejected.** Storing the `code`: it saves a directory read, but every entered value would have to be re-entered, and a record with no `code` could not be given one.
 
 **Companion.** `UAMS-Web/aether-clinical#262`, with the build in `UAMS-Web/aether-clinical#135`.
+
+## 2026-12-26: A standalone location names the building that is the same place (UAMS-Web/aether-clinical#339)
+
+**Decision.** The link is stored on the clinical location, in an optional `coterminous_facility` field limited to one `building` entry, with `resolved_coterminous_facility_id` as its computed. Each entry supplies its own facts: the location supplies the public name, address, hours, phone and web page, and the building supplies entrances, map points and floor plans. A linked location's entrance point is the building's main entrance, then the building's map point, then the location's own pin.
+
+**Why.** Wayfinding needs building entries for their entrances and clinical locations for finding clinics. Without the link each of these places is listed twice, with a name, address and map point kept in two entries that can disagree.
+
+**Rejected.** A field on the building: it adds a second direction to keep in step, and a building could claim a location that sits in another one. Keeping both sets of facts in both entries: they can disagree. Reusing `facility` for the link: `aether-campus` reads `facility` to list the locations contained in a building, so naming the building there would record the hospital as a tenant of itself.
+
+**Companion.** `UAMS-Web/aether-clinical#339`, with the build in `UAMS-Web/aether-clinical#341`.
+

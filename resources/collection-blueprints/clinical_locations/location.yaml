@@ -290,6 +290,26 @@ tabs:
                 - required
                 - sometimes
           -
+            handle: coterminous_facility
+            field:
+              type: entries
+              collections:
+                - points_of_interest
+              query_scopes:
+                - entries_by_blueprint_building
+              max_items: 1
+              create: false
+              select_across_sites: true
+              replicator_preview: false
+              localizable: false
+              display: 'Coterminous Building'
+              instructions: 'Coterminous means the location and the building are the same place. Choose the building when this location takes up the whole building. Leave it empty for a location that is only part of a building or is not in one.'
+              if:
+                facility_query: 'not true'
+                parent_address_override_query: 'custom parentOverride:facility'
+              validate:
+                - sometimes
+          -
             handle: facility_level
             field: aether-clinical::uamsweb_common_fad.facility_level
             config:
