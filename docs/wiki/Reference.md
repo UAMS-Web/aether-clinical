@@ -109,6 +109,8 @@ Where `uams-web/aether-campus-wayfinding` is installed, this add-on registers th
 
 A location carrying the `mobile-unit` term of `location_types` is a mobile unit, and the add-on registers an `is_mobile_unit` computed on `clinical_locations` for it. A mobile unit shows no address, no map pin and no Get Directions button on its profile, on the directory card, in a provider's primary-location block and in a provider card's location line; its name, phone, email, hours and other contact information still show. The address, map pin and region fields stay stored and required, so the region is still filled from the pin.
 
+The Get Directions link on a location's profile and directory card goes to the location's stored map coordinates when it has them, through the `directions_url` tag of the `aether-map-embeds` add-on, which is a required add-on. The link is Google's universal directions URL, so it works without JavaScript; the add-on's script then opens the native maps app on Android and Apple Maps on iPhone and iPad. A location with no coordinates keeps the link built from its address, and a location with neither coordinates nor address, and a mobile unit, shows no link.
+
 ## Profile action bar
 
 A provider profile and a location profile each show one row of the main actions near the top, filled from the entry's own fields. An action with no data is left out, and a row with no actions is not rendered at all.
@@ -117,7 +119,7 @@ A provider profile and a location profile each show one row of the main actions 
 | --- | --- | --- |
 | Make an Appointment | not shown | jumps to the first appointment section, when the provider is eligible for appointments |
 | Call | the location's number: `shared_phone` when the shared number is on, then `phone_appointment_new`, then `phone` | the same number from the provider's first listed location that is not "Editors Only" |
-| Get Directions | the location's resolved address | the same location's address |
+| Get Directions | the location's stored coordinates, or its resolved address when it has none | the same location's |
 | Parking Instructions | when the page has a Parking and Directions section | not shown |
 
 A mobile unit has no Get Directions action. On a location profile the row replaces the Get Directions and Parking Instructions buttons that sat below the map. On a provider profile it sits above the primary location and the appointment section, neither of which it replaces. Each action's accessible name starts with its visible text and names the provider or the location.
