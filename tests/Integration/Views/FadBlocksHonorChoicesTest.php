@@ -9,11 +9,18 @@ use Statamic\Facades\Antlers;
 use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry as EntryFacade;
+use Statamic\Facades\Site;
 use Statamic\Facades\Stache;
 use Statamic\Facades\Taxonomy;
+use Statamic\Facades\Term;
+use Statamic\Fields\Field;
 use Statamic\Fields\FieldsetRepository;
+use Statamic\Fields\Fieldtype;
+use Statamic\Query\StatusQueryBuilder;
+use Symfony\Component\Yaml\Yaml;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\FormatPhoneStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
+use UAMSWeb\Aether\PageBuilder\Tags\PageBuilderBlockAutoId;
 use UAMSWeb\Aether\People\Fieldtypes\PersonName;
 
 /**
@@ -208,9 +215,192 @@ it('lists the locations the locations block selects', function (array $choices, 
     }
 });
 
+/**
+ * Render the Locations block with reader filtering on or off.
+ *
+ * @param  array<string, mixed>  $settings  The block's own fields.
+ */
+function fadChoicesFilterBlock(array $settings = []): string
+{
+    return (string) Antlers::parse('{{ partial:page_builder/uamsweb_block_fad_locations }}', array_merge([
+        'id' => 'where',
+        'block_heading' => 'The block',
+        'background_color' => 'bg-white',
+        'more_query' => false,
+        'enable_filtering' => true,
+    ], $settings), true);
+}
+
+/**
+ * The facet attributes of each location card, keyed by the location's id.
+ *
+ * @return array<string, array{types: string, region: string}>
+ */
+function fadChoicesFacets(string $html): array
+{
+    preg_match_all('/data-id="([^"]*)" data-fad-card data-location_type="([^"]*)" data-region="([^"]*)"/', $html, $cards, PREG_SET_ORDER);
+
+    $facets = [];
+    foreach ($cards as [, $id, $types, $region]) {
+        $facets[$id] = ['types' => $types, 'region' => $region];
+    }
+
+    return $facets;
+}
+
+describe('reader filtering on the locations block (UAMS-Web/uams-statamic#140)', function (): void {
+    beforeEach(function (): void {
+        // The page builder's tag that gives the block its id, which this test host does not register
+        app('statamic.tags')->put('page_builder_block_auto_id', PageBuilderBlockAutoId::class);
+
+        // Save the terms the locations name, so that they have a slug and a menu option
+        foreach (['location_types' => ['clinic', 'hospital'], 'regions' => ['north', 'south']] as $taxonomy => $slugs) {
+            foreach ($slugs as $slug) {
+                /** @var Statamic\Taxonomies\Term $term */
+                $term = Term::make();
+                $term->taxonomy($taxonomy);
+                $term->slug($slug);
+                $term->dataForLocale($term->defaultLocale(), ['title' => ucfirst($slug)]);
+                $term->saveQuietly();
+            }
+        }
+
+        // Store Cedar's terms as the Control Panel does, because the prefixed form names no term a card can read
+        fadChoicesLocation('cedar', 'Cedar', ['location_types' => ['hospital'], 'regions' => ['north'], 'expertise' => ['exp-bone']]);
+    });
+
+    it('adds nothing while the switch is off or was never saved', function (mixed $switch): void {
+        $html = fadChoicesFilterBlock(['enable_filtering' => $switch]);
+
+        expect($html)->toContain('data-id="location-alder"')
+            ->and($html)->not->toContain('data-fad-card')
+            ->and($html)->not->toContain('fadFilter')
+            ->and($html)->not->toContain('<select')
+            ->and($html)->not->toContain('No locations match');
+    })->with(['off' => [false], 'never saved' => [null]]);
+
+    it('shows the two archive menus, the no-match message and the count announcement when it is on', function (): void {
+        $html = fadChoicesFilterBlock();
+
+        expect($html)->toContain("x-data=\"fadFilter(['location_type', 'region'], 'location', 'locations')\"")
+            ->and($html)->toContain('data-fad-namespace="module-where"')
+            ->and(preg_match_all('/<select[^>]*data-fad-facet="([^"]*)" x-model="filters\.\1"/', $html, $menus))->toBe(2)
+            ->and($menus[1])->toBe(['location_type', 'region'])
+            ->and($html)->toContain('id="module-where-location_type"')
+            ->and($html)->toContain('<option value="clinic">')
+            ->and($html)->toContain('<option value="north">')
+            ->and($html)->toContain('No locations match the selected filters.')
+            ->and($html)->toContain('x-text="announcement"');
+    });
+
+    it('gives each card its own types and region, not the choices of the block', function (): void {
+        // Choose a type for the block and pick a location that has none, so a value leaking from the block would show
+        $html = fadChoicesFilterBlock([
+            'location_types' => fadChoicesItems(['location_types::clinic']),
+            'clinical_locations' => fadChoicesItems(['location-cedar', 'location-dogwood']),
+        ]);
+
+        expect(fadChoicesFacets($html))->toBe([
+            'location-alder' => ['types' => 'clinic', 'region' => 'north'],
+            'location-birch' => ['types' => 'clinic', 'region' => 'south'],
+            'location-cedar' => ['types' => 'hospital', 'region' => 'north'],
+            'location-dogwood' => ['types' => '', 'region' => ''],
+        ]);
+    });
+
+    it('lists every location when it is on, and twelve a page when it is off', function (): void {
+        // Add twelve to the four the fixture holds
+        foreach (range(1, 12) as $number) {
+            fadChoicesLocation('extra-'.$number, 'Extra '.$number, []);
+        }
+
+        expect(substr_count(fadChoicesFilterBlock(), 'data-id="location-'))->toBe(16)
+            ->and(substr_count(fadChoicesFilterBlock(['enable_filtering' => false]), 'data-id="location-'))->toBe(12);
+    });
+
+    it('shows cards when a table layout was saved before the switch was turned on', function (): void {
+        $html = fadChoicesFilterBlock(['layout' => 'table', 'table_columns' => []]);
+
+        expect($html)->not->toContain('<table')
+            ->and(fadChoicesFacets($html))->toHaveCount(4);
+    });
+
+    it('shows no menus when the block selects no location', function (): void {
+        $html = fadChoicesFilterBlock(['regions' => fadChoicesItems(['regions::nowhere'])]);
+
+        expect($html)->toContain('No locations found.')
+            ->and($html)->not->toContain('<select');
+    });
+});
+
 it('lists every provider when the block names no choice', function (string $layout): void {
     expect(fadChoicesListed('uamsweb_block_fad_providers', [], FAD_CHOICES_PROVIDERS, $layout))->toBe(FAD_CHOICES_PROVIDERS);
 })->with(['cards' => ['cards'], 'table' => ['table']]);
+
+it('lists the providers in the groups the providers block selects', function (array $choices, array $expected, string $layout): void {
+    // Two providers who share a group and no location, region or area of expertise, one of them in a second group
+    foreach (['person-ash' => ['group-therapy', 'group-spine'], 'person-cedar' => ['group-therapy'], 'person-birch' => ['group-sleep']] as $id => $groups) {
+        $person = mustBe(Entry::class, EntryFacade::find($id), 'the provider');
+        $person->set('people_groups', $groups);
+        $person->saveQuietly();
+    }
+
+    expect(fadChoicesListed('uamsweb_block_fad_providers', $choices, FAD_CHOICES_PROVIDERS, $layout))->toBe($expected);
+})->with(function (): Generator {
+    foreach (['cards', 'table'] as $layout) {
+        yield "$layout, no group" => [[], FAD_CHOICES_PROVIDERS, $layout];
+        yield "$layout, a group" => [['people_groups' => ['group-therapy']], ['Pat Ash', 'Pat Cedar'], $layout];
+        yield "$layout, either of two groups" => [['people_groups' => ['group-spine', 'group-sleep']], ['Pat Ash', 'Pat Birch'], $layout];
+        yield "$layout, a group and an area of expertise" => [['people_groups' => ['group-therapy'], 'expertise' => ['exp-bone']], ['Pat Cedar'], $layout];
+        yield "$layout, a group and a chosen provider" => [['people_groups' => ['group-sleep'], 'providers' => ['person-dogwood']], ['Pat Birch', 'Pat Dogwood'], $layout];
+        yield "$layout, a group with nobody in it" => [['people_groups' => ['group-empty']], [], $layout];
+    }
+});
+
+it('reads a choice kept on the main site from a page on another site', function (string $handle): void {
+    Site::setSites([
+        'default' => ['name' => 'Default', 'url' => '/', 'locale' => 'en_US'],
+        'health' => ['name' => 'Health', 'url' => '/health/', 'locale' => 'en_US'],
+    ]);
+
+    /** @var Collection $collection */
+    $collection = CollectionFacade::make($handle);
+    $collection->save();
+
+    // The entry has a version on the main site only
+    /** @var Entry $choice */
+    $choice = EntryFacade::make();
+    $choice->collection($handle);
+    $choice->locale('default');
+    $choice->id('choice-main-site');
+    $choice->slug('main-site');
+    $choice->data(['title' => 'Main site']);
+    $choice->saveQuietly();
+
+    /** @var Entry $page */
+    $page = EntryFacade::make();
+    $page->collection('people');
+    $page->locale('health');
+
+    // Read the field as the block ships it
+    /** @var array{fields: list<array{handle?: string, field?: mixed}>} $fieldset */
+    $fieldset = Yaml::parseFile(servedResourcePath('fieldsets/uamsweb_block_fad_providers.yaml'));
+    /** @var array<string, mixed> $config */
+    $config = array_column($fieldset['fields'], 'field', 'handle')[$handle];
+    $field = new Field($handle, $config);
+    $field->setParent($page);
+
+    $fieldtype = mustBe(Fieldtype::class, $field->fieldtype(), 'the fieldtype');
+    $query = mustBe(StatusQueryBuilder::class, $fieldtype->augment(['choice-main-site']), 'the chosen entries');
+    /** @var iterable<Entry> $entries */
+    $entries = $query->get();
+    $ids = [];
+    foreach ($entries as $entry) {
+        $ids[] = $entry->id();
+    }
+
+    expect($ids)->toBe(['choice-main-site']);
+})->with(['groups' => ['people_groups'], 'recognition lists' => ['recognition_lists']]);
 
 it('lists the providers the providers block selects', function (array $choices, array $expected, string $layout): void {
     expect(fadChoicesListed('uamsweb_block_fad_providers', $choices, FAD_CHOICES_PROVIDERS, $layout))->toBe($expected);

@@ -794,3 +794,29 @@ it('omits the scholarly sections that belong to the academic lens', function ():
         ->and($html)->not->toContain('Residency, Starfleet Medical')
         ->and($html)->not->toContain('Research Interests');
 });
+
+it('names "View All Locations" by the words it shows', function (): void {
+    // The button row of the primary location block, rendered alone
+    $source = (string) file_get_contents(dirname(__DIR__, 3).'/resources/views/people/provider/_primary_location.antlers.html');
+    $start = (int) strpos($source, '<div class="btn-container">');
+    $fragment = substr($source, $start, (int) strpos($source, '</div>', $start) - $start);
+
+    $html = (string) Antlers::parse($fragment, ['appointment_context' => ['location_count' => 2]], true);
+
+    expect($html)->toContain('href="#locations"')
+        ->toContain('>View All Locations</a>')
+        ->not->toContain('aria-label');
+});
+
+it('names "contacting the clinic directly" by the words it shows', function (bool $isAnchor, string $url): void {
+    $html = (string) Antlers::parse('{{ partial:people/provider/appointment_fragments variant="direct" }}', [
+        'appointment_context' => ['direct_url' => $url, 'direct_is_anchor' => $isAnchor],
+    ], true);
+
+    expect($html)->toContain('href="'.$url.'"')
+        ->toContain('>contacting the clinic&nbsp;directly</a>')
+        ->not->toContain('aria-label');
+})->with([
+    'the list on the page' => [true, '#locations'],
+    'a clinic page' => [false, '/location/example-clinic'],
+]);
