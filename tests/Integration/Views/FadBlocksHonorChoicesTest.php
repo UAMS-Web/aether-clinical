@@ -478,9 +478,9 @@ describe('the Areas of Expertise and Clinical Resources blocks (UAMS-Web/aether-
         $resources = CollectionFacade::make('clinical_resources');
         $resources->save();
 
-        fadChoicesEntry('clinical_expertise', 'clinical_expertise', 'exp-heart', 'Heartcare', ['clinical_locations' => ['location-alder', 'location-birch']]);
-        fadChoicesEntry('clinical_expertise', 'clinical_expertise', 'exp-bone', 'Bonecare', ['clinical_locations' => ['location-cedar']]);
-        fadChoicesEntry('clinical_expertise', 'clinical_expertise', 'exp-none', 'Nocare', []);
+        fadChoicesEntry('clinical_expertise', 'clinical_expertise', 'exp-heart', 'Heart Area', ['clinical_locations' => ['location-alder', 'location-birch']]);
+        fadChoicesEntry('clinical_expertise', 'clinical_expertise', 'exp-bone', 'Bone Area', ['clinical_locations' => ['location-cedar']]);
+        fadChoicesEntry('clinical_expertise', 'clinical_expertise', 'exp-none', 'Lone Area', []);
 
         fadChoicesEntry('clinical_resources', 'article', 'res-pulse', 'Pulse Article', ['clinical_expertise' => ['exp-heart'], 'clinical_locations' => ['location-alder'], 'clinical_providers' => ['person-ash']]);
         fadChoicesEntry('clinical_resources', 'article', 'res-joint', 'Joint Article', ['clinical_expertise' => ['exp-bone'], 'clinical_locations' => ['location-cedar'], 'clinical_providers' => ['person-cedar']]);
@@ -488,14 +488,14 @@ describe('the Areas of Expertise and Clinical Resources blocks (UAMS-Web/aether-
     });
 
     it('lists the areas the Areas of Expertise block selects', function (array $choices, array $expected): void {
-        expect(fadChoicesListed('uamsweb_block_fad_expertise', $choices, ['Bonecare', 'Heartcare', 'Nocare']))->toBe($expected);
+        expect(fadChoicesListed('uamsweb_block_fad_expertise', $choices, ['Bone Area', 'Heart Area', 'Lone Area']))->toBe($expected);
     })->with([
-        'no choice' => [[], ['Bonecare', 'Heartcare', 'Nocare']],
-        'a picked area' => [['expertise' => ['exp-none']], ['Nocare']],
-        'a location' => [['clinical_locations' => ['location-cedar']], ['Bonecare']],
-        'a region' => [['regions' => ['regions::south']], ['Heartcare']],
+        'no choice' => [[], ['Bone Area', 'Heart Area', 'Lone Area']],
+        'a picked area' => [['expertise' => ['exp-none']], ['Lone Area']],
+        'a location' => [['clinical_locations' => ['location-cedar']], ['Bone Area']],
+        'a region' => [['regions' => ['regions::south']], ['Heart Area']],
         'a location and a region' => [['clinical_locations' => ['location-alder', 'location-cedar'], 'regions' => ['regions::south']], []],
-        'a filter and a picked area' => [['clinical_locations' => ['location-cedar'], 'expertise' => ['exp-none']], ['Bonecare', 'Nocare']],
+        'a filter and a picked area' => [['clinical_locations' => ['location-cedar'], 'expertise' => ['exp-none']], ['Bone Area', 'Lone Area']],
         'a filter that selects nothing' => [['regions' => ['regions::nowhere']], []],
     ]);
 
