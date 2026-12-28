@@ -27,7 +27,7 @@
 {{ $listed_areas = clinical_expertise_related | without_editors_only:title }}
 {{# Without the spotlights of "Editors Only" providers. #}}
 {{ $listed_resources = clinical_resources | without_hidden_spotlights:newest }}
-{{ if eligible_providers || $listed_locations || $listed_areas || clinical_conditions || clinical_services || $listed_resources }}
+{{ if eligible_providers || $listed_locations || $listed_areas || clinical_conditions || clinical_services || $listed_resources || ( related_news | length ) }}
 	<div class="aoe-related">
 		{{ partial:related_list :entries="eligible_providers" heading="Related Clinical Providers" jump_link="Providers" section_class="aoe-related-section aoe-related-providers" heading_class="aoe-related-title" list_class="aoe-related-list" }}
 
@@ -73,5 +73,9 @@
 				{{ /if }}
 			</section>
 		{{ /if }}
+
+		{{# The newest posts that name this area (UAMS-Web/uams-statamic#57). `related_news` is a
+			value `aether-posts` adds; without that add-on it is empty and nothing renders. #}}
+		{{ partial:related_list :entries="related_news" heading="Related News" jump_link="News" section_class="aoe-related-section aoe-related-news" heading_class="aoe-related-title" list_class="aoe-related-list" }}
 	</div>
 {{ /if }}
