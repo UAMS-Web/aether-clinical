@@ -11,6 +11,13 @@
 	      Renders nothing when no address part exists, and nothing for a mobile unit
 	      (`is_mobile_unit`, UAMS-Web/aether-clinical#231), whose stored address is not shown.
 
+	      A location with stored GPS coordinates (`map`) sends the link to them instead
+	      (UAMS-Web/aether-clinical#303): `href` comes from the `directions_url` tag of
+	      `aether-map-embeds`, which is Google's universal directions URL and so works
+	      without JavaScript, and the link is marked `data-aether-directions` so the
+	      add-on's script opens the native maps app on Android and Apple Maps on iOS.
+	      A location with no coordinates keeps the address link above.
+
 	      Parameters: `name`, the location name for the accessible label; `class`, the
 	      link's classes (default `btn btn-outline-primary`).
 #}}
@@ -19,6 +26,10 @@
 {{ if resolved_city }}{{ $directions_dest += ($directions_dest ? ', ' : '') + resolved_city }}{{ /if }}
 {{ if resolved_state }}{{ $directions_dest += ($directions_dest ? ', ' : '') + resolved_state }}{{ /if }}
 {{ if resolved_postal_code }}{{ $directions_dest += ($directions_dest ? ' ' : '') + resolved_postal_code }}{{ /if }}
-{{ if $directions_dest && ! is_mobile_unit }}
+{{ $directions_gps_url = map ? {directions_url :gps="map"} : '' }}
+{{ if $directions_gps_url && ! is_mobile_unit }}
+	<a href="{{ $directions_gps_url | entities }}" data-aether-directions class="{{ class ?? 'btn btn-outline-primary' }}" target="_blank" rel="noopener noreferrer" aria-label="Get directions to {{ name | striptags | sanitize }}">Get Directions</a>
+	{{ directions_url:script }}
+{{ elseif $directions_dest && ! is_mobile_unit }}
 	<a href="https://www.google.com/maps/dir/?api=1&amp;destination={{ $directions_dest | rawurlencode }}" class="{{ class ?? 'btn btn-outline-primary' }}" target="_blank" rel="noopener noreferrer" aria-label="Get directions to {{ name | striptags | sanitize }}">Get Directions</a>
 {{ /if }}

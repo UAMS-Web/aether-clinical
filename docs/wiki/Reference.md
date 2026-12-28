@@ -109,6 +109,8 @@ Where `uams-web/aether-campus-wayfinding` is installed, this add-on registers th
 
 A location carrying the `mobile-unit` term of `location_types` is a mobile unit, and the add-on registers an `is_mobile_unit` computed on `clinical_locations` for it. A mobile unit shows no address, no map pin and no Get Directions button on its profile, on the directory card, in a provider's primary-location block and in a provider card's location line; its name, phone, email, hours and other contact information still show. The address, map pin and region fields stay stored and required, so the region is still filled from the pin.
 
+The Get Directions link on a location's profile and directory card goes to the location's stored map coordinates when it has them, through the `directions_url` tag of the `aether-map-embeds` add-on, which is a required add-on. The link is Google's universal directions URL, so it works without JavaScript; the add-on's script then opens the native maps app on Android and Apple Maps on iPhone and iPad. A location with no coordinates keeps the link built from its address, and a location with neither coordinates nor address, and a mobile unit, shows no link.
+
 ## Profile action bar
 
 A provider profile and a location profile each show one row of the main actions near the top, filled from the entry's own fields. An action with no data is left out, and a row with no actions is not rendered at all.
@@ -117,7 +119,7 @@ A provider profile and a location profile each show one row of the main actions 
 | --- | --- | --- |
 | Make an Appointment | not shown | jumps to the first appointment section, when the provider is eligible for appointments |
 | Call | the location's number: `shared_phone` when the shared number is on, then `phone_appointment_new`, then `phone` | the same number from the provider's first listed location that is not "Editors Only" |
-| Get Directions | the location's resolved address | the same location's address |
+| Get Directions | the location's stored coordinates, or its resolved address when it has none | the same location's |
 | Parking Instructions | when the page has a Parking and Directions section | not shown |
 
 A mobile unit has no Get Directions action. On a location profile the row replaces the Get Directions and Parking Instructions buttons that sat below the map. On a provider profile it sits above the primary location and the appointment section, neither of which it replaces. Each action's accessible name starts with its visible text and names the provider or the location.
@@ -153,6 +155,28 @@ The appointments answer changes the notice only. The profile's phone numbers, ap
 The add-on registers two rules with the shared validation registry, so a blueprint field can name them in its `validate` list: `cms_specialty_code` (a Centers for Medicare & Medicaid Services specialty code: one digit or capital letter, then one digit) and `health_care_provider_taxonomy_code` (ten characters: three digits, two digits or capital letters, four digits, then `X`). Each reports its own message on a value that does not match.
 
 The add-on also registers a schema merger for each code with `uams-web/aether-schema` (`CmsSpecialtyCodeMerger` and `HealthCareProviderTaxonomyCodeMerger`), so a schema node built for an entry carries the code as an identifier. Both registrations need `uams-web/aether-schema`, which this add-on requires.
+
+## NPI taxonomy codes
+
+`NppesRegistry` reads the taxonomy codes on an NPI's record in the public registry (NPPES), and `IndividualTaxonomyCodes` says what the primary one means. Both are in `UAMSWeb\Aether\Clinical\Nppes`, and need no setting or credential.
+
+```php
+$codes = (new NppesRegistry)->taxonomyCodes('1234567893');
+```
+
+This returns one `NpiTaxonomyCode` (`code`, `description`, `primary`) for each code on the record, or `null` when the registry has no record of the NPI. When the registry cannot be read it throws `NppesException`, so a failure is never mistaken for a record without codes.
+
+`(new IndividualTaxonomyCodes)->classifyPrimary($codes)` returns one of these. `shouldAsk()` is true only for the first, where a form asks the provider whether the code is current.
+
+| Status | The primary code |
+| --- | --- |
+| `Individual` | Has a `clinical_specializations` entry that is a valid selection |
+| `Student` | Is `390200000X`, the code for a student or trainee |
+| `Grouping` | Has an entry that only groups other codes, such as Pathology |
+| `NotIndividual` | Has no entry, as for an organization's code |
+| `None` | The record marks no code as primary |
+
+`(new IndividualTaxonomyCodes)->replacements()` is a query for the entries a provider may pick instead: published, a valid selection, and not a UAMS extension. A code the code set has gained since the entries were last updated has no entry, so it reads as `NotIndividual` until one is added.
 
 ## Patient portal on a location profile
 
