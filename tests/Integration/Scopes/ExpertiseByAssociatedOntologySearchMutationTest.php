@@ -32,15 +32,16 @@ beforeEach(function (): void {
 });
 
 /**
- * Stub the two ontology lookups, in the order the scope runs them.
+ * Stub the three lookups, in the order the scope runs them.
  *
  * @param  list<array{id: int|string, data: array<string, mixed>}>  $conditions
  * @param  list<array{id: int|string, data: array<string, mixed>}>  $services
+ * @param  list<array{id: int|string, data: array<string, mixed>}>  $areas
  */
-function expertiseOntologyStubLookups(array $conditions, array $services): void
+function expertiseOntologyStubLookups(array $conditions, array $services, array $areas = []): void
 {
     $lookups = [];
-    foreach (['clinical_conditions' => $conditions, 'clinical_services' => $services] as $collection => $entries) {
+    foreach (['clinical_expertise' => $areas, 'clinical_conditions' => $conditions, 'clinical_services' => $services] as $collection => $entries) {
         $lookup = Mockery::mock();
         $lookup->shouldReceive('where')->once()->with('collection', $collection)->andReturnSelf();
         $lookup->shouldReceive('where')->once()->with('published', true)->andReturnSelf();
@@ -54,7 +55,7 @@ function expertiseOntologyStubLookups(array $conditions, array $services): void
         $lookups[] = $lookup;
     }
 
-    EntryFacade::shouldReceive('query')->twice()->andReturn(...$lookups);
+    EntryFacade::shouldReceive('query')->times(3)->andReturn(...$lookups);
 }
 
 /**
@@ -69,9 +70,9 @@ function expertiseOntologyEntry(int|string $id, array $data): array
 }
 
 /**
- * Apply the scope and return the field overlaps its single nested group adds.
+ * Apply the scope and return the conditions its single nested group adds.
  *
- * @return array<string, mixed> field handle => the ids it must overlap
+ * @return array<string, mixed> field handle => the ids it must overlap, or for `id` the ids it must be one of
  */
 function expertiseOntologyOverlaps(mixed $term): array
 {
@@ -82,6 +83,14 @@ function expertiseOntologyOverlaps(mixed $term): array
     $group->shouldReceive('orWhereJsonOverlaps')->andReturnUsing(
         function (string $field, mixed $ids) use (&$overlaps, $group): Builder {
             $overlaps[$field] = $ids;
+
+            return $group;
+        }
+    );
+
+    $group->shouldReceive('orWhereIn')->andReturnUsing(
+        function (string $column, mixed $ids) use (&$overlaps, $group): Builder {
+            $overlaps[$column] = $ids;
 
             return $group;
         }
@@ -149,6 +158,33 @@ it('leaves out a field whose collection matched nothing', function (): void {
     );
 
     expect(expertiseOntologyOverlaps('knee'))->toBe(['clinical_services' => ['service-a']]);
+});
+
+it('matches an area by its own title or alternate name', function (): void {
+    expertiseOntologyStubLookups([], [], [
+        expertiseOntologyEntry('area-a', ['title' => 'Knee Care']),
+        expertiseOntologyEntry('area-b', ['title' => 'Cardiology']),
+        expertiseOntologyEntry('area-c', [
+            'title' => 'Orthopedics',
+            'alternate_name' => [['type' => 'new_set', 'enabled' => true, 'text' => 'Hip and knee surgery']],
+        ]),
+    ]);
+
+    expect(expertiseOntologyOverlaps('knee'))->toBe(['id' => ['area-a', 'area-c']]);
+});
+
+it('matches by name and by association together', function (): void {
+    expertiseOntologyStubLookups(
+        [expertiseOntologyEntry('condition-a', ['title' => 'Knee Pain'])],
+        [expertiseOntologyEntry('service-a', ['title' => 'Knee Replacement'])],
+        [expertiseOntologyEntry('area-a', ['title' => 'Knee Care'])],
+    );
+
+    expect(expertiseOntologyOverlaps('knee'))->toBe([
+        'id' => ['area-a'],
+        'clinical_conditions' => ['condition-a'],
+        'clinical_services' => ['service-a'],
+    ]);
 });
 
 it('overlaps an id no entry carries when nothing matched', function (): void {

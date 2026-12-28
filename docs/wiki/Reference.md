@@ -42,6 +42,15 @@ A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `n
 ],
 ```
 
+## Areas of Expertise search
+
+The search box on the Areas of Expertise archive lists an area when the words typed are part of any of these, in any letter case:
+
+- The area's own title or one of its alternate names.
+- The title or an alternate name of a condition or treatment linked to the area.
+
+An area, condition or treatment that is switched off for search is not matched by its own name. An area switched off for search still appears for a condition or treatment linked to it.
+
 ## Antlers tags and modifiers
 
 | Handle | Kind | What it does |
@@ -166,6 +175,10 @@ This returns one `NpiTaxonomyCode` (`code`, `description`, `primary`) for each c
 | `None` | The record marks no code as primary |
 
 `(new IndividualTaxonomyCodes)->replacements()` is a query for the entries a provider may pick instead: published, a valid selection, and not a UAMS extension. A code the code set has gained since the entries were last updated has no entry, so it reads as `NotIndividual` until one is added.
+
+## Patient portal on a location profile
+
+A location profile ends with its patient portal, after the related lists. The section prints the portal chosen in the location's `portals` field: the term's title, its `content`, and a link to its `official_website` that opens in a new tab. The link reads `link_text`, or "Log in to" and the title when that is empty. A location without a portal, or with the `_none` term, shows no section and no "On this page" link.
 
 ## Commands
 

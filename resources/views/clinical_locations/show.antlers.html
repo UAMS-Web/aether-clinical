@@ -108,6 +108,9 @@
 				{{ partial:clinical_resources/related_list :entries="clinical_resources" heading="Clinical Resources" jump_link="Resources" }}
 			</aside>
 		{{ /if }}
+
+		{{# The patient portal, always last (UAMS-Web/uams-statamic#92). #}}
+		{{ partial:clinical_locations/patient_portal }}
 		{{ /jump_links }}
 	{{ /partial:layout/entry-content }}
 {{ /partial:layout/article }}
