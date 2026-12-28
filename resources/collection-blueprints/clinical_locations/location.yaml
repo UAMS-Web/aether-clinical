@@ -1718,6 +1718,23 @@ tabs:
                 - people
               instructions: 'The providers will be displayed in alphabetical order. If there is more than one row of providers, the first row will display before prompting the user to load more.'
       -
+        display: Locations
+        fields:
+          -
+            handle: related_locations
+            field:
+              type: entries
+              collections:
+                - clinical_locations
+              query_scopes:
+                - exclude_self
+              select_across_sites: true
+              create: false
+              replicator_preview: false
+              localizable: false
+              display: 'Related Locations'
+              instructions: 'Other locations to list on this profile, such as a nearby sister clinic. The locations will be displayed in alphabetical order. This works in one direction: to list this location on the other profile too, choose it there as well.'
+      -
         display: 'Areas of Expertise'
         fields:
           -
@@ -2153,6 +2170,56 @@ tabs:
               validate:
                 - required
                 - sometimes
+  opening:
+    display: Opening
+    sections:
+      -
+        fields:
+          -
+            handle: opening_query
+            field: aether-shared::uamsweb_common.true_false
+            config:
+              display: 'Is this location opening on a future date?'
+              instructions: 'Turn this on to publish the profile before the location opens. The notice goes away by itself on the opening date.'
+              default: false
+          -
+            handle: opening_date
+            field:
+              format: Y-m-d
+              type: date
+              display: 'Opening Date'
+              if:
+                opening_query: 'equals true'
+              validate:
+                - required
+                - sometimes
+              localizable: false
+          -
+            handle: opening_appointments
+            field:
+              options:
+                -
+                  key: not_accepting
+                  value: 'Not accepting appointments yet'
+                -
+                  key: accepting
+                  value: 'Accepting appointments now for visits on or after the opening date'
+              type: radio
+              display: 'Appointments Before the Opening Date'
+              if:
+                opening_query: 'equals true'
+              validate:
+                - required
+                - sometimes
+              localizable: false
+          -
+            handle: opening_info
+            field: aether-shared::uamsweb_common.bard_simple_lists_links
+            config:
+              display: 'Opening Information'
+              if:
+                opening_query: 'equals true'
+              localizable: false
   google_business_profile_details:
     display: 'Google Business Profile Details'
     sections:

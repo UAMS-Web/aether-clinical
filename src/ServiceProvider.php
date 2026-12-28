@@ -12,8 +12,9 @@ use Statamic\Facades\Blueprint;
 use Statamic\Facades\Search;
 use Statamic\Providers\AddonServiceProvider;
 use Statamic\Statamic;
+use UAMSWeb\Aether\CampusWayfinding\Places\PlaceSources;
+use UAMSWeb\Aether\CampusWayfinding\Places\SuppliedPlace;
 use UAMSWeb\Aether\Clinical\Canonical\SyndicatedSourceResolver;
-use UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseSectionResolver;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalExpertiseCollectionComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalExpertiseStructureComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalLocationsStructureComputedsRegistrar;
@@ -27,7 +28,7 @@ use UAMSWeb\Aether\Clinical\Computeds\Registration\ProviderLayerComputedsRegistr
 use UAMSWeb\Aether\Clinical\Computeds\Registration\SpecialInterestInverseComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Http\Controllers\Api\V1\FindADoc\ProviderIndexController;
 use UAMSWeb\Aether\Clinical\Http\Controllers\Api\V1\FindADoc\ProviderShowController;
-use UAMSWeb\Aether\Clinical\Http\Controllers\ClinicalExpertiseSectionController;
+use UAMSWeb\Aether\Clinical\Http\Controllers\EntrySectionController;
 use UAMSWeb\Aether\Clinical\Jobs\RefreshProviderEligibilityForDatedLocations;
 use UAMSWeb\Aether\Clinical\Lenses\Gates\ClinicalProviderLensGate;
 use UAMSWeb\Aether\Clinical\Listeners\SyncParentAreaSectionsOnTreeSave;
@@ -39,8 +40,10 @@ use UAMSWeb\Aether\Clinical\Rules\HealthCareProviderTaxonomyCode;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionProvider;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSuggestionPresenter;
 use UAMSWeb\Aether\Clinical\Search\HidesEditorsOnlySpotlightSuggestions;
+use UAMSWeb\Aether\Clinical\Sections\SectionStrategies;
 use UAMSWeb\Aether\Clinical\Support\Locations\LocationBardAttributes;
 use UAMSWeb\Aether\Clinical\Support\Spotlights\HiddenSpotlights;
+use UAMSWeb\Aether\Clinical\Wayfinding\ClinicalLocationPlaces;
 use UAMSWeb\Aether\PageBuilder\BlockRegistry;
 use UAMSWeb\Aether\People\EditingScope\EditingScopeRegistry;
 use UAMSWeb\Aether\People\Lenses\PeopleLensRegistry;
@@ -152,8 +155,45 @@ class ServiceProvider extends AddonServiceProvider
 
         $this->app->bindIf(SuggestionPresenter::class, AreaOfExpertiseSuggestionPresenter::class);
 
+        // Offer the published locations to campus wayfinding, which is an optional add-on
+        $this->registerWayfindingPlaces();
+
         // Memoize the county-to-region map for the whole process: a bulk import saving many locations builds it from the taxonomy once, not per entry
         $this->app->singleton(CountyRegionMap::class);
+    }
+
+    /**
+     * Register the clinical locations as a source of places for `uams-web/aether-campus-wayfinding` (UAMS-Web/aether-clinical#340).
+     *
+     * The wayfinding add-on is not required: the registration waits until the container resolves its
+     * place sources, so a site without it never reaches this code. The source is called once per request
+     * for each site and answers for the current site.
+     */
+    private function registerWayfindingPlaces(): void
+    {
+        // The wayfinding add-on's types are named as strings, so this file loads without it
+        $sources = PlaceSources::class;
+        $place = SuppliedPlace::class;
+
+        $this->callAfterResolving($sources, function (object $registry) use ($place): void {
+            // Name the registry's one method, which the wayfinding add-on documents
+            $register = [$registry, 'register'];
+
+            if (! \is_callable($register) || ! class_exists($place)) {
+                return;
+            }
+
+            $register('clinical-locations', function () use ($place): array {
+                // Build one place from each set of arguments
+                $supplied = [];
+
+                foreach ($this->app->make(ClinicalLocationPlaces::class)->places() as $arguments) {
+                    $supplied[] = new $place(...$arguments);
+                }
+
+                return $supplied;
+            });
+        });
     }
 
     /**
@@ -400,26 +440,26 @@ class ServiceProvider extends AddonServiceProvider
             $this->app->make($registrar)->register();
         }
 
-        // Route the expertise sections ahead of Statamic's catch-all
+        // Route the section pages ahead of Statamic's catch-all
         Statamic::pushWebRoutes(static fn () => self::registerSectionRoute());
     }
 
     /**
-     * Route `/{entry}/{section}` to the Area of Expertise section controller.
+     * Route `/{entry}/{section}` to the section controller.
      *
      * One wildcard route renders each relationship-derived section of a `clinical_expertise`
      * entry at its own URL, at any nesting depth. `{section}` is held to the sections the
-     * resolver knows, so only a URL ending in one reaches the controller, which delegates
+     * strategies know, so only a URL ending in one reaches the controller, which delegates
      * any other entry to the front end. `{entry}` never starts with `api/`, because the
      * Find a Doc read API's `/api/v1/find-a-doc/providers` ends in the section token
      * `providers`.
      */
     private static function registerSectionRoute(): void
     {
-        Route::get('{entry}/{section}', ClinicalExpertiseSectionController::class)
+        Route::get('{entry}/{section}', EntrySectionController::class)
             ->middleware('statamic.web')
             ->where('entry', '(?!api/).*')
-            ->where('section', ClinicalExpertiseSectionResolver::routeConstraint());
+            ->where('section', app(SectionStrategies::class)->routeConstraint());
     }
 
     /**

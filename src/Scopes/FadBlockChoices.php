@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Scopes;
 
-use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Query\Builder;
 use Statamic\Query\Scopes\Scope;
@@ -29,7 +28,7 @@ use Statamic\Tags\Parameters;
  * | Collection          | Picked entries | Filters                                                        |
  * | ------------------- | -------------- | -------------------------------------------------------------- |
  * | `clinical_locations`| `fad_ids`      | `fad_types`, `fad_regions`, `fad_expertise`                    |
- * | `people`            | `fad_ids`      | `fad_locations`, `fad_regions`, `fad_expertise`                |
+ * | `people`            | `fad_ids`      | `fad_locations`, `fad_regions`, `fad_expertise`, `fad_groups`  |
  *
  * Example usage in a template:
  * ```
@@ -91,7 +90,7 @@ class FadBlockChoices extends Scope
     {
         // Each collection has its own filters
         $parameters = $collection === 'people'
-            ? ['fad_locations', 'fad_regions', 'fad_expertise']
+            ? ['fad_locations', 'fad_regions', 'fad_expertise', 'fad_groups']
             : ['fad_types', 'fad_regions', 'fad_expertise'];
 
         $filters = [];
@@ -127,18 +126,18 @@ class FadBlockChoices extends Scope
                     : $lookup->whereJsonOverlaps('regions', $this->termCandidates($ids, 'regions')),
                 'fad_types' => $lookup->whereJsonOverlaps('location_types', $this->termCandidates($ids, 'location_types')),
                 'fad_locations' => $lookup->whereJsonOverlaps('clinical_locations', $ids),
+                'fad_groups' => $lookup->whereJsonOverlaps('people_groups', $ids),
                 default => $lookup->whereJsonOverlaps('expertise', $ids),
             };
         }
 
-        /** @var iterable<int, mixed> $entries */
-        $entries = $lookup->get();
-
+        // The ids come from the index, so no entry is loaded
         $found = [];
 
-        foreach ($entries as $entry) {
-            $id = $entry instanceof Entry ? $entry->id() : null;
+        /** @var iterable<int, mixed> $passing */
+        $passing = $lookup->pluck('id');
 
+        foreach ($passing as $id) {
             if (is_string($id) || is_int($id)) {
                 $found[] = (string) $id;
             }

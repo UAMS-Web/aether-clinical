@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Scopes;
 
-use Statamic\Entries\Entry;
-use Statamic\Entries\EntryCollection;
+use Illuminate\Support\Collection;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Query\Builder;
 use Statamic\Query\Scopes\Scope;
@@ -15,27 +14,29 @@ use UAMSWeb\Aether\Clinical\Support\ReplicatorSetFlattener;
 /**
  * A query scope powering the faceted search on the Areas of Expertise collection
  * index (`/expertise`, UAMS-Web/uams-statamic-archive#1440). Given a visitor's free-text `q`, it narrows the
- * `clinical_expertise` listing to the entries whose associated conditions or
- * services match the term by `title` or `alternate_name`.
+ * `clinical_expertise` listing to the entries that match the term by their own
+ * `title` or `alternate_name` (UAMS-Web/aether-clinical#360), or whose associated
+ * conditions or services do.
  *
  * The term is resolved to the ids of matching `clinical_conditions` /
  * `clinical_services` entries: a case-insensitive substring match on `title` OR
  * on any `alternate_name` replicator row (flattened by the same
  * {@see ReplicatorSetFlattener}, copied from the one the site's search transformers use,): then the listing
  * is filtered to the Areas of Expertise whose `clinical_conditions` OR
- * `clinical_services` field overlaps those ids. The two legs are OR-ed inside a
- * single nested `where` group so the disjunction cannot leak into an outer
- * conjunction, mirroring {@see OntologyOverlapSpecialInterests}.
+ * `clinical_services` field overlaps those ids, or whose own name matches. The
+ * legs are OR-ed inside a single nested `where` group so the disjunction cannot
+ * leak into an outer conjunction, mirroring {@see OntologyOverlapSpecialInterests}.
  *
  * Filter semantics:
  * - A blank `q` leaves the listing unfiltered (no active search).
- * - A non-blank `q` that matches no condition/service surfaces NO Areas of
+ * - A non-blank `q` that matches no name, condition or service surfaces NO Areas of
  *   Expertise (an empty listing) rather than silently widening to all: a
  *   sentinel id that overlaps nothing forces the empty set.
  *
  * The per-entry `searchable` gate (UAMS-Web/uams-statamic-archive#1060, UAMS-Web/uams-statamic-archive#1489) excludes a condition/service
  * whose `searchable` toggle is explicitly `false` from this facet index: it never
- * surfaces an Area of Expertise through the search. A missing/null `searchable`
+ * surfaces an Area of Expertise through the search. An Area of Expertise with the
+ * toggle off is likewise not matched by its own name. A missing/null `searchable`
  * keeps the established default (participating), so existing conditions/services
  * are unaffected.
  *
@@ -62,7 +63,7 @@ class ExpertiseByAssociatedOntologySearch extends Scope
 
     /**
      * A sentinel id no entry carries, used to force an empty result set when a
-     * non-blank search term matches no condition or service.
+     * non-blank search term matches no name, condition or service.
      */
     private const string NO_MATCH_SENTINEL = '__no_matching_ontology_term__';
 
@@ -84,8 +85,14 @@ class ExpertiseByAssociatedOntologySearch extends Scope
             return $query;
         }
 
-        // Resolve the term to the ids of matching conditions and services.
+        // Resolve the term to the Areas of Expertise it names.
         $needle = \mb_strtolower($term);
+        $namedIds = $this->matchingOntologyIds(
+            'clinical_expertise',
+            $needle
+        );
+
+        // Resolve the term to the ids of matching conditions and services.
         $idsByField = [];
         foreach (self::ONTOLOGY_FIELDS as $collection => $field) {
             $ids = $this->matchingOntologyIds(
@@ -99,18 +106,25 @@ class ExpertiseByAssociatedOntologySearch extends Scope
 
         // A non-blank term that matches nothing must not widen the listing: a
         // sentinel that overlaps no entry forces an empty result set.
-        if ($idsByField === []) {
+        if ($namedIds === [] && $idsByField === []) {
             $idsByField['clinical_conditions'] = [self::NO_MATCH_SENTINEL];
         }
 
-        // Match an Area of Expertise whose conditions field OR services field
-        // overlaps the resolved ids, grouped so the OR cannot merge into an outer
+        // Match an Area of Expertise the term names, or whose conditions field OR
+        // services field overlaps the resolved ids, grouped so the OR cannot merge into an outer
         // conjunction.
         //
         // Typed natively, as LiveClassifieds is: on the file entries driver,
         // `whereNested()` passes a `Statamic\Query\Builder`. The eloquent driver's
         // does not, so moving entries to it means revisiting this closure.
-        $query->where(function (Builder $query) use ($idsByField): void {
+        $query->where(function (Builder $query) use ($idsByField, $namedIds): void {
+            if ($namedIds !== []) {
+                $query->orWhereIn(
+                    'id',
+                    $namedIds
+                );
+            }
+
             foreach ($idsByField as $field => $ids) {
                 $query->orWhereJsonOverlaps(
                     $field,
@@ -123,11 +137,11 @@ class ExpertiseByAssociatedOntologySearch extends Scope
     }
 
     /**
-     * Resolve the ids of published, searchable entries in the given ontology
-     * collection whose `title` or flattened `alternate_name` contains the search
+     * Resolve the ids of published, searchable entries in the given collection
+     * whose `title` or flattened `alternate_name` contains the search
      * needle.
      *
-     * @param  string  $collection  The ontology collection handle.
+     * @param  string  $collection  The collection handle.
      * @param  string  $needle  The lower-cased search term.
      * @return list<string> The matching entry ids.
      */
@@ -141,26 +155,29 @@ class ExpertiseByAssociatedOntologySearch extends Scope
             'collection',
             $collection
         );
+        $query->where('published', true);
 
-        /** @var EntryCollection<int, Entry> $entries */
-        $entries = $query->get();
+        // Read each column from its index, keyed by entry id, so no entry is loaded. The
+        // `data->` names index the stored value: the plain `searchable` index turns a missing toggle into false.
+        /** @var Collection<array-key, mixed> $titles */
+        $titles = $query->pluck('data->title', 'id');
+        /** @var Collection<array-key, mixed> $alternateNames */
+        $alternateNames = $query->pluck('data->alternate_name', 'id');
+        /** @var Collection<array-key, mixed> $searchable */
+        $searchable = $query->pluck('data->searchable', 'id');
 
-        // Collect the ids of published, searchable entries whose title or alternate
-        // name matches.
+        // Collect the ids of searchable entries whose title or alternate name matches.
         $ids = [];
-        foreach ($entries as $entry) {
+        foreach ($titles as $id => $title) {
             if (
-                $entry->published()
-                && $this->isSearchable($entry)
+                $this->isSearchable($searchable->get($id))
                 && $this->entryMatches(
-                    $entry,
+                    $title,
+                    $alternateNames->get($id),
                     $needle
                 )
             ) {
-                $id = $entry->id();
-                if (\is_string($id)) {
-                    $ids[] = $id;
-                }
+                $ids[] = (string) $id;
             }
         }
 
@@ -168,33 +185,34 @@ class ExpertiseByAssociatedOntologySearch extends Scope
     }
 
     /**
-     * Whether an ontology entry participates in interactive search.
+     * Whether an entry participates in interactive search.
      *
      * An entry is searchable unless its per-entry `searchable` toggle (UAMS-Web/uams-statamic-archive#1060) is
      * explicitly `false`; a missing/null value keeps the established default
-     * (searchable), so existing conditions/services are unaffected.
+     * (searchable), so existing entries are unaffected.
      *
-     * @param  Entry  $entry  The condition or service entry.
+     * @param  mixed  $toggle  The entry's indexed `searchable` value.
      * @return bool True when the entry may surface an Area of Expertise.
      */
-    private function isSearchable(Entry $entry): bool
+    private function isSearchable(mixed $toggle): bool
     {
-        return $entry->get('searchable') !== false;
+        return $toggle !== false;
     }
 
     /**
-     * Whether an ontology entry's title or any alternate-name row contains the needle.
+     * Whether an entry's title or any alternate-name row contains the needle.
      *
-     * @param  Entry  $entry  The condition or service entry.
+     * @param  mixed  $title  The entry's indexed title.
+     * @param  mixed  $alternateName  The entry's indexed `alternate_name` rows.
      * @param  string  $needle  The lower-cased search term.
      * @return bool True when the entry matches.
      */
     private function entryMatches(
-        Entry $entry,
+        mixed $title,
+        mixed $alternateName,
         string $needle
     ): bool {
         // Title match (case-insensitive substring).
-        $title = $entry->get('title');
         if (
             \is_string($title)
             && \str_contains(
@@ -207,7 +225,7 @@ class ExpertiseByAssociatedOntologySearch extends Scope
 
         // Alternate-name match over the flattened replicator rows.
         $alternateNames = ReplicatorSetFlattener::flatten(
-            $entry->get('alternate_name'),
+            $alternateName,
             ['text']
         );
 

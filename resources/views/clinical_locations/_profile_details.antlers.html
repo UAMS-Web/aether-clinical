@@ -81,6 +81,18 @@
 	</section>
 {{ /if }}
 
+{{# Opening Information (UAMS-Web/uams-statamic#73): what to know about a location that has not
+	opened yet, until its opening date arrives. The banner's "Learn more" link targets its id.
+	`clinical_locations/status_banner` computes the same state in its own scope, so the two must
+	change together. #}}
+{{ $opening_ahead = opening_query && opening_date && (opening_date | format_civil_date('Ymd')) > $today }}
+{{ if $opening_ahead && opening_info }}
+	<section class="location-opening-info" id="opening-info">
+		<h2 data-jump-link="">Opening Information</h2>
+		<div class="location-opening-info-body">{{ opening_info }}</div>
+	</section>
+{{ /if }}
+
 {{# Address (UAMS-Web/uams-statamic-archive#2389). Read entirely through the `resolved_*` computeds, never from the
 	stored `address` value: only a STANDALONE location stores one, so a location inside a
 	facility or nested under a parent would render blank from the field. The computeds walk

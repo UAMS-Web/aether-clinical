@@ -12,9 +12,9 @@ use UAMSWeb\Aether\Clinical\Scopes\ExpertiseByAssociatedOntologySearch;
 /**
  * Coverage for the Areas of Expertise index faceted-search scope (UAMS-Web/uams-statamic-archive#1440):
  * UAMSWeb\Aether\Clinical\Scopes\ExpertiseByAssociatedOntologySearch. Given a visitor's `q`, it
- * narrows a `clinical_expertise` query to the Areas of Expertise whose associated
- * `clinical_conditions` / `clinical_services` match the term by title OR by
- * `alternate_name` (a replicator flattened via ReplicatorSetFlattener).
+ * narrows a `clinical_expertise` query to the Areas of Expertise that match the term by
+ * title OR by `alternate_name` (a replicator flattened via ReplicatorSetFlattener), or
+ * whose associated `clinical_conditions` / `clinical_services` do.
  *
  * Builds an isolated Stache with real condition/service/expertise entries so the
  * term→id resolution and the `orWhereJsonOverlaps` narrowing run against the real
@@ -164,12 +164,55 @@ it('narrows by an associated service, matched by title and by alternate name', f
     expect(expertiseSearchSlugs('arthroplasty'))->toEqual(['orthopedics']);
 });
 
+it('finds an area by its own title, with no associated condition or service', function (): void {
+    expect(expertiseSearchSlugs('cardiology'))->toEqual(['cardiology']);
+    expect(expertiseSearchSlugs('CARDIO'))->toEqual(['cardiology']);
+});
+
+it('finds an area by its own alternate name', function (): void {
+    makeOntologyEntry('clinical_expertise', 'otolaryngology', true, [
+        'title' => 'Otolaryngology',
+        'alternate_name' => [['type' => 'new_set', 'enabled' => true, 'text' => 'Ear, Nose and Throat']],
+    ]);
+
+    expect(expertiseSearchSlugs('ear, nose'))->toEqual(['otolaryngology']);
+});
+
+it('lists the areas a term names beside the areas whose conditions it matches', function (): void {
+    makeOntologyEntry('clinical_expertise', 'diabetes-care', true, ['title' => 'Diabetes Care']);
+
+    expect(expertiseSearchSlugs('diabetes'))->toEqual(['diabetes-care', 'endocrinology']);
+});
+
+it('does not find a searchable:false area by its own name, and still finds it by its condition', function (): void {
+    /** @var Statamic\Entries\Entry $conditionAsthma */
+    $conditionAsthma = $this->conditionAsthma;
+    makeOntologyEntry('clinical_expertise', 'allergy', true, [
+        'title' => 'Allergy',
+        'searchable' => false,
+        'clinical_conditions' => [$conditionAsthma->id()],
+    ]);
+
+    expect(expertiseSearchSlugs('allergy'))->toEqual([])
+        ->and(expertiseSearchSlugs('asthma'))->toEqual(['allergy', 'pulmonology']);
+});
+
+it('keeps the query it narrows, so a name cannot bring back an entry the listing leaves out', function (): void {
+    /** @var EntryQueryBuilder $query */
+    $query = Entry::query();
+    $query->where('collection', 'clinical_expertise');
+    $query->where('slug', '!=', 'cardiology');
+    applyExpertiseOntologyScope(new ExpertiseByAssociatedOntologySearch, $query, ['q' => 'cardiology']);
+
+    expect($query->count())->toBe(0);
+});
+
 it('matches case-insensitively', function (): void {
     expect(expertiseSearchSlugs('DIABETES'))->toEqual(['endocrinology']);
     expect(expertiseSearchSlugs('ArThRoPlAsTy'))->toEqual(['orthopedics']);
 });
 
-it('returns an empty listing when a non-blank term matches no condition or service', function (): void {
+it('returns an empty listing when a non-blank term matches no name, condition or service', function (): void {
     expect(expertiseSearchSlugs('nonexistent-term'))->toEqual([]);
 });
 

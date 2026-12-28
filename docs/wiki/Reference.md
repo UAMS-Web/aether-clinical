@@ -2,7 +2,7 @@ Everything the add-on exposes to a host: configuration files, Antlers tags and m
 
 ## Configuration
 
-The add-on merges three configuration files into the host's config under their own keys, `find_a_doc_api`, `clinical_provider_profile` and `press_ganey`. A host overrides a value through the environment variable named below, or by setting the key in its own config.
+The add-on merges three configuration files into the host's config under their own keys, `find_a_doc_api`, `clinical_provider_profile` and `press_ganey`. A host overrides a value through the environment variable named below, or by setting the key in its own config file of the same name. The merge is by top-level key only: a host that sets `paths`, for example, replaces every shipped path, so it has to restate the ones it keeps.
 
 ### `find_a_doc_api`
 
@@ -42,6 +42,15 @@ A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `n
 ],
 ```
 
+## Areas of Expertise search
+
+The search box on the Areas of Expertise archive lists an area when the words typed are part of any of these, in any letter case:
+
+- The area's own title or one of its alternate names.
+- The title or an alternate name of a condition or treatment linked to the area.
+
+An area, condition or treatment that is switched off for search is not matched by its own name. An area switched off for search still appears for a condition or treatment linked to it.
+
 ## Antlers tags and modifiers
 
 | Handle | Kind | What it does |
@@ -64,7 +73,7 @@ A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `n
 | `provider/{slug}` on `health` | The clinical provider profile, registered as the `provider` lens of `aether-people`. A host's `people_lenses.lenses.provider` entry wins over it. |
 | `/{entry}/{section}` | One relationship-derived section of an area of expertise: `providers`, `locations`, `specialties`, `related` or `resources`. |
 | `GET /api/v1/find-a-doc/providers` | The eligible providers. |
-| `GET /api/v1/find-a-doc/providers/{provider}` | One provider. |
+| `GET /api/v1/find-a-doc/providers/{provider}` | One provider. `{provider}` is the `people` entry's ID, not its slug. |
 
 ## Provider directory filters
 
@@ -74,13 +83,19 @@ The provider directory's filters include **New Patients**, with one choice, "Acc
 
 Registered in the `uams_health` group: `uamsweb_block_fad_expertise` (Areas of Expertise), `uamsweb_block_fad_clinical_resources` (Clinical Resources), `uamsweb_block_fad_locations` (Locations) and `uamsweb_block_fad_providers` (Providers).
 
-The Locations and Providers blocks list what their editor chose, the way the WordPress Find-a-Doc blocks do, in both layouts. The entries picked by name (**Locations** on the Locations block, **Providers** on the Providers block) are always listed. The other choices are filters: the Locations block filters by location types, regions and areas of expertise, and the Providers block by locations, regions and areas of expertise. A filter holds any of its values, and a listed entry passes every filter that is set, so a block with two regions and one location type lists the locations of that type in either region. The filtered entries are added to the picked ones. A block with no choice lists every published entry that is not Editors Only, as before, and a block whose filters match nothing lists only its picked entries. A listed entry still has to be published and not Editors Only, and a provider still has to be eligible and searchable. On the Providers block the recognition list filter narrows the whole list, picked providers included. The `fad_block_choices` query scope applies the choices.
+The Areas of Expertise block lists the areas picked in its **Areas of Expertise** field, leaving out any that is Editors Only, or every area when none is picked. The Clinical Resources block lists the resources picked in its **Clinical Resources** field, or every resource, newest first, when none is picked. The other filtering fields of these two blocks (**Regions** and **Locations** on the first; **Areas of Expertise**, **Locations** and **Providers** on the second) do not change what is listed.
+
+The Locations and Providers blocks list what their editor chose, the way the WordPress Find-a-Doc blocks do, in both layouts. The entries picked by name (**Locations** on the Locations block, **Providers** on the Providers block) are always listed. The other choices are filters: the Locations block filters by location types, regions and areas of expertise, and the Providers block by locations, regions, areas of expertise and people groups. A filter holds any of its values, and a listed entry passes every filter that is set, so a block with two regions and one location type lists the locations of that type in either region. The filtered entries are added to the picked ones. A block with no choice lists every published entry that is not Editors Only, as before, and a block whose filters match nothing lists only its picked entries. A listed entry still has to be published and not Editors Only, and a provider still has to be eligible and searchable. On the Providers block the recognition list filter narrows the whole list, picked providers included. The `fad_block_choices` query scope applies the choices.
 
 The Providers block has a **Layout** field in its Display Settings with two options, `Cards` (the default) and `Table`. `Table` lists the same providers as a two-column table, Name and Title, one row per provider, with the name linking to the provider. The table is named by the block heading, which is read aloud by screen readers and not repeated on screen. The field is shown only while **Enable reader filtering** is off, and a block with filtering on always renders cards. A block saved before the field existed has no value and renders cards.
 
 With `Table` selected, **Paginate the table** (off by default) shows the table a page at a time, and **Rows per page** (a whole number of at least 1, default 12) sets the page size. Every row is in the page's HTML whatever the page size, so search engines and readers without scripting get the whole table, and the page controls (Previous, Next and a numbered button per page, in a labeled `nav`) appear only once the page's script runs. Changing page does not reload the page, the current page is marked with `aria-current="page"`, and a polite status message announces the visible range, for example "Showing 13 to 24 of 340". Two paginated blocks on one page change page independently. The script carries the page's CSP nonce, so a Content Security Policy that allows scripts with that nonce allows it.
 
 The Locations block has the same **Layout** field (`Cards`, the default, or `Table`) and the same **Paginate the table** and **Rows per page** fields, with the same behavior as the Providers block's. `Table` lists every published location that is not Editors Only, in title order, with a **Name** column linking to the location and the columns picked in **Table columns**: **General Information Phone Number**, **Appointments Phone Number** and **Fax**, with the first two selected by default. A phone number is a dialable link, formatted as on the location's own page, and when a location shares one number for both purposes (the Arkansas Children's switch) that number fills both phone columns. The fax number is plain text followed by its purpose, Referrals Fax or Records Fax, as on the location's page. A location with no value for a column has an empty cell. A block saved before these fields existed has no value and renders cards. The Arkansas Children's primary and specialty care appointment numbers are not shown, because the location's own page does not show them.
+
+With **Enable reader filtering** on (off by default), the Locations block shows a **Location Type** and a **Region** menu above its cards, the two choices the locations archive offers. Choosing a value narrows the cards in the browser without reloading the page, only values a listed location carries are offered, and a message with a reset button shows when nothing matches. A child location that inherits its address is filtered by its parent's region. The filter can only narrow what is in the page, so the block then lists every location it selects instead of twelve a page, and it always renders cards: the **Layout** field shows only while filtering is off. The host supplies the `fadFilter` Alpine component, as it does for the Providers block. Without JavaScript the full list shows.
+
+The Area of Expertise list in the reader filtering of the Providers block, and in the provider directory's filters, shows an area's first alternate name in parentheses after its title, for example "Digestive Health (Gastroenterology)". The name is the first filled-in row of the area's **Alternate Names for This Area of Expertise** field. An area with none shows its title alone. Only these lists change: the area's own page title and heading stay as entered.
 
 ## Location fields read by other add-ons
 
@@ -90,7 +105,11 @@ A location whose hours vary or follow an irregular schedule (`hours_variable_que
 
 A standalone location (`facility_query` is not Yes) that takes up a whole building can name that building in `coterminous_facility`, labeled "Coterminous Building": one `building` entry of `points_of_interest`, meaning the location and the building are the same place. The field is shown under the same parent-override condition as `facility`, so a child location that does not override the facility group inherits its parent's link, and the add-on registers a `resolved_coterminous_facility_id` computed on `clinical_locations` that returns the linked building's ID, or nothing when there is no link. A location contained within a larger facility ignores any stored value, and a linked location is not listed among the building's contained locations, because that list reads `facility`. The profile map and `resolved_map` use the linked building's main entrance, then the building's own map point, then the location's own pin; the location still supplies its own name, address, hours, phone and web page.
 
+Where `uams-web/aether-campus-wayfinding` is installed, this add-on registers the published `clinical_locations` of the current site with it as a source of places, named `clinical-locations`. Without that add-on nothing is registered and nothing changes. A location is listed by its name and its page address. An "Editors Only" location and an unpublished one are not listed. Each place carries the point a route leads to: a standalone location's own map pin, or its linked building's main entrance when `coterminous_facility` names one (then the building's own map point, then the location's pin); a location contained within a building has no pin of its own, so it carries that building's main entrance, then the building's map point. A mobile unit, and a location with no building and no pin, are listed with no point. The location that names a building through `coterminous_facility` passes that building's ID, so wayfinding lists the two once; a child location that only inherits the link passes none.
+
 A location carrying the `mobile-unit` term of `location_types` is a mobile unit, and the add-on registers an `is_mobile_unit` computed on `clinical_locations` for it. A mobile unit shows no address, no map pin and no Get Directions button on its profile, on the directory card, in a provider's primary-location block and in a provider card's location line; its name, phone, email, hours and other contact information still show. The address, map pin and region fields stay stored and required, so the region is still filled from the pin.
+
+The Get Directions link on a location's profile and directory card goes to the location's stored map coordinates when it has them, through the `directions_url` tag of the `aether-map-embeds` add-on, which is a required add-on. The link is Google's universal directions URL, so it works without JavaScript; the add-on's script then opens the native maps app on Android and Apple Maps on iPhone and iPad. A location with no coordinates keeps the link built from its address, and a location with neither coordinates nor address, and a mobile unit, shows no link.
 
 ## Profile action bar
 
@@ -100,10 +119,14 @@ A provider profile and a location profile each show one row of the main actions 
 | --- | --- | --- |
 | Make an Appointment | not shown | jumps to the first appointment section, when the provider is eligible for appointments |
 | Call | the location's number: `shared_phone` when the shared number is on, then `phone_appointment_new`, then `phone` | the same number from the provider's first listed location that is not "Editors Only" |
-| Get Directions | the location's resolved address | the same location's address |
+| Get Directions | the location's stored coordinates, or its resolved address when it has none | the same location's |
 | Parking Instructions | when the page has a Parking and Directions section | not shown |
 
 A mobile unit has no Get Directions action. On a location profile the row replaces the Get Directions and Parking Instructions buttons that sat below the map. On a provider profile it sits above the primary location and the appointment section, neither of which it replaces. Each action's accessible name starts with its visible text and names the provider or the location.
+
+## Related locations
+
+The `related_locations` field on a location, on the Related Items tab, holds other `clinical_locations` entries an editor chose, such as a nearby sister clinic. The profile lists them under "Related Locations" in title order, leaves out any marked "Editors Only", and shows no heading when none is left. The relation runs in one direction: choosing a location does not change that location's own entry. The picker leaves out the location being edited when the site registers an `exclude_self` query scope.
 
 ## Canonical URL of a syndicated resource
 
@@ -121,11 +144,43 @@ The add-on registers two computeds on `clinical_locations` for this, `alert_outs
 
 The `specialty_taxonomy_term_type` rule reports five messages, which the add-on ships in `lang/en/validation.php` and reads as `aether-clinical::validation.specialty_taxonomy_term_type.<key>`: `invalid_rule_config`, `not_found`, `wrong_taxonomy`, `wrong_type` and `wrong_medical_query`. A host changes a line by defining the same key in `lang/vendor/aether-clinical/en/validation.php`; a key it leaves out keeps the add-on's text. A copy under `lang/vendor/statamic/` no longer applies.
 
+## Locations that have not opened yet
+
+A location's Opening tab announces a location before it opens. With **Is this location opening on a future date?** (`opening_query`) on and an **Opening Date** (`opening_date`) after today, the profile shows a notice with the date, says whether appointments can be made before it (`opening_appointments`: `not_accepting` or `accepting`), and shows the **Opening Information** text (`opening_info`) in a section of its own. The date is a calendar date in the site's display timezone, and the notice goes away by itself on that day. With the question off or no date the profile renders as it does for any open location.
+
+The appointments answer changes the notice only. The profile's phone numbers, appointment text and scheduling links show as they are filled in, so leave out the ones patients should not use yet.
+
 ## Validation rules
 
 The add-on registers two rules with the shared validation registry, so a blueprint field can name them in its `validate` list: `cms_specialty_code` (a Centers for Medicare & Medicaid Services specialty code: one digit or capital letter, then one digit) and `health_care_provider_taxonomy_code` (ten characters: three digits, two digits or capital letters, four digits, then `X`). Each reports its own message on a value that does not match.
 
 The add-on also registers a schema merger for each code with `uams-web/aether-schema` (`CmsSpecialtyCodeMerger` and `HealthCareProviderTaxonomyCodeMerger`), so a schema node built for an entry carries the code as an identifier. Both registrations need `uams-web/aether-schema`, which this add-on requires.
+
+## NPI taxonomy codes
+
+`NppesRegistry` reads the taxonomy codes on an NPI's record in the public registry (NPPES), and `IndividualTaxonomyCodes` says what the primary one means. Both are in `UAMSWeb\Aether\Clinical\Nppes`, and need no setting or credential.
+
+```php
+$codes = (new NppesRegistry)->taxonomyCodes('1234567893');
+```
+
+This returns one `NpiTaxonomyCode` (`code`, `description`, `primary`) for each code on the record, or `null` when the registry has no record of the NPI. When the registry cannot be read it throws `NppesException`, so a failure is never mistaken for a record without codes.
+
+`(new IndividualTaxonomyCodes)->classifyPrimary($codes)` returns one of these. `shouldAsk()` is true only for the first, where a form asks the provider whether the code is current.
+
+| Status | The primary code |
+| --- | --- |
+| `Individual` | Has a `clinical_specializations` entry that is a valid selection |
+| `Student` | Is `390200000X`, the code for a student or trainee |
+| `Grouping` | Has an entry that only groups other codes, such as Pathology |
+| `NotIndividual` | Has no entry, as for an organization's code |
+| `None` | The record marks no code as primary |
+
+`(new IndividualTaxonomyCodes)->replacements()` is a query for the entries a provider may pick instead: published, a valid selection, and not a UAMS extension. A code the code set has gained since the entries were last updated has no entry, so it reads as `NotIndividual` until one is added.
+
+## Patient portal on a location profile
+
+A location profile ends with its patient portal, after the related lists. The section prints the portal chosen in the location's `portals` field: the term's title, its `content`, and a link to its `official_website` that opens in a new tab. The link reads `link_text`, or "Log in to" and the title when that is empty. A location without a portal, or with the `_none` term, shows no section and no "On this page" link.
 
 ## Commands
 
