@@ -107,7 +107,7 @@ it('fails, rather than returning no codes, when the registry cannot be read', fu
 
     expect(nppesCodes(...))->toThrow(NppesException::class, $message);
 })->with([
-    'a timeout' => [fn () => throw new ConnectionException('cURL error 28: Operation timed out'), 'could not be reached'],
+    'a timeout' => [fn (): never => throw new ConnectionException('cURL error 28: Operation timed out'), 'could not be reached'],
     'a server error' => [fn () => Http::response('', 503), 'HTTP 503'],
     'a refused request' => [fn () => Http::response(['Errors' => [['description' => 'Refused']]]), 'without a list of results'],
     'a page that is not JSON' => [fn () => Http::response('<html></html>'), 'without a list of results'],

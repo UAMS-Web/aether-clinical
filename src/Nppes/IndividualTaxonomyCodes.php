@@ -45,6 +45,7 @@ final class IndividualTaxonomyCodes
 
         $query = $this->codeSet();
         $query->where('code', $primary->code);
+
         $entry = $query->first();
 
         if (! $entry instanceof Entry) {
