@@ -65,6 +65,19 @@ fields:
       instructions: 'Filter the listing to providers on the selected recognition list(s) — or a category within one. Leave blank (the default) for no recognition constraint.'
       collections:
         - recognition_lists
+      select_across_sites: true
+      localizable: false
+  -
+    handle: people_groups
+    field:
+      type: entries
+      display: Groups
+      instructions: 'Filter the listing to providers in any of the selected groups. A provider''s groups are chosen on their profile. Leave blank (the default) for no group constraint.'
+      collections:
+        - people_groups
+      select_across_sites: true
+      mode: select
+      create: false
       localizable: false
   -
     handle: providers

@@ -55,6 +55,7 @@ function makeLocationEntry(
         'parent_address_override_map_query' => null,
         'facility_query' => null,
         'facility' => null,
+        'coterminous_facility' => null,
         'facility_level' => null,
         'suite' => null,
         'map' => null,
@@ -862,4 +863,187 @@ it('reads the international state variant for an address entered under that pres
     ]);
 
     expect(locationAddressResolver()->resolveState($location))->toBe('Bavaria');
+});
+
+/**
+ * A building entry a standalone location may name as the same place (UAMS-Web/aether-clinical#341), registered with the facade.
+ *
+ * @param  array<string, mixed>|null  $entrance  The campus add-on's `resolved_main_entrance_coordinate`
+ * @param  array<string, mixed>|null  $map  The building's own map point
+ */
+function coterminousBuilding(string $id, ?array $entrance, ?array $map, string $blueprintHandle = 'building'): Entry&MockInterface
+{
+    $blueprint = Mockery::mock(Blueprint::class);
+    $blueprint->shouldReceive('handle')->andReturn($blueprintHandle);
+
+    $building = Mockery::mock(Entry::class);
+    $building->shouldReceive('id')->andReturn($id);
+    $building->shouldReceive('blueprint')->andReturn($blueprint);
+    $building->shouldReceive('value')->with('resolved_main_entrance_coordinate')->andReturn($entrance);
+    $building->shouldReceive('get')->with('map')->andReturn($map);
+
+    EntryFacade::shouldReceive('find')->with($id)->andReturn($building);
+
+    return $building;
+}
+
+it('takes the linked building main entrance for a standalone location, ahead of its own pin', function (): void {
+    coterminousBuilding('bld1', ['lat' => 34.7, 'lng' => -92.3], ['lat' => 1.0, 'lng' => 1.0]);
+
+    $location = makeLocationEntry('loc1', null, [
+        'facility_query' => false,
+        'coterminous_facility' => ['bld1'],
+        'map' => ['lat' => 9.0, 'lng' => 9.0],
+    ]);
+
+    $resolver = locationAddressResolver();
+
+    expect($resolver->resolveCoterminousFacilityId($location))->toBe('bld1')
+        ->and($resolver->resolveMap($location))->toBe(['lat' => 34.7, 'lng' => -92.3]);
+});
+
+it('falls back to the linked building map point, then to the location own pin', function (): void {
+    coterminousBuilding('bld1', null, ['lat' => 1.0, 'lng' => 1.0]);
+    coterminousBuilding('bld2', null, null);
+
+    $withBuildingPoint = makeLocationEntry('loc1', null, [
+        'coterminous_facility' => ['bld1'],
+        'map' => ['lat' => 9.0, 'lng' => 9.0],
+    ]);
+    $withNone = makeLocationEntry('loc2', null, [
+        'coterminous_facility' => ['bld2'],
+        'map' => ['lat' => 9.0, 'lng' => 9.0],
+    ]);
+
+    $resolver = locationAddressResolver();
+
+    expect($resolver->resolveMap($withBuildingPoint))->toBe(['lat' => 1.0, 'lng' => 1.0])
+        ->and($resolver->resolveMap($withNone))->toBe(['lat' => 9.0, 'lng' => 9.0]);
+});
+
+it('resolves an unlinked standalone location as before', function (): void {
+    $location = makeLocationEntry('loc1', null, ['map' => ['lat' => 9.0, 'lng' => 9.0]]);
+
+    $resolver = locationAddressResolver();
+
+    expect($resolver->resolveCoterminousFacility($location))->toBeNull()
+        ->and($resolver->resolveCoterminousFacilityId($location))->toBeNull()
+        ->and($resolver->resolveMap($location))->toBe(['lat' => 9.0, 'lng' => 9.0]);
+});
+
+it('does not list a linked location as contained within its building', function (): void {
+    coterminousBuilding('bld1', ['lat' => 34.7, 'lng' => -92.3], null);
+
+    $location = makeLocationEntry('loc1', null, [
+        'facility_query' => false,
+        'facility' => ['bld1'],
+        'coterminous_facility' => ['bld1'],
+    ]);
+
+    $resolver = locationAddressResolver();
+
+    expect($resolver->resolveCoterminousFacilityId($location))->toBe('bld1')
+        ->and($resolver->resolveFacility($location))->toBeNull()
+        ->and($resolver->resolveFacilityId($location))->toBeNull();
+});
+
+it('ignores a stored link on a location contained within a larger facility', function (): void {
+    coterminousBuilding('bld1', ['lat' => 34.7, 'lng' => -92.3], null);
+    locationGroupsFacility('fac1', '4301 W. Markham St.');
+
+    $location = makeLocationEntry('loc1', null, [
+        'facility_query' => true,
+        'facility' => ['fac1'],
+        'coterminous_facility' => ['bld1'],
+        'map' => ['lat' => 9.0, 'lng' => 9.0],
+    ]);
+
+    $resolver = locationAddressResolver();
+
+    expect($resolver->resolveCoterminousFacility($location))->toBeNull()
+        ->and($resolver->resolveMap($location))->toBeNull();
+});
+
+it('counts a stored value that is not a building, or cannot be loaded, as no link', function (): void {
+    coterminousBuilding('parking-1', ['lat' => 34.7, 'lng' => -92.3], null, 'parking_facility');
+    EntryFacade::shouldReceive('find')->with('missing')->andReturn(null);
+
+    $resolver = locationAddressResolver();
+
+    foreach (['parking-1', 'missing', ''] as $stored) {
+        $location = makeLocationEntry('loc1', null, [
+            'coterminous_facility' => [$stored],
+            'map' => ['lat' => 9.0, 'lng' => 9.0],
+        ]);
+
+        expect($resolver->resolveCoterminousFacility($location))->toBeNull()
+            ->and($resolver->resolveMap($location))->toBe(['lat' => 9.0, 'lng' => 9.0]);
+    }
+});
+
+it('lets a child inherit its parent link, and a child that owns the facility group use its own', function (): void {
+    coterminousBuilding('bld1', ['lat' => 34.7, 'lng' => -92.3], null);
+    coterminousBuilding('bld2', ['lat' => 35.1, 'lng' => -92.9], null);
+
+    $parent = makeLocationEntry('parent1', null, [
+        'facility_query' => false,
+        'coterminous_facility' => ['bld1'],
+    ]);
+    EntryFacade::shouldReceive('find')->with('parent1')->andReturn($parent);
+
+    $inheriting = locationGroupsChild([], ['coterminous_facility' => ['bld2']]);
+    $overriding = locationGroupsChild(['facility'], ['facility_query' => false, 'coterminous_facility' => ['bld2']]);
+
+    $resolver = locationAddressResolver();
+
+    expect($resolver->resolveCoterminousFacilityId($inheriting))->toBe('bld1')
+        ->and($resolver->resolveCoterminousFacilityId($overriding))->toBe('bld2');
+});
+
+it('reports that only the location naming the building owns the link', function (): void {
+    coterminousBuilding('bld1', null, ['lat' => 1.0, 'lng' => 1.0]);
+
+    $parent = makeLocationEntry('parent1', null, [
+        'facility_query' => false,
+        'coterminous_facility' => ['bld1'],
+    ]);
+    EntryFacade::shouldReceive('find')->with('parent1')->andReturn($parent);
+
+    $inheriting = locationGroupsChild([]);
+    $overriding = locationGroupsChild(['facility'], ['facility_query' => false, 'coterminous_facility' => ['bld1']]);
+    $unlinked = makeLocationEntry('loc9', null, ['facility_query' => false]);
+
+    $resolver = locationAddressResolver();
+
+    expect($resolver->ownsCoterminousLink($parent))->toBeTrue()
+        ->and($resolver->ownsCoterminousLink($overriding))->toBeTrue()
+        ->and($resolver->ownsCoterminousLink($inheriting))->toBeFalse()
+        ->and($resolver->resolveCoterminousFacilityId($inheriting))->toBe('bld1')
+        ->and($resolver->ownsCoterminousLink($unlinked))->toBeFalse();
+});
+
+it('leads a contained location to its facility main entrance, then the facility map point', function (): void {
+    coterminousBuilding('bld1', ['lat' => 34.7, 'lng' => -92.3], ['lat' => 1.0, 'lng' => 1.0]);
+    coterminousBuilding('bld2', null, ['lat' => 2.0, 'lng' => 2.0]);
+    coterminousBuilding('bld3', null, null);
+
+    $resolver = locationAddressResolver();
+
+    $withEntrance = makeLocationEntry('loc1', null, ['facility_query' => true, 'facility' => ['bld1'], 'map' => ['lat' => 9.0, 'lng' => 9.0]]);
+    $withMap = makeLocationEntry('loc2', null, ['facility_query' => true, 'facility' => ['bld2']]);
+    $withNone = makeLocationEntry('loc3', null, ['facility_query' => true, 'facility' => ['bld3']]);
+
+    expect($resolver->resolvePlacePoint($withEntrance))->toBe(['lat' => 34.7, 'lng' => -92.3])
+        ->and($resolver->resolvePlacePoint($withMap))->toBe(['lat' => 2.0, 'lng' => 2.0])
+        ->and($resolver->resolvePlacePoint($withNone))->toBeNull();
+});
+
+it('leads a standalone location to its own pin, and to nothing without one', function (): void {
+    $resolver = locationAddressResolver();
+
+    $pinned = makeLocationEntry('loc1', null, ['map' => ['lat' => 9.0, 'lng' => 8.0]]);
+    $bare = makeLocationEntry('loc2');
+
+    expect($resolver->resolvePlacePoint($pinned))->toBe(['lat' => 9.0, 'lng' => 8.0])
+        ->and($resolver->resolvePlacePoint($bare))->toBeNull();
 });

@@ -106,6 +106,21 @@ final readonly class LocationInheritedAddressService
     private const string FACILITY = 'facility';
 
     /**
+     * Relationship handle naming the building entry that is the same place as a standalone location.
+     */
+    private const string COTERMINOUS_FACILITY = 'coterminous_facility';
+
+    /**
+     * Blueprint handle of the building entry a coterminous location names.
+     */
+    private const string BUILDING = 'building';
+
+    /**
+     * Computed the campus add-on registers on a building: the point of its main entrance.
+     */
+    private const string BUILDING_ENTRANCE = 'resolved_main_entrance_coordinate';
+
+    /**
      * The location's own address field.
      */
     private const string ADDRESS = 'address';
@@ -401,11 +416,21 @@ final readonly class LocationInheritedAddressService
     /**
      * The stored entrance map pin that applies to a location, or null (UAMS-Web/uams-statamic-archive#2608).
      *
-     * A contained location has none of its own: its entrance is the facility's.
+     * A contained location has none of its own: its entrance is the facility's. A standalone
+     * location that names a coterminous building takes that building's main entrance, then the
+     * building's own map point, and only then its own pin.
      */
     public function resolveMap(
         Entry $location
     ): mixed {
+        // A linked building supplies the entrance: its main entrance, then its own map point
+        $buildingPoint = $this->coterminousEntrancePoint($location);
+
+        // Use the building's point when it has one
+        if ($buildingPoint !== null) {
+            return $buildingPoint;
+        }
+
         // Walk the street-shaped chain for the map group
         return $this->walkGroup(
             $location,
@@ -414,6 +439,116 @@ final readonly class LocationInheritedAddressService
             fn (Entry $facility): mixed => null,
             fn (Entry $owner): mixed => $this->hasValue($owner->get(self::MAP)) ? $owner->get(self::MAP) : null
         );
+    }
+
+    /**
+     * The building entry a standalone location is the same place as, or null (UAMS-Web/aether-clinical#341).
+     *
+     * Read through the facility group, so a child that inherits that group inherits the link. A
+     * location contained within a larger facility has none, whatever is stored, and a stored
+     * value that is not a building entry counts as no link.
+     */
+    public function resolveCoterminousFacility(
+        Entry $location
+    ): ?Entry {
+        // Find the location the facility group comes from
+        $owner = $this->groupOwner($location, self::GROUP_FACILITY, []);
+
+        // Stop when no owner resolves or the owner is contained within a larger facility
+        if (! $owner instanceof Entry || $owner->get(self::FACILITY_QUERY)) {
+            return null;
+        }
+
+        // Load the entry the field names
+        $building = $this->loadSingleEntry($owner, self::COTERMINOUS_FACILITY);
+
+        // Keep only a building entry
+        return $building instanceof Entry && $this->blueprintHandle($building) === self::BUILDING
+            ? $building
+            : null;
+    }
+
+    /**
+     * The id of the building a standalone location is the same place as, for a computed (UAMS-Web/aether-clinical#341).
+     */
+    public function resolveCoterminousFacilityId(
+        Entry $location
+    ): ?string {
+        // Return the building's id, or null when the location has no link
+        $id = $this->resolveCoterminousFacility($location)?->id();
+
+        return is_string($id) ? $id : null;
+    }
+
+    /**
+     * Whether the location itself names the building it is, rather than inheriting the link from its parent (UAMS-Web/aether-clinical#340).
+     */
+    public function ownsCoterminousLink(
+        Entry $location
+    ): bool {
+        // A link exists, and the location supplies the facility group itself
+        return $this->resolveCoterminousFacility($location) instanceof Entry
+            && $this->ownsGroup($location, self::GROUP_FACILITY);
+    }
+
+    /**
+     * The point a place on a map or a route leads to, or null when the location has none (UAMS-Web/aether-clinical#340).
+     *
+     * A linked or standalone location answers with `resolveMap()`. A location contained within a
+     * facility has no pin of its own, so it takes the facility's main entrance, then the facility's map point.
+     */
+    public function resolvePlacePoint(
+        Entry $location
+    ): mixed {
+        // A pin, or a linked building's entrance, answers first
+        $map = $this->resolveMap($location);
+
+        if ($this->hasValue($map)) {
+            return $map;
+        }
+
+        // A contained location leads to the facility's entrance
+        $facility = $this->resolveFacility($location);
+
+        if (! $facility instanceof Entry) {
+            return null;
+        }
+
+        $entrance = $facility->value(self::BUILDING_ENTRANCE);
+
+        if ($this->hasValue($entrance)) {
+            return $entrance;
+        }
+
+        $point = $facility->get(self::MAP);
+
+        return $this->hasValue($point) ? $point : null;
+    }
+
+    /**
+     * The point of the linked building's main entrance, then its own map point, or null (UAMS-Web/aether-clinical#341).
+     */
+    private function coterminousEntrancePoint(
+        Entry $location
+    ): mixed {
+        // Stop when the location is not linked to a building
+        $building = $this->resolveCoterminousFacility($location);
+
+        if (! $building instanceof Entry) {
+            return null;
+        }
+
+        // Prefer the point of the building's main entrance
+        $entrance = $building->value(self::BUILDING_ENTRANCE);
+
+        if ($this->hasValue($entrance)) {
+            return $entrance;
+        }
+
+        // Fall back to the building's own map point
+        $map = $building->get(self::MAP);
+
+        return $this->hasValue($map) ? $map : null;
     }
 
     /**

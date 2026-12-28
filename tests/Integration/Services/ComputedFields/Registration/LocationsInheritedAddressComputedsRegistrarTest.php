@@ -33,6 +33,7 @@ function registrarLocationEntry(): Entry
     $entry->shouldReceive('get')->with('parent_address_override_query')->andReturn(null);
     $entry->shouldReceive('get')->with('facility_query')->andReturn(null);
     $entry->shouldReceive('get')->with('facility')->andReturn(null);
+    $entry->shouldReceive('get')->with('coterminous_facility')->andReturn(null);
     $entry->shouldReceive('get')->with('facility_level')->andReturn(null);
     $entry->shouldReceive('get')->with('suite')->andReturn(null);
     $entry->shouldReceive('get')->with('map')->andReturn(['lat' => 34.75, 'lng' => -92.32]);
@@ -56,7 +57,7 @@ it('registers every effective address computed on the clinical_locations collect
 
     $captured = [];
     Collection::shouldReceive('computed')
-        ->times(11)
+        ->times(12)
         ->withArgs(function ($collection, $key, $callback) use (&$captured): bool {
             $captured[is_string($key) ? $key : ''] = $callback;
 
@@ -75,6 +76,7 @@ it('registers every effective address computed on the clinical_locations collect
         'resolved_address_line_2',
         'resolved_facility',
         'resolved_facility_name',
+        'resolved_coterminous_facility_id',
         'resolved_facility_level',
         'resolved_suite',
         'resolved_map',
@@ -105,6 +107,8 @@ it('registers every effective address computed on the clinical_locations collect
     $facility = $captured['resolved_facility'];
     /** @var callable $facilityName */
     $facilityName = $captured['resolved_facility_name'];
+    /** @var callable $coterminous */
+    $coterminous = $captured['resolved_coterminous_facility_id'];
     /** @var callable $level */
     $level = $captured['resolved_facility_level'];
     /** @var callable $suite */
@@ -118,6 +122,7 @@ it('registers every effective address computed on the clinical_locations collect
     // to null whatever is stored; the map and the regions are its own (UAMS-Web/uams-statamic-archive#2608).
     expect($facility($entry, 'STORED-SHOULD-BE-IGNORED'))->toBeNull()
         ->and($facilityName($entry, 'STORED-SHOULD-BE-IGNORED'))->toBeNull()
+        ->and($coterminous($entry, 'STORED-SHOULD-BE-IGNORED'))->toBeNull()
         ->and($level($entry, 'STORED-SHOULD-BE-IGNORED'))->toBeNull()
         ->and($suite($entry, 'STORED-SHOULD-BE-IGNORED'))->toBeNull()
         ->and($map($entry, 'STORED-SHOULD-BE-IGNORED'))->toBe(['lat' => 34.75, 'lng' => -92.32])

@@ -20,6 +20,7 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\TrueFalse;
 use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Url;
 use UAMSWeb\Aether\Fieldtypes\ServiceProvider as FieldtypesServiceProvider;
 use UAMSWeb\Aether\PageBuilder\BlockRegistry;
+use UAMSWeb\Aether\PageBuilder\Modifiers\SafeButtonUrl;
 use UAMSWeb\Aether\People\ServiceProvider as PeopleServiceProvider;
 use UAMSWeb\Aether\Schema\ServiceProvider as SchemaServiceProvider;
 use UAMSWeb\Aether\Search\Contracts\EntryVisibility;
@@ -69,6 +70,10 @@ abstract class TestCase extends AddonTestCase
         foreach ([Email::class, Gps::class, MaskField::class, Phone::class, TermsSearchIndex::class, TrueFalse::class, Url::class] as $fieldtype) {
             $fieldtype::register();
         }
+
+        // The page builder's button views pipe each link through `safe_button_url`, which its provider registers
+        // only where it is in the add-on manifest, so the modifier is registered here
+        SafeButtonUrl::register();
 
         // The people add-on's provider serves its collection blueprints from its own boot step, which runs only
         // where it is in the add-on manifest, so the namespaces the provider tests save entries into are added here

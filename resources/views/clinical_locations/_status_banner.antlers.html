@@ -24,6 +24,12 @@
 	      The closure state below is also computed in `clinical_locations/_profile_details`,
 	      for its alert, Closing Information and Telemedicine sections; change the two
 	      together. Rendered within the location entry's scope by `clinical_locations/show`.
+
+	      A location that has not opened yet gets a notice of its own (UAMS-Web/uams-statamic#73):
+	      `opening_query` is on and `opening_date` is after today, compared as the closure dates
+	      are. It names the date and says whether appointments can be made before it. On the
+	      opening date it is gone. `clinical_locations/_profile_details` computes the same state
+	      for its Opening Information section.
 #}}
 
 {{ if closing_query }}
@@ -56,4 +62,21 @@
 			{{ /if }}
 		</div>
 	{{ /if }}
+{{ /if }}
+
+{{ $opening_today = 'now' | format('Ymd') }}
+{{ if opening_query && opening_date && (opening_date | format_civil_date('Ymd')) > $opening_today }}
+	<div class="location-opening-banner" role="note" aria-label="Opening date">
+		<p>
+			This location is not open yet. It is scheduled to open on {{ opening_date | format_civil_date('F j, Y') }}.
+			{{ if opening_appointments == 'not_accepting' }}
+				It is not accepting appointments yet.
+			{{ elseif opening_appointments == 'accepting' }}
+				Appointments can be made now for visits on or after that date.
+			{{ /if }}
+			{{ if opening_info }}
+				<a href="#opening-info" class="location-opening-banner-link">Learn more about the opening</a>.
+			{{ /if }}
+		</p>
+	</div>
 {{ /if }}

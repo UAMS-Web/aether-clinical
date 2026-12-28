@@ -51,6 +51,9 @@
 	{{ partial:people/components/identity_header lens="provider" :identity_name="display_name_full_with_clinical_credentials.text" :subtitle="clinical_title" subtitle_only="true" }}
 {{ /if }}
 
+{{# The action bar: Make an Appointment, Call and Get Directions (UAMS-Web/aether-clinical#344). #}}
+{{ partial:people/provider/action_bar }}
+
 {{# The primary appointment location, immediately under the `<h1>` as WordPress has
     it - the first published entry in the provider's locations, with the heading word
     that tells a patient whether it is somewhere they can book (UAMS-Web/uams-statamic-archive#1676). #}}

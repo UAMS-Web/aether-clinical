@@ -442,9 +442,8 @@ it('declares the same layout and pagination fields as the Providers block', func
     $locations = blockFieldsetFields('resources/fieldsets/uamsweb_block_fad_locations.yaml')['fields'];
     $providers = blockFieldsetFields('resources/fieldsets/uamsweb_block_fad_providers.yaml')['fields'];
 
-    // The Providers layout field is also hidden while reader filtering is on and says "provider" in its help text;
-    // this block has no filtering switch. Everything the editor chooses between is the same.
-    foreach (['type', 'display', 'options', 'default', 'localizable'] as $key) {
+    // Only the help text differs, because the Providers one says "provider"
+    foreach (['type', 'display', 'options', 'default', 'localizable', 'if'] as $key) {
         expect($locations['layout'][$key])->toBe($providers['layout'][$key]);
     }
 

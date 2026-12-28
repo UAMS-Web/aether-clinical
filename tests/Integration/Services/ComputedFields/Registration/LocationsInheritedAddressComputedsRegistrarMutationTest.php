@@ -28,14 +28,14 @@ beforeEach(function (): void {
  *
  * @command  vendor/bin/pest tests/Integration/Services/ComputedFields/Registration/LocationsInheritedAddressComputedsRegistrarMutationTest.php
  */
-it('registers the eleven effective address computeds on clinical_locations', function (): void {
+it('registers the twelve effective address computeds on clinical_locations', function (): void {
     $registrar = new LocationsInheritedAddressComputedsRegistrar(
         new LocationInheritedAddressService(new FacilityInheritedAddressService)
     );
 
     $captured = [];
     Collection::shouldReceive('computed')
-        ->times(11)
+        ->times(12)
         ->withArgs(function ($collection, $key, $callback) use (&$captured): bool {
             $captured[is_string($key) ? $key : ''] = $callback;
 
@@ -52,6 +52,7 @@ it('registers the eleven effective address computeds on clinical_locations', fun
         'resolved_address_line_2',
         'resolved_facility',
         'resolved_facility_name',
+        'resolved_coterminous_facility_id',
         'resolved_facility_level',
         'resolved_suite',
         'resolved_map',

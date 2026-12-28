@@ -25,6 +25,14 @@ fields:
       display: Filtering
       localizable: false
   -
+    handle: enable_filtering
+    field:
+      type: toggle
+      display: 'Enable reader filtering'
+      instructions: 'Add an on-page filter (Location Type, Region) so readers can narrow this block''s locations without a page reload. The block then lists every location it selects on one page. Off by default. The fields below choose which locations the block shows.'
+      default: false
+      localizable: false
+  -
     handle: location_types
     field: aether-clinical::uamsweb_common_fad.location_types
     config:
@@ -72,7 +80,7 @@ fields:
     field:
       type: button_group
       display: Layout
-      instructions: 'Cards shows each location as a card. Table shows a table of names, with the contact columns chosen below.'
+      instructions: 'Cards shows each location as a card. Table shows a table of names, with the contact columns chosen below. Table is available while reader filtering is off, and a block with reader filtering on always shows cards.'
       options:
         -
           key: cards
@@ -82,6 +90,8 @@ fields:
           value: Table
       default: cards
       localizable: false
+      if:
+        enable_filtering: 'equals false'
   -
     handle: table_columns
     field:

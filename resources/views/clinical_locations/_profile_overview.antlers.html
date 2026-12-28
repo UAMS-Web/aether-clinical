@@ -2,26 +2,14 @@
 	@name Clinical Location Profile Overview
 	@desc The opening blocks of a `clinical_locations` profile after the map
 	      (UAMS-Web/uams-statamic#1578), ported from Find-a-Doc's `single-locations.php`:
-	      the Get Directions and parking links, the photo gallery, and the About section.
+	      the photo gallery, and the About section.
 	      Rendered within the location entry's scope by `clinical_locations/show`. Each
 	      block renders only when it has something to show.
 #}}
 
-{{# Get Directions and the parking link (UAMS-Web/uams-statamic#1578), as Find-a-Doc's
-	address block offers them. Directions come from the same address the directory card
-	uses (`clinical_locations/directions_link`, which renders nothing without an address
-	part). The parking link jumps to the Parking and Directions section, so it shows
-	under the same condition that section does. #}}
-{{ $has_directions = (resolved_street_address || resolved_city || resolved_state || resolved_postal_code) && ! is_mobile_unit }}
-{{ $has_parking_section = resolved_parking_facility_name || resolved_parking_instructions || resolved_directions_from_parking }}
-{{ if $has_directions || $has_parking_section }}
-	<p class="location-actions">
-		{{ partial:clinical_locations/directions_link :name="title" class="btn btn-primary" }}
-		{{ if $has_parking_section }}
-			<a class="btn btn-outline-primary" href="#parking-info" aria-label="Parking instructions for {{ title | striptags | sanitize }}">Parking Instructions</a>
-		{{ /if }}
-	</p>
-{{ /if }}
+{{# Get Directions and the parking link moved to the profile action bar
+	(`clinical_locations/action_bar`, UAMS-Web/aether-clinical#344), which `show` renders
+	above the map; the parking link jumps to the Parking and Directions section as before. #}}
 
 {{# Photo gallery (UAMS-Web/uams-statamic#1578). `resolved_gallery_image` is the
 	location's own gallery or, for a child that does not override it, its parent's, as
@@ -73,5 +61,14 @@
 				{{ /if }}
 			{{ /if }}
 		{{ /description_sections }}
+	</section>
+{{ /if }}
+
+{{# Schedule (UAMS-Web/aether-clinical#292): a location whose hours vary and are shown on a calendar gets the calendar under its own heading, below About, in place of the Hours section. The calendar loads in the browser, so the only guard is the two Yes answers and a non-empty ID; nothing is fetched at render time. The widget markup is the LiveWhale calendar block's. #}}
+{{ if hours_variable_query && hours_calendar_query && hours_calendar_id }}
+	<section class="location-schedule" id="schedule">
+		<h2 data-jump-link="Schedule">{{ title | sanitize }} Schedule</h2>
+		<div class="lwcw" data-options="id={{ hours_calendar_id }}&format=html"></div>
+		<script type="text/javascript" id="lw_lwcw" src="https://calendar.uams.edu/livewhale/theme/core/scripts/lwcw.js"></script>
 	</section>
 {{ /if }}

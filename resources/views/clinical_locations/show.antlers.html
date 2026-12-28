@@ -40,6 +40,9 @@
 			at the marker, after the map, where Find-a-Doc's sits below the page header. #}}
 		{{ jump_links }}
 
+		{{# The action bar: Call, Get Directions and Parking Instructions (UAMS-Web/aether-clinical#344). #}}
+		{{ partial:clinical_locations/action_bar :name="title" show_parking="true" }}
+
 		{{# Lead description. #}}
 		{{ if short_desc }}
 			<div class="location-lead" itemprop="https://schema.org/description">{{ short_desc }}</div>
