@@ -61,9 +61,9 @@
 					{{# The first alternate name follows the title in parentheses, so a reader who knows
 					    the clinical term finds the option (UAMS-Web/uams-statamic#72). Keep it the same as
 					    the Areas of Expertise options in `page_builder/components/_block_fad_filter`. #}}
-					{{ collection:clinical_expertise editors_only:isnt="true" sort="title:asc" }}
+					{{ clinical_entry_options from="clinical_expertise" hide_editors_only="true" }}
 						<option value="{{ slug }}">{{ title | sanitize }}{{ if alternate_name }}{{ $first_alternate_name = alternate_name | pluck('text') | filter_empty | first }}{{ if $first_alternate_name }} ({{ $first_alternate_name | strip_tags | sanitize | trim }}){{ /if }}{{ /if }}</option>
-					{{ /collection:clinical_expertise }}
+					{{ /clinical_entry_options }}
 				</select>
 			</div>
 
@@ -72,9 +72,9 @@
 				<label class="sr-only" for="provider_directory_conditions">Condition</label>
 				<select id="provider_directory_conditions" class="form-control" data-fad-facet="conditions" x-model="filters.conditions">
 					<option value="">Any Condition</option>
-					{{ collection:clinical_conditions sort="title:asc" }}
+					{{ clinical_entry_options from="clinical_conditions" }}
 						<option value="{{ slug }}">{{ title | sanitize }}</option>
-					{{ /collection:clinical_conditions }}
+					{{ /clinical_entry_options }}
 				</select>
 			</div>
 
@@ -83,9 +83,9 @@
 				<label class="sr-only" for="provider_directory_treatments">Treatment or Procedure</label>
 				<select id="provider_directory_treatments" class="form-control" data-fad-facet="treatments" x-model="filters.treatments">
 					<option value="">Any Treatment or Procedure</option>
-					{{ collection:clinical_services sort="title:asc" }}
+					{{ clinical_entry_options from="clinical_services" }}
 						<option value="{{ slug }}">{{ title | sanitize }}</option>
-					{{ /collection:clinical_services }}
+					{{ /clinical_entry_options }}
 				</select>
 			</div>
 
@@ -94,9 +94,9 @@
 				<label class="sr-only" for="provider_directory_patient_types">Patient Type</label>
 				<select id="provider_directory_patient_types" class="form-control" data-fad-facet="patient_types" x-model="filters.patient_types">
 					<option value="">Any Patient Type</option>
-					{{ collection:patient_types site="default" sort="title:asc" }}
+					{{ clinical_entry_options from="patient_types" site="default" }}
 						<option value="{{ slug }}">{{ title | sanitize }}</option>
-					{{ /collection:patient_types }}
+					{{ /clinical_entry_options }}
 				</select>
 			</div>
 
@@ -132,9 +132,9 @@
 				<label class="sr-only" for="provider_directory_location">Location</label>
 				<select id="provider_directory_location" class="form-control" data-fad-facet="location" x-model="filters.location">
 					<option value="">Any Location</option>
-					{{ collection:clinical_locations editors_only:isnt="true" sort="title:asc" }}
+					{{ clinical_entry_options from="clinical_locations" hide_editors_only="true" }}
 						<option value="{{ slug }}">{{ title | sanitize }}</option>
-					{{ /collection:clinical_locations }}
+					{{ /clinical_entry_options }}
 				</select>
 			</div>
 
