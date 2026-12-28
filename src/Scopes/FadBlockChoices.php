@@ -134,7 +134,10 @@ class FadBlockChoices extends Scope
         // The ids come from the index, so no entry is loaded
         $found = [];
 
-        foreach ($lookup->pluck('id') as $id) {
+        /** @var iterable<int, mixed> $passing */
+        $passing = $lookup->pluck('id');
+
+        foreach ($passing as $id) {
             if (is_string($id) || is_int($id)) {
                 $found[] = (string) $id;
             }

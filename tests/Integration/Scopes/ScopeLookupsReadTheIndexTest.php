@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Cache\Events\RetrievingKey;
 use Illuminate\Support\Facades\Event;
+use Statamic\Entries\Collection;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Query\Scopes\Scope;
@@ -22,7 +23,9 @@ beforeEach(function (): void {
     isolateStacheAndBlueprintsIn('clinical');
 
     foreach (['clinical_expertise', 'clinical_conditions', 'clinical_services', 'clinical_locations', 'people'] as $handle) {
-        CollectionFacade::make($handle)->save();
+        /** @var Collection $collection */
+        $collection = CollectionFacade::make($handle);
+        $collection->save();
     }
 
     scopeLookupEntry('clinical_conditions', 'asthma', ['title' => 'Asthma']);
@@ -56,6 +59,7 @@ function applyScopeLookup(Scope $scope, string $collection, array $values): Entr
     /** @var EntryQueryBuilder $query */
     $query = Entry::query();
     $query->where('collection', $collection);
+
     $scope->apply($query, $values);
 
     return $query;
@@ -78,7 +82,10 @@ it('looks up its ids without loading an entry', function (Scope $scope, string $
     expect($loaded)->toBe(0);
 
     // Control: the listener does see an entry being loaded
-    Entry::query()->where('collection', $lookedThrough)->get();
+    /** @var EntryQueryBuilder $control */
+    $control = Entry::query();
+    $control->where('collection', $lookedThrough);
+    $control->get();
 
     expect($loaded)->toBeGreaterThan(0);
 })->with([

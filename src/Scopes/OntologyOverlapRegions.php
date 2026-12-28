@@ -141,7 +141,10 @@ class OntologyOverlapRegions extends Scope
         // Collect the matching location ids from the index, so no entry is loaded.
         $locationIds = [];
 
-        foreach ($query->pluck('id') as $id) {
+        /** @var iterable<int, mixed> $passing */
+        $passing = $query->pluck('id');
+
+        foreach ($passing as $id) {
             if (is_int($id) || is_string($id)) {
                 // A Stache entry id is a string, so the cast changes nothing a test can observe
                 // @pest-mutate-ignore: RemoveStringCast
