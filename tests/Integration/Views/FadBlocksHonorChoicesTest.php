@@ -491,19 +491,32 @@ describe('the Areas of Expertise and Clinical Resources blocks (UAMS-Web/aether-
         expect(fadChoicesListed('uamsweb_block_fad_expertise', $choices, ['Bone Area', 'Heart Area', 'Lone Area']))->toBe($expected);
     })->with([
         'no choice' => [[], ['Bone Area', 'Heart Area', 'Lone Area']],
-        'a picked area' => [['expertise' => ['exp-none']], ['Lone Area']],
         'a location' => [['clinical_locations' => ['location-cedar']], ['Bone Area']],
         'a region' => [['regions' => ['regions::south']], ['Heart Area']],
-        'a location and a region' => [['clinical_locations' => ['location-alder', 'location-cedar'], 'regions' => ['regions::south']], []],
+        'a location and a region' => [['clinical_locations' => ['location-cedar'], 'regions' => ['regions::south']], []],
         'a filter and a picked area' => [['clinical_locations' => ['location-cedar'], 'expertise' => ['exp-none']], ['Bone Area', 'Lone Area']],
         'a filter that selects nothing' => [['regions' => ['regions::nowhere']], []],
+    ]);
+
+    it('lists only the picked entries when no filter is set', function (string $block, string $field, string $id, array $names, array $expected): void {
+        // With no filter the block renders the picked entries themselves, so hand it the entries
+        $html = (string) Antlers::parse('{{ partial:page_builder/'.$block.' }}', [
+            'block_heading' => 'The block',
+            'background_color' => 'bg-white',
+            'more_query' => false,
+            $field => [mustBe(Entry::class, EntryFacade::find($id), 'the picked entry')],
+        ], true);
+
+        expect(array_values(array_filter($names, static fn (mixed $name): bool => is_string($name) && str_contains($html, $name))))->toBe($expected);
+    })->with([
+        'a picked area' => ['uamsweb_block_fad_expertise', 'expertise', 'exp-none', ['Bone Area', 'Heart Area', 'Lone Area'], ['Lone Area']],
+        'a picked resource' => ['uamsweb_block_fad_clinical_resources', 'clinical_resources', 'res-loose', ['Joint Article', 'Loose Article', 'Pulse Article'], ['Loose Article']],
     ]);
 
     it('lists the resources the Clinical Resources block selects', function (array $choices, array $expected): void {
         expect(fadChoicesListed('uamsweb_block_fad_clinical_resources', $choices, ['Joint Article', 'Loose Article', 'Pulse Article']))->toBe($expected);
     })->with([
         'no choice' => [[], ['Joint Article', 'Loose Article', 'Pulse Article']],
-        'a picked resource' => [['clinical_resources' => ['res-loose']], ['Loose Article']],
         'an area of expertise' => [['expertise' => ['exp-bone']], ['Joint Article']],
         'a location' => [['clinical_locations' => ['location-alder']], ['Pulse Article']],
         'a provider' => [['providers' => ['person-cedar']], ['Joint Article']],
