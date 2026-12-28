@@ -9602,16 +9602,16 @@
         },
         {
             "name": "uams-web/aether-campus",
-            "version": "v0.3.0",
+            "version": "v0.8.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-campus.git",
-                "reference": "9a0ba09913940ce33678b54eca23f9859f5842df"
+                "reference": "c26ae60bf298477877af752ee83accb04260287b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-campus/zipball/9a0ba09913940ce33678b54eca23f9859f5842df",
-                "reference": "9a0ba09913940ce33678b54eca23f9859f5842df",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-campus/zipball/c26ae60bf298477877af752ee83accb04260287b",
+                "reference": "c26ae60bf298477877af752ee83accb04260287b",
                 "shasum": ""
             },
             "require": {
@@ -9631,7 +9631,10 @@
                 "phpstan/phpstan-mockery": "^2.0",
                 "rector/rector": "^2.7",
                 "uams-web/patches-orchestra-testbench-core": "^1.3.0",
-                "uams-web/patches-pest-plugin-mutate": "^1.4.0"
+                "uams-web/patches-pest-plugin-mutate": "^1.7.0"
+            },
+            "suggest": {
+                "uams-web/aether-campus-wayfinding": "A campus map, place directory and routes built on the points_of_interest collection."
             },
             "type": "statamic-addon",
             "extra": {
@@ -9674,7 +9677,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-campus/issues",
                 "source": "https://github.com/UAMS-Web/aether-campus"
             },
-            "time": "2026-12-20T19:55:45+00:00"
+            "time": "2026-12-27T23:27:42+00:00",
+            "published-time": "2026-12-27T23:40:55+00:00"
         },
         {
             "name": "uams-web/aether-enums",
