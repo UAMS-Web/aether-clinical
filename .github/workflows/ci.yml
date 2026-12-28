@@ -12,7 +12,7 @@ name: CI
 # the chain reaches this repository only when the tag here moves. Dependabot does not move it.
 # THE MUTATION PASS. `src/` now holds code a mutator changes, so the chain's `mutate` job runs
 # (the `mutate` input is left at its default, true). `mutate-paths` names the classes held to the
-# mutation-clean bar so far, space-separated: `ClinicalExpertiseSectionController` (UAMS-Web/aether-clinical#83),
+# mutation-clean bar so far, space-separated: `EntrySectionController` (UAMS-Web/aether-clinical#83),
 # the three query scopes (UAMS-Web/aether-clinical#94), the provider and ontology computeds
 # (UAMS-Web/aether-clinical#96), the specialty rule and support classes (UAMS-Web/aether-clinical#98),
 # the hours and facet tags and the time modifier (UAMS-Web/aether-clinical#97), and the service
@@ -22,9 +22,11 @@ name: CI
 # fail on the survivors that remain elsewhere. The pin is v0.26.1 or later because a manual or
 # scheduled run at v0.23.2 ignored `mutate-paths` and mutated all of `src/` (UAMS-Web/uams-ci-workflows#134);
 # from v0.26.1 a one-shard plan lists the files under `mutate-paths`, so those runs follow it too.
-# `mutate-timeout-minutes` is 90, not the default 45: a pull request that changes `ServiceProvider` and the
+# `mutate-timeout-minutes` was raised from the default 45 to 90: a pull request that changes `ServiceProvider` and the
 # two listeners mutates 317 mutants after an 8-minute base suite, and run 47876612186 was cancelled at
 # 45 minutes with 277 of them tested (UAMS-Web/aether-clinical#95).
+# It is now 150: the 163 mutants of `ServiceProvider` follow a 12-minute base suite, and two runs of
+# UAMS-Web/aether-clinical#345 stopped at 85 minutes with about 145 of them tested.
 #
 # RUN_REMOTE_CI: budget kill-switch.
 # GitHub Actions minutes bill at the organization level, one pool shared by every UAMS-Web
@@ -85,7 +87,7 @@ jobs:
     with:
       # Raises statamic/cms to the newest release the constraint allows, in the runner only, then runs stan and the tests (UAMS-Web/aether-clinical#312)
       compatibility-highest: true
-      mutate-timeout-minutes: 90
+      mutate-timeout-minutes: 150
       changed-tests-paths: tests/Unit tests/Integration
       mutate-paths: >-
         src/Computeds/Ontology/ImpliedOntologyComputedValues.php
@@ -94,7 +96,7 @@ jobs:
         src/Computeds/Registration/LocationsInheritedParkingComputedsRegistrar.php
         src/Computeds/Registration/ProviderLayerComputedsRegistrar.php
         src/Console/Commands/MapPressGaneyIdentifiers.php
-        src/Http/Controllers/ClinicalExpertiseSectionController.php
+        src/Http/Controllers/EntrySectionController.php
         src/Listeners/AddProviderFieldsToPersonBlueprint.php
         src/Listeners/ValidateClinicalLocationsEntry.php
         src/Locations/LocationInheritedGalleryService.php
@@ -106,6 +108,7 @@ jobs:
         src/Scopes/ClinicalResourcesArchiveFilter.php
         src/Scopes/OntologyOverlapRegions.php
         src/Search/AreaOfExpertiseSuggestionPresenter.php
+        src/Sections/SectionStrategies.php
         src/ServiceProvider.php
         src/Support/ProviderEligibilityIndexRefresher.php
         src/Support/ReplicatorSetFlattener.php
