@@ -145,6 +145,10 @@ The add-on registers two rules with the shared validation registry, so a bluepri
 
 The add-on also registers a schema merger for each code with `uams-web/aether-schema` (`CmsSpecialtyCodeMerger` and `HealthCareProviderTaxonomyCodeMerger`), so a schema node built for an entry carries the code as an identifier. Both registrations need `uams-web/aether-schema`, which this add-on requires.
 
+## Patient portal on a location profile
+
+A location profile ends with its patient portal, after the related lists. The section prints the portal chosen in the location's `portals` field: the term's title, its `content`, and a link to its `official_website` that opens in a new tab. The link reads `link_text`, or "Log in to" and the title when that is empty. A location without a portal, or with the `_none` term, shows no section and no "On this page" link.
+
 ## Commands
 
 ```bash
