@@ -336,5 +336,5 @@ it('refuses a tree as a validation error at the parent field (UAMS-Web/aether-cl
 
     expect($refusal->status)->toBe(422)
         ->and(array_keys($refusal->errors()))->toBe(['parent'])
-        ->and($refusal->errors()['parent'][0])->toContain("Content page entry 'Orphan Page'");
+        ->and($refusal->validator->errors()->first('parent'))->toContain("Content page entry 'Orphan Page'");
 });
