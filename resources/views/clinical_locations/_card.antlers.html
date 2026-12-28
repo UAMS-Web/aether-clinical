@@ -5,10 +5,12 @@
 	      "Part of {parent}" subtitle for child locations, the name, short
 	      description, address, the appointment/contact phone, and a Get Directions
 	      link — with a link to its profile. Pass `fad_facet="true"` (the
-	      Find-a-Doc locations block, UAMS-Web/uams-statamic-archive#63) to emit the card's `data-id` facet
-	      anchor; the region / location-type facet attributes are added by UAMS-Web/uams-statamic-archive#1242,
-	      which verifies the augmented term shapes against real content (the
-	      collections are empty today). Expects one location entry in scope.
+	      Find-a-Doc locations block, UAMS-Web/uams-statamic-archive#63) to emit the card's `data-id`
+	      anchor, and `fad_filterable="true"` (the same block with reader filtering on,
+	      UAMS-Web/uams-statamic#140) to emit `data-fad-card` with the location-type and region
+	      slugs the `fadFilter` engine reads. The region is `resolved_regions`, so a child
+	      location that inherits its address carries its parent's region.
+	      Expects one location entry in scope.
 	      Pass `card_class` to append a class to the `div.card`, as the related-locations
 	      section of a clinical resource page does with `location-card` (UAMS-Web/uams-statamic#1602);
 	      without it the card's class is `card h-100` alone. Pass `card_align="left"` to left-align
@@ -43,7 +45,7 @@
 {{ $shared_number = shared_phone_number ? shared_phone : '' }}
 {{ $card_phone = $shared_number ? $shared_number : ( phone_appointment_new ? phone_appointment_new : phone ) }}
 
-<div class="item" itemscope itemtype="https://schema.org/MedicalClinic"{{ if fad_facet }} data-id="{{ id }}"{{ /if }}>
+<div class="item" itemscope itemtype="https://schema.org/MedicalClinic"{{ if fad_facet }} data-id="{{ id }}"{{ /if }}{{ if fad_filterable }} data-fad-card data-location_type="{{ location_types | pluck:'slug' | join:' ' | sanitize }}" data-region="{{ resolved_regions | join:' ' | sanitize }}"{{ /if }}>
 	<div class="card h-100{{ if card_align == 'left' }} card-align-left{{ /if }}{{ if card_class }} {{ card_class | sanitize }}{{ /if }}">
 		{{ if featured_image }}
 			{{ featured_image }}
