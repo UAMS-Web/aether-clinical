@@ -2,7 +2,7 @@ Everything the add-on exposes to a host: configuration files, Antlers tags and m
 
 ## Configuration
 
-The add-on merges three configuration files into the host's config under their own keys, `find_a_doc_api`, `clinical_provider_profile` and `press_ganey`. A host overrides a value through the environment variable named below, or by setting the key in its own config.
+The add-on merges three configuration files into the host's config under their own keys, `find_a_doc_api`, `clinical_provider_profile` and `press_ganey`. A host overrides a value through the environment variable named below, or by setting the key in its own config file of the same name. The merge is by top-level key only: a host that sets `paths`, for example, replaces every shipped path, so it has to restate the ones it keeps.
 
 ### `find_a_doc_api`
 
@@ -64,7 +64,7 @@ A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `n
 | `provider/{slug}` on `health` | The clinical provider profile, registered as the `provider` lens of `aether-people`. A host's `people_lenses.lenses.provider` entry wins over it. |
 | `/{entry}/{section}` | One relationship-derived section of an area of expertise: `providers`, `locations`, `specialties`, `related` or `resources`. |
 | `GET /api/v1/find-a-doc/providers` | The eligible providers. |
-| `GET /api/v1/find-a-doc/providers/{provider}` | One provider. |
+| `GET /api/v1/find-a-doc/providers/{provider}` | One provider. `{provider}` is the `people` entry's ID, not its slug. |
 
 ## Provider directory filters
 
@@ -73,6 +73,8 @@ The provider directory's filters include **New Patients**, with one choice, "Acc
 ## Page builder blocks
 
 Registered in the `uams_health` group: `uamsweb_block_fad_expertise` (Areas of Expertise), `uamsweb_block_fad_clinical_resources` (Clinical Resources), `uamsweb_block_fad_locations` (Locations) and `uamsweb_block_fad_providers` (Providers).
+
+The Areas of Expertise block lists the areas picked in its **Areas of Expertise** field, leaving out any that is Editors Only, or every area when none is picked. The Clinical Resources block lists the resources picked in its **Clinical Resources** field, or every resource, newest first, when none is picked. The other filtering fields of these two blocks (**Regions** and **Locations** on the first; **Areas of Expertise**, **Locations** and **Providers** on the second) do not change what is listed.
 
 The Locations and Providers blocks list what their editor chose, the way the WordPress Find-a-Doc blocks do, in both layouts. The entries picked by name (**Locations** on the Locations block, **Providers** on the Providers block) are always listed. The other choices are filters: the Locations block filters by location types, regions and areas of expertise, and the Providers block by locations, regions, areas of expertise and people groups. A filter holds any of its values, and a listed entry passes every filter that is set, so a block with two regions and one location type lists the locations of that type in either region. The filtered entries are added to the picked ones. A block with no choice lists every published entry that is not Editors Only, as before, and a block whose filters match nothing lists only its picked entries. A listed entry still has to be published and not Editors Only, and a provider still has to be eligible and searchable. On the Providers block the recognition list filter narrows the whole list, picked providers included. The `fad_block_choices` query scope applies the choices.
 

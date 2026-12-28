@@ -29,9 +29,14 @@ Undefined array key 0
 
 The profile shows, but `/api/v1/find-a-doc/providers` does not list the person.
 
-**Cause:** the eligible-provider index is cached for `find_a_doc_api.index_cache_ttl` seconds, `300` by default.
+**Cause:** one of these:
 
-**Fix:** wait for the cache to expire, or set `FIND_A_DOC_API_INDEX_CACHE_TTL` to `0` on an environment where the delay is a problem.
+- The person is marked "Editors Only".
+- The person is not searchable: they are marked separated and today falls between the separation start and end dates, or the deprecated `hidden_from_provider_list_query` value is on.
+- The entry's status is not published: a dated collection can leave a future or past entry out although its publish switch is on.
+- The eligible-provider index is cached for `find_a_doc_api.index_cache_ttl` seconds, `300` by default, so a change has not appeared yet.
+
+**Fix:** correct the entry. For the cache, wait for it to expire, or set `FIND_A_DOC_API_INDEX_CACHE_TTL` to `0` on an environment where the delay is a problem.
 
 ## Fixed
 
