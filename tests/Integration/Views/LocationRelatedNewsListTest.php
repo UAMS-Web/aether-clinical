@@ -17,6 +17,8 @@ use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeUrlStandIn;
  */
 beforeEach(function (): void {
     Stache::clear();
+    // Ahead of the others, for its `related_list` stand-in that prints the heading and jump link
+    app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartialsLabeled');
     app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartialsRendered');
     app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartials');
     app(FieldsetRepository::class)->setDirectory(dirname(__DIR__, 2).'/Fixtures/HostFieldsets');
