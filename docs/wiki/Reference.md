@@ -42,6 +42,15 @@ A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `n
 ],
 ```
 
+## Areas of Expertise search
+
+The search box on the Areas of Expertise archive lists an area when the words typed are part of any of these, in any letter case:
+
+- The area's own title or one of its alternate names.
+- The title or an alternate name of a condition or treatment linked to the area.
+
+An area, condition or treatment that is switched off for search is not matched by its own name. An area switched off for search still appears for a condition or treatment linked to it.
+
 ## Antlers tags and modifiers
 
 | Handle | Kind | What it does |

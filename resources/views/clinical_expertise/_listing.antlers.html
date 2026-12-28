@@ -5,9 +5,9 @@
 	      excluded), alphabetical by title, with an empty state. Modeled on the
 	      clinical_resources listing (UAMS-Web/uams-statamic-archive#576). (UAMS-Web/uams-statamic-archive#572)
 
-	      UAMS-Web/uams-statamic-archive#1440: a faceted search narrows the grid to the Areas of Expertise whose
-	      associated conditions/treatments match the visitor's term (by title or
-	      alternate name), via the `expertise_by_associated_ontology_search` scope.
+	      UAMS-Web/uams-statamic-archive#1440: a faceted search narrows the grid to the Areas of Expertise that
+	      match the visitor's term by their own title or alternate name
+	      (UAMS-Web/aether-clinical#360) or by an associated condition's or treatment's, via the `expertise_by_associated_ontology_search` scope.
 	      The term rides the `q` query param: it is reflected into the input and the
 	      empty state ESCAPED with `sanitize` (Antlers output is raw by default),
 	      and passed raw to the scope, where it is used only for PHP-side matching.
@@ -16,11 +16,11 @@
 {{# `id="expertise-listing"` is where a page change lands (UAMS-Web/uams-statamic#1584): each pager
 	link carries the fragment, so the next page opens at the top of the listing
 	rather than the top of the document, as Find-a-Doc scrolls to its listing. #}}
-<form method="get" role="search" class="expertise-search" id="expertise-listing" aria-label="Search areas of expertise by condition or treatment">
-	<label for="expertise-search-q" class="expertise-search-label">Search by condition or treatment</label>
+<form method="get" role="search" class="expertise-search" id="expertise-listing" aria-label="Search areas of expertise by name, condition or treatment">
+	<label for="expertise-search-q" class="expertise-search-label">Search by name, condition or treatment</label>
 	<input type="search" id="expertise-search-q" name="q" class="expertise-search-input"
 		value="{{ get:q | sanitize }}"
-		placeholder="e.g. diabetes, knee replacement"
+		placeholder="e.g. neurosurgery, diabetes, knee replacement"
 		autocomplete="off">
 	<button type="submit" class="expertise-search-submit">Search</button>
 	{{ if get:q }}
