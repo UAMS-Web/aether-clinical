@@ -65,7 +65,7 @@
 					<div class="btn-container">
 						<a class="btn btn-primary" href="{{ $primary_location_url | sanitize_url }}" data-itemtitle="{{ $primary_location_name | strip_tags | sanitize }}" data-categorytitle="View Location">View Location</a>
 						{{ if appointment_context:location_count > 1 }}
-							<a class="btn btn-outline-primary" href="#locations" aria-label="Jump to list of locations for this provider" data-categorytitle="View All Locations">View All Locations</a>
+							<a class="btn btn-outline-primary" href="#locations" data-categorytitle="View All Locations">View All Locations</a>
 						{{ /if }}
 					</div>
 				{{ /$primary_candidates }}
