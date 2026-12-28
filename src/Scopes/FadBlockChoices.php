@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Scopes;
 
-use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Query\Builder;
 use Statamic\Query\Scopes\Scope;
@@ -132,14 +131,10 @@ class FadBlockChoices extends Scope
             };
         }
 
-        /** @var iterable<int, mixed> $entries */
-        $entries = $lookup->get();
-
+        // The ids come from the index, so no entry is loaded
         $found = [];
 
-        foreach ($entries as $entry) {
-            $id = $entry instanceof Entry ? $entry->id() : null;
-
+        foreach ($lookup->pluck('id') as $id) {
             if (is_string($id) || is_int($id)) {
                 $found[] = (string) $id;
             }

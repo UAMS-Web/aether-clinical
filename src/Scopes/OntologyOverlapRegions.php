@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Scopes;
 
-use Illuminate\Support\Collection;
-use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Query\Builder;
 use Statamic\Query\Scopes\Scope;
@@ -140,15 +138,10 @@ class OntologyOverlapRegions extends Scope
         $query->where('collection', 'clinical_locations');
         $query->whereJsonOverlaps('regions', $candidates);
 
-        /** @var Collection<int, Entry> $locations */
-        $locations = $query->get();
-
-        // Collect the matching location ids, guarding the loosely-typed id().
+        // Collect the matching location ids from the index, so no entry is loaded.
         $locationIds = [];
 
-        foreach ($locations as $location) {
-            $id = $location->id();
-
+        foreach ($query->pluck('id') as $id) {
             if (is_int($id) || is_string($id)) {
                 // A Stache entry id is a string, so the cast changes nothing a test can observe
                 // @pest-mutate-ignore: RemoveStringCast
