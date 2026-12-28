@@ -1718,6 +1718,23 @@ tabs:
                 - people
               instructions: 'The providers will be displayed in alphabetical order. If there is more than one row of providers, the first row will display before prompting the user to load more.'
       -
+        display: Locations
+        fields:
+          -
+            handle: related_locations
+            field:
+              type: entries
+              collections:
+                - clinical_locations
+              query_scopes:
+                - exclude_self
+              select_across_sites: true
+              create: false
+              replicator_preview: false
+              localizable: false
+              display: 'Related Locations'
+              instructions: 'Other locations to list on this profile, such as a nearby sister clinic. The locations will be displayed in alphabetical order. This works in one direction: to list this location on the other profile too, choose it there as well.'
+      -
         display: 'Areas of Expertise'
         fields:
           -
