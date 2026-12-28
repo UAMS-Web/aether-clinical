@@ -8,17 +8,18 @@ use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Blueprint;
 use Statamic\Stache\Query\EntryQueryBuilder;
-use UAMSWeb\Aether\Clinical\Http\Controllers\ClinicalExpertiseSectionController;
+use UAMSWeb\Aether\Clinical\Http\Controllers\EntrySectionController;
+use UAMSWeb\Aether\Clinical\Sections\SectionStrategy;
 
 /**
  * Resolves the per-Area-of-Expertise "virtual subpage" sections (UAMS-Web/uams-statamic-archive#1058).
  *
  * Each `clinical_expertise` entry exposes five relationship-derived sections at
  * their own routed `/{entry}/{section}` URL (served by
- * {@see ClinicalExpertiseSectionController}). This service
+ * {@see EntrySectionController}). This service
  * is the single source of truth for:
  *
- * - the section token enum (also the route's `{section}` constraint),
+ * - the section token enum (which the route's `{section}` constraint includes),
  * - which source field / structure axis each token renders from, and
  * - the 404 gate: a section with no source items does not render.
  *
@@ -45,7 +46,7 @@ use UAMSWeb\Aether\Clinical\Http\Controllers\ClinicalExpertiseSectionController;
  *     section_featured_image: mixed
  * }
  */
-class ClinicalExpertiseSectionResolver
+class ClinicalExpertiseSectionResolver implements SectionStrategy
 {
     /**
      * Blueprint handle an entry must carry to expose routed sections.
@@ -94,12 +95,33 @@ class ClinicalExpertiseSectionResolver
     }
 
     /**
-     * Regex alternation for the route's `{section}` constraint, single-sourced
-     * from {@see self::SECTIONS} so the route and the resolver never drift.
+     * Regex alternation of this resolver's own section tokens, single-sourced
+     * from {@see self::SECTIONS}. The route's constraint covers every strategy's.
      */
     public static function routeConstraint(): string
     {
         return implode('|', self::tokens());
+    }
+
+    /**
+     * Find the entry at an address, which is its own URI.
+     *
+     * `findByUri()` yields the Entry contract; the resolver and its accessors need the
+     * concrete class, and a URL that names no entry falls through.
+     */
+    public function find(string $path, string $site): ?Entry
+    {
+        $entry = EntryFacade::findByUri('/'.ltrim($path, '/'), $site);
+
+        return $entry instanceof Entry ? $entry : null;
+    }
+
+    /**
+     * The view that renders a section's page.
+     */
+    public function template(): string
+    {
+        return 'clinical_expertise.section';
     }
 
     /**

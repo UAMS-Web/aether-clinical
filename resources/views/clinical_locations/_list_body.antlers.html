@@ -5,8 +5,9 @@
 	      `collection:clinical_locations` tag (which provides `locations`,
 	      `no_results`, and `paginate`), by both the collection index listing (UAMS-Web/uams-statamic-archive#574)
 	      and the Find-a-Doc locations page-builder block (UAMS-Web/uams-statamic-archive#63). Pass
-	      `fad_facet="true"` to have each card emit the region / location-type facet
-	      data-* the shared AJAX engine (UAMS-Web/uams-statamic-archive#1242) consumes.
+	      `fad_facet="true"` to have each card emit its `data-id`, and
+	      `fad_filterable="true"` to have it emit the region and location-type
+	      facet data-* that the `fadFilter` engine reads (UAMS-Web/uams-statamic#140).
 #}}
 
 {{ if no_results }}
@@ -14,7 +15,7 @@
 {{ else }}
 	<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
 		{{ locations }}
-			{{ partial:clinical_locations/card :fad_facet="fad_facet" card_align="left" }}
+			{{ partial:clinical_locations/card :fad_facet="fad_facet" :fad_filterable="fad_filterable" card_align="left" }}
 		{{ /locations }}
 	</div>
 
