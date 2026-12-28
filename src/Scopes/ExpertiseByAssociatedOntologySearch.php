@@ -140,10 +140,10 @@ class ExpertiseByAssociatedOntologySearch extends Scope
             'collection',
             $collection
         );
+        $query->where('published', true);
 
-        // Read each column from its index, keyed by entry id, so no entry is loaded. Each read
-        // keeps the builder's default of published entries. The `data->` names index the stored
-        // value: the plain `searchable` index turns a missing toggle into false.
+        // Read each column from its index, keyed by entry id, so no entry is loaded. The
+        // `data->` names index the stored value: the plain `searchable` index turns a missing toggle into false.
         /** @var Collection<array-key, mixed> $titles */
         $titles = $query->pluck('data->title', 'id');
         /** @var Collection<array-key, mixed> $alternateNames */

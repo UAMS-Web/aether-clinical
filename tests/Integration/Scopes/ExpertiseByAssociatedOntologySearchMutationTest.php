@@ -43,6 +43,7 @@ function expertiseOntologyStubLookups(array $conditions, array $services): void
     foreach (['clinical_conditions' => $conditions, 'clinical_services' => $services] as $collection => $entries) {
         $lookup = Mockery::mock();
         $lookup->shouldReceive('where')->once()->with('collection', $collection)->andReturnSelf();
+        $lookup->shouldReceive('where')->once()->with('published', true)->andReturnSelf();
         foreach (['title', 'alternate_name', 'searchable'] as $column) {
             $values = [];
             foreach ($entries as $entry) {
