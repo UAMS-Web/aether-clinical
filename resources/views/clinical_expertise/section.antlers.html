@@ -3,7 +3,7 @@
 	@desc Renders one relationship-derived section of a clinical_expertise entry at
 	      its own routed /{entry}/{section} URL (UAMS-Web/uams-statamic-archive#1058). The `section` token and the
 	      resolved `section_*` overrides come from ClinicalExpertiseSectionResolver
-	      via ClinicalExpertiseSectionController; the AoE entry is augmented into
+	      via EntrySectionController; the AoE entry is augmented into
 	      scope through `load`, so `title` / the relationship fields resolve here.
 
 	      Each list guards on the AUGMENTED relationship (published, resolvable

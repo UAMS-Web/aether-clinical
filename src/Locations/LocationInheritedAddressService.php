@@ -481,6 +481,51 @@ final readonly class LocationInheritedAddressService
     }
 
     /**
+     * Whether the location itself names the building it is, rather than inheriting the link from its parent (UAMS-Web/aether-clinical#340).
+     */
+    public function ownsCoterminousLink(
+        Entry $location
+    ): bool {
+        // A link exists, and the location supplies the facility group itself
+        return $this->resolveCoterminousFacility($location) instanceof Entry
+            && $this->ownsGroup($location, self::GROUP_FACILITY);
+    }
+
+    /**
+     * The point a place on a map or a route leads to, or null when the location has none (UAMS-Web/aether-clinical#340).
+     *
+     * A linked or standalone location answers with `resolveMap()`. A location contained within a
+     * facility has no pin of its own, so it takes the facility's main entrance, then the facility's map point.
+     */
+    public function resolvePlacePoint(
+        Entry $location
+    ): mixed {
+        // A pin, or a linked building's entrance, answers first
+        $map = $this->resolveMap($location);
+
+        if ($this->hasValue($map)) {
+            return $map;
+        }
+
+        // A contained location leads to the facility's entrance
+        $facility = $this->resolveFacility($location);
+
+        if (! $facility instanceof Entry) {
+            return null;
+        }
+
+        $entrance = $facility->value(self::BUILDING_ENTRANCE);
+
+        if ($this->hasValue($entrance)) {
+            return $entrance;
+        }
+
+        $point = $facility->get(self::MAP);
+
+        return $this->hasValue($point) ? $point : null;
+    }
+
+    /**
      * The point of the linked building's main entrance, then its own map point, or null (UAMS-Web/aether-clinical#341).
      */
     private function coterminousEntrancePoint(
@@ -494,7 +539,7 @@ final readonly class LocationInheritedAddressService
         }
 
         // Prefer the point of the building's main entrance
-        $entrance = $building->get(self::BUILDING_ENTRANCE);
+        $entrance = $building->value(self::BUILDING_ENTRANCE);
 
         if ($this->hasValue($entrance)) {
             return $entrance;
