@@ -48,7 +48,7 @@ function expertiseOntologyStubLookups(array $conditions, array $services): void
             foreach ($entries as $entry) {
                 $values[$entry['id']] = $entry['data'][$column] ?? null;
             }
-            $lookup->shouldReceive('pluck')->once()->with($column, 'id')->andReturn(collect($values));
+            $lookup->shouldReceive('pluck')->once()->with('data->'.$column, 'id')->andReturn(collect($values));
         }
         $lookups[] = $lookup;
     }
