@@ -23,7 +23,8 @@
 
 	      Antlers is raw by default, so every editor-controlled string is `sanitize`d.
 #}}
-{{ $has_directions = (resolved_street_address || resolved_city || resolved_state || resolved_postal_code) && ! is_mobile_unit }}
+{{ $directions_point = map ? {directions_url :gps="map"} : '' }}
+{{ $has_directions = ($directions_point || resolved_street_address || resolved_city || resolved_state || resolved_postal_code) && ! is_mobile_unit }}
 {{ $has_parking = show_parking && (resolved_parking_facility_name || resolved_parking_instructions || resolved_directions_from_parking) }}
 {{ $shared_number = shared_phone_number ? shared_phone : '' }}
 {{ $call_number = $shared_number ? $shared_number : ( phone_appointment_new ? phone_appointment_new : phone ) }}
