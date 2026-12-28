@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Listeners;
 
-use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Statamic\Entries\Collection;
 use Statamic\Entries\Entry;
 use Statamic\Events\EntrySaving;
@@ -84,7 +84,7 @@ class ValidateClinicalLocationsEntry
      *
      * @param  EntrySaving  $event  The EntrySaving event containing the entry to validate
      *
-     * @throws Exception If the entry violates the parent-blueprint rules
+     * @throws ValidationException If the entry violates the parent-blueprint rules
      */
     public function handle(
         EntrySaving $event
@@ -124,7 +124,7 @@ class ValidateClinicalLocationsEntry
                         'parent_blueprint' => $parentBlueprint,
                     ]
                 );
-                throw new Exception('A location must be top-level or the child of another location.');
+                throw ValidationException::withMessages(['parent' => 'A location must be top-level or the child of another location.']);
             }
 
             // Depth cap (pre-persist mirror of the D7 rule that
@@ -141,7 +141,7 @@ class ValidateClinicalLocationsEntry
                         'entry_id' => $entry->id(),
                     ]
                 );
-                throw new Exception('A location may be nested at most one level deep (a root location and one child location level).');
+                throw ValidationException::withMessages(['parent' => 'A location may be nested at most one level deep (a root location and one child location level).']);
             }
         } elseif (
             // Blueprint handles are non-numeric strings or null, which loose and strict
@@ -157,7 +157,7 @@ class ValidateClinicalLocationsEntry
                         'entry_id' => $entry->id(),
                     ]
                 );
-                throw new Exception('A content page cannot be a top-level entry; it must live under a location or another content page.');
+                throw ValidationException::withMessages(['parent' => 'A content page cannot be a top-level entry; it must live under a location or another content page.']);
             }
 
             // The parent must be a location or another content page.
@@ -174,7 +174,7 @@ class ValidateClinicalLocationsEntry
                         'parent_blueprint' => $parentBlueprint,
                     ]
                 );
-                throw new Exception('A content page must be the child of a location or another content page.');
+                throw ValidationException::withMessages(['parent' => 'A content page must be the child of a location or another content page.']);
             }
         }
     }
