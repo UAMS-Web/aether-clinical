@@ -98,7 +98,7 @@
 			`| count` counts the published entries the lists emit (UAMS-Web/uams-statamic-archive#1693, UAMS-Web/uams-statamic-archive#2422).
 			The other three are already plain arrays: the implied ontologies are
 			computed, and `clinical_provider_eligible` returns an array. #}}
-		{{ if ( $listed_areas | length ) || ( implied_conditions | length ) || ( implied_services | length ) || ( eligible_providers | length ) || ( $listed_locations | length ) || ( clinical_resources | count ) }}
+		{{ if ( $listed_areas | length ) || ( implied_conditions | length ) || ( implied_services | length ) || ( eligible_providers | length ) || ( $listed_locations | length ) || ( clinical_resources | count ) || ( related_news | length ) }}
 			<aside class="location-related" aria-label="Related">
 				{{ partial:clinical_resources/related_list :entries="eligible_providers" heading="Providers at This Location" jump_link="Providers" }}
 				{{ partial:clinical_resources/related_list :entries="$listed_locations" heading="Related Locations" jump_link="Related Locations" }}
@@ -106,6 +106,9 @@
 				{{ partial:clinical_resources/related_list :entries="implied_conditions" heading="Conditions" jump_link="Conditions" }}
 				{{ partial:clinical_resources/related_list :entries="implied_services" heading="Treatments" jump_link="Treatments & Procedures" }}
 				{{ partial:clinical_resources/related_list :entries="clinical_resources" heading="Clinical Resources" jump_link="Resources" }}
+				{{# The newest posts that name this location (UAMS-Web/uams-statamic#57). `related_news` is a
+					value `aether-posts` adds; without that add-on it is empty and nothing renders. #}}
+				{{ partial:clinical_resources/related_list :entries="related_news" heading="Related News" jump_link="News" }}
 			</aside>
 		{{ /if }}
 
