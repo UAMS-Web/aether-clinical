@@ -42,6 +42,15 @@ A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `n
 ],
 ```
 
+## Areas of Expertise search
+
+The search box on the Areas of Expertise archive lists an area when the words typed are part of any of these, in any letter case:
+
+- The area's own title or one of its alternate names.
+- The title or an alternate name of a condition or treatment linked to the area.
+
+An area, condition or treatment that is switched off for search is not matched by its own name. An area switched off for search still appears for a condition or treatment linked to it.
+
 ## Antlers tags and modifiers
 
 | Handle | Kind | What it does |
@@ -113,6 +122,10 @@ A provider profile and a location profile each show one row of the main actions 
 
 A mobile unit has no Get Directions action. On a location profile the row replaces the Get Directions and Parking Instructions buttons that sat below the map. On a provider profile it sits above the primary location and the appointment section, neither of which it replaces. Each action's accessible name starts with its visible text and names the provider or the location.
 
+## Related locations
+
+The `related_locations` field on a location, on the Related Items tab, holds other `clinical_locations` entries an editor chose, such as a nearby sister clinic. The profile lists them under "Related Locations" in title order, leaves out any marked "Editors Only", and shows no heading when none is left. The relation runs in one direction: choosing a location does not change that location's own entry. The picker leaves out the location being edited when the site registers an `exclude_self` query scope.
+
 ## Canonical URL of a syndicated resource
 
 A `clinical_resources` entry with the syndication toggle (`syndication_query`) on and a `syndication_url` set gives that URL as its canonical URL to `uams-web/aether-seo`, which the add-on requires. The rule applies when a site renders the canonical link through `{{ partial:aether-seo::canonical }}`. A stored `robots_canonical_meta` override still wins over it, and with the toggle off or the URL empty the resource falls through to the next source, ending at its own page address.
@@ -140,6 +153,10 @@ The appointments answer changes the notice only. The profile's phone numbers, ap
 The add-on registers two rules with the shared validation registry, so a blueprint field can name them in its `validate` list: `cms_specialty_code` (a Centers for Medicare & Medicaid Services specialty code: one digit or capital letter, then one digit) and `health_care_provider_taxonomy_code` (ten characters: three digits, two digits or capital letters, four digits, then `X`). Each reports its own message on a value that does not match.
 
 The add-on also registers a schema merger for each code with `uams-web/aether-schema` (`CmsSpecialtyCodeMerger` and `HealthCareProviderTaxonomyCodeMerger`), so a schema node built for an entry carries the code as an identifier. Both registrations need `uams-web/aether-schema`, which this add-on requires.
+
+## Patient portal on a location profile
+
+A location profile ends with its patient portal, after the related lists. The section prints the portal chosen in the location's `portals` field: the term's title, its `content`, and a link to its `official_website` that opens in a new tab. The link reads `link_text`, or "Log in to" and the title when that is empty. A location without a portal, or with the `_none` term, shows no section and no "On this page" link.
 
 ## Commands
 
