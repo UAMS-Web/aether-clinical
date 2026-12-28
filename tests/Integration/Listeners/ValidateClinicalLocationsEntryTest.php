@@ -318,12 +318,58 @@ it('returns null for a new entry without a parent', function (): void {
     $mockEntry = Mockery::mock(Entry::class);
     $mockEntry->shouldReceive('id')->andReturn('new-entry-id');
     $mockEntry->shouldReceive('get')->with('parent')->andReturn(null);
+    $mockEntry->shouldReceive('get')->with('duplicated_from')->andReturn(null);
 
     EntryFacade::shouldReceive('find')
         ->with('new-entry-id')
         ->andReturn(null);
 
     expect(validateLocationsEntryGetParent($listener, $mockEntry))->toBeNull();
+});
+
+it('resolves the parent of a copy from the tree parent of the entry it was copied from (UAMS-Web/aether-clinical#386)', function (): void {
+    $listener = new ValidateClinicalLocationsEntry(Request::create('/'));
+
+    $copy = Mockery::mock(Entry::class);
+    $copy->shouldReceive('id')->andReturn(null);
+    $copy->shouldReceive('get')->with('parent')->andReturn(null);
+    $copy->shouldReceive('get')->with('duplicated_from')->andReturn('original-id');
+
+    $original = Mockery::mock(Entry::class);
+    $original->shouldReceive('id')->andReturn('original-id');
+    $original->shouldReceive('locale')->andReturn('default');
+    $parent = Mockery::mock(Entry::class);
+
+    EntryFacade::shouldReceive('find')->with(null)->andReturn(null);
+    EntryFacade::shouldReceive('find')->with('original-id')->andReturn($original);
+    EntryFacade::shouldReceive('find')->with('parent-id')->andReturn($parent);
+
+    $parentPage = Mockery::mock(Page::class);
+    $parentPage->shouldReceive('isRoot')->andReturn(false);
+    $parentPage->shouldReceive('id')->andReturn('parent-id');
+    $page = Mockery::mock(Page::class);
+    $page->shouldReceive('parent')->andReturn($parentPage);
+    $tree = Mockery::mock(Tree::class);
+    $tree->shouldReceive('find')->with('original-id')->andReturn($page);
+    $structure = Mockery::mock(Structure::class);
+    $structure->shouldReceive('in')->with('default')->andReturn($tree);
+    StructureFacade::shouldReceive('findByHandle')->with('collection::clinical_locations')->andReturn($structure);
+
+    expect(validateLocationsEntryGetParent($listener, $copy))->toBe($parent);
+});
+
+it('finds no parent for a copy whose original is gone', function (): void {
+    $listener = new ValidateClinicalLocationsEntry(Request::create('/'));
+
+    $copy = Mockery::mock(Entry::class);
+    $copy->shouldReceive('id')->andReturn(null);
+    $copy->shouldReceive('get')->with('parent')->andReturn(null);
+    $copy->shouldReceive('get')->with('duplicated_from')->andReturn('deleted-id');
+
+    EntryFacade::shouldReceive('find')->with(null)->andReturn(null);
+    EntryFacade::shouldReceive('find')->with('deleted-id')->andReturn(null);
+
+    expect(validateLocationsEntryGetParent($listener, $copy))->toBeNull();
 });
 
 it('resolves the parent from the request _parent field for a new entry', function (): void {
