@@ -37,7 +37,7 @@ final class ClinicalEntryOptions extends Tags
         return EntryOptions::for(
             $from,
             \is_string($site) && $site !== '' ? $site : null,
-            $this->params->bool('hide_editors_only', false),
+            (bool) $this->params->bool('hide_editors_only', false),
         );
     }
 }

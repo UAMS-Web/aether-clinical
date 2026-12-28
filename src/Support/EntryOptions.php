@@ -7,6 +7,8 @@ namespace UAMSWeb\Aether\Clinical\Support;
 use Illuminate\Support\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
+use Statamic\Sites\Site as SiteObject;
+use Statamic\Stache\Query\EntryQueryBuilder;
 
 /**
  * The options of a filter list over one collection, read from the Stache indexes.
@@ -33,14 +35,18 @@ final class EntryOptions
         bool $hideEditorsOnly = false
     ): array {
         // The query a collection tag would run for this list.
-        $query = Entry::query()
-            ->where('collection', $collection)
-            ->where('published', true)
-            ->whereNull('redirect')
-            ->orderBy('title', 'asc');
+        /** @var EntryQueryBuilder $query */
+        $query = Entry::query();
+        $query->where('collection', $collection);
+        $query->where('published', true);
+        $query->whereNull('redirect');
+        $query->orderBy('title', 'asc');
 
         if (Site::hasMultiple()) {
-            $query->where('site', $site ?? Site::current()->handle());
+            /** @var SiteObject $current */
+            $current = Site::current();
+
+            $query->where('site', $site ?? $current->handle());
         }
 
         if ($hideEditorsOnly) {

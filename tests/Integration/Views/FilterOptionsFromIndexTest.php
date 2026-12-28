@@ -15,6 +15,7 @@ use Statamic\Facades\Site;
 use Statamic\Facades\Stache;
 use Statamic\Facades\Taxonomy;
 use Statamic\Fields\FieldsetRepository;
+use Statamic\Stache\Query\EntryQueryBuilder;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
 
 /**
@@ -160,7 +161,8 @@ it('reads the current site, and patient types from the default site', function (
     foreach (['clinical_conditions', 'patient_types'] as $handle) {
         /** @var Collection $collection */
         $collection = CollectionFacade::findByHandle($handle);
-        $collection->sites(['default', 'health'])->save();
+        $collection->sites(['default', 'health']);
+        $collection->save();
         filterOptionEntry($handle, 'on-default', ['title' => 'On Default'], site: 'default');
         filterOptionEntry($handle, 'on-health', ['title' => 'On Health'], site: 'health');
     }
@@ -195,7 +197,10 @@ it('prints the options of every filter form without loading an entry', function 
         ->and($loaded)->toBe(0);
 
     // Control: the listener does see an entry being loaded
-    EntryFacade::query()->where('collection', 'patient_types')->get();
+    /** @var EntryQueryBuilder $control */
+    $control = EntryFacade::query();
+    $control->where('collection', 'patient_types');
+    $control->get();
 
     expect($loaded)->toBeGreaterThan(0);
 })->with([
