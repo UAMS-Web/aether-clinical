@@ -346,9 +346,9 @@ it('validates outside the console even when argv names the import', function ():
 it('refuses a tree as a validation error at the parent field (UAMS-Web/aether-clinical#389)', function (): void {
     locationsTreeEntry('cp1', 'basic_page', 'Orphan Page');
 
-    $refusal = mustBe(ValidationException::class, throwableFrom(fn () => (new ValidateClinicalLocationTree)->handle(locationsTreeEvent([['entry' => 'cp1']]))), 'the refusal');
+    $refusal = mustBe(ValidationException::class, throwableFrom(fn () => (new ValidateClinicalLocationsTree)->handle(locationsTreeEvent([['entry' => 'cp1']]))), 'the refusal');
 
     expect($refusal->status)->toBe(422)
         ->and(array_keys($refusal->errors()))->toBe(['parent'])
-        ->and($refusal->errors()['parent'][0])->toContain("Content page entry 'Orphan Page'");
+        ->and($refusal->validator->errors()->first('parent'))->toContain("Content page entry 'Orphan Page'");
 });

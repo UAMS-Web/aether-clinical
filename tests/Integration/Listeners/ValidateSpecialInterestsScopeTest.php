@@ -296,6 +296,7 @@ it('logs each out-of-scope id once, as a list, with the entry and collection', f
 });
 
 it('refuses as a validation error at each field that holds a refused selection (UAMS-Web/aether-clinical#389)', function (array $selected, array $fields): void {
+    /** @var list<string> $fields */
     $listener = specialInterestsListener(['svc-a', 'cond-a']);
     $event = specialInterestsSavingEvent('people', $selected);
 
@@ -303,7 +304,7 @@ it('refuses as a validation error at each field that holds a refused selection (
 
     expect($refusal->status)->toBe(422)
         ->and(array_keys($refusal->errors()))->toBe($fields)
-        ->and($refusal->errors()[$fields[0]][0])->toStartWith('A Special Interest must be a condition or service');
+        ->and($refusal->validator->errors()->first($fields[0]))->toStartWith('A Special Interest must be a condition or service');
 })->with([
     'a condition' => [['cond-x', 'svc-a'], ['special_interest_clinical_conditions']],
     'a service' => [['cond-a', 'svc-x'], ['special_interest_clinical_services']],
