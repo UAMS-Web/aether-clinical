@@ -118,7 +118,7 @@ it('fails, rather than returning no codes, when the registry cannot be read', fu
 ]);
 
 it('keeps the cause of a failed connection', function (): void {
-    Http::fake(['*' => fn () => throw new ConnectionException('timed out')]);
+    Http::fake(['*' => fn (): never => throw new ConnectionException('timed out')]);
 
     try {
         nppesCodes();
