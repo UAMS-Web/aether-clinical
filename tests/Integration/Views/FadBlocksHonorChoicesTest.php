@@ -416,3 +416,98 @@ it('lists the providers the providers block selects', function (array $choices, 
         yield "$layout, a filter that selects nothing and a chosen provider" => [['regions' => ['regions::nowhere'], 'providers' => ['person-birch']], ['Pat Birch'], $layout];
     }
 });
+
+it('lists what the special interest fields select (UAMS-Web/aether-clinical#382)', function (string $block, array $choices, array $expected): void {
+    // Give a location and a provider a condition, a service or both
+    foreach (['location-alder', 'person-ash'] as $id) {
+        $entry = mustBe(Entry::class, EntryFacade::find($id), 'the entry');
+        $entry->set('special_interest_clinical_conditions', ['cond-asthma']);
+        $entry->saveQuietly();
+    }
+
+    foreach (['location-birch', 'person-birch'] as $id) {
+        $entry = mustBe(Entry::class, EntryFacade::find($id), 'the entry');
+        $entry->set('special_interest_clinical_services', ['svc-surgery']);
+        $entry->saveQuietly();
+    }
+
+    foreach (['location-cedar', 'person-cedar'] as $id) {
+        $entry = mustBe(Entry::class, EntryFacade::find($id), 'the entry');
+        $entry->set('special_interest_clinical_conditions', ['cond-asthma']);
+        $entry->set('special_interest_clinical_services', ['svc-surgery']);
+        $entry->saveQuietly();
+    }
+
+    $names = $block === 'uamsweb_block_fad_providers' ? FAD_CHOICES_PROVIDERS : FAD_CHOICES_LOCATIONS;
+
+    expect(fadChoicesListed($block, $choices, $names))->toBe($expected);
+})->with([
+    'locations, a condition' => ['uamsweb_block_fad_locations', ['special_interest_clinical_conditions' => ['cond-asthma']], ['Alder', 'Cedar']],
+    'locations, a service' => ['uamsweb_block_fad_locations', ['special_interest_clinical_services' => ['svc-surgery']], ['Birch', 'Cedar']],
+    'locations, both' => ['uamsweb_block_fad_locations', ['special_interest_clinical_conditions' => ['cond-asthma'], 'special_interest_clinical_services' => ['svc-surgery']], ['Cedar']],
+    'providers, a condition' => ['uamsweb_block_fad_providers', ['special_interest_clinical_conditions' => ['cond-asthma']], ['Pat Ash', 'Pat Cedar']],
+    'providers, a service' => ['uamsweb_block_fad_providers', ['special_interest_clinical_services' => ['svc-surgery']], ['Pat Birch', 'Pat Cedar']],
+    'providers, both' => ['uamsweb_block_fad_providers', ['special_interest_clinical_conditions' => ['cond-asthma'], 'special_interest_clinical_services' => ['svc-surgery']], ['Pat Cedar']],
+]);
+
+/**
+ * A saved, published Area of Expertise or clinical resource.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function fadChoicesEntry(string $collection, string $blueprint, string $id, string $title, array $data): Entry
+{
+    /** @var Entry $entry */
+    $entry = EntryFacade::make();
+    $entry->collection($collection);
+    $entry->blueprint($blueprint);
+    $entry->id($id);
+    $entry->slug($id);
+    $entry->data(array_merge(['title' => $title, 'editors_only' => false], $data));
+    $entry->saveQuietly();
+
+    return $entry;
+}
+
+describe('the Areas of Expertise and Clinical Resources blocks (UAMS-Web/aether-clinical#382)', function (): void {
+    beforeEach(function (): void {
+        app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/views');
+        app('statamic.tags')->put('page_builder_block_auto_id', PageBuilderBlockAutoId::class);
+
+        /** @var Collection $resources */
+        $resources = CollectionFacade::make('clinical_resources');
+        $resources->save();
+
+        fadChoicesEntry('clinical_expertise', 'clinical_expertise', 'exp-heart', 'Heartcare', ['clinical_locations' => ['location-alder', 'location-birch']]);
+        fadChoicesEntry('clinical_expertise', 'clinical_expertise', 'exp-bone', 'Bonecare', ['clinical_locations' => ['location-cedar']]);
+        fadChoicesEntry('clinical_expertise', 'clinical_expertise', 'exp-none', 'Nocare', []);
+
+        fadChoicesEntry('clinical_resources', 'article', 'res-pulse', 'Pulse Article', ['clinical_expertise' => ['exp-heart'], 'clinical_locations' => ['location-alder'], 'clinical_providers' => ['person-ash']]);
+        fadChoicesEntry('clinical_resources', 'article', 'res-joint', 'Joint Article', ['clinical_expertise' => ['exp-bone'], 'clinical_locations' => ['location-cedar'], 'clinical_providers' => ['person-cedar']]);
+        fadChoicesEntry('clinical_resources', 'article', 'res-loose', 'Loose Article', []);
+    });
+
+    it('lists the areas the Areas of Expertise block selects', function (array $choices, array $expected): void {
+        expect(fadChoicesListed('uamsweb_block_fad_expertise', $choices, ['Bonecare', 'Heartcare', 'Nocare']))->toBe($expected);
+    })->with([
+        'no choice' => [[], ['Bonecare', 'Heartcare', 'Nocare']],
+        'a picked area' => [['expertise' => ['exp-none']], ['Nocare']],
+        'a location' => [['clinical_locations' => ['location-cedar']], ['Bonecare']],
+        'a region' => [['regions' => ['regions::south']], ['Heartcare']],
+        'a location and a region' => [['clinical_locations' => ['location-alder', 'location-cedar'], 'regions' => ['regions::south']], []],
+        'a filter and a picked area' => [['clinical_locations' => ['location-cedar'], 'expertise' => ['exp-none']], ['Bonecare', 'Nocare']],
+        'a filter that selects nothing' => [['regions' => ['regions::nowhere']], []],
+    ]);
+
+    it('lists the resources the Clinical Resources block selects', function (array $choices, array $expected): void {
+        expect(fadChoicesListed('uamsweb_block_fad_clinical_resources', $choices, ['Joint Article', 'Loose Article', 'Pulse Article']))->toBe($expected);
+    })->with([
+        'no choice' => [[], ['Joint Article', 'Loose Article', 'Pulse Article']],
+        'a picked resource' => [['clinical_resources' => ['res-loose']], ['Loose Article']],
+        'an area of expertise' => [['expertise' => ['exp-bone']], ['Joint Article']],
+        'a location' => [['clinical_locations' => ['location-alder']], ['Pulse Article']],
+        'a provider' => [['providers' => ['person-cedar']], ['Joint Article']],
+        'an area and a location' => [['expertise' => ['exp-bone'], 'clinical_locations' => ['location-alder']], []],
+        'a filter and a picked resource' => [['providers' => ['person-ash'], 'clinical_resources' => ['res-loose']], ['Loose Article', 'Pulse Article']],
+    ]);
+});

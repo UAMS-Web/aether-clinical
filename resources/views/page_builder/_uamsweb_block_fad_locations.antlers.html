@@ -38,6 +38,8 @@
 				fad_types="{{ location_types | pluck:'id' | implode:',' }}"
 				fad_regions="{{ regions | pluck:'id' | implode:',' }}"
 				fad_expertise="{{ expertise | pluck:'id' | implode:',' }}"
+				fad_conditions="{{ special_interest_clinical_conditions | pluck:'id' | implode:',' }}"
+				fad_services="{{ special_interest_clinical_services | pluck:'id' | implode:',' }}"
 			}}
 				{{ if no_results }}
 					{{ partial:clinical_locations/list_body }}
@@ -73,6 +75,8 @@
 				fad_types="{{ location_types | pluck:'id' | implode:',' }}"
 				fad_regions="{{ regions | pluck:'id' | implode:',' }}"
 				fad_expertise="{{ expertise | pluck:'id' | implode:',' }}"
+				fad_conditions="{{ special_interest_clinical_conditions | pluck:'id' | implode:',' }}"
+				fad_services="{{ special_interest_clinical_services | pluck:'id' | implode:',' }}"
 			}}
 				{{ if no_results }}{{ else }}
 					{{ partial:page_builder/components/fad_location_table :fad_table_items="locations" :fad_table_caption="block_heading" :fad_table_columns="table_columns"
@@ -88,6 +92,8 @@
 				fad_types="{{ location_types | pluck:'id' | implode:',' }}"
 				fad_regions="{{ regions | pluck:'id' | implode:',' }}"
 				fad_expertise="{{ expertise | pluck:'id' | implode:',' }}"
+				fad_conditions="{{ special_interest_clinical_conditions | pluck:'id' | implode:',' }}"
+				fad_services="{{ special_interest_clinical_services | pluck:'id' | implode:',' }}"
 			}}
 				{{ partial:clinical_locations/list_body fad_facet="true" }}
 			{{ /collection:clinical_locations }}
