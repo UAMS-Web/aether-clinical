@@ -84,7 +84,7 @@ it('shows no link for a location with neither coordinates nor address', function
     expect(renderDirectionsLink([]))->toBe('');
 });
 
-it('keeps the profile action bar\'s Get Directions for coordinates with no address', function (): void {
+it("keeps the profile action bar's Get Directions for coordinates with no address", function (): void {
     $html = trim((string) Antlers::parse('{{ partial:clinical_locations/action_bar :name="title" }}', [
         'title' => 'Downtown Clinic',
         'is_mobile_unit' => false,
