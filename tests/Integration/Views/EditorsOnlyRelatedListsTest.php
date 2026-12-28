@@ -58,6 +58,7 @@ it('leaves an Editors Only related entry out of the list', function (string $tem
     'resource page, locations' => ['{{ partial:clinical_resources/related }}', 'clinical_locations', []],
     'resource page, areas' => ['{{ partial:clinical_resources/related }}', 'clinical_expertise', []],
     'location page, areas' => ['{{ partial:clinical_locations/show }}', 'expertise', []],
+    'location page, related locations' => ['{{ partial:clinical_locations/show }}', 'related_locations', []],
     'provider profile, areas' => ['{{ partial:people/provider/profile }}', 'expertise', []],
     'provider profile, locations' => ['{{ partial:people/provider/profile }}', 'clinical_locations', []],
     'provider profile, primary location' => ['{{ partial:people/provider/primary_location }}', 'clinical_locations', []],
