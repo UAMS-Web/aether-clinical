@@ -68,9 +68,9 @@
 				<label class="sr-only" for="aoe-filter-patient-types">Patient Type</label>
 				<select id="aoe-filter-patient-types" class="form-control" data-fad-facet="patient_types" x-model="filters.patient_types">
 					<option value="">Any Patient Type</option>
-					{{ collection:patient_types site="default" sort="title:asc" }}
+					{{ clinical_entry_options from="patient_types" site="default" }}
 						<option value="{{ slug }}">{{ title | sanitize }}</option>
-					{{ /collection:patient_types }}
+					{{ /clinical_entry_options }}
 				</select>
 			</div>
 		{{ /if }}

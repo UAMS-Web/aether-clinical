@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\View\FileViewFinder;
 use UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseSectionResolver;
-use UAMSWeb\Aether\Clinical\Http\Controllers\ClinicalExpertiseSectionController;
+use UAMSWeb\Aether\Clinical\Http\Controllers\EntrySectionController;
 
 /**
  * The clinical templates, the search cards and the expertise section route are served from the
@@ -36,10 +36,10 @@ function servedViewNames(): array
     return $names;
 }
 
-it('serves the 41 clinical templates under their own names', function (): void {
+it('serves the 42 clinical templates under their own names', function (): void {
     $names = servedViewNames();
 
-    expect($names)->toHaveCount(41)
+    expect($names)->toHaveCount(42)
         ->and(array_filter($names, fn (string $name): bool => ! View::exists($name)))->toBe([]);
 });
 
@@ -80,7 +80,7 @@ it('routes the expertise sections at the same URL pattern as before', function (
     // Find the section route among the registered routes
     $found = null;
     foreach (Route::getRoutes()->getRoutes() as $route) {
-        if ($route->uri() === '{entry}/{section}' && $route->getActionName() === ClinicalExpertiseSectionController::class) {
+        if ($route->uri() === '{entry}/{section}' && $route->getActionName() === EntrySectionController::class) {
             $found = $route;
         }
     }

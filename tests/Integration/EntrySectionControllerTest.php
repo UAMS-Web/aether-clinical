@@ -13,7 +13,8 @@ use Statamic\Http\Controllers\FrontendController;
 use Statamic\Sites\Site as SiteContract;
 use Statamic\View\View;
 use UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseSectionResolver;
-use UAMSWeb\Aether\Clinical\Http\Controllers\ClinicalExpertiseSectionController;
+use UAMSWeb\Aether\Clinical\Http\Controllers\EntrySectionController;
+use UAMSWeb\Aether\Clinical\Sections\SectionStrategies;
 
 uses(MockeryPHPUnitIntegration::class);
 
@@ -23,9 +24,9 @@ uses(MockeryPHPUnitIntegration::class);
  * so it must render only published, publicly-visible AoE entries (everything else
  * delegates to the normal front end). These pin that gate with a mocked entry.
  *
- * @covers \UAMSWeb\Aether\Clinical\Http\Controllers\ClinicalExpertiseSectionController
+ * @covers \UAMSWeb\Aether\Clinical\Http\Controllers\EntrySectionController
  *
- * @command  vendor/bin/pest tests/Integration/ClinicalExpertiseSectionControllerTest.php
+ * @command  vendor/bin/pest tests/Integration/EntrySectionControllerTest.php
  */
 
 /**
@@ -41,12 +42,12 @@ function gateEntry(string $status, array $values = []): Entry
     return $entry;
 }
 
-function sectionController(): ClinicalExpertiseSectionController
+function sectionController(): EntrySectionController
 {
     /** @var ClinicalExpertiseSectionResolver&MockInterface $resolver */
-    $resolver = Mockery::mock(ClinicalExpertiseSectionResolver::class);
+    $resolver = Mockery::mock(ClinicalExpertiseSectionResolver::class)->makePartial();
 
-    return new ClinicalExpertiseSectionController($resolver);
+    return new EntrySectionController(new SectionStrategies($resolver));
 }
 
 it('renders a published, publicly-visible AoE entry', function (): void {
@@ -94,13 +95,13 @@ function sectionControllerFrontEnd(int $times): void
  *
  * @param  array<string, mixed>|null  $payload
  */
-function sectionControllerResolving(?array $payload, bool $asked = true): ClinicalExpertiseSectionController
+function sectionControllerResolving(?array $payload, bool $asked = true): EntrySectionController
 {
     /** @var ClinicalExpertiseSectionResolver&MockInterface $resolver */
-    $resolver = Mockery::mock(ClinicalExpertiseSectionResolver::class);
+    $resolver = Mockery::mock(ClinicalExpertiseSectionResolver::class)->makePartial();
     $resolver->shouldReceive('resolve')->times($asked ? 1 : 0)->with(Mockery::type(Entry::class), 'providers')->andReturn($payload);
 
-    return new ClinicalExpertiseSectionController($resolver);
+    return new EntrySectionController(new SectionStrategies($resolver));
 }
 
 it('renders a resolved section of a renderable entry, in the section template under the site layout', function (string $uri): void {

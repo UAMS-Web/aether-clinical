@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
-use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Query\Builder;
 use UAMSWeb\Aether\Clinical\Scopes\ExpertiseByAssociatedOntologySearch;
@@ -35,9 +34,9 @@ beforeEach(function (): void {
 /**
  * Stub the three lookups, in the order the scope runs them.
  *
- * @param  list<Entry>  $conditions
- * @param  list<Entry>  $services
- * @param  list<Entry>  $areas
+ * @param  list<array{id: int|string, data: array<string, mixed>}>  $conditions
+ * @param  list<array{id: int|string, data: array<string, mixed>}>  $services
+ * @param  list<array{id: int|string, data: array<string, mixed>}>  $areas
  */
 function expertiseOntologyStubLookups(array $conditions, array $services, array $areas = []): void
 {
@@ -45,7 +44,14 @@ function expertiseOntologyStubLookups(array $conditions, array $services, array 
     foreach (['clinical_expertise' => $areas, 'clinical_conditions' => $conditions, 'clinical_services' => $services] as $collection => $entries) {
         $lookup = Mockery::mock();
         $lookup->shouldReceive('where')->once()->with('collection', $collection)->andReturnSelf();
-        $lookup->shouldReceive('get')->once()->andReturn(collect($entries));
+        $lookup->shouldReceive('where')->once()->with('published', true)->andReturnSelf();
+        foreach (['title', 'alternate_name', 'searchable'] as $column) {
+            $values = [];
+            foreach ($entries as $entry) {
+                $values[$entry['id']] = $entry['data'][$column] ?? null;
+            }
+            $lookup->shouldReceive('pluck')->once()->with('data->'.$column, 'id')->andReturn(collect($values));
+        }
         $lookups[] = $lookup;
     }
 
@@ -53,18 +59,14 @@ function expertiseOntologyStubLookups(array $conditions, array $services, array 
 }
 
 /**
- * An ontology entry double.
+ * The indexed values of one ontology entry.
  *
  * @param  array<string, mixed>  $data
+ * @return array{id: int|string, data: array<string, mixed>}
  */
-function expertiseOntologyEntry(mixed $id, array $data, bool $published = true): Entry
+function expertiseOntologyEntry(int|string $id, array $data): array
 {
-    $entry = Mockery::mock(Entry::class);
-    $entry->shouldReceive('published')->andReturn($published);
-    $entry->shouldReceive('id')->andReturn($id);
-    $entry->shouldReceive('get')->andReturnUsing(fn (string $key): mixed => $data[$key] ?? null);
-
-    return $entry;
+    return ['id' => $id, 'data' => $data];
 }
 
 /**
@@ -224,19 +226,17 @@ it('matches an alternate name when the title is not a string', function (): void
     expect(expertiseOntologyOverlaps('knee'))->toBe(['clinical_conditions' => ['condition-a']]);
 });
 
-it('skips an entry that is unpublished, opted out of search, unmatched, or without a string id', function (): void {
+it('skips an entry that is opted out of search or unmatched, and gives every id as a string', function (): void {
     expertiseOntologyStubLookups(
         [
-            expertiseOntologyEntry('draft', ['title' => 'Knee draft'], published: false),
             expertiseOntologyEntry('opted-out', ['title' => 'Knee hidden', 'searchable' => false]),
             expertiseOntologyEntry('unmatched', ['title' => 'Asthma']),
-            expertiseOntologyEntry(42, ['title' => 'Knee integer id']),
-            expertiseOntologyEntry(null, ['title' => 'Knee no id']),
             expertiseOntologyEntry('opted-in', ['title' => 'Knee shown', 'searchable' => true]),
             expertiseOntologyEntry('null-toggle', ['title' => 'Knee default', 'searchable' => null]),
+            expertiseOntologyEntry(42, ['title' => 'Knee numbered']),
         ],
         [],
     );
 
-    expect(expertiseOntologyOverlaps('knee'))->toBe(['clinical_conditions' => ['opted-in', 'null-toggle']]);
+    expect(expertiseOntologyOverlaps('knee'))->toBe(['clinical_conditions' => ['opted-in', 'null-toggle', '42']]);
 });

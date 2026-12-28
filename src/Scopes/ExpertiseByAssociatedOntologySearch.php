@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Scopes;
 
-use Statamic\Entries\Entry;
-use Statamic\Entries\EntryCollection;
+use Illuminate\Support\Collection;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Query\Builder;
 use Statamic\Query\Scopes\Scope;
@@ -156,26 +155,29 @@ class ExpertiseByAssociatedOntologySearch extends Scope
             'collection',
             $collection
         );
+        $query->where('published', true);
 
-        /** @var EntryCollection<int, Entry> $entries */
-        $entries = $query->get();
+        // Read each column from its index, keyed by entry id, so no entry is loaded. The
+        // `data->` names index the stored value: the plain `searchable` index turns a missing toggle into false.
+        /** @var Collection<array-key, mixed> $titles */
+        $titles = $query->pluck('data->title', 'id');
+        /** @var Collection<array-key, mixed> $alternateNames */
+        $alternateNames = $query->pluck('data->alternate_name', 'id');
+        /** @var Collection<array-key, mixed> $searchable */
+        $searchable = $query->pluck('data->searchable', 'id');
 
-        // Collect the ids of published, searchable entries whose title or alternate
-        // name matches.
+        // Collect the ids of searchable entries whose title or alternate name matches.
         $ids = [];
-        foreach ($entries as $entry) {
+        foreach ($titles as $id => $title) {
             if (
-                $entry->published()
-                && $this->isSearchable($entry)
+                $this->isSearchable($searchable->get($id))
                 && $this->entryMatches(
-                    $entry,
+                    $title,
+                    $alternateNames->get($id),
                     $needle
                 )
             ) {
-                $id = $entry->id();
-                if (\is_string($id)) {
-                    $ids[] = $id;
-                }
+                $ids[] = (string) $id;
             }
         }
 
@@ -189,27 +191,28 @@ class ExpertiseByAssociatedOntologySearch extends Scope
      * explicitly `false`; a missing/null value keeps the established default
      * (searchable), so existing entries are unaffected.
      *
-     * @param  Entry  $entry  The Area of Expertise, condition or service entry.
+     * @param  mixed  $toggle  The entry's indexed `searchable` value.
      * @return bool True when the entry may surface an Area of Expertise.
      */
-    private function isSearchable(Entry $entry): bool
+    private function isSearchable(mixed $toggle): bool
     {
-        return $entry->get('searchable') !== false;
+        return $toggle !== false;
     }
 
     /**
      * Whether an entry's title or any alternate-name row contains the needle.
      *
-     * @param  Entry  $entry  The Area of Expertise, condition or service entry.
+     * @param  mixed  $title  The entry's indexed title.
+     * @param  mixed  $alternateName  The entry's indexed `alternate_name` rows.
      * @param  string  $needle  The lower-cased search term.
      * @return bool True when the entry matches.
      */
     private function entryMatches(
-        Entry $entry,
+        mixed $title,
+        mixed $alternateName,
         string $needle
     ): bool {
         // Title match (case-insensitive substring).
-        $title = $entry->get('title');
         if (
             \is_string($title)
             && \str_contains(
@@ -222,7 +225,7 @@ class ExpertiseByAssociatedOntologySearch extends Scope
 
         // Alternate-name match over the flattened replicator rows.
         $alternateNames = ReplicatorSetFlattener::flatten(
-            $entry->get('alternate_name'),
+            $alternateName,
             ['text']
         );
 
