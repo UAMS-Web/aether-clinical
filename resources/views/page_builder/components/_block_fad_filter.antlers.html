@@ -130,9 +130,9 @@
 						    fadFilter engine prunes any option no rendered card carries. The first alternate
 						    name follows the title in parentheses, as in the provider directory's own
 						    filter (UAMS-Web/uams-statamic#72). #}}
-						{{ collection:clinical_expertise editors_only:isnt="true" sort="title:asc" }}
+						{{ clinical_entry_options from="clinical_expertise" hide_editors_only="true" }}
 							<option value="{{ slug }}">{{ title | sanitize }}{{ if alternate_name }}{{ $first_alternate_name = alternate_name | pluck('text') | filter_empty | first }}{{ if $first_alternate_name }} ({{ $first_alternate_name | strip_tags | sanitize | trim }}){{ /if }}{{ /if }}</option>
-						{{ /collection:clinical_expertise }}
+						{{ /clinical_entry_options }}
 					</select>
 				</div>
 			{{ /if }}
