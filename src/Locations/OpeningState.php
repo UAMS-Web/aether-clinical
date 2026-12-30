@@ -24,13 +24,18 @@ final readonly class OpeningState
      * Whether the location is announced for a date after today.
      *
      * @param  mixed  $announced  The answer to whether the location opens on a future date.
-     * @param  mixed  $date  The opening date, as a date or a stored `Y-m-d` string.
+     * @param  mixed  $date  The opening date, as a date, a timestamp or a stored `Y-m-d` string.
      */
     public static function isAhead(mixed $announced, mixed $date): bool
     {
         // The question has to be answered Yes before the date counts
         if (! $announced) {
             return false;
+        }
+
+        // An unquoted date written by hand or by an import parses from YAML as a timestamp
+        if (is_int($date)) {
+            $date = Carbon::createFromTimestamp($date, 'UTC');
         }
 
         if ($date instanceof DateTimeInterface) {

@@ -751,6 +751,7 @@ it('offers no appointment while no listed location takes bookings', function ():
 });
 
 it('offers an appointment when one listed location takes bookings, whichever is first', function (array $other): void {
+    /** @var array<string, mixed> $other */
     appointmentLocation('annex', data: unopenedAnswers());
     appointmentLocation('sickbay', data: $other);
 
@@ -775,4 +776,30 @@ it('offers the appointment again on the opening date', function (): void {
 
 it('leaves a provider with no listed location as before', function (): void {
     expect(eligibleAt([]))->toBeTrue();
+});
+
+it('reads a stored opening date in each shape an entry file can give it', function (mixed $date): void {
+    appointmentLocation('annex', data: unopenedAnswers(['opening_date' => $date]));
+
+    config(['statamic.system.display_timezone' => 'UTC']);
+    $this->travelTo(Carbon::parse('2026-08-01 12:00:00', 'UTC'));
+
+    // Opening today: bookable
+    expect(eligibleAt(['annex']))->toBeTrue();
+
+    $this->travelTo(Carbon::parse('2026-07-31 12:00:00', 'UTC'));
+    expect(eligibleAt(['annex']))->toBeFalse();
+})->with([
+    'a date string' => ['2026-08-01'],
+    'a date and time string' => ['2026-08-01 00:00'],
+    'a timestamp, as an unquoted YAML date parses' => [1785542400],
+]);
+
+it('compares the whole day of a stored date and time', function (): void {
+    appointmentLocation('annex', data: unopenedAnswers(['opening_date' => '2026-08-05 00:00']));
+
+    config(['statamic.system.display_timezone' => 'UTC']);
+    $this->travelTo(Carbon::parse('2026-08-01 12:00:00', 'UTC'));
+
+    expect(eligibleAt(['annex']))->toBeFalse();
 });
