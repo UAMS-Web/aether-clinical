@@ -19,7 +19,8 @@
 	      The address, parent ("Part of …"), and contact-number precedence mirror
 	      `clinical_locations/card` (UAMS-Web/uams-statamic-archive#1465 / UAMS-Web/uams-statamic-archive#1185 / UAMS-Web/uams-statamic-archive#1167) - the shared number wins,
 	      then the dedicated appointment number, then the general-information line. This
-	      is the LOCATION's own number, unlike the system appointment line in the CTA
+	      is the LOCATION's own number (without the appointment number while the location is not
+	      open and not accepting appointments, UAMS-Web/aether-clinical#431), unlike the system appointment line in the CTA
 	      above it.
 
 	      Antlers is raw by default, so every editor-controlled string here is
@@ -43,7 +44,8 @@
 					{{ $primary_region = resolved_state }}
 
 					{{ $primary_shared_number = shared_phone_number ? shared_phone : '' }}
-					{{ $primary_phone = $primary_shared_number ? $primary_shared_number : ( phone_appointment_new ? phone_appointment_new : phone ) }}
+					{{ $primary_appointment_number = {location_opening:booking_closed} ? '' : phone_appointment_new }}
+					{{ $primary_phone = $primary_shared_number ? $primary_shared_number : ( $primary_appointment_number ? $primary_appointment_number : phone ) }}
 
 					<p class="primary-location-address"{{ if ! is_mobile_unit }} itemscope itemtype="https://schema.org/PostalAddress"{{ /if }}>
 						<strong class="primary-location-name">{{ $primary_location_name | sanitize }}</strong><br>

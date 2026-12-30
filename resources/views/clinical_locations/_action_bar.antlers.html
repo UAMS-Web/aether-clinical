@@ -19,7 +19,8 @@
 	      - `show_parking`: true on a location profile, which has the Parking section to jump to.
 
 	      The Call number is the one the location card shows: `shared_phone` when the shared
-	      number is on, then `phone_appointment_new`, then `phone`.
+	      number is on, then `phone_appointment_new`, then `phone`. While the location is not open
+	      and not accepting appointments, `phone_appointment_new` is skipped.
 
 	      Antlers is raw by default, so every editor-controlled string is `sanitize`d.
 #}}
@@ -27,7 +28,8 @@
 {{ $has_directions = ($directions_point || resolved_street_address || resolved_city || resolved_state || resolved_postal_code) && ! is_mobile_unit }}
 {{ $has_parking = show_parking && (resolved_parking_facility_name || resolved_parking_instructions || resolved_directions_from_parking) }}
 {{ $shared_number = shared_phone_number ? shared_phone : '' }}
-{{ $call_number = $shared_number ? $shared_number : ( phone_appointment_new ? phone_appointment_new : phone ) }}
+{{ $appointment_number = {location_opening:booking_closed} ? '' : phone_appointment_new }}
+{{ $call_number = $shared_number ? $shared_number : ( $appointment_number ? $appointment_number : phone ) }}
 {{ if appointment_href || $call_number || $has_directions || $has_parking }}
 	<div class="profile-action-bar btn-container">
 		{{ if appointment_href }}

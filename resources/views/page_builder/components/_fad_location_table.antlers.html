@@ -4,7 +4,7 @@
 
 	Pass `fad_table_items` (the collection result), `fad_table_caption` (the block heading, the table's visually hidden caption and so its accessible name) and `fad_table_columns` (the block's `table_columns` value: any of `general_phone`, `appointment_phone` and `fax`). Each chosen option adds one column, in that order. A location with no value for a column gets an empty cell, never a placeholder.
 
-	The numbers resolve as the location profile resolves them (`clinical_locations/_profile_details`): when `shared_phone_number` is on, the single `shared_phone` is both the information and the appointments number; otherwise the separate `phone` and `phone_appointment_new` apply. Numbers are `tel:` links formatted by `format_phone`. The fax number is not a link, as on the profile, and carries the profile's purpose label (Referrals Fax when `takes_referrals` is on, otherwise Records Fax) beside it. The profile shows no other appointment number: the Arkansas Children's primary and specialty numbers have no display there, so they have none here.
+	The numbers resolve as the location profile resolves them (`clinical_locations/_profile_details`): when `shared_phone_number` is on, the single `shared_phone` is both the information and the appointments number; otherwise the separate `phone` and `phone_appointment_new` apply. Numbers are `tel:` links formatted by `format_phone`. The fax number is not a link, as on the profile, and carries the profile's purpose label (Referrals Fax when `takes_referrals` is on, otherwise Records Fax) beside it. The profile shows no other appointment number: the Arkansas Children's primary and specialty numbers have no display there, so they have none here. A location that is not open and not accepting appointments has an empty appointments cell (UAMS-Web/aether-clinical#431).
 
 	Pagination takes `fad_table_paginate`, `fad_table_per_page` and `fad_table_namespace` and behaves as it does in `fad_provider_table`, through the shared `fad_table_pager_script` partial. Editor-controlled text is escaped with `sanitize` because Antlers output is raw by default.
 	@set page.page_builder.uamsweb_block_fad_locations
@@ -40,7 +40,7 @@
 			{{ fad_table_items }}
 				{{ $shared_number = shared_phone_number ? shared_phone : '' }}
 				{{ $display_info_phone = $shared_number ? $shared_number : phone }}
-				{{ $display_appointment_phone = $shared_number ? $shared_number : phone_appointment_new }}
+				{{ $display_appointment_phone = {location_opening:booking_closed} ? '' : ($shared_number ? $shared_number : phone_appointment_new) }}
 				<tr{{ if fad_table_paginate }} data-fad-row{{ /if }}>
 					<th scope="row"><a href="{{ url }}">{{ title | sanitize }}</a></th>
 					{{ if $show_information }}<td>{{ if $display_info_phone }}<a href="tel:{{ $display_info_phone | sanitize }}">{{ $display_info_phone | format_phone | sanitize }}</a>{{ /if }}</td>{{ /if }}

@@ -182,3 +182,12 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 
 **Companion.** `UAMS-Web/aether-clinical#339`, with the build in `UAMS-Web/aether-clinical#341`.
 
+## 2026-12-30: A location that is not open and not accepting appointments hides its booking details everywhere (UAMS-Web/aether-clinical#430)
+
+**Decision.** While a location's opening date is ahead and it is not accepting appointments, the appointment number and the text on setting up an appointment are hidden on the profile, on location cards and in location tables. The general number stays and takes over the Call links. Everything comes back on the opening date.
+
+**Why.** One rule applies everywhere, and an editor fills the fields in once.
+
+**Rejected.** Hiding them on the location's own page only, because cards and tables would still show the number. Leaving the page as it is, because it can contradict its own notice.
+
+**Companion.** [UAMS-Web/aether-clinical#430](https://github.com/UAMS-Web/aether-clinical/issues/430); built in UAMS-Web/aether-clinical#431.
