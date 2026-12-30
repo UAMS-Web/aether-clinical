@@ -13,11 +13,13 @@ use Statamic\Taxonomies\LocalizedTerm;
  * Antlers tag: the chosen `drugs` terms as schema.org `Drug` nodes, for the `drug`, `affectedBy`,
  * `possibleTreatment` and `secondaryPrevention` properties (UAMS-Web/aether-clinical#414, #415, #416).
  *
- * Pass the terms field as `terms`: `{{ schema_drugs :terms="schema_drugs" }}`. The output is a JSON
+ * The tag is not named after a field: Antlers reads a name that is a variable as that variable.
+ *
+ * Pass the terms field as `terms`: `{{ drug_nodes :terms="schema_drugs" }}`. The output is a JSON
  * array, or empty when no term is chosen, so the property is left out. An empty value of a term
  * is left out of its node.
  */
-final class SchemaDrugs extends Tags
+final class DrugNodes extends Tags
 {
     /**
      * Term field handle to `Drug` property, in emit order.

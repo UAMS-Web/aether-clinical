@@ -50,7 +50,7 @@ it('has no inline drug rows, and keeps the treatment relationships', function ()
  */
 function schemaDrugs(array $terms): string
 {
-    return (string) Antlers::parse('{{ schema_drugs :terms="chosen" }}', ['chosen' => $terms], true);
+    return (string) Antlers::parse('{{ drug_nodes :terms="chosen" }}', ['chosen' => $terms], true);
 }
 
 it('names each chosen drug with its names, status and RxCUI', function (): void {
@@ -69,3 +69,12 @@ it('emits nothing when no drug is chosen', function (): void {
     expect(schemaDrugs([]))->toBe('')
         ->and(schemaDrugs([['name' => ' ']]))->toBe('');
 });
+
+it('runs as a tag where the entry holds the drug fields, as a schema template renders it', function (string $field): void {
+    $terms = [['name' => 'Advil']];
+    $context = ['schema_drugs' => $terms, $field => $terms];
+
+    $json = (string) Antlers::parse('{{ drug_nodes :terms="'.$field.'" }}', $context, true);
+
+    expect(json_decode($json, true, flags: JSON_THROW_ON_ERROR))->toBe([['@type' => 'Drug', 'name' => 'Advil']]);
+})->with(['schema_drugs', 'schema_affected_by', 'schema_possible_treatment_drugs', 'schema_secondary_prevention_drugs']);
