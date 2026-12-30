@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Statamic\Entries\Entry as EntryInstance;
 use Statamic\Exceptions\NotFoundHttpException;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
+use Statamic\StaticCaching\Cacher;
 use UAMSWeb\Aether\Clinical\Tests\TestCase;
 
 /**
@@ -156,4 +158,21 @@ it('leaves an address something else answers', function (): void {
     NotFoundHttpException::renderUsing(fn (): null => null);
 
     expect(retiredAnswer('/condition/angina')[1])->toBe('/expertise');
+});
+
+it('follows a change of areas with a page cache on', function (): void {
+    config()->set('statamic.static_caching.strategy', 'half');
+    retiredArea('heart');
+    retiredArea('lung');
+    $entry = retiredEntry('clinical_conditions', 'angina', ['clinical_expertise' => ['heart']]);
+
+    expect(retiredAnswer('/condition/angina')[1])->toBe('/expertise/heart');
+
+    // The cacher holds the 404 the address was computed over, so the cache is in play
+    expect(app(Cacher::class)->hasCachedPage(Request::create('http://localhost/condition/angina')))->toBeTrue();
+
+    // Saved quietly, so nothing clears the cached page for the address
+    $entry->set('clinical_expertise', ['lung'])->saveQuietly();
+
+    expect(retiredAnswer('/condition/angina')[1])->toBe('/expertise/lung');
 });
