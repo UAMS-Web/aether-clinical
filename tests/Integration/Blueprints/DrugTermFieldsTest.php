@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 use Illuminate\Support\Arr;
 use Statamic\Facades\Antlers;
+use Statamic\Facades\Taxonomy;
+use Statamic\Facades\Term;
 use Statamic\Facades\YAML;
+use Statamic\Fields\Field;
+use Statamic\Fields\Value;
+use Statamic\Fieldtypes\Terms;
 
 /**
  * The `drugs` term fields of treatments, conditions and medical tests and their structured data
@@ -78,3 +83,15 @@ it('runs as a tag where the entry holds the drug fields, as a schema template re
 
     expect(json_decode($json, true, flags: JSON_THROW_ON_ERROR))->toBe([['@type' => 'Drug', 'name' => 'Advil']]);
 })->with(['schema_drugs', 'schema_affected_by', 'schema_possible_treatment_drugs', 'schema_secondary_prevention_drugs']);
+
+it('reads real terms from the augmented value of a terms field', function (): void {
+    Taxonomy::make('drugs')->save();
+    Term::make()->taxonomy('drugs')->slug('advil')->data(['title' => 'Advil', 'rxcui' => '5640'])->save();
+
+    $fieldtype = (new Terms)->setField(new Field('schema_drugs', ['type' => 'terms', 'taxonomies' => ['drugs']]));
+    $context = ['schema_drugs' => new Value(['advil'], 'schema_drugs', $fieldtype)];
+
+    $json = (string) Antlers::parse('{{ drug_nodes :terms="schema_drugs" }}', $context, true);
+
+    expect(json_decode($json, true, flags: JSON_THROW_ON_ERROR))->toBe([['@type' => 'Drug', 'name' => 'Advil', 'rxcui' => '5640']]);
+});
