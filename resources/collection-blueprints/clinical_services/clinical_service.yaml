@@ -125,17 +125,32 @@ tabs:
               if:
                 schema_type.selections: 'contains TherapeuticProcedure'
           -
-            handle: schema_drug
-            field: uamsweb_schema.drug
-            config:
+            handle: schema_drugs
+            field:
+              type: terms
+              taxonomies:
+                - drugs
+              mode: select
+              create: false
+              localizable: false
               display: 'Drugs or Medicines Used'
-              instructions: |-
-                Here the term drug is used interchangeably with the term medicine although clinical knowledge makes a clear difference between them.
-
-                For information on the Drug Schema.org type, visit <a href='https://schema.org/Drug' target='_blank'>https://schema.org/Drug</a>.
+              instructions: 'Choose the drugs or medicines this therapy uses.'
               if:
                 schema_type.selections: 'contains TherapeuticProcedure'
                 schema_drug_query: 'equals true'
+          -
+            handle: schema_affected_by
+            field:
+              type: terms
+              taxonomies:
+                - drugs
+              mode: select
+              create: false
+              localizable: false
+              display: 'Drugs That Affect This Test'
+              instructions: 'Choose any drugs that can affect the results of this test.'
+              if:
+                schema_type.selections: 'contains MedicalTest'
       -
         display: 'Identification Schema'
         collapsible: true

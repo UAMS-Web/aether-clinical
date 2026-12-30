@@ -183,6 +183,39 @@ tabs:
               query_scopes:
                 - entries_by_schema_type_medical_therapy
           -
+            handle: schema_drugs
+            field:
+              type: terms
+              taxonomies:
+                - drugs
+              mode: select
+              create: false
+              localizable: false
+              display: 'Drugs'
+              instructions: 'Choose the drugs used for this clinical condition.'
+          -
+            handle: schema_secondary_prevention_drugs
+            field:
+              type: terms
+              taxonomies:
+                - drugs
+              mode: select
+              create: false
+              localizable: false
+              display: 'Secondary Prevention Drugs'
+              instructions: 'Choose any drugs used to prevent reoccurrence of the clinical condition after an initial episode.'
+          -
+            handle: schema_possible_treatment_drugs
+            field:
+              type: terms
+              taxonomies:
+                - drugs
+              mode: select
+              create: false
+              localizable: false
+              display: 'Possible Treatment Drugs'
+              instructions: 'Choose any drugs that are a possible treatment for this clinical condition.'
+          -
             handle: schema_identifying_exam
             field: aether-clinical::uamsweb_common_fad.treatments
             config:

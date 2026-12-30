@@ -72,6 +72,7 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 | `location_modified_hours_notice` | tag | Renders the notice for active modified hours, including closures from the Find a Doc Settings global. Takes `special_hours`. |
 | `clinical_resource_filter:provider_name` | tag | Names the provider the clinical resources archive is filtered to, for the notice above the results. Empty when no provider is requested, the slug names nobody, or that person is unpublished. |
 | `clinical_resource_facets:locations`, `clinical_resource_facets:expertise` | tag | The `slug` and `title` of the published locations or areas of expertise, in title order, for the archive's facets. |
+| `drug_nodes` | tag | The chosen `drugs` terms as schema.org `Drug` nodes; see Drug fields. |
 | `fad_name:<kind>` | tag | The configured name of a kind of item, or the `fallback` text; see Item names. |
 | `ap_style_time` | modifier | Formats a time in AP style. |
 | `clinical_provider_eligible` | modifier | Filters a list of `people` entries to those eligible for a clinical profile, currently searchable, and not marked "Editors Only". |
@@ -200,6 +201,18 @@ The name settings of the `uams_fad_settings` global rename a kind of item where 
 | `conditions`, `treatments` | Their headings, jump links and filter labels |
 
 The `condition_treatment` names have no place yet. Card buttons, empty-list messages and the appointment text keep their built-in words.
+
+## Drug fields
+
+Treatments, conditions and medical tests choose terms of the site's `drugs` taxonomy.
+
+| Field | Where | Shown when |
+| --- | --- | --- |
+| `schema_drugs` | Treatment | The type includes `TherapeuticProcedure` and **Is this a medication procedure?** (`schema_drug_query`) is on |
+| `schema_affected_by` | Treatment | The type includes `MedicalTest` |
+| `schema_drugs`, `schema_possible_treatment_drugs`, `schema_secondary_prevention_drugs` | Condition | Always |
+
+`{{ drug_nodes :terms="<field>" }}` gives a field's terms as a JSON array of schema.org `Drug` nodes, with `name`, `proprietaryName`, `nonProprietaryName`, `prescriptionStatus` and `rxcui` where the term holds them, and nothing when no term is chosen. A schema template of the site puts it under `drug`, `affectedBy`, `possibleTreatment` or `secondaryPrevention`. The inline `schema_drug` rows of earlier releases have no field any more.
 
 ## Scheduled location alerts
 
