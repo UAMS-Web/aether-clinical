@@ -32,7 +32,7 @@
 	<section class="container-fluid p-0 p-xs-8 p-sm-10 person-info bg-white profile-primary-location" data-sectiontitle="Primary Location">
 		<div class="row mx-0 mx-xs-n4 mx-sm-n8">
 			<div class="col-12 p-4 py-xs-0 px-xs-4 px-sm-8">
-				<h2 class="h3">{{ if appointment_context:eligible }}Primary Appointment Location{{ else }}Primary Location{{ /if }}</h2>
+				<h2 class="h3">{{ if appointment_context:eligible }}{{ fad_name:location fallback='Primary Appointment Location' format='Primary Appointment [name]' single='true' }}{{ else }}{{ fad_name:location fallback='Primary Location' format='Primary [name]' single='true' }}{{ /if }}</h2>
 
 				{{ $primary_candidates limit="1" }}
 					{{# Capture the entry url before any asset pair inside can rebind it. #}}
@@ -67,7 +67,7 @@
 					<div class="btn-container">
 						<a class="btn btn-primary" href="{{ $primary_location_url | sanitize_url }}" data-itemtitle="{{ $primary_location_name | strip_tags | sanitize }}" data-categorytitle="View Location">View Location</a>
 						{{ if appointment_context:location_count > 1 }}
-							<a class="btn btn-outline-primary" href="#locations" data-categorytitle="View All Locations">View All Locations</a>
+							<a class="btn btn-outline-primary" href="#locations" data-categorytitle="View All Locations">{{ fad_name:location fallback='View All Locations' format='View All [name]' }}</a>
 						{{ /if }}
 					</div>
 				{{ /$primary_candidates }}

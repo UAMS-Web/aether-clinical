@@ -149,6 +149,7 @@ definitionally
 deinit
 Demoter
 deptweb
+descr
 dialable
 disambiguator
 Disjointness

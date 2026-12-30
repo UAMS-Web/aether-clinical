@@ -24,7 +24,7 @@
 {{ if $block_valid }}
 	{{ partial:page_builder/uamsweb_block_fad
 		fad_block_class="expertise-list"
-		fad_block_title_plural="Areas of Expertise"
+		fad_block_title_plural="{fad_name:expertise fallback='Areas of Expertise'}"
 	}}
 		{{ if clinical_locations || regions }}
 			{{# A filter is set (UAMS-Web/aether-clinical#382): the picked Areas, and those with a location
