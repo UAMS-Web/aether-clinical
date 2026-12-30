@@ -69,7 +69,7 @@ tabs:
         fields:
           -
             handle: digital_source_type
-            field: digital_source_type.digital_source_type_image
+            field: aether-shared::digital_source_type.digital_source_type_image
             config:
               hide_display: true
               fullscreen: false
