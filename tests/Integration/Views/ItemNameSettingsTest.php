@@ -9,6 +9,7 @@ use Statamic\Facades\Antlers;
  * The item name settings of the `uams_fad_settings` global (UAMS-Web/aether-clinical#411).
  *
  * @param  array<string, mixed>  $settings
+ * @param  array<string, mixed>  $context
  */
 function renderFadName(string $template, array $settings, array $context = []): string
 {

@@ -31,7 +31,7 @@ afterEach(function (): void {
 
 /**
  * @param  array<string, mixed>  $settings
- * @param  array<string, mixed>  $context
+ * @param  array<mixed>  $context
  */
 function renderSection(string $partial, array $settings, array $context): string
 {
@@ -42,6 +42,9 @@ function renderSection(string $partial, array $settings, array $context): string
     );
 }
 
+/**
+ * @return list<array<string, mixed>>
+ */
 function oneEntry(): array
 {
     return [['title' => 'One', 'url' => '/one', 'published' => true]];
@@ -56,7 +59,7 @@ dataset('sections', [
 ]);
 
 it('prints the title, introduction and image of a section', function (string $partial, string $kind, string $page, array $context): void {
-    $context = array_map(fn (string $value): array => oneEntry(), $context);
+    $context = array_fill_keys(array_keys($context), oneEntry());
 
     $html = renderSection($partial, [
         "{$kind}_fpage_title_{$page}" => 'Ours <b>',
@@ -70,7 +73,7 @@ it('prints the title, introduction and image of a section', function (string $pa
 })->with('sections');
 
 it('keeps the built-in heading when the title is empty', function (string $partial, string $kind, string $page, array $context): void {
-    $context = array_map(fn (string $value): array => oneEntry(), $context);
+    $context = array_fill_keys(array_keys($context), oneEntry());
 
     $html = renderSection($partial, [], $context);
 
@@ -81,7 +84,7 @@ it('keeps the built-in heading when the title is empty', function (string $parti
 
 /**
  * @param  array<string, mixed>  $settings
- * @param  array<string, mixed>  $context
+ * @param  array<mixed>  $context
  */
 function fadText(array $settings, array $context = []): string
 {
@@ -93,8 +96,6 @@ function fadText(array $settings, array $context = []): string
 }
 
 it('fills the placeholders from the page', function (): void {
-    $title = '[Area of Expertise Title] [Providers] at [the Location Title]';
-
     $settings = ['location_fpage_title_provider' => '[Area of Expertise Title] [Providers]', 'provider_plural_name' => 'Doctors'];
     $atLocation = ['location_fpage_title_provider' => 'At [the Location Title]'];
 
