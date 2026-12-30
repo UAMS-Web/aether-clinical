@@ -14,7 +14,7 @@
 {{# Introduction — always the generated prose (the spotlight has no editor intro
 	field; it is derived from the featured provider). #}}
 <section class="spotlight-introduction" aria-labelledby="spotlight-description-heading">
-	<h2 id="spotlight-description-heading" class="visually-hidden">Description</h2>
+	<h2 id="spotlight-description-heading" class="sr-only">Description</h2>
 	<div class="spotlight-introduction-content">
 		<p>{{ spotlight_auto_introduction | sanitize }}</p>
 	</div>
@@ -22,7 +22,7 @@
 
 {{# Questions and Answers — the provider portrait first, then the Q/A pairs. #}}
 <section class="spotlight-qa" aria-labelledby="spotlight-qa-heading">
-	<h2 id="spotlight-qa-heading" class="visually-hidden">Questions and Answers</h2>
+	<h2 id="spotlight-qa-heading" class="sr-only">Questions and Answers</h2>
 
 	{{ featured_provider }}
 		{{ portrait }}
