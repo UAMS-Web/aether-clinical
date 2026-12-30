@@ -72,7 +72,7 @@ it('marks an image with no alt text as decorative', function (string $partial, s
 })->with('every archive');
 
 it('prints no image when the setting is empty', function (string $partial, string $key): void {
-    expect(renderArchive($partial, [$key.'_archive_featured_image' => null]))->not->toContain('archive-featured-image');
+    expect(renderArchive($partial, [$key.'_archive_featured_image' => null]))->not->toContain('fad-featured-image');
 })->with('every archive');
 
 dataset('every archive', [

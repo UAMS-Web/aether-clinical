@@ -15,7 +15,7 @@
 		partial:layout/entry-content
 		content_width="true"
 	}}
-		{{ partial:find_a_doc/archive_image :image="uams_fad_settings:provider_archive_featured_image" }}
+		{{ partial:find_a_doc/featured_image :image="uams_fad_settings:provider_archive_featured_image" }}
 		{{# Patient-safety 911 disclaimer above the provider directory listing (UAMS-Web/uams-statamic-archive#1466). #}}
 		{{ partial:components/emergency_disclaimer_911 }}
 		{{ partial:people/provider/listing }}

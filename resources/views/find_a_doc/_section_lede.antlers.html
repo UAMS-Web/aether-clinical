@@ -1,0 +1,12 @@
+{{#
+	@name Find-a-Doc section introduction
+	@desc The introduction and image under a section heading (UAMS-Web/aether-clinical#410).
+	      `fad_intro` is printed as given, so pass it already escaped, as `fad_name:text`
+	      does. Always pass both, so neither is read from the page around the section.
+#}}
+{{ if fad_intro || fad_image }}
+	<div class="fad-section-lede col-12">
+		{{ if fad_intro }}<p class="fad-section-intro">{{ fad_intro }}</p>{{ /if }}
+		{{ partial:find_a_doc/featured_image :image="fad_image" }}
+	</div>
+{{ /if }}

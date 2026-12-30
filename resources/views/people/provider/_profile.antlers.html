@@ -281,7 +281,8 @@
 {{ if !hide_medical_ontology }}
 	{{
 		partial:people/provider/ontology_list
-		heading="{fad_name:expertise fallback='Areas of Expertise'}"
+		heading="{fad_name:expertise fallback='Areas of Expertise' setting='expertise_fpage_title_provider'}"
+				fad_intro="{fad_name:text setting='expertise_fpage_intro_provider'}" :fad_image="uams_fad_settings:expertise_fpage_featured_image_provider"
 		block_id="provider-expertise"
 		block_class="profile-expertise"
 		:entries_list="$listed_areas"
@@ -290,7 +291,8 @@
 
 {{
 	partial:people/provider/ontology_list
-	heading="{fad_name:conditions fallback='Conditions Treated' format='[name] Treated'}"
+	heading="{fad_name:conditions fallback='Conditions Treated' format='[name] Treated' setting='conditions_fpage_title_provider'}"
+				fad_intro="" fad_image=""
 	block_id="provider-conditions"
 	block_class="profile-conditions"
 	:entries_list="conditions"
@@ -298,7 +300,8 @@
 
 {{
 	partial:people/provider/ontology_list
-	heading="{fad_name:treatments fallback='Treatments and Services'}"
+	heading="{fad_name:treatments fallback='Treatments and Services' setting='treatments_fpage_title_provider'}"
+				fad_intro="" fad_image=""
 	block_id="provider-treatments"
 	block_class="profile-treatments"
 	:entries_list="treatments"
@@ -325,9 +328,10 @@
 	{{ partial:page_builder/components/container_row }}
 		{{
 			partial:page_builder/components/block_header
-			heading="{fad_name:location fallback='Locations'} Where {display_name_short_with_prefix.text | strip_tags} Practices"
+			heading="{fad_name:location fallback='Locations Where [Provider Short Name] Practices' format='[name] Where [Provider Short Name] Practices' setting='location_fpage_title_provider' raw='true'}"
 			block_id="locations"
 		}}
+		{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='location_fpage_intro_provider'}" :fad_image="uams_fad_settings:location_fpage_featured_image_provider" }}
 		<div class="col-12">
 			<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
 				{{ $listed_locations }}
@@ -376,9 +380,10 @@
 	{{ partial:page_builder/components/container_row }}
 		{{
 			partial:page_builder/components/block_header
-			heading="{fad_name:clinical_resource fallback='Resources'} Related to {display_name_short_with_prefix.text | strip_tags}"
+			heading="{fad_name:clinical_resource fallback='Resources Related to [Provider Short Name]' format='[name] Related to [Provider Short Name]' setting='clinical_resource_fpage_title_provider' raw='true'}"
 			block_id="provider-resources"
 		}}
+		{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='clinical_resource_fpage_intro_provider'}" :fad_image="uams_fad_settings:clinical_resource_fpage_featured_image_provider" }}
 		<div class="col-12">
 			<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
 				{{ $listed_resources }}
@@ -387,9 +392,13 @@
 			</div>
 		</div>
 		{{ if provider_resources_url }}
+			{{ $more_text = {fad_name:text setting='clinical_resource_fpage_more_text_provider'} }}
+			{{ $more_link = {fad_name:text setting='clinical_resource_fpage_more_link_text_provider'} }}
+			{{ $more_label = {fad_name:text setting='clinical_resource_fpage_more_link_descr_provider'} }}
 			<div class="col-12 more">
+				{{ if $more_text }}<p class="lead">{{ $more_text }}</p>{{ /if }}
 				<div class="cta-container">
-					<a class="btn btn-primary provider-resources-more" href="{{ provider_resources_url | sanitize_url }}">More Resources From {{ display_name_short_with_prefix.text | strip_tags | sanitize }}</a>
+					<a class="btn btn-primary provider-resources-more" href="{{ provider_resources_url | sanitize_url }}"{{ if $more_label }} aria-label="{{ $more_label }}"{{ /if }}>{{ if $more_link }}{{ $more_link }}{{ else }}More Resources From {{ display_name_short_with_prefix.text | strip_tags | sanitize }}{{ /if }}</a>
 				</div>
 			</div>
 		{{ /if }}
