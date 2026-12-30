@@ -68,3 +68,9 @@ it('prints the names on a real template', function (): void {
 
     expect($html)->toContain('>Specialties</h1>');
 });
+
+it('leaves no placeholder in the fallback of a provider with no short name', function (): void {
+    $text = renderFadName("{{ fad_name:location fallback='Where [Provider Short Name] Practices' }}", [], ['display_name_short_with_prefix' => ['text' => '']]);
+
+    expect($text)->toBe('Where  Practices');
+});

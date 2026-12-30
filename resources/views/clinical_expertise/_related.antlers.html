@@ -51,9 +51,9 @@
 			</section>
 		{{ /if }}
 
-		{{ partial:related_list :entries="clinical_conditions" heading="{fad_name:conditions fallback='Related Clinical Conditions' format='Related [name]' setting='conditions_fpage_title_expertise'}" jump_link="{fad_name:conditions fallback='Conditions' raw='true'}" section_class="aoe-related-section aoe-related-conditions" heading_class="aoe-related-title" list_class="aoe-related-list" }}
+		{{ partial:related_list :entries="clinical_conditions" heading="{fad_name:conditions fallback='Related Clinical Conditions' format='Related [name]' setting='conditions_fpage_title_expertise'}" jump_link="{fad_name:conditions fallback='Conditions' raw='true'}" fad_intro="{fad_name:text setting='conditions_fpage_intro_expertise'}" section_class="aoe-related-section aoe-related-conditions" heading_class="aoe-related-title" list_class="aoe-related-list" }}
 
-		{{ partial:related_list :entries="clinical_services" heading="{fad_name:treatments fallback='Related Treatments and Procedures' format='Related [name]' setting='treatments_fpage_title_expertise'}" jump_link="{fad_name:treatments fallback='Treatments & Procedures' raw='true'}" section_class="aoe-related-section aoe-related-services" heading_class="aoe-related-title" list_class="aoe-related-list" }}
+		{{ partial:related_list :entries="clinical_services" heading="{fad_name:treatments fallback='Related Treatments and Procedures' format='Related [name]' setting='treatments_fpage_title_expertise'}" jump_link="{fad_name:treatments fallback='Treatments & Procedures' raw='true'}" fad_intro="{fad_name:text setting='treatments_fpage_intro_expertise'}" section_class="aoe-related-section aoe-related-services" heading_class="aoe-related-title" list_class="aoe-related-list" }}
 
 		{{ if $listed_resources }}
 			{{ $resource_count = $listed_resources | length }}

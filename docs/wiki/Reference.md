@@ -158,16 +158,16 @@ A `<kind>_fpage_*` setting of the `uams_fad_settings` global replaces the built-
 
 | Page (`<page>`) | Sections (`<kind>`) |
 | --- | --- |
-| Provider profile (`provider`) | `expertise`, `location`, `clinical_resource` with title, introduction and image; `conditions`, `treatments` with title |
-| Location (`location`) | `provider`, `expertise`, `clinical_resource`, `location_descendant` (child locations); `conditions`, `treatments` with title. The related locations list reads `location_fpage_*_general` |
-| Area of expertise and its subpages (`expertise`) | `provider`, `location`, `expertise`, `expertise_descendant`, `clinical_resource`; `conditions`, `treatments` with title on the main page |
-| Clinical resource (`clinical_resource`) | `provider`, `location`, `expertise`, `clinical_resource`; `conditions`, `treatments` with title |
+| Provider profile (`provider`) | `expertise`, `location`, `clinical_resource` with title, introduction and image; `conditions`, `treatments` with title and introduction |
+| Location (`location`) | `provider`, `expertise`, `clinical_resource`, `location_descendant` (child locations); `conditions`, `treatments` with title and introduction. The related locations list reads `location_fpage_*_general` |
+| Area of expertise and its subpages (`expertise`) | `provider`, `location`, `expertise`, `expertise_descendant`, `clinical_resource`; `conditions`, `treatments` with title and introduction on the main page |
+| Clinical resource (`clinical_resource`) | `provider`, `location`, `expertise`, `clinical_resource`; `conditions`, `treatments` with title and introduction |
 
 The "more resources" text, link text and link description come from `clinical_resource_fpage_more_text_*`, `more_link_text_*` and `more_link_descr_*` on the provider profile and the area of expertise page. An area of expertise's own introduction and image win over the settings on its subpages.
 
 On the location page, the lists and the location headings are printed by the site's `related_list` partial, which is handed `fad_intro` (already escaped) and `fad_image`; a site copy that does not print them shows no introduction or image there. The same holds for the provider and location lists of an area of expertise.
 
-A title or introduction may use `[Provider Short Name]`, `[Provider Short Name's]` (provider profile), `[Area of Expertise Title]`, `[the Location Title]` (that page's title) and `[Providers]` (the providers name). A value with a placeholder the page cannot fill is not shown.
+A title or introduction may use `[Provider Short Name]`, `[Provider Short Name's]` (provider profile), `[Area of Expertise Title]`, `[the Location Title]` (the title of an area of expertise or location page, respectively) and `[Providers]` (the providers name). A value with a placeholder the page cannot fill is not shown.
 
 These settings have no place yet: every `ref_main_*` and `ref_top_*` setting, the `*_general` settings other than the related locations list, the `condition_treatment` settings, the `provider` images on sections that do not exist here, and the settings a page above does not list.
 

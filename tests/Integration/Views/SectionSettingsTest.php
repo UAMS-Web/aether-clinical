@@ -95,8 +95,14 @@ function fadText(array $settings, array $context = []): string
 it('fills the placeholders from the page', function (): void {
     $title = '[Area of Expertise Title] [Providers] at [the Location Title]';
 
-    expect(fadText(['location_fpage_title_provider' => $title, 'provider_plural_name' => 'Doctors'], ['title' => 'Heart']))
-        ->toBe('Heart Doctors at Heart')
+    $settings = ['location_fpage_title_provider' => '[Area of Expertise Title] [Providers]', 'provider_plural_name' => 'Doctors'];
+    $atLocation = ['location_fpage_title_provider' => 'At [the Location Title]'];
+
+    expect(fadText($settings, ['title' => 'Heart', 'collection' => 'clinical_expertise']))->toBe('Heart Doctors')
+        ->and(fadText($atLocation, ['title' => 'Heart Clinic', 'collection' => 'clinical_locations']))->toBe('At Heart Clinic')
+        // A page of another kind has no title to give
+        ->and(fadText($settings, ['title' => 'Managing Diabetes', 'collection' => 'clinical_resources']))->toBe('')
+        ->and(fadText($atLocation, ['title' => 'Heart', 'collection' => 'clinical_expertise']))->toBe('')
         ->and(fadText(
             ['location_fpage_title_provider' => "[Provider Short Name], [Provider Short Name's] offices"],
             ['display_name_short_with_prefix' => ['text' => 'Dr. Ross']]

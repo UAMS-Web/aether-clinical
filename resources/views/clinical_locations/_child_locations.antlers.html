@@ -13,7 +13,7 @@
 {{ collection:clinical_locations :parent:is="id" blueprint:is="location" hidden_query:isnt="true" sort="title:asc" as="child_locations" }}
 	{{ unless no_results }}
 		<section class="location-list location-child-locations" id="sub-clinics" aria-labelledby="sub-location-title">
-			<h2 id="sub-location-title" data-jump-link="{{ fad_name:location_descendant fallback='Clinics Within This Location' format='[name] Within This Location' }}">{{ $within_heading = {fad_name:text setting='location_descendant_fpage_title_location'} }}{{ if $within_heading }}{{ $within_heading }}{{ else }}{{ fad_name:location_descendant fallback='Additional Clinics Within' format='Additional [name] Within' }} {{ title | sanitize }}{{ /if }}</h2>
+			<h2 id="sub-location-title" data-jump-link="{{ fad_name:location_descendant fallback='Clinics Within This Location' format='[name] Within This Location' }}">{{ $within_heading = {fad_name:text setting='location_descendant_fpage_title_location'} }}{{ if $within_heading }}{{ $within_heading }}{{ else }}{{ fad_name:location_descendant fallback='Additional Clinics Within' format='[name] Within' }} {{ title | sanitize }}{{ /if }}</h2>
 			{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='location_descendant_fpage_intro_location'}" :fad_image="uams_fad_settings:location_descendant_fpage_featured_image_location" }}
 			<div class="card-list">
 				{{ child_locations }}

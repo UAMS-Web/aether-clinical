@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\Clinical\Tags;
 
 use ArrayAccess;
+use Statamic\Entries\Collection;
 use Statamic\Fields\Value;
 use Statamic\Tags\Tags;
 use Stringable;
@@ -38,7 +39,8 @@ final class FadName extends Tags
         }
 
         if ($text === '' && $kind !== 'text') {
-            $text = $this->fill($this->named($kind));
+            // A provider with no short name leaves a gap rather than a placeholder
+            $text = str_replace(["[Provider Short Name's]", '[Provider Short Name]'], '', $this->fill($this->named($kind)));
         }
 
         return $this->params->bool('raw') ? $text : e($text);
@@ -77,8 +79,14 @@ final class FadName extends Tags
         $person = $this->contextText('display_name_short_with_prefix');
         $values = ['[Providers]' => $providers === '' ? 'Providers' : $providers];
 
-        if ($title !== '') {
-            $values += ['[Area of Expertise Title]' => $title, '[the Location Title]' => $title];
+        // The page's title names an area of expertise or a location only on a page of that kind
+        $placeholder = [
+            'clinical_expertise' => '[Area of Expertise Title]',
+            'clinical_locations' => '[the Location Title]',
+        ][$this->collectionHandle()] ?? null;
+
+        if ($title !== '' && $placeholder !== null) {
+            $values[$placeholder] = $title;
         }
 
         if ($person !== '') {
@@ -89,6 +97,24 @@ final class FadName extends Tags
         }
 
         return strtr($text, $values);
+    }
+
+    /**
+     * The handle of the collection of the page being rendered, or an empty string.
+     */
+    private function collectionHandle(): string
+    {
+        $collection = $this->context->value('collection');
+
+        if ($collection instanceof Value) {
+            $collection = $collection->value();
+        }
+
+        if ($collection instanceof Collection) {
+            $collection = $collection->handle();
+        }
+
+        return \is_string($collection) ? $collection : '';
     }
 
     /**
