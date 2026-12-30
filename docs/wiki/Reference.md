@@ -59,6 +59,7 @@ An area, condition or treatment that is switched off for search is not matched b
 | `location_modified_hours_notice` | tag | Renders the notice for active modified hours, including closures from the Find a Doc Settings global. Takes `special_hours`. |
 | `clinical_resource_filter:provider_name` | tag | Names the provider the clinical resources archive is filtered to, for the notice above the results. Empty when no provider is requested, the slug names nobody, or that person is unpublished. |
 | `clinical_resource_facets:locations`, `clinical_resource_facets:expertise` | tag | The `slug` and `title` of the published locations or areas of expertise, in title order, for the archive's facets. |
+| `schema_drugs` | tag | The chosen `drugs` terms as schema.org `Drug` nodes; see Drug fields. |
 | `ap_style_time` | modifier | Formats a time in AP style. |
 | `clinical_provider_eligible` | modifier | Filters a list of `people` entries to those eligible for a clinical profile, currently searchable, and not marked "Editors Only". |
 | `without_editors_only` | modifier | Filters a list of related entries to those not marked "Editors Only". |
@@ -137,6 +138,18 @@ The `related_locations` field on a location, on the Related Items tab, holds oth
 ## Canonical URL of a syndicated resource
 
 A `clinical_resources` entry with the syndication toggle (`syndication_query`) on and a `syndication_url` set gives that URL as its canonical URL to `uams-web/aether-seo`, which the add-on requires. The rule applies when a site renders the canonical link through `{{ partial:aether-seo::canonical }}`. A stored `robots_canonical_meta` override still wins over it, and with the toggle off or the URL empty the resource falls through to the next source, ending at its own page address.
+
+## Drug fields
+
+Treatments, conditions and medical tests choose terms of the site's `drugs` taxonomy.
+
+| Field | Where | Shown when |
+| --- | --- | --- |
+| `schema_drugs` | Treatment | The type includes `TherapeuticProcedure` and **Is this a medication procedure?** (`schema_drug_query`) is on |
+| `schema_affected_by` | Treatment | The type includes `MedicalTest` |
+| `schema_drugs`, `schema_possible_treatment_drugs`, `schema_secondary_prevention_drugs` | Condition | Always |
+
+`{{ schema_drugs :terms="<field>" }}` gives a field's terms as a JSON array of schema.org `Drug` nodes, with `name`, `proprietaryName`, `nonProprietaryName`, `prescriptionStatus` and `rxcui` where the term holds them, and nothing when no term is chosen. A schema template of the site puts it under `drug`, `affectedBy`, `possibleTreatment` or `secondaryPrevention`. The inline `schema_drug` rows of earlier releases have no field any more.
 
 ## Scheduled location alerts
 

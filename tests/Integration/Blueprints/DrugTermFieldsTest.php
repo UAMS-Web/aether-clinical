@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+use Statamic\Facades\Antlers;
+use Statamic\Facades\YAML;
+
+/**
+ * The `drugs` term fields of treatments, conditions and medical tests and their structured data
+ * (UAMS-Web/aether-clinical#414, #415, #416).
+ */
+function drugBlueprintField(string $blueprint, string $handle): array|string|null
+{
+    $contents = YAML::file(dirname(__DIR__, 3)."/resources/collection-blueprints/{$blueprint}.yaml")->parse();
+
+    foreach ($contents['tabs'] as $tab) {
+        foreach ($tab['sections'] as $section) {
+            foreach ($section['fields'] ?? [] as $field) {
+                if (($field['handle'] ?? null) === $handle) {
+                    return $field['field'];
+                }
+            }
+        }
+    }
+
+    return null;
+}
+
+it('chooses drugs terms', function (string $blueprint, string $handle, ?array $conditions): void {
+    $field = drugBlueprintField($blueprint, $handle);
+
+    expect($field)->toMatchArray(['type' => 'terms', 'taxonomies' => ['drugs'], 'create' => false])
+        ->and($field['if'] ?? null)->toBe($conditions);
+})->with([
+    'treatment drugs' => ['clinical_services/clinical_service', 'schema_drugs', ['schema_type.selections' => 'contains TherapeuticProcedure', 'schema_drug_query' => 'equals true']],
+    'test affected by' => ['clinical_services/clinical_service', 'schema_affected_by', ['schema_type.selections' => 'contains MedicalTest']],
+    'condition drugs' => ['clinical_conditions/clinical_condition', 'schema_drugs', null],
+    'secondary prevention' => ['clinical_conditions/clinical_condition', 'schema_secondary_prevention_drugs', null],
+    'possible treatment' => ['clinical_conditions/clinical_condition', 'schema_possible_treatment_drugs', null],
+]);
+
+it('has no inline drug rows, and keeps the treatment relationships', function (): void {
+    expect(drugBlueprintField('clinical_services/clinical_service', 'schema_drug'))->toBeNull()
+        ->and(drugBlueprintField('clinical_conditions/clinical_condition', 'schema_possible_treatment'))->not->toBeNull()
+        ->and(drugBlueprintField('clinical_conditions/clinical_condition', 'schema_secondary_prevention'))->not->toBeNull();
+});
+
+/**
+ * @param  array<int, array<string, mixed>>  $terms
+ */
+function schemaDrugs(array $terms): string
+{
+    return (string) Antlers::parse('{{ schema_drugs :terms="chosen" }}', ['chosen' => $terms], true);
+}
+
+it('names each chosen drug with its names, status and RxCUI', function (): void {
+    $json = schemaDrugs([
+        ['name' => 'Advil', 'proprietary_name' => ['Advil'], 'non_proprietary_name' => ['ibuprofen', 'ibuprofen sodium'], 'drug_prescription_status' => 'PrescriptionOnly', 'rxcui' => '5640'],
+        ['title' => 'Aspirin', 'drug_prescription_status' => 'false', 'rxcui' => ''],
+    ]);
+
+    expect(json_decode($json, true, flags: JSON_THROW_ON_ERROR))->toBe([
+        ['@type' => 'Drug', 'name' => 'Advil', 'proprietaryName' => 'Advil', 'nonProprietaryName' => ['ibuprofen', 'ibuprofen sodium'], 'prescriptionStatus' => 'https://schema.org/PrescriptionOnly', 'rxcui' => '5640'],
+        ['@type' => 'Drug', 'name' => 'Aspirin'],
+    ]);
+});
+
+it('emits nothing when no drug is chosen', function (): void {
+    expect(schemaDrugs([]))->toBe('')
+        ->and(schemaDrugs([['name' => ' ']]))->toBe('');
+});
