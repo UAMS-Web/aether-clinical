@@ -524,3 +524,96 @@ describe('the Areas of Expertise and Clinical Resources blocks (UAMS-Web/aether-
         'a filter and a picked resource' => [['providers' => ['person-ash'], 'clinical_resources' => ['res-loose']], ['Loose Article', 'Pulse Article']],
     ]);
 });
+
+/**
+ * Publish an entry or take it back, or switch "Editors Only" on or off.
+ */
+function fadChoicesSwitch(string $id, bool $published, bool $editorsOnly): void
+{
+    $entry = mustBe(Entry::class, EntryFacade::find($id), 'the entry');
+    $entry->published($published);
+    $entry->set('editors_only', $editorsOnly);
+    $entry->saveQuietly();
+}
+
+describe('a block with a filter set keeps the visibility conditions (UAMS-Web/aether-clinical#426)', function (): void {
+    beforeEach(function (): void {
+        app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/views');
+        app('statamic.tags')->put('page_builder_block_auto_id', PageBuilderBlockAutoId::class);
+    });
+
+    // Each case first lists the entries the filter selects with nothing hiding them, which shows it would select them
+    it('leaves an unpublished and an "Editors Only" location out', function (string $layout): void {
+        fadChoicesLocation('elm', 'Elm', ['regions' => ['north']]);
+        fadChoicesLocation('fir', 'Fir', ['regions' => ['north']]);
+        $choices = ['regions' => ['regions::north'], 'clinical_locations' => ['location-elm', 'location-fir']];
+        $names = ['Alder', 'Cedar', 'Elm', 'Fir'];
+
+        expect(fadChoicesListed('uamsweb_block_fad_locations', $choices, $names, $layout))->toBe($names);
+
+        fadChoicesSwitch('location-elm', published: false, editorsOnly: false);
+        fadChoicesSwitch('location-fir', published: true, editorsOnly: true);
+
+        expect(fadChoicesListed('uamsweb_block_fad_locations', $choices, $names, $layout))->toBe(['Alder', 'Cedar']);
+    })->with(['cards' => ['cards'], 'table' => ['table']]);
+
+    it('leaves an unpublished, an "Editors Only" and an ineligible provider out', function (string $layout): void {
+        foreach (['elm' => 'Pat Elm', 'fir' => 'Pat Fir', 'gum' => 'Pat Gum'] as $slug => $title) {
+            fadChoicesProvider($slug, $title, ['alder'], ['exp-heart']);
+        }
+
+        $choices = ['regions' => ['regions::north'], 'providers' => ['person-elm', 'person-fir', 'person-gum']];
+        $names = ['Pat Ash', 'Pat Cedar', 'Pat Elm', 'Pat Fir', 'Pat Gum'];
+
+        expect(fadChoicesListed('uamsweb_block_fad_providers', $choices, $names, $layout))->toBe($names);
+
+        fadChoicesSwitch('person-elm', published: false, editorsOnly: false);
+        fadChoicesSwitch('person-fir', published: true, editorsOnly: true);
+        // Without a clinical role the provider is not eligible to be listed
+        $person = mustBe(Entry::class, EntryFacade::find('person-gum'), 'the provider');
+        $person->set('clinical_role_query', false);
+        $person->saveQuietly();
+
+        expect(fadChoicesListed('uamsweb_block_fad_providers', $choices, $names, $layout))->toBe(['Pat Ash', 'Pat Cedar']);
+    })->with(['cards' => ['cards'], 'table' => ['table']]);
+
+    it('leaves an unpublished and an "Editors Only" area of expertise out', function (): void {
+        fadChoicesEntry('clinical_expertise', 'clinical_expertise', 'exp-heart', 'Heart Area', ['clinical_locations' => ['location-alder']]);
+        fadChoicesEntry('clinical_expertise', 'clinical_expertise', 'exp-draft', 'Draft Area', ['clinical_locations' => ['location-alder']]);
+        fadChoicesEntry('clinical_expertise', 'clinical_expertise', 'exp-staff', 'Staff Area', ['clinical_locations' => ['location-alder']]);
+        $choices = ['clinical_locations' => ['location-alder'], 'expertise' => ['exp-draft', 'exp-staff']];
+        $names = ['Draft Area', 'Heart Area', 'Staff Area'];
+
+        expect(fadChoicesListed('uamsweb_block_fad_expertise', $choices, $names))->toBe($names);
+
+        fadChoicesSwitch('exp-draft', published: false, editorsOnly: false);
+        fadChoicesSwitch('exp-staff', published: true, editorsOnly: true);
+
+        expect(fadChoicesListed('uamsweb_block_fad_expertise', $choices, $names))->toBe(['Heart Area']);
+    });
+
+    it('leaves an unpublished, an "Editors Only" resource and a hidden spotlight out', function (): void {
+        /** @var Collection $resources */
+        $resources = CollectionFacade::make('clinical_resources');
+        $resources->save();
+
+        fadChoicesProvider('elm', 'Pat Elm', ['alder'], ['exp-heart']);
+
+        foreach (['res-pulse' => 'Pulse Article', 'res-draft' => 'Draft Article', 'res-staff' => 'Staff Article'] as $id => $title) {
+            fadChoicesEntry('clinical_resources', 'article', $id, $title, ['clinical_expertise' => ['exp-heart']]);
+        }
+
+        fadChoicesEntry('clinical_resources', 'provider_spotlight', 'res-spot', 'Spotlight Article', ['clinical_expertise' => ['exp-heart'], 'featured_provider' => 'person-elm']);
+        $choices = ['expertise' => ['exp-heart'], 'clinical_resources' => ['res-draft', 'res-staff', 'res-spot']];
+        $names = ['Draft Article', 'Pulse Article', 'Spotlight Article', 'Staff Article'];
+
+        expect(fadChoicesListed('uamsweb_block_fad_clinical_resources', $choices, $names))->toBe($names);
+
+        fadChoicesSwitch('res-draft', published: false, editorsOnly: false);
+        fadChoicesSwitch('res-staff', published: true, editorsOnly: true);
+        // The spotlight is hidden because the provider it features is "Editors Only"
+        fadChoicesSwitch('person-elm', published: true, editorsOnly: true);
+
+        expect(fadChoicesListed('uamsweb_block_fad_clinical_resources', $choices, $names))->toBe(['Pulse Article']);
+    });
+});
