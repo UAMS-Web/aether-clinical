@@ -54,9 +54,9 @@
 				</select>
 			</div>
 			<div class="locations-filter-field">
-				<label for="locations-filter-type">Location type</label>
+				<label for="locations-filter-type">{{ fad_name:location fallback='Location type' format='[name] type' single='true' }}</label>
 				<select id="locations-filter-type" name="type" class="form-control">
-					<option value="">All location types</option>
+					<option value="">All {{ fad_name:location fallback='location types' format='[name] types' single='true' }}</option>
 					{{ taxonomy:location_types sort="title:asc" }}
 						<option value="{{ slug | sanitize }}"{{ if slug == $filter_type }} selected{{ /if }}>{{ title | sanitize }}</option>
 					{{ /taxonomy:location_types }}
@@ -100,7 +100,7 @@
 							<li class="locations-selection">Region: {{ taxonomy:regions slug:is="{{ $filter_region }}" }}{{ title | sanitize }}{{ /taxonomy:regions }}</li>
 						{{ /if }}
 						{{ if $filter_type }}
-							<li class="locations-selection">Location type: {{ taxonomy:location_types slug:is="{{ $filter_type }}" }}{{ title | sanitize }}{{ /taxonomy:location_types }}</li>
+							<li class="locations-selection">{{ fad_name:location fallback='Location type' format='[name] type' single='true' }}: {{ taxonomy:location_types slug:is="{{ $filter_type }}" }}{{ title | sanitize }}{{ /taxonomy:location_types }}</li>
 						{{ /if }}
 					</ul>
 				{{ /if }}

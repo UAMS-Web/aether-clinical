@@ -123,9 +123,9 @@
 						] | classes | collapse_whitespace
 					}}"
 				>
-					<label class="sr-only" for="{{ $fad_id_prefix }}provider_expertise">Areas of Expertise</label>
+					<label class="sr-only" for="{{ $fad_id_prefix }}provider_expertise">{{ fad_name:expertise fallback='Areas of Expertise' single='true' }}</label>
 					<select name="{{ $fad_id_prefix }}provider_expertise" id="{{ $fad_id_prefix }}provider_expertise" class="form-control" data-fad-facet="expertise" x-model="filters.expertise">
-						<option value="">Any Area of Expertise</option>
+						<option value="">Any {{ fad_name:expertise fallback='Area of Expertise' single='true' }}</option>
 						{{# Options are the Areas of Expertise entries (archive-parity slugs); the
 						    fadFilter engine prunes any option no rendered card carries. The first alternate
 						    name follows the title in parentheses, as in the provider directory's own
@@ -175,7 +175,7 @@
 					] | classes | collapse_whitespace
 				}}"
 			>
-					<label class="sr-only" for="{{ $fad_id_prefix }}location_type">Location Type</label>
+					<label class="sr-only" for="{{ $fad_id_prefix }}location_type">{{ fad_name:location fallback='Location Type' format='[name] Type' single='true' }}</label>
 					<select name="{{ $fad_id_prefix }}location_type" id="{{ $fad_id_prefix }}location_type" class="form-control" data-fad-facet="location_type" x-model="filters.location_type">
 						<option value="">Any Type</option>
 						{{ taxonomy:location_types sort="title:asc" }}
@@ -195,7 +195,7 @@
 					] | classes | collapse_whitespace
 				}}"
 			>
-					<label class="sr-only" for="{{ $fad_id_prefix }}clinical_resource_type">Clinical Resource Type</label>
+					<label class="sr-only" for="{{ $fad_id_prefix }}clinical_resource_type">{{ fad_name:clinical_resource_type fallback='Clinical Resource Type' single='true' }}</label>
 					{{# The five public resource subtypes are the entry BLUEPRINT handles (a fixed
 					    set, matching the index control UAMS-Web/uams-statamic-archive#1468), not taxonomy terms - the card's
 					    `data-type` facet is `{{ blueprint }}`. The fadFilter engine prunes any

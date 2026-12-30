@@ -106,9 +106,9 @@
 					autocomplete="off">
 			</div>
 			<div class="resources-filter-field">
-				<label for="resources-filter-location">Location</label>
+				<label for="resources-filter-location">{{ fad_name:location fallback='Location' single='true' }}</label>
 				<select id="resources-filter-location" name="location" class="form-control">
-					<option value="">All locations</option>
+					<option value="">All {{ fad_name:location fallback='locations' }}</option>
 					{{ clinical_resource_facets:locations }}
 						<option value="{{ slug | sanitize }}"{{ if slug == $filter_location }} selected{{ /if }}>{{ title | sanitize }}</option>
 					{{ /clinical_resource_facets:locations }}
@@ -117,7 +117,7 @@
 			<div class="resources-filter-field">
 				<label for="resources-filter-expertise">Area of expertise</label>
 				<select id="resources-filter-expertise" name="expertise" class="form-control">
-					<option value="">All areas of expertise</option>
+					<option value="">All {{ fad_name:expertise fallback='areas of expertise' }}</option>
 					{{ clinical_resource_facets:expertise }}
 						<option value="{{ slug | sanitize }}"{{ if slug == $filter_expertise }} selected{{ /if }}>{{ title | sanitize }}</option>
 					{{ /clinical_resource_facets:expertise }}
@@ -187,7 +187,7 @@
 							<li class="resources-selection">Search: {{ $filter_q | sanitize }}</li>
 						{{ /if }}
 						{{ if $filter_location }}
-							<li class="resources-selection">Location: {{ clinical_resource_facets:locations }}{{ if slug == $filter_location }}{{ title | sanitize }}{{ /if }}{{ /clinical_resource_facets:locations }}</li>
+							<li class="resources-selection">{{ fad_name:location fallback='Location' single='true' }}: {{ clinical_resource_facets:locations }}{{ if slug == $filter_location }}{{ title | sanitize }}{{ /if }}{{ /clinical_resource_facets:locations }}</li>
 						{{ /if }}
 						{{ if $filter_expertise }}
 							<li class="resources-selection">Area of expertise: {{ clinical_resource_facets:expertise }}{{ if slug == $filter_expertise }}{{ title | sanitize }}{{ /if }}{{ /clinical_resource_facets:expertise }}</li>

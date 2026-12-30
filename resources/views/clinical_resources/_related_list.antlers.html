@@ -8,5 +8,7 @@
 	@param heading  The group heading.
 	@param jump_link  Optional link text that lists this group in the page's jump-links nav
 	                  (UAMS-Web/uams-statamic#1575); omit it to leave the group out.
+	@param fad_intro, fad_image  Optional escaped introduction and image under the heading
+	                  (UAMS-Web/aether-clinical#410), shown by a site `related_list` that takes them.
 #}}
-{{ partial:related_list :entries="entries" :heading="heading" :jump_link="jump_link" section_class="clinical-resource-related-group" heading_class="h5" list_class="clinical-resource-related-list" }}
+{{ partial:related_list :entries="entries" :heading="heading" :jump_link="jump_link" :fad_intro="fad_intro ?? null" :fad_image="fad_image ?? null" section_class="clinical-resource-related-group" heading_class="h5" list_class="clinical-resource-related-list" }}

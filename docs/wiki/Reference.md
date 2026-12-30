@@ -72,6 +72,7 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 | `location_modified_hours_notice` | tag | Renders the notice for active modified hours, including closures from the Find a Doc Settings global. Takes `special_hours`. |
 | `clinical_resource_filter:provider_name` | tag | Names the provider the clinical resources archive is filtered to, for the notice above the results. Empty when no provider is requested, the slug names nobody, or that person is unpublished. |
 | `clinical_resource_facets:locations`, `clinical_resource_facets:expertise` | tag | The `slug` and `title` of the published locations or areas of expertise, in title order, for the archive's facets. |
+| `fad_name:<kind>` | tag | The configured name of a kind of item, or the `fallback` text; see Item names. |
 | `ap_style_time` | modifier | Formats a time in AP style. |
 | `clinical_provider_eligible` | modifier | Filters a list of `people` entries to those eligible for a clinical profile, currently searchable, and not marked "Editors Only". |
 | `without_editors_only` | modifier | Filters a list of related entries to those not marked "Editors Only". |
@@ -150,6 +151,55 @@ The `related_locations` field on a location, on the Related Items tab, holds oth
 ## Canonical URL of a syndicated resource
 
 A `clinical_resources` entry with the syndication toggle (`syndication_query`) on and a `syndication_url` set gives that URL as its canonical URL to `uams-web/aether-seo`, which the add-on requires. The rule applies when a site renders the canonical link through `{{ partial:aether-seo::canonical }}`. A stored `robots_canonical_meta` override still wins over it, and with the toggle off or the URL empty the resource falls through to the next source, ending at its own page address.
+
+## Archive headlines and images
+
+The clinical archive pages read these settings from the `uams_fad_settings` global:
+
+| Archive | Headline | Intro text | Image |
+| --- | --- | --- | --- |
+| Providers | `provider_archive_headline` | none | `provider_archive_featured_image` |
+| Locations | `location_archive_headline` | none | `location_archive_featured_image` |
+| Areas of expertise | `expertise_archive_headline` | `expertise_archive_intro_text` | `expertise_archive_featured_image` |
+| Clinical resources | `clinical_resource_archive_headline` | `clinical_resource_archive_intro_text` | `clinical_resource_archive_featured_image` |
+
+On the providers and locations archives the headline replaces the page's own title, and shows wherever the site's page header shows that title; empty keeps the title. On the other two archives an empty headline prints "Areas of Expertise" or "Clinical Resources". An empty image prints nothing. An image's alt text is the asset's, and an asset with none is marked decorative. The conditions and treatments settings (`conditions_archive_*`, `treatments_archive_*`) have no archive page to appear on.
+
+## Section titles, introductions and images
+
+A `<kind>_fpage_*` setting of the `uams_fad_settings` global replaces the built-in heading of the `<kind>` section on a `<page>`: `<kind>_fpage_title_<page>`, `<kind>_fpage_intro_<page>` and `<kind>_fpage_featured_image_<page>`. An empty title keeps the built-in words; an empty introduction or image prints nothing.
+
+| Page (`<page>`) | Sections (`<kind>`) |
+| --- | --- |
+| Provider profile (`provider`) | `expertise`, `location`, `clinical_resource` with title, introduction and image; `conditions`, `treatments` with title and introduction |
+| Location (`location`) | `provider`, `expertise`, `clinical_resource`, `location_descendant` (child locations); `conditions`, `treatments` with title and introduction. The related locations list reads `location_fpage_*_general` |
+| Area of expertise and its subpages (`expertise`) | `provider`, `location`, `expertise`, `expertise_descendant`, `clinical_resource`; `conditions`, `treatments` with title and introduction on the main page |
+| Clinical resource (`clinical_resource`) | `provider`, `location`, `expertise`, `clinical_resource`; `conditions`, `treatments` with title and introduction |
+
+The "more resources" text, link text and link description come from `clinical_resource_fpage_more_text_*`, `more_link_text_*` and `more_link_descr_*` on the provider profile and the area of expertise page. An area of expertise's own introduction and image win over the settings on its subpages.
+
+On the location page, the lists and the location headings are printed by the site's `related_list` partial, which is handed `fad_intro` (already escaped) and `fad_image`; a site copy that does not print them shows no introduction or image there. The same holds for the provider and location lists of an area of expertise.
+
+A title or introduction may use `[Provider Short Name]`, `[Provider Short Name's]` (provider profile), `[Area of Expertise Title]`, `[the Location Title]` (the title of an area of expertise or location page, respectively) and `[Providers]` (the providers name). A value with a placeholder the page cannot fill is not shown.
+
+These settings have no place yet: every `ref_main_*` and `ref_top_*` setting, the `*_general` settings other than the related locations list, the `condition_treatment` settings, the `provider` images on sections that do not exist here, and the settings a page above does not list.
+
+## Item names
+
+The name settings of the `uams_fad_settings` global rename a kind of item where the clinical templates name it: headings, jump links, filter labels and counts. One item takes `<kind>_single_name`, otherwise `<kind>_plural_name`. An empty setting keeps the built-in words.
+
+| Kind | Where it appears |
+| --- | --- |
+| `provider` | Related provider headings on location, area of expertise and resource pages; the provider directory's filter heading and count; area of expertise provider filters; the Providers block |
+| `location` | Related location headings; the profile's locations and primary location headings; location, location type and region menus' labels; area of expertise location filters; the Locations block |
+| `location_descendant` | The child locations heading on a location page |
+| `expertise` | Area of expertise headings, filter labels and the archive's default headline; the profile's areas list; the Areas of Expertise block |
+| `expertise_descendant` | The "Within" heading on an area of expertise page |
+| `clinical_resource` | Related resource headings, the profile's resources heading, the archive's default headline, area of expertise resource filters and the resources block |
+| `clinical_resource_type` | The resource type menus' labels |
+| `conditions`, `treatments` | Their headings, jump links and filter labels |
+
+The `condition_treatment` names have no place yet. Card buttons, empty-list messages and the appointment text keep their built-in words.
 
 ## Scheduled location alerts
 
