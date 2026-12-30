@@ -7,7 +7,8 @@
 
 	      - Make an Appointment jumps to the first appointment section
 	        (`appointment-info-1`, `people/provider/appointment_cta`), and shows only when
-	        `appointment_context:eligible` is true, the same condition that renders it.
+	        `appointment_context:eligible` is true, the same condition that renders it. It is false while every listed location is not open
+	        and not accepting appointments (UAMS-Web/aether-clinical#435).
 	      - Call and Get Directions come from the FIRST LISTED location that is not Editors
 	        Only, the same one the primary location block shows, through the shared
 	        `clinical_locations/action_bar` partial.

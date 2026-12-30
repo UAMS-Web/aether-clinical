@@ -9,6 +9,7 @@ use Statamic\Assets\Asset;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Asset as AssetFacade;
 use Statamic\Facades\Entry as EntryFacade;
+use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\AppointmentContextResolver;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\ClinicalTitleResolver;
 use UAMSWeb\Aether\Clinical\Support\ProviderNarrativeLanguage;
 use UAMSWeb\Aether\Fieldtypes\Services\PhoneUtil;
@@ -46,6 +47,7 @@ final class ProviderSpotlightComputedValues
     public function __construct(
         private readonly ProviderPeoplePersonNameComputedValues $names,
         private readonly ClinicalTitleResolver $clinicalTitle,
+        private readonly AppointmentContextResolver $appointments,
     ) {}
 
     /**
@@ -240,7 +242,8 @@ final class ProviderSpotlightComputedValues
      * Whether the featured provider is bookable, gating the appointment CTA
      * (UAMS-Web/uams-statamic-archive#1425 §4): they take scheduled appointments and are accepting new
      * patients, and are not a resident. Residents are never bookable, mirroring
-     * the provider profile's own appointment eligibility. Whether a person is a
+     * the provider profile's own appointment eligibility. Nobody is bookable while every
+     * listed location is not open and not accepting appointments (UAMS-Web/aether-clinical#435). Whether a person is a
      * resident is read from `trainee_type`, which replaced `resident_query` (#696).
      */
     public function isBookable(Entry $spotlight): bool
@@ -257,7 +260,8 @@ final class ProviderSpotlightComputedValues
         }
 
         return $this->truthy($provider->get('appointments_query'))
-            && $this->truthy($provider->get('accepting_patients_query'));
+            && $this->truthy($provider->get('accepting_patients_query'))
+            && ! $this->appointments->hasOnlyClosedLocations($provider);
     }
 
     /**

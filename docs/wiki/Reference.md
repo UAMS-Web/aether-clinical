@@ -117,7 +117,7 @@ A provider profile and a location profile each show one row of the main actions 
 
 | Action | Location profile | Provider profile |
 | --- | --- | --- |
-| Make an Appointment | not shown | jumps to the first appointment section, when the provider is eligible for appointments |
+| Make an Appointment | not shown | jumps to the first appointment section, when the provider is eligible for appointments and [a listed location takes bookings](#locations-that-have-not-opened-yet) |
 | Call | the location's number: `shared_phone` when the shared number is on, then `phone_appointment_new`, then `phone`; `phone_appointment_new` is skipped while the location [is not open and not accepting appointments](#locations-that-have-not-opened-yet) | the same number from the provider's first listed location that is not "Editors Only" |
 | Get Directions | the location's stored coordinates, or its resolved address when it has none | the same location's |
 | Parking Instructions | when the page has a Parking and Directions section | not shown |
@@ -161,7 +161,9 @@ While the date is ahead and the answer is `not_accepting`, the booking details a
 - The location table's appointments column is empty for the location.
 - A shared number shows once, as Information.
 
-With `accepting`, or no answer, everything shows as it is filled in. A provider's own appointment section and Make an Appointment button do not change.
+With `accepting`, or no answer, everything shows as it is filled in.
+
+A provider's profile follows the same rule. While every location listed on it is not open and not accepting appointments, it has no Make an Appointment button and no appointment section, the portal and the main appointment line included, and its location heading reads "Primary Location". A provider spotlight shows Learn More in place of Make an Appointment. One location that is open, or accepting, keeps all of it, whichever is listed first.
 
 ## Validation rules
 

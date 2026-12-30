@@ -191,3 +191,13 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Rejected.** Hiding them on the location's own page only, because cards and tables would still show the number. Leaving the page as it is, because it can contradict its own notice.
 
 **Companion.** [UAMS-Web/aether-clinical#430](https://github.com/UAMS-Web/aether-clinical/issues/430); built in UAMS-Web/aether-clinical#431.
+
+## 2026-12-30: A provider with no location taking bookings yet is offered no appointment (UAMS-Web/aether-clinical#433)
+
+**Decision.** While every location listed on a provider's profile is not open and not accepting appointments, the profile shows no appointment action and no appointment section. Both come back on the opening date. A provider with a location that is open or accepting is not affected.
+
+**Why.** It matches the rule for the location's own booking details (UAMS-Web/aether-clinical#430), so the two pages do not contradict each other.
+
+**Rejected.** Leaving the profile as it is, because it contradicts the location's page. Keeping the section with the opening date in it, because it is more work and needs new copy.
+
+**Companion.** [UAMS-Web/aether-clinical#433](https://github.com/UAMS-Web/aether-clinical/issues/433); built in UAMS-Web/aether-clinical#435.

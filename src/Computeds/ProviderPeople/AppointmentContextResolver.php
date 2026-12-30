@@ -11,6 +11,7 @@ use Statamic\Globals\Variables;
 use Statamic\Stache\Repositories\EntryRepository as StacheEntryRepository;
 use Statamic\Taxonomies\LocalizedTerm;
 use Statamic\Taxonomies\Term as TaxonomyTerm;
+use UAMSWeb\Aether\Clinical\Locations\OpeningState;
 use UAMSWeb\Aether\People\Support\TraineeType;
 
 /**
@@ -112,7 +113,8 @@ final readonly class AppointmentContextResolver
         $phone = $this->appointmentLine($portal);
 
         return [
-            'eligible' => $this->isEligible($entry),
+            // No appointment is offered while no listed location takes bookings
+            'eligible' => $this->isEligible($entry) && ! $this->allBookingClosed($published),
             'location_valid' => $primary instanceof Entry,
             'location_count' => $count,
             'primary_location_id' => $primary instanceof Entry ? ($this->stringValue($primary->id()) ?: null) : null,
@@ -141,6 +143,29 @@ final readonly class AppointmentContextResolver
             'phone_display' => $phone['display'],
             'phone_name' => $phone['name'],
         ];
+    }
+
+    /**
+     * Whether the provider has listed locations and every one of them is not open and not
+     * accepting appointments (UAMS-Web/aether-clinical#435).
+     */
+    public function hasOnlyClosedLocations(Entry $entry): bool
+    {
+        return $this->allBookingClosed($this->publishedLocations($entry));
+    }
+
+    /**
+     * Whether there is at least one location and none of them takes bookings yet.
+     *
+     * @param  list<Entry>  $locations
+     */
+    private function allBookingClosed(array $locations): bool
+    {
+        return $locations !== [] && array_all($locations, fn (Entry $location): bool => OpeningState::isBookingClosed(
+            $location->value('opening_query'),
+            $location->value('opening_date'),
+            $location->value('opening_appointments')
+        ));
     }
 
     /**
