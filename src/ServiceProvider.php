@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\Clinical;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\View\FileViewFinder;
@@ -29,6 +30,7 @@ use UAMSWeb\Aether\Clinical\Computeds\Registration\SpecialInterestInverseCompute
 use UAMSWeb\Aether\Clinical\Http\Controllers\Api\V1\FindADoc\ProviderIndexController;
 use UAMSWeb\Aether\Clinical\Http\Controllers\Api\V1\FindADoc\ProviderShowController;
 use UAMSWeb\Aether\Clinical\Http\Controllers\EntrySectionController;
+use UAMSWeb\Aether\Clinical\Http\Middleware\RedirectRetiredClinicalAddresses;
 use UAMSWeb\Aether\Clinical\Jobs\RefreshProviderEligibilityForDatedLocations;
 use UAMSWeb\Aether\Clinical\Lenses\Gates\ClinicalProviderLensGate;
 use UAMSWeb\Aether\Clinical\Listeners\SyncParentAreaSectionsOnTreeSave;
@@ -439,6 +441,10 @@ class ServiceProvider extends AddonServiceProvider
         foreach (self::COMPUTED_REGISTRARS as $registrar) {
             $this->app->make($registrar)->register();
         }
+
+        // Answer the old WordPress addresses of conditions and treatments, after whatever else answers them.
+        // Every Laravel HTTP kernel extends the framework's, which has pushMiddleware()
+        $this->app->make(HttpKernel::class)->pushMiddleware(RedirectRetiredClinicalAddresses::class);
 
         // Route the section pages ahead of Statamic's catch-all
         Statamic::pushWebRoutes(static fn () => self::registerSectionRoute());

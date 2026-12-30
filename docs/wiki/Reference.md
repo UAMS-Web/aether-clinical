@@ -51,6 +51,19 @@ The search box on the Areas of Expertise archive lists an area when the words ty
 
 An area, condition or treatment that is switched off for search is not matched by its own name. An area switched off for search still appears for a condition or treatment linked to it.
 
+## Old condition and treatment addresses
+
+WordPress had a page for each condition and treatment, at `/condition/{slug}` and `/treatment/{slug}`. The add-on answers those addresses with a `301`, on the sites the `clinical_conditions` and `clinical_services` collections are on. The slug is the one in the entry's `original_wordpress_url`, or the entry's own slug when it has none.
+
+| Address | Leads to |
+| --- | --- |
+| A published entry with a published area of expertise | The first published area it lists |
+| An entry with none, or an unpublished entry | The Areas of Expertise list page |
+| `/condition`, `/treatment` | The list page |
+| A slug no entry has | Nothing: a 404 |
+
+It acts only on a request that would otherwise be a 404, so a live page at the address wins, and so does a redirect rule an editor adds for it in the Control Panel. The target carries `utm_source`, `utm_medium`, `utm_campaign`, `utm_content` and, for one entry, `utm_specs`. Without a published list page the address stays a 404.
+
 ## Antlers tags and modifiers
 
 | Handle | Kind | What it does |
