@@ -28,8 +28,8 @@
 	      A location that has not opened yet gets a notice of its own (UAMS-Web/uams-statamic#73):
 	      `opening_query` is on and `opening_date` is after today, compared as the closure dates
 	      are. It names the date and says whether appointments can be made before it. On the
-	      opening date it is gone. `clinical_locations/_profile_details` computes the same state
-	      for its Opening Information section.
+	      opening date it is gone. The state comes from the `location_opening` tag, which every
+	      view that shows it or a way to book reads.
 #}}
 
 {{ if closing_query }}
@@ -64,8 +64,7 @@
 	{{ /if }}
 {{ /if }}
 
-{{ $opening_today = 'now' | format('Ymd') }}
-{{ if opening_query && opening_date && (opening_date | format_civil_date('Ymd')) > $opening_today }}
+{{ if {location_opening:ahead} }}
 	<div class="location-opening-banner" role="note" aria-label="Opening date">
 		<p>
 			This location is not open yet. It is scheduled to open on {{ opening_date | format_civil_date('F j, Y') }}.

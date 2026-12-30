@@ -82,10 +82,8 @@
 {{ /if }}
 
 {{# Opening Information (UAMS-Web/uams-statamic#73): what to know about a location that has not
-	opened yet, until its opening date arrives. The banner's "Learn more" link targets its id.
-	`clinical_locations/status_banner` computes the same state in its own scope, so the two must
-	change together. #}}
-{{ $opening_ahead = opening_query && opening_date && (opening_date | format_civil_date('Ymd')) > $today }}
+	opened yet, until its opening date arrives. The banner's "Learn more" link targets its id. #}}
+{{ $opening_ahead = {location_opening:ahead} }}
 {{ if $opening_ahead && opening_info }}
 	<section class="location-opening-info" id="opening-info">
 		<h2 data-jump-link="">Opening Information</h2>
@@ -172,10 +170,14 @@
 	Arkansas Children's remote clinics publish one number for everything: when
 	`shared_phone_number` is on, the single `shared_phone` drives BOTH the
 	Information and Appointments displays; otherwise the separate `phone` and
-	`phone_appointment_new` render as before. (UAMS-Web/uams-statamic-archive#1185) #}}
+	`phone_appointment_new` render as before. (UAMS-Web/uams-statamic-archive#1185)
+
+	While the location is not open and not accepting appointments there is no Appointments
+	number, shared or not (UAMS-Web/aether-clinical#431). #}}
+{{ $booking_closed = {location_opening:booking_closed} }}
 {{ $shared_number = shared_phone_number ? shared_phone : '' }}
 {{ $display_info_phone = $shared_number ? $shared_number : phone }}
-{{ $display_appointment_phone = $shared_number ? $shared_number : phone_appointment_new }}
+{{ $display_appointment_phone = $booking_closed ? '' : ($shared_number ? $shared_number : phone_appointment_new) }}
 {{ if $display_info_phone || $display_appointment_phone || fax }}
 	<section class="location-contact">
 		<h2>Contact</h2>
@@ -214,8 +216,11 @@
 	conditions under which the blueprint shows the field, so text left behind after an editor
 	turns scheduling off stays hidden. What to bring falls back to the system-wide copy in the
 	Find-a-Doc Settings global (`location_bring_to_appointment_info`), as the field's
-	instructions say; Find-a-Doc itself has no such fallback. #}}
-{{ $appointment_setup = appointments_required_query && appointments_schedule_query ? setting_up_appointment_info : '' }}
+	instructions say; Find-a-Doc itself has no such fallback.
+
+	The setting-up text is also hidden while the location is not open and not accepting
+	appointments (UAMS-Web/aether-clinical#431). #}}
+{{ $appointment_setup = ! $booking_closed && appointments_required_query && appointments_schedule_query ? setting_up_appointment_info : '' }}
 {{ $appointment_bring = bring_to_appointment_info ? bring_to_appointment_info : uams_fad_settings:location_bring_to_appointment_info }}
 {{ $appointment_expect = expect_at_appointment_info }}
 {{ if $appointment_setup || $appointment_bring || $appointment_expect }}

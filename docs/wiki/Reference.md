@@ -118,7 +118,7 @@ A provider profile and a location profile each show one row of the main actions 
 | Action | Location profile | Provider profile |
 | --- | --- | --- |
 | Make an Appointment | not shown | jumps to the first appointment section, when the provider is eligible for appointments |
-| Call | the location's number: `shared_phone` when the shared number is on, then `phone_appointment_new`, then `phone` | the same number from the provider's first listed location that is not "Editors Only" |
+| Call | the location's number: `shared_phone` when the shared number is on, then `phone_appointment_new`, then `phone`; `phone_appointment_new` is skipped while the location [is not open and not accepting appointments](#locations-that-have-not-opened-yet) | the same number from the provider's first listed location that is not "Editors Only" |
 | Get Directions | the location's stored coordinates, or its resolved address when it has none | the same location's |
 | Parking Instructions | when the page has a Parking and Directions section | not shown |
 
@@ -154,7 +154,14 @@ The `specialty_taxonomy_term_type` rule reports five messages, which the add-on 
 
 A location's Opening tab announces a location before it opens. With **Is this location opening on a future date?** (`opening_query`) on and an **Opening Date** (`opening_date`) after today, the profile shows a notice with the date, says whether appointments can be made before it (`opening_appointments`: `not_accepting` or `accepting`), and shows the **Opening Information** text (`opening_info`) in a section of its own. The date is a calendar date in the site's display timezone, and the notice goes away by itself on that day. With the question off or no date the profile renders as it does for any open location.
 
-The appointments answer changes the notice only. The profile's phone numbers, appointment text and scheduling links show as they are filled in, so leave out the ones patients should not use yet.
+While the date is ahead and the answer is `not_accepting`, the booking details are hidden until the opening date, so they can be filled in ahead of time:
+
+- The appointment number (`phone_appointment_new`) and the text on setting up an appointment (`setting_up_appointment_info`) do not show.
+- The Call button, the location card and a provider's primary location use the general number (`phone`).
+- The location table's appointments column is empty for the location.
+- A shared number shows once, as Information.
+
+With `accepting`, or no answer, everything shows as it is filled in. A provider's own appointment section and Make an Appointment button do not change.
 
 ## Validation rules
 
