@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Arr;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\YAML;
 
@@ -9,21 +10,20 @@ use Statamic\Facades\YAML;
  * The `drugs` term fields of treatments, conditions and medical tests and their structured data
  * (UAMS-Web/aether-clinical#414, #415, #416).
  */
+/**
+ * @return array<mixed>|string|null
+ */
 function drugBlueprintField(string $blueprint, string $handle): array|string|null
 {
     $contents = YAML::file(dirname(__DIR__, 3)."/resources/collection-blueprints/{$blueprint}.yaml")->parse();
 
-    foreach ($contents['tabs'] as $tab) {
-        foreach ($tab['sections'] as $section) {
-            foreach ($section['fields'] ?? [] as $field) {
-                if (($field['handle'] ?? null) === $handle) {
-                    return $field['field'];
-                }
-            }
-        }
-    }
+    $fields = collect(Arr::wrap(data_get($contents, 'tabs')))
+        ->flatMap(fn (mixed $tab): array => Arr::wrap(data_get($tab, 'sections')))
+        ->flatMap(fn (mixed $section): array => Arr::wrap(data_get($section, 'fields')));
 
-    return null;
+    $found = data_get($fields->firstWhere('handle', $handle), 'field');
+
+    return is_array($found) || is_string($found) ? $found : null;
 }
 
 it('chooses drugs terms', function (string $blueprint, string $handle, ?array $conditions): void {
