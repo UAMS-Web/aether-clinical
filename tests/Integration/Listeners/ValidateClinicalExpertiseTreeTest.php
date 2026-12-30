@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\LegacyMockInterface;
 use Statamic\Entries\Entry;
@@ -326,4 +327,14 @@ it('validates outside the console even when argv names the import', function ():
     } finally {
         $running->setValue(app(), null);
     }
+});
+
+it('refuses a tree as a validation error at the parent field (UAMS-Web/aether-clinical#389)', function (): void {
+    expertiseTreeEntry('cp1', 'basic_page', 'Orphan Page');
+
+    $refusal = mustBe(ValidationException::class, throwableFrom(fn () => (new ValidateClinicalExpertiseTree)->handle(expertiseTreeEvent([['entry' => 'cp1']]))), 'the refusal');
+
+    expect($refusal->status)->toBe(422)
+        ->and(array_keys($refusal->errors()))->toBe(['parent'])
+        ->and($refusal->validator->errors()->first('parent'))->toContain("Content page entry 'Orphan Page'");
 });

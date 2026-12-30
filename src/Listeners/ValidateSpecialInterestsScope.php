@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Listeners;
 
-use Exception;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Statamic\Entries\Entry;
 use Statamic\Events\EntrySaving;
 use Statamic\Facades\Entry as EntryFacade;
@@ -65,7 +65,7 @@ class ValidateSpecialInterestsScope
      *
      * @param  EntrySaving  $event  The entry save event
      *
-     * @throws Exception If a newly-added Condition/Service is outside the specialty scope
+     * @throws ValidationException If a newly-added Condition/Service is outside the specialty scope
      */
     public function handle(
         EntrySaving $event
@@ -110,7 +110,17 @@ class ValidateSpecialInterestsScope
                 ]
             );
 
-            throw new Exception("A Special Interest must be a condition or service associated with one of this profile's Areas of Expertise. Remove the out-of-scope selection, or add the matching Area of Expertise first.");
+            // Mark each field that holds one of the refused selections
+            $message = "A Special Interest must be a condition or service associated with one of this profile's Areas of Expertise. Remove the out-of-scope selection, or add the matching Area of Expertise first.";
+            $messages = [];
+            foreach (self::overrideFields() as $field) {
+                $selected = $entry->get($field, []);
+                if (is_array($selected) && array_intersect($outOfScope, array_filter($selected, is_string(...))) !== []) {
+                    $messages[$field] = $message;
+                }
+            }
+
+            throw ValidationException::withMessages($messages);
         }
     }
 

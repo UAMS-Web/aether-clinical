@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\LegacyMockInterface;
 use Statamic\Entries\Collection;
@@ -443,7 +444,11 @@ it('logs each rejection with the entry and, where there is one, the parent bluep
         default => throw new LogicException("Unknown case [{$case}]."),
     };
 
-    expect(fn () => $listener->handle(new EntrySaving($entry)))->toThrow(Exception::class);
+    $refusal = mustBe(ValidationException::class, throwableFrom(fn () => $listener->handle(new EntrySaving($entry))), 'the refusal');
+
+    // A validation error at the parent field, which the Control Panel shows with debug output off
+    expect($refusal->status)->toBe(422)
+        ->and(array_keys($refusal->errors()))->toBe(['parent']);
 
     $log->shouldHaveReceived('error')->once()->with('ValidateClinicalLocationsEntry::handle: Throwing exception: '.$logged, $context);
 })->with([

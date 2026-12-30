@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Listeners;
 
-use Exception;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Statamic\Entries\Entry;
 use Statamic\Events\CollectionTreeSaving;
 use Statamic\Facades\Entry as EntryFacade;
@@ -56,7 +56,7 @@ class ValidateClinicalLocationsTree
      *
      * @param  CollectionTreeSaving  $event  The event containing the collection tree being saved
      *
-     * @throws Exception If the tree structure does not adhere to the required hierarchy
+     * @throws ValidationException If the tree structure does not adhere to the required hierarchy
      */
     public function handle(
         CollectionTreeSaving $event
@@ -127,7 +127,7 @@ class ValidateClinicalLocationsTree
      * @param  int  $depth  The current depth in the tree (1 for top-level)
      * @param  ?string  $parentBlueprint  The blueprint of the parent entry (null for top-level)
      *
-     * @throws Exception If the tree structure violates the hierarchy rules
+     * @throws ValidationException If the tree structure violates the hierarchy rules
      */
     protected function validateTree(
         array $tree,
@@ -186,13 +186,13 @@ class ValidateClinicalLocationsTree
                     $parentBlueprint !== null
                     && $parentBlueprint !== self::LOCATION_BLUEPRINT
                 ) {
-                    throw new Exception(sprintf("Location entry '%s' must be top-level or the child of another location entry.", $title));
+                    throw ValidationException::withMessages(['parent' => sprintf("Location entry '%s' must be top-level or the child of another location entry.", $title)]);
                 }
 
                 // A location may be nested at most one level deep (D7): a root
                 // location and one child location level, never deeper.
                 if ($depth > self::MAX_LOCATION_DEPTH) {
-                    throw new Exception(sprintf("Location entry '%s' may be nested at most one level deep (a root location and one child location level).", $title));
+                    throw ValidationException::withMessages(['parent' => sprintf("Location entry '%s' may be nested at most one level deep (a root location and one child location level).", $title)]);
                 }
             } elseif (
                 // A blueprint handle is never a numeric string, so a loose match finds the
@@ -208,7 +208,7 @@ class ValidateClinicalLocationsTree
                     // @pest-mutate-ignore: TrueToFalse
                     ! \in_array($parentBlueprint, self::contentPageParentBlueprints(), true)
                 ) {
-                    throw new Exception(sprintf("Content page entry '%s' must be the child of a location entry or another content page (it cannot be top-level).", $title));
+                    throw ValidationException::withMessages(['parent' => sprintf("Content page entry '%s' must be the child of a location entry or another content page (it cannot be top-level).", $title)]);
                 }
             } else {
                 // Unknown blueprint: log and skip (mirrors the knowledge_bases original).

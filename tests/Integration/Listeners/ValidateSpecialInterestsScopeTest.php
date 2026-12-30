@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\LegacyMockInterface;
 use Statamic\Entries\Entry;
@@ -293,3 +294,19 @@ it('logs each out-of-scope id once, as a list, with the entry and collection', f
         ['entry_id' => 'entry-1', 'collection' => 'people', 'out_of_scope' => ['svc-x']],
     );
 });
+
+it('refuses as a validation error at each field that holds a refused selection (UAMS-Web/aether-clinical#389)', function (array $selected, array $fields): void {
+    /** @var list<string> $fields */
+    $listener = specialInterestsListener(['svc-a', 'cond-a']);
+    $event = specialInterestsSavingEvent('people', $selected);
+
+    $refusal = mustBe(ValidationException::class, throwableFrom(fn () => $listener->handle($event)), 'the refusal');
+
+    expect($refusal->status)->toBe(422)
+        ->and(array_keys($refusal->errors()))->toBe($fields)
+        ->and($refusal->validator->errors()->first($fields[0]))->toStartWith('A Special Interest must be a condition or service');
+})->with([
+    'a condition' => [['cond-x', 'svc-a'], ['special_interest_clinical_conditions']],
+    'a service' => [['cond-a', 'svc-x'], ['special_interest_clinical_services']],
+    'both' => [['cond-x', 'svc-x'], ['special_interest_clinical_conditions', 'special_interest_clinical_services']],
+]);
