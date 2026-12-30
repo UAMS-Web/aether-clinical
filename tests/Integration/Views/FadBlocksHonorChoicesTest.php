@@ -402,6 +402,66 @@ it('reads a choice kept on the main site from a page on another site', function 
     expect($ids)->toBe(['choice-main-site']);
 })->with(['groups' => ['people_groups'], 'recognition lists' => ['recognition_lists']]);
 
+/**
+ * Put the page being rendered on a second site, where no `people` entry is stored.
+ */
+function fadChoicesOnASecondSite(): void
+{
+    Site::setSites([
+        'default' => ['name' => 'Default', 'url' => '/', 'locale' => 'en_US'],
+        'health' => ['name' => 'Health', 'url' => '/health/', 'locale' => 'en_US'],
+    ]);
+    Site::setCurrent('health');
+}
+
+it('lists the same providers on a site that stores none (UAMS-Web/aether-clinical#452)', function (array $choices, array $expected, string $layout): void {
+    fadChoicesOnASecondSite();
+
+    expect(fadChoicesListed('uamsweb_block_fad_providers', $choices, FAD_CHOICES_PROVIDERS, $layout))->toBe($expected);
+})->with(function (): Generator {
+    foreach (['cards', 'table'] as $layout) {
+        yield "$layout, no choice" => [[], FAD_CHOICES_PROVIDERS, $layout];
+        yield "$layout, chosen providers" => [['providers' => ['person-dogwood', 'person-ash']], ['Pat Ash', 'Pat Dogwood'], $layout];
+        yield "$layout, a location" => [['clinical_locations' => ['location-birch']], ['Pat Birch'], $layout];
+        yield "$layout, a region" => [['regions' => ['regions::north']], ['Pat Ash', 'Pat Cedar'], $layout];
+        yield "$layout, an area of expertise" => [['expertise' => ['exp-bone']], ['Pat Cedar'], $layout];
+    }
+});
+
+it('leaves out on a second site whoever it leaves out on the people site', function (string $field, mixed $value, string $layout): void {
+    $person = mustBe(Entry::class, EntryFacade::find('person-ash'), 'the provider');
+    $field === 'published' ? $person->published($value) : $person->set($field, $value);
+    $person->saveQuietly();
+
+    fadChoicesOnASecondSite();
+
+    expect(fadChoicesListed('uamsweb_block_fad_providers', ['providers' => ['person-ash', 'person-cedar']], FAD_CHOICES_PROVIDERS, $layout))
+        ->toBe(['Pat Cedar']);
+})->with([
+    'unpublished' => ['published', false],
+    'editors only' => ['editors_only', true],
+    'not searchable' => ['searchable', false],
+    'not eligible' => ['clinical_role_query', false],
+])->with(['cards', 'table']);
+
+it('links a provider to the page of the site that stores them, not under the current site', function (string $layout): void {
+    $people = mustBe(Collection::class, CollectionFacade::findByHandle('people'), 'the people collection');
+    fadChoicesOnASecondSite();
+    $people->routes('/people/{slug}');
+    $people->save();
+
+    $html = (string) Antlers::parse('{{ partial:page_builder/uamsweb_block_fad_providers }}', [
+        'block_heading' => 'The block',
+        'background_color' => 'bg-white',
+        'layout' => $layout,
+        'table_columns' => [],
+        'table_paginate' => false,
+        'more_query' => false,
+    ], true);
+
+    expect($html)->toContain('href="/people/ash"')->not->toContain('/health/people/');
+})->with(['cards', 'table']);
+
 it('lists the providers the providers block selects', function (array $choices, array $expected, string $layout): void {
     expect(fadChoicesListed('uamsweb_block_fad_providers', $choices, FAD_CHOICES_PROVIDERS, $layout))->toBe($expected);
 })->with(function (): Generator {
