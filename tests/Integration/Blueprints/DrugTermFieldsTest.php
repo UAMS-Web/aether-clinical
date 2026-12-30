@@ -10,6 +10,9 @@ use Statamic\Facades\YAML;
 use Statamic\Fields\Field;
 use Statamic\Fields\Value;
 use Statamic\Fieldtypes\Terms;
+use Statamic\Taxonomies\LocalizedTerm;
+use Statamic\Taxonomies\Taxonomy as TaxonomyInstance;
+use Statamic\Taxonomies\Term as TermInstance;
 
 /**
  * The `drugs` term fields of treatments, conditions and medical tests and their structured data
@@ -85,8 +88,15 @@ it('runs as a tag where the entry holds the drug fields, as a schema template re
 })->with(['schema_drugs', 'schema_affected_by', 'schema_possible_treatment_drugs', 'schema_secondary_prevention_drugs']);
 
 it('reads real terms from the augmented value of a terms field', function (): void {
-    Taxonomy::make('drugs')->save();
-    Term::make()->taxonomy('drugs')->slug('advil')->data(['title' => 'Advil', 'rxcui' => '5640'])->save();
+    $taxonomy = mustBe(TaxonomyInstance::class, Taxonomy::make('drugs'), 'the drugs taxonomy');
+    $taxonomy->save();
+
+    $term = mustBe(TermInstance::class, Term::make('advil'), 'a drug term');
+    $term->taxonomy('drugs');
+
+    $localized = mustBe(LocalizedTerm::class, $term->inDefaultLocale(), 'the term localization');
+    $localized->data(['title' => 'Advil', 'rxcui' => '5640']);
+    $localized->save();
 
     $fieldtype = (new Terms)->setField(new Field('schema_drugs', ['type' => 'terms', 'taxonomies' => ['drugs']]));
     $context = ['schema_drugs' => new Value(['advil'], 'schema_drugs', $fieldtype)];
