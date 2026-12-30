@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Statamic\Entries\Entry as EntryInstance;
+use Statamic\Entries\EntryCollection;
+use Statamic\Facades\Blink;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Facades\GlobalSet;
@@ -142,6 +144,39 @@ function resolvesProfileBody(array $data): bool
     return app(ProviderProfileBodyResolver::class)->resolve($provider);
 }
 
+/**
+ * Store McCoy and one UAMS Health Talk episode, and credit them on it as the site's
+ * `credited_content` computed does.
+ */
+function profileBodyEpisode(): void
+{
+    $resources = CollectionFacade::make('clinical_resources');
+    $resources->title('clinical_resources');
+    $resources->dated(true);
+    $resources->routes('/resources/{slug}');
+    $resources->save();
+
+    $episode = mustBe(EntryInstance::class, Entry::make(), 'an episode');
+    $episode->collection('clinical_resources');
+    $episode->id('space-fever');
+    $episode->slug('space-fever');
+    $episode->blueprint('audio');
+    $episode->data(['title' => 'Space Fever', 'series' => 'uams-health-talk']);
+    $episode->date('2020-01-01');
+    $episode->saveQuietly();
+
+    // Registered before the person is stored: Statamic remembers a collection's computeds from the first read
+    CollectionFacade::computed('people', 'credited_content', static fn (): EntryCollection => EntryCollection::make([Entry::find('space-fever')]));
+    Blink::flush();
+
+    $person = mustBe(EntryInstance::class, Entry::make(), 'a person');
+    $person->collection('people');
+    $person->id('mccoy');
+    $person->slug('mccoy');
+    $person->data(['title' => 'Leonard McCoy']);
+    $person->saveQuietly();
+}
+
 // --- The empty profile -------------------------------------------------------
 
 it('reports nothing rendered for a provider carrying only appointment facts', function (): void {
@@ -167,7 +202,6 @@ it('reports nothing rendered for a provider whose section fields are all empty',
         'expertise' => [],
         'clinical_locations' => [],
         'clinical_resources' => [],
-        'podcast_guest_name_uams_health_talk' => '   ',
     ]))->toBeFalse();
 });
 
@@ -254,25 +288,25 @@ it('reports nothing rendered for a relation holding an id that no longer exists'
 
 // --- The podcast section -----------------------------------------------------
 
-it('reports a rendered body for a provider carrying a podcast guest name', function (): void {
-    expect(resolvesProfileBody(['podcast_guest_name_uams_health_talk' => 'Leonard McCoy']))->toBeTrue();
+it('reports a rendered body for a provider with a podcast episode', function (): void {
+    profileBodyEpisode();
+
+    expect(resolvesProfileBody([]))->toBeTrue();
 });
 
-it('reports nothing rendered when the podcast toggle is explicitly off', function (): void {
-    profileBodySettings(['health_talk_query' => false]);
-
+it('reports nothing rendered for a podcast guest name without an episode', function (): void {
+    // The section lists episodes, so the name alone no longer puts it on the page
     expect(resolvesProfileBody(['podcast_guest_name_uams_health_talk' => 'Leonard McCoy']))->toBeFalse();
 });
 
-it('reports a rendered body when the podcast toggle has never been saved', function (): void {
-    // The field's own `default: true`, and the partial gates on `!== false` for the
-    // same reason - an editor who has never opened the tab has not turned it off.
-    profileBodySettings();
+it('reports nothing rendered when the podcast toggle is explicitly off', function (): void {
+    profileBodyEpisode();
+    profileBodySettings(['health_talk_query' => false]);
 
-    expect(resolvesProfileBody(['podcast_guest_name_uams_health_talk' => 'Leonard McCoy']))->toBeTrue();
+    expect(resolvesProfileBody([]))->toBeFalse();
 });
 
-it('reports nothing rendered for the podcast toggle alone, with no guest name', function (): void {
+it('reports nothing rendered for the podcast toggle alone, with no episode', function (): void {
     profileBodySettings(['health_talk_query' => true]);
 
     expect(resolvesProfileBody([]))->toBeFalse();
@@ -335,13 +369,14 @@ it('still counts conditions and treatments for a suppressed provider', function 
 
 // `settingValue()`: the `?->inDefaultSite()` null-safe and the `instanceof`
 // guard - an absent global must resolve to null, not fatal. The podcast gate
-// then reads `null !== false` as true, so a provider with only a podcast guest
-// name still renders (matching the field's `default: true`).
+// then reads `null !== false` as true, so a provider with only a podcast episode
+// still renders (matching the field's `default: true`).
 it('renders the podcast section when the global is absent (health_talk defaults on)', function (): void {
     $set = mustBe(GlobalSetInstance::class, GlobalSet::findByHandle('uams_fad_settings'), 'the settings global');
     $set->delete();
+    profileBodyEpisode();
 
-    expect(resolvesProfileBody(['podcast_guest_name_uams_health_talk' => 'Leonard McCoy']))->toBeTrue();
+    expect(resolvesProfileBody([]))->toBeTrue();
 });
 
 // `hasContent()` scalar fallback: a stored `false` is NOT content (the `!== false`

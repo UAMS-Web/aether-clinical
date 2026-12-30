@@ -10,7 +10,7 @@ use UAMSWeb\Aether\People\Support\PeopleCollection;
 covers(ProviderLayerComputedsRegistrar::class);
 
 /**
- * The provider-layer registrar adds each of its ten computed values to the people collection
+ * The provider-layer registrar adds each of its eleven computed values to the people collection
  * (UAMS-Web/aether-clinical#95).
  *
  * The collection repository is emptied of computed callbacks first, so only what this
@@ -18,7 +18,7 @@ covers(ProviderLayerComputedsRegistrar::class);
  *
  * @command  vendor/bin/pest tests/Integration/Computeds/Registration/ProviderLayerComputedsRegistrarTest.php
  */
-it('registers the ten provider-layer computeds on the people collection, in order', function (): void {
+it('registers the eleven provider-layer computeds on the people collection, in order', function (): void {
     $repository = mustBe(CollectionRepository::class, Collection::getFacadeRoot(), 'the collection repository');
     $callbacks = new ReflectionProperty($repository, 'computedFieldCallbacks');
     $callbacks->setValue($repository, []);
@@ -38,6 +38,7 @@ it('registers the ten provider-layer computeds on the people collection, in orde
             'provider_profile_body_rendered',
             'provider_resources_url',
             'hide_medical_ontology',
+            'health_talk_episodes',
             'clinical_provider_profile_eligible_query',
         ],
     ));
