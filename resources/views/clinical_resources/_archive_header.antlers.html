@@ -6,7 +6,8 @@
 	      `clinical_resource_archive_headline` text (falling back to "Clinical
 	      Resources" when empty) and the `clinical_resource_archive_intro_text` rich
 	      text, omitted when empty. The headline is editor-controlled plain text, so
-	      it is escaped.
+	      it is escaped. The
+	      `clinical_resource_archive_featured_image` follows the heading when set.
 #}}
 
 {{ $archive_headline = uams_fad_settings:clinical_resource_archive_headline ?? null }}
@@ -15,6 +16,7 @@
 	<header class="entry-header">
 		<h1 class="entry-title" itemprop="headline">{{ $archive_headline ? ($archive_headline | sanitize) : 'Clinical Resources' }}</h1>
 	</header>
+	{{ partial:find_a_doc/archive_image :image="uams_fad_settings:clinical_resource_archive_featured_image" }}
 	{{ if $archive_intro }}
 		<div class="entry-content clearfix archive-intro" itemprop="text">{{ $archive_intro }}</div>
 	{{ /if }}

@@ -138,6 +138,19 @@ The `related_locations` field on a location, on the Related Items tab, holds oth
 
 A `clinical_resources` entry with the syndication toggle (`syndication_query`) on and a `syndication_url` set gives that URL as its canonical URL to `uams-web/aether-seo`, which the add-on requires. The rule applies when a site renders the canonical link through `{{ partial:aether-seo::canonical }}`. A stored `robots_canonical_meta` override still wins over it, and with the toggle off or the URL empty the resource falls through to the next source, ending at its own page address.
 
+## Archive headlines and images
+
+The clinical archive pages read these settings from the `uams_fad_settings` global:
+
+| Archive | Headline | Intro text | Image |
+| --- | --- | --- | --- |
+| Providers | `provider_archive_headline` | none | `provider_archive_featured_image` |
+| Locations | `location_archive_headline` | none | `location_archive_featured_image` |
+| Areas of expertise | `expertise_archive_headline` | `expertise_archive_intro_text` | `expertise_archive_featured_image` |
+| Clinical resources | `clinical_resource_archive_headline` | `clinical_resource_archive_intro_text` | `clinical_resource_archive_featured_image` |
+
+On the providers and locations archives the headline replaces the page's own title, and shows wherever the site's page header shows that title; empty keeps the title. On the other two archives an empty headline prints "Areas of Expertise" or "Clinical Resources". An empty image prints nothing. An image's alt text is the asset's, and an asset with none is marked decorative. The conditions and treatments settings (`conditions_archive_*`, `treatments_archive_*`) have no archive page to appear on.
+
 ## Scheduled location alerts
 
 A location's Alert tab has two optional fields, **Alert Start** (`alert_start`) and **Alert End** (`alert_end`), each a date with a time entered in Central time. They schedule the location's own alert modification, whichever one is chosen. Outside the window the location behaves as if **Alert Modification** were "No modification", so it shows the alert from Find-a-Doc Settings. Both ends are inclusive to the minute, one field alone leaves the other side open, and with both empty the modification always applies. An end earlier than the start leaves no time at which it applies.

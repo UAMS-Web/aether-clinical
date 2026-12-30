@@ -1,0 +1,10 @@
+{{#
+	@name Find-a-Doc archive image
+	@desc The featured image of an archive page, from the `uams_fad_settings` global
+	      (UAMS-Web/aether-clinical#412). Pass the setting as `image`; nothing renders
+	      without one. The asset's alt text is used, and an asset with none is
+	      marked decorative by the empty `alt`.
+#}}
+{{ image }}
+	<img class="archive-featured-image img-fluid" src="{{ url | sanitize }}" alt="{{ alt | sanitize }}"{{ if width && height }} width="{{ width }}" height="{{ height }}"{{ /if }}>
+{{ /image }}

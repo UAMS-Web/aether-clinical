@@ -7,11 +7,15 @@
 	      scoped follow-up (#160), not part of this core.
 #}}
 
-{{ partial:layout/article }}
+{{# The `provider_archive_headline` setting replaces the page's own title; empty keeps it (UAMS-Web/aether-clinical#412). #}}
+{{ $archive_title = uams_fad_settings:provider_archive_headline ? (uams_fad_settings:provider_archive_headline | sanitize) : title }}
+
+{{ partial:layout/article :title="$archive_title" }}
 	{{
 		partial:layout/entry-content
 		content_width="true"
 	}}
+		{{ partial:find_a_doc/archive_image :image="uams_fad_settings:provider_archive_featured_image" }}
 		{{# Patient-safety 911 disclaimer above the provider directory listing (UAMS-Web/uams-statamic-archive#1466). #}}
 		{{ partial:components/emergency_disclaimer_911 }}
 		{{ partial:people/provider/listing }}

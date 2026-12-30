@@ -4,11 +4,15 @@
 	      shared paginated locations directory in the standard article shell. (UAMS-Web/uams-statamic-archive#574)
 #}}
 
-{{ partial:layout/article }}
+{{# The `location_archive_headline` setting replaces the page's own title; empty keeps it (UAMS-Web/aether-clinical#412). #}}
+{{ $archive_title = uams_fad_settings:location_archive_headline ? (uams_fad_settings:location_archive_headline | sanitize) : title }}
+
+{{ partial:layout/article :title="$archive_title" }}
 	{{
 		partial:layout/entry-content
 		content_width="true"
 	}}
+		{{ partial:find_a_doc/archive_image :image="uams_fad_settings:location_archive_featured_image" }}
 		{{# Patient-safety 911 disclaimer above the directory listing (UAMS-Web/uams-statamic-archive#1466). #}}
 		{{ partial:components/emergency_disclaimer_911 }}
 		{{ partial:clinical_locations/listing }}
