@@ -350,3 +350,24 @@ it('leaves a Find-a-Doc block out when its link switch is on and part of the lin
 
     expect($html)->not->toContain($content);
 })->with('find-a-doc blocks')->with(['more_heading', 'more_button_text', 'more_button_url']);
+
+it('gives each card its coordinates only on the list of every match, for the sort by distance', function (): void {
+    foreach (range(1, 12) as $number) {
+        editorsOnlyEntry('clinical_locations', sprintf('more-%02d', $number), sprintf('More %02d', $number), false);
+    }
+    $near = mustBe(Entry::class, EntryFacade::find('clinical_locations-open-page'), 'the open location');
+    $near->set('map', ['lat' => 34.7465, 'lng' => -92.2896])->saveQuietly();
+
+    $paged = editorsOnlyRender('{{ partial:clinical_locations/listing }}');
+
+    expect($paged)->toContain('data-locations-distance data-archive=', 'locations-distance.js', 'Page 1 of 2')
+        ->not->toContain('data-lat');
+
+    $all = editorsOnlyRender('{{ partial:clinical_locations/listing }}', ['get' => ['list' => 'all']]);
+
+    expect($all)->toContain('data-lat="34.7465" data-lng="-92.2896"', 'Open Page', 'More 12')
+        ->not->toContain('Page 1 of', 'Staff Page')
+        ->and(substr_count($all, 'class="item"'))->toBe(13)
+        // A location with no coordinates carries none, and the script lists it last
+        ->and(substr_count($all, 'data-lat='))->toBe(1);
+});

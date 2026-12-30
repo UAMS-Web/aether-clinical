@@ -216,3 +216,12 @@ php artisan press-ganey:map-identifiers --list=25
 ```
 
 A read-only report of how the identifiers Press Ganey holds for providers and locations match `people` and `clinical_locations` entries: counts, then named lists of entries Press Ganey does not hold, identifiers shared by more than one entry, malformed NPIs, identifiers Press Ganey holds more than once, and Press Ganey identifiers no entry holds. A provider matches on the `npi` field. A location matches on its `press_ganey_id` list (a repeater of IDs, like the Epic DEP IDs) against the `id` of the Press Ganey record, a record matching when it equals any value in the list, because Press Ganey holds no NPI for a location and only some records carry a `code`; a location with no `press_ganey_id` is not reported as unmatched, and a Press Ganey record with no `id` is counted. The command still tallies the `codeType` values Press Ganey holds. `--list` sets how many names each list shows (`0` shows none, `-1` shows all). It writes nothing to either side and prints no credential, token or request address. Run it where the `press_ganey` credential is set and the full `people` set is imported.
+
+## Sorting locations by distance
+
+The locations archive has a **Sort by distance** button. The distance is worked out in the browser, from the position the browser gives: no request carries the position, in the address, a header the add-on adds or a cookie.
+
+- When the button is selected and a position is given, the script requests the archive with `?list=all` and the current `q`, `region`, `type` and `sort`. That page holds every match, up to 1,000, with no pagination, and each card carries `data-lat` and `data-lng`.
+- The point is the location's `resolved_map`, so a location inside a facility is measured from the point it inherits. A location with no point, and a mobile unit, is listed after the others.
+- The script is published to `public/vendor/aether-clinical/frontend/locations-distance.js` with the add-on's other public files (`php artisan vendor:publish --tag=aether-clinical`).
+- The site's `Permissions-Policy` header must leave the browser's location feature allowed, or the browser gives no position.

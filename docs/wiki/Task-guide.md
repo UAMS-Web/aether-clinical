@@ -20,3 +20,12 @@ A location should show on the map at its building's main entrance, and does not.
 2. Choose the building in **Coterminous Building**, which lists `building` entries only. Use it only when the location takes up the whole building.
 3. Save. The profile map moves to the building's main entrance, or to the building's own map point when no entrance is flagged main; with neither, the location's own pin stays.
 
+## Sort locations by distance
+
+A visitor wants the locations nearest to them first.
+
+1. On the locations archive, narrow the list with the search, **Region** or **Location type** fields if wanted, and select **Apply**.
+2. Select **Sort by distance**, and allow the browser's location prompt.
+3. The matching locations are listed nearest first, 12 to a page, with **Previous** and **Next**. Selecting **Apply** again, or reloading, returns to the order by name.
+
+With no position (the prompt is declined, or the browser cannot find one), the list keeps its order by name and says so. The button is not shown in a browser that has no location support, or with JavaScript off.

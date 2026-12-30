@@ -43,6 +43,7 @@ use UAMSWeb\Aether\Clinical\Search\HidesEditorsOnlySpotlightSuggestions;
 use UAMSWeb\Aether\Clinical\Sections\SectionStrategies;
 use UAMSWeb\Aether\Clinical\Support\Locations\LocationBardAttributes;
 use UAMSWeb\Aether\Clinical\Support\Spotlights\HiddenSpotlights;
+use UAMSWeb\Aether\Clinical\Tags\LocationsDistance;
 use UAMSWeb\Aether\Clinical\Wayfinding\ClinicalLocationPlaces;
 use UAMSWeb\Aether\PageBuilder\BlockRegistry;
 use UAMSWeb\Aether\People\EditingScope\EditingScopeRegistry;
@@ -409,6 +410,9 @@ class ServiceProvider extends AddonServiceProvider
         }
 
         $this->app->make(LocationBardAttributes::class)->register();
+
+        // Publish the front-end script with the add-on's other public files
+        $this->publishes([LocationsDistance::SCRIPT_SOURCE => public_path(LocationsDistance::SCRIPT_PATH)], 'aether-clinical');
 
         // Serve the clinical templates under their own names, after the host's views: a host that
         // still carries a copy of one keeps its copy

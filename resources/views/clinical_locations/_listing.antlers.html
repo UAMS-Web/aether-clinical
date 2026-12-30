@@ -35,6 +35,11 @@
 	form submitting to it would keep the reader on page N of a new filter. #}}
 {{ $archive_url = url ?? current_url }}
 
+{{# `?list=all` renders every match on one page, each card with its coordinates, for the sort by
+	distance (UAMS-Web/aether-clinical#409). The request carries no position. #}}
+{{ $list_all = get:list == 'all' }}
+{{ $per_page = $list_all ? 1000 : 12 }}
+
 {{ partial:page_builder/components/container_row }}
 	<div class="col-12">
 		<form method="get" action="{{ $archive_url }}" role="search" class="locations-filter" aria-label="Search and filter locations">
@@ -83,11 +88,18 @@
 	region="{{ $filter_region }}"
 	type="{{ $filter_type }}"
 	sort="{{ $sort }}"
-	paginate="12"
+	paginate="{{ $per_page }}"
 	as="locations"
 }}
 	{{ partial:page_builder/components/container_row }}
-		<div class="col-12">
+		<div class="col-12" data-locations-results>
+			{{# Hidden until the script finds that the browser can give a position. #}}
+			{{ if ! no_results }}
+				<button type="button" class="btn btn-outline-primary locations-distance" data-locations-distance data-archive="{{ $archive_url | entities }}" hidden>Sort by distance</button>
+				<p class="locations-distance-status" role="status" data-locations-distance-status></p>
+				{{ locations_distance:script }}
+			{{ /if }}
+
 			{{# The count and the selected values, announced when the results change. #}}
 			<div class="locations-result-status" role="status">
 				<span class="locations-result-count">{{ paginate:total_items ?? 0 }} {{ paginate:total_items == 1 ? 'location' : 'locations' }}</span>
@@ -109,7 +121,7 @@
 			{{ if no_results && $filter_active }}
 				<p class="locations-empty">No locations match these filters. <a href="{{ $archive_url }}" class="locations-filter-reset">Show all locations</a></p>
 			{{ else }}
-				{{ partial:clinical_locations/list_body }}
+				{{ partial:clinical_locations/list_body :distance_data="$list_all" }}
 			{{ /if }}
 		</div>
 	{{ /partial:page_builder/components/container_row }}

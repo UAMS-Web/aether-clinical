@@ -15,7 +15,7 @@
 {{ else }}
 	<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
 		{{ locations }}
-			{{ partial:clinical_locations/card :fad_facet="fad_facet" :fad_filterable="fad_filterable" card_align="left" }}
+			{{ partial:clinical_locations/card :fad_facet="fad_facet" :fad_filterable="fad_filterable" :distance_data="distance_data" card_align="left" }}
 		{{ /locations }}
 	</div>
 
