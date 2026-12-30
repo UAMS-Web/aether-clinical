@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Assets\Asset;
+use Statamic\Entries\Entry as StatamicEntry;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Entry;
 use Statamic\Fields\Field;
+use Statamic\Stache\Repositories\EntryRepository as StacheEntryRepository;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderSpotlight\ProviderSpotlightComputedValues;
 
 /**
@@ -31,9 +33,9 @@ function spotlightService(): ProviderSpotlightComputedValues
  *
  * @param  array<array-key, mixed>  $data
  */
-function spotlightFixture(array $data): Statamic\Entries\Entry
+function spotlightFixture(array $data): StatamicEntry
 {
-    /** @var Statamic\Entries\Entry $entry */
+    /** @var StatamicEntry $entry */
     $entry = Entry::make();
     $entry->collection('clinical_resources');
     $entry->locale('default');
@@ -49,9 +51,9 @@ function spotlightFixture(array $data): Statamic\Entries\Entry
  *
  * @param  array<array-key, mixed>  $data
  */
-function spotlightProviderFixture(array $data): Statamic\Entries\Entry
+function spotlightProviderFixture(array $data): StatamicEntry
 {
-    /** @var Statamic\Entries\Entry $entry */
+    /** @var StatamicEntry $entry */
     $entry = Entry::make();
     $entry->collection('people');
     $entry->locale('default');
@@ -371,13 +373,13 @@ it('resolves the provider-spotlight blueprint with the expected fields and no in
  *
  * @param  array<array-key, mixed>  $extra
  */
-function spotlightNamedProvider(string $clinicalTitle, array $extra = []): Statamic\Entries\Entry
+function spotlightNamedProvider(string $clinicalTitle, array $extra = []): StatamicEntry
 {
     $specializations = [];
     $finder = Entry::partialMock();
 
     if ($clinicalTitle !== '') {
-        /** @var Statamic\Entries\Entry $specialization */
+        /** @var StatamicEntry $specialization */
         $specialization = Entry::make();
         $specialization->collection('clinical_specializations');
         $specialization->id('spec-1');
@@ -517,7 +519,7 @@ it('looks the provider up every time for a spotlight with no id', function (): v
     Entry::partialMock()->shouldReceive('find')->twice()->with('prov-no-id')->andReturn($provider);
     $service = spotlightService();
 
-    /** @var Statamic\Entries\Entry $spotlight */
+    /** @var StatamicEntry $spotlight */
     $spotlight = Entry::make();
     $spotlight->collection('clinical_resources');
     $spotlight->data(['featured_provider' => ['prov-no-id']]);
@@ -618,3 +620,27 @@ it('cuts a long excerpt at the last space within 159 characters and trims traili
 beforeEach(function (): void {
     isolateStacheAndBlueprintsIn('clinical');
 });
+
+it('is not bookable while the provider has only locations that take no bookings', function (string $answer, bool $expected): void {
+    $provider = spotlightProviderFixture([
+        'id' => 'prov-closed',
+        'appointments_query' => true,
+        'accepting_patients_query' => true,
+        'clinical_locations' => ['loc-new'],
+    ]);
+    Entry::partialMock()->shouldReceive('find')->with('prov-closed')->andReturn($provider);
+
+    // A location that opens next month, as the resolver reads it
+    $location = Mockery::mock(StatamicEntry::class);
+    $location->shouldReceive('status')->andReturn('published');
+    $location->shouldReceive('value')->with('editors_only')->andReturn(null);
+    $location->shouldReceive('value')->with('opening_query')->andReturn(true);
+    $location->shouldReceive('value')->with('opening_date')->andReturn(now()->addMonth()->format('Y-m-d'));
+    $location->shouldReceive('value')->with('opening_appointments')->andReturn($answer);
+    $this->mock(StacheEntryRepository::class)->shouldReceive('find')->with('loc-new')->andReturn($location);
+
+    expect(spotlightService()->isBookable(spotlightFixture(['featured_provider' => ['prov-closed']])))->toBe($expected);
+})->with([
+    'taking no bookings' => ['not_accepting', false],
+    'accepting before it opens' => ['accepting', true],
+]);

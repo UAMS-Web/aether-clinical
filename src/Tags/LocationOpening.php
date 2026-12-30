@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Tags;
 
-use DateTimeInterface;
-use Illuminate\Support\Carbon;
-use Statamic\Fields\LabeledValue;
 use Statamic\Tags\Context;
 use Statamic\Tags\Tags;
+use UAMSWeb\Aether\Clinical\Locations\OpeningState;
 
 /**
  * Antlers tag: say where the location in scope stands before its opening date
@@ -17,9 +15,7 @@ use Statamic\Tags\Tags;
  * Every view that shows the opening notice or a way to book reads this one answer, so they cannot
  * disagree. It reads `opening_query`, `opening_date` and `opening_appointments` from the scope it
  * is called in, which is the location's own on a profile, a card, a table row and a provider's
- * primary location.
- *
- * The date is a calendar date, compared with today in the display timezone.
+ * primary location. {@see OpeningState} works the answer out.
  *
  * Example:
  *   {{ $booking_closed = {location_opening:booking_closed} }}
@@ -40,21 +36,7 @@ class LocationOpening extends Tags
      */
     public function ahead(): bool
     {
-        // The question has to be answered Yes before the date counts
-        if (! $this->context->value('opening_query')) {
-            return false;
-        }
-
-        // A date field augments to a date, or to null when it is empty
-        $date = $this->context->value('opening_date');
-
-        if (! $date instanceof DateTimeInterface) {
-            return false;
-        }
-
-        $timezone = config('statamic.system.display_timezone') ?: config('app.timezone');
-
-        return $date->format('Ymd') > Carbon::now(is_string($timezone) ? $timezone : null)->format('Ymd');
+        return OpeningState::isAhead($this->context->value('opening_query'), $this->context->value('opening_date'));
     }
 
     /**
@@ -63,13 +45,10 @@ class LocationOpening extends Tags
      */
     public function bookingClosed(): bool
     {
-        $answer = $this->context->value('opening_appointments');
-
-        // An augmented button group carries the stored key inside its labeled value
-        if ($answer instanceof LabeledValue) {
-            $answer = $answer->value();
-        }
-
-        return $answer === 'not_accepting' && $this->ahead();
+        return OpeningState::isBookingClosed(
+            $this->context->value('opening_query'),
+            $this->context->value('opening_date'),
+            $this->context->value('opening_appointments')
+        );
     }
 }

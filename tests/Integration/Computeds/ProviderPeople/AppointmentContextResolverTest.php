@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Carbon;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Contracts\Taxonomies\Term as TermContract;
 use Statamic\Entries\Entry as EntryInstance;
@@ -706,4 +707,72 @@ it('resolves no portal from a term of any other kind', function (): void {
     $context = resolveAppointmentContext(['clinical_locations' => ['sickbay']]);
 
     expect($context['show_portal'])->toBeFalse();
+});
+
+// --- Locations that have not opened yet (UAMS-Web/aether-clinical#435) --------
+
+/**
+ * The stored answers of a location that opens a month from now and takes no bookings yet.
+ *
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function unopenedAnswers(array $overrides = []): array
+{
+    return $overrides + [
+        'opening_query' => true,
+        'opening_date' => now()->addMonth()->format('Y-m-d'),
+        'opening_appointments' => 'not_accepting',
+    ];
+}
+
+/**
+ * Resolve eligibility for a provider who would be eligible, at the given locations.
+ *
+ * @param  list<string>  $locations
+ */
+function eligibleAt(array $locations): mixed
+{
+    return resolveAppointmentContext([
+        'appointments_query' => true,
+        'appointments_individual_query' => true,
+        'clinical_locations' => $locations,
+    ])['eligible'];
+}
+
+it('offers no appointment while no listed location takes bookings', function (): void {
+    appointmentLocation('annex', data: unopenedAnswers());
+    appointmentLocation('wing', data: unopenedAnswers());
+    appointmentLocation('embargoed', published: false);
+    appointmentLocation('staffroom', data: ['editors_only' => true]);
+
+    // The unlisted two would take bookings, and do not count
+    expect(eligibleAt(['annex', 'wing', 'embargoed', 'staffroom']))->toBeFalse();
+});
+
+it('offers an appointment when one listed location takes bookings, whichever is first', function (array $other): void {
+    appointmentLocation('annex', data: unopenedAnswers());
+    appointmentLocation('sickbay', data: $other);
+
+    expect(eligibleAt(['annex', 'sickbay']))->toBeTrue()
+        ->and(eligibleAt(['sickbay', 'annex']))->toBeTrue();
+})->with([
+    'open' => [[]],
+    'accepting before it opens' => [fn (): array => unopenedAnswers(['opening_appointments' => 'accepting'])],
+]);
+
+it('offers the appointment again on the opening date', function (): void {
+    appointmentLocation('annex', data: unopenedAnswers(['opening_date' => '2026-08-01']));
+
+    // 03:00 UTC on August 1 is still July 31 in Chicago
+    config(['statamic.system.display_timezone' => 'America/Chicago']);
+    $this->travelTo(Carbon::parse('2026-08-01 03:00:00', 'UTC'));
+    expect(eligibleAt(['annex']))->toBeFalse();
+
+    $this->travelTo(Carbon::parse('2026-08-01 06:00:00', 'UTC'));
+    expect(eligibleAt(['annex']))->toBeTrue();
+});
+
+it('leaves a provider with no listed location as before', function (): void {
+    expect(eligibleAt([]))->toBeTrue();
 });
