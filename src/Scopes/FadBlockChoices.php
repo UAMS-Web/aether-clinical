@@ -25,10 +25,12 @@ use Statamic\Tags\Parameters;
  *
  * The caller names the collection and passes each choice as a comma-separated list of ids or as an array:
  *
- * | Collection          | Picked entries | Filters                                                        |
- * | ------------------- | -------------- | -------------------------------------------------------------- |
- * | `clinical_locations`| `fad_ids`      | `fad_types`, `fad_regions`, `fad_expertise`                    |
- * | `people`            | `fad_ids`      | `fad_locations`, `fad_regions`, `fad_expertise`, `fad_groups`  |
+ * | Collection           | Picked entries | Filters                                                                                           |
+ * | -------------------- | -------------- | ------------------------------------------------------------------------------------------------- |
+ * | `clinical_locations` | `fad_ids`      | `fad_types`, `fad_regions`, `fad_expertise`, `fad_conditions`, `fad_services`                    |
+ * | `people`             | `fad_ids`      | `fad_locations`, `fad_regions`, `fad_expertise`, `fad_groups`, `fad_conditions`, `fad_services`   |
+ * | `clinical_expertise` | `fad_ids`      | `fad_locations`, `fad_regions`                                                                    |
+ * | `clinical_resources` | `fad_ids`      | `fad_expertise`, `fad_locations`, `fad_providers`                                                 |
  *
  * Example usage in a template:
  * ```
@@ -41,6 +43,23 @@ use Statamic\Tags\Parameters;
  */
 class FadBlockChoices extends Scope
 {
+    /**
+     * The filters each collection has, as parameter names.
+     *
+     * A method rather than a constant, so the mutation runner tests each item.
+     *
+     * @return array<string, list<string>>
+     */
+    private static function filterParameters(): array
+    {
+        return [
+            'clinical_locations' => ['fad_types', 'fad_regions', 'fad_expertise', 'fad_conditions', 'fad_services'],
+            'people' => ['fad_locations', 'fad_regions', 'fad_expertise', 'fad_groups', 'fad_conditions', 'fad_services'],
+            'clinical_expertise' => ['fad_locations', 'fad_regions'],
+            'clinical_resources' => ['fad_expertise', 'fad_locations', 'fad_providers'],
+        ];
+    }
+
     /**
      * Apply the scope to the query.
      *
@@ -58,7 +77,7 @@ class FadBlockChoices extends Scope
         // The collection decides which filters exist and which fields they read
         $collection = $values['fad_collection'] ?? null;
 
-        if ($collection !== 'clinical_locations' && $collection !== 'people') {
+        if (! is_string($collection) || ! array_key_exists($collection, self::filterParameters())) {
             return $query;
         }
 
@@ -88,14 +107,10 @@ class FadBlockChoices extends Scope
      */
     private function filtersFor(string $collection, array $values): array
     {
-        // Each collection has its own filters
-        $parameters = $collection === 'people'
-            ? ['fad_locations', 'fad_regions', 'fad_expertise', 'fad_groups']
-            : ['fad_types', 'fad_regions', 'fad_expertise'];
-
         $filters = [];
 
-        foreach ($parameters as $parameter) {
+        // Each collection has its own filters
+        foreach (self::filterParameters()[$collection] ?? [] as $parameter) {
             $ids = $this->idsFrom($values[$parameter] ?? []);
 
             if ($ids !== []) {
@@ -120,14 +135,18 @@ class FadBlockChoices extends Scope
 
         foreach ($filters as $parameter => $ids) {
             match ($parameter) {
-                // A person's regions are computed from their locations, so the regions scope resolves them
-                'fad_regions' => $collection === 'people'
-                    ? (new OntologyOverlapRegions)->apply($lookup, ['regions' => $ids])
-                    : $lookup->whereJsonOverlaps('regions', $this->termCandidates($ids, 'regions')),
+                // Only a location stores its regions: elsewhere they come from the entry's locations
+                'fad_regions' => $collection === 'clinical_locations'
+                    ? $lookup->whereJsonOverlaps('regions', $this->termCandidates($ids, 'regions'))
+                    : (new OntologyOverlapRegions)->apply($lookup, ['regions' => $ids]),
                 'fad_types' => $lookup->whereJsonOverlaps('location_types', $this->termCandidates($ids, 'location_types')),
                 'fad_locations' => $lookup->whereJsonOverlaps('clinical_locations', $ids),
                 'fad_groups' => $lookup->whereJsonOverlaps('people_groups', $ids),
-                default => $lookup->whereJsonOverlaps('expertise', $ids),
+                'fad_providers' => $lookup->whereJsonOverlaps('clinical_providers', $ids),
+                'fad_conditions' => $lookup->whereJsonOverlaps('special_interest_clinical_conditions', $ids),
+                'fad_services' => $lookup->whereJsonOverlaps('special_interest_clinical_services', $ids),
+                // `fad_expertise`: a resource names its areas in a field of its own
+                default => $lookup->whereJsonOverlaps($collection === 'clinical_resources' ? 'clinical_expertise' : 'expertise', $ids),
             };
         }
 

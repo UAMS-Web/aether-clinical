@@ -56,6 +56,8 @@
 		fad_locations="{{ clinical_locations | pluck:'id' | implode:',' }}"
 		fad_regions="{{ regions | pluck:'id' | implode:',' }}"
 		fad_expertise="{{ expertise | pluck:'id' | implode:',' }}"
+		fad_conditions="{{ special_interest_clinical_conditions | pluck:'id' | implode:',' }}"
+		fad_services="{{ special_interest_clinical_services | pluck:'id' | implode:',' }}"
 		fad_groups="{{ people_groups | pluck:'id' | implode:',' }}"
 		recognition_lists="{{ recognition_lists | pluck:'id' | implode:',' }}"
 		searchable:is="true"

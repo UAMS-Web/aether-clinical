@@ -1,3 +1,4 @@
+{{# cspell:ignore isnt #}}
 {{#
 	@name UAMS Health Areas of Expertise List
 	@desc The UAMS Health Areas of Expertise List page builder block - a list-only
@@ -25,7 +26,27 @@
 		fad_block_class="expertise-list"
 		fad_block_title_plural="Areas of Expertise"
 	}}
-		{{ if expertise }}
+		{{ if clinical_locations || regions }}
+			{{# A filter is set (UAMS-Web/aether-clinical#382): the picked Areas, and those with a location
+			    that passes every filter, alphabetical. #}}
+			{{ collection:clinical_expertise blueprint:is="clinical_expertise" editors_only:isnt="true" sort="title:asc" as="areas"
+				query_scope="fad_block_choices"
+				fad_collection="clinical_expertise"
+				fad_ids="{{ expertise | pluck:'id' | implode:',' }}"
+				fad_locations="{{ clinical_locations | pluck:'id' | implode:',' }}"
+				fad_regions="{{ regions | pluck:'id' | implode:',' }}"
+			}}
+				{{ if no_results }}
+					<p class="expertise-empty">No areas of expertise found.</p>
+				{{ else }}
+					<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
+						{{ areas }}
+							{{ partial:clinical_expertise/card card_align="left" }}
+						{{ /areas }}
+					</div>
+				{{ /if }}
+			{{ /collection:clinical_expertise }}
+		{{ elseif expertise }}
 			{{# Editor-curated selection - render exactly the picked Areas of Expertise. #}}
 			<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
 				{{# The scope reads each picked entry's own switch: a bare name would fall back to the hosting page's. #}}
