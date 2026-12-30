@@ -228,7 +228,7 @@ it("clears a deleted provider's spotlights from the static cache", function (): 
     $invalidator = Mockery::mock(Invalidator::class);
     $invalidator->shouldReceive('invalidate')->once()->withArgs(static fn (EntryInstance $entry): bool => $entry->id() === 'shown');
 
-    (new RefreshSpotlightsOfSavedProvider(new HiddenSpotlights, mustBe(Invalidator::class, $invalidator, 'the invalidator double')))
+    new RefreshSpotlightsOfSavedProvider(new HiddenSpotlights, mustBe(Invalidator::class, $invalidator, 'the invalidator double'))
         ->handle(new EntryDeleted(hiddenSpotlight('chapel')));
 });
 
