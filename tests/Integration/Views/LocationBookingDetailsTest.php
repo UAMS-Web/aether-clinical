@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Carbon;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Stache;
+use Statamic\Fields\LabeledValue;
 use UAMSWeb\Aether\Clinical\Modifiers\WithoutEditorsOnly;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\FormatCivilDateStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\FormatPhoneStandIn;
@@ -145,4 +146,13 @@ it('reads today in the application timezone when the site sets no display timezo
     $html = renderBookingViews(unopenedLocation(['opening_date' => Carbon::parse('2026-08-01', 'UTC')]))['action bar'];
 
     expect($html)->toContain('tel:+15015550111');
+});
+
+it('reads the answer inside the labeled value a stored entry augments to', function (): void {
+    $html = renderBookingViews(unopenedLocation([
+        'opening_appointments' => new LabeledValue('not_accepting', 'Not accepting appointments yet'),
+    ]))['action bar'];
+
+    expect($html)->toContain('tel:+15015550100')
+        ->not->toContain('+15015550111');
 });
