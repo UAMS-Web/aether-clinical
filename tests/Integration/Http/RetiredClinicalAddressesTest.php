@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Statamic\Entries\Collection as EntryCollection;
 use Statamic\Entries\Entry as EntryInstance;
 use Statamic\Exceptions\NotFoundHttpException;
 use Statamic\Facades\Collection as CollectionFacade;
@@ -16,12 +17,15 @@ use UAMSWeb\Aether\Clinical\Tests\TestCase;
  */
 beforeEach(function (): void {
     foreach (['pages' => '/{slug}', 'clinical_expertise' => '/expertise/{slug}'] as $handle => $route) {
-        $collection = CollectionFacade::findByHandle($handle) ?? CollectionFacade::make($handle);
-        $collection->routes($route)->save();
+        $collection = mustBe(EntryCollection::class, CollectionFacade::findByHandle($handle) ?? CollectionFacade::make($handle), 'a collection');
+        $collection->routes($route);
+        $collection->save();
     }
 
     retiredEntry('pages', 'expertise');
-    CollectionFacade::findByHandle('clinical_expertise')->mount('expertise')->save();
+    $areas = retiredExpertise();
+    $areas->mount('expertise');
+    $areas->save();
 });
 
 /**
@@ -45,6 +49,11 @@ function retiredEntry(string $collection, string $id, array $data = [], bool $pu
     $entry->saveQuietly();
 
     return $entry;
+}
+
+function retiredExpertise(): EntryCollection
+{
+    return mustBe(EntryCollection::class, CollectionFacade::findByHandle('clinical_expertise'), 'the areas of expertise');
 }
 
 function retiredArea(string $id, bool $published = true): void
@@ -102,7 +111,8 @@ it('uses the slug of an entry with no stored address, and follows a change of ar
 
     expect(retiredAnswer('/condition/angina')[1])->toBe('/expertise/heart');
 
-    $entry->set('clinical_expertise', ['lung'])->saveQuietly();
+    $entry->set('clinical_expertise', ['lung']);
+    $entry->saveQuietly();
 
     expect(retiredAnswer('/condition/angina')[1])->toBe('/expertise/lung');
 });
@@ -142,7 +152,9 @@ it('leaves an unknown slug, another address and a write a 404', function (string
 ]);
 
 it('stays a 404 without a published list page', function (): void {
-    CollectionFacade::findByHandle('clinical_expertise')->mount(null)->save();
+    $areas = retiredExpertise();
+    $areas->mount(null);
+    $areas->save();
 
     expect(retiredAnswer('/condition')[0])->toBe(404);
 });
@@ -170,7 +182,8 @@ it('keeps no 404 in a page cache, so a later redirect or change of areas is read
         ->and(app(Cacher::class)->hasCachedPage(Request::create('http://localhost/condition/angina')))->toBeFalse();
 
     // Saved quietly, so nothing clears a cached page for the address
-    $entry->set('clinical_expertise', ['lung'])->saveQuietly();
+    $entry->set('clinical_expertise', ['lung']);
+    $entry->saveQuietly();
 
     expect(retiredAnswer('/condition/angina')[1])->toBe('/expertise/lung');
 
