@@ -232,9 +232,9 @@ class ValidateClinicalLocationsEntry
      *
      * For new entries, the parent is resolved from (in order): the entry's `parent`
      * field, the request's `_parent` input (used by the Control Panel when creating
-     * a child), or the request's `parent` / `parent_id` inputs. Structure
-     * collections do not store parent on the entry; the CP passes parent as
-     * `_parent`. For existing entries, the parent is retrieved from the structure
+     * a child), the request's `parent` / `parent_id` inputs, or the tree parent of
+     * the entry named by `duplicated_from`. Structure collections do not store
+     * parent on the entry; the CP passes parent as `_parent`. For existing entries, the parent is retrieved from the structure
      * tree. Logs warnings if the structure, tree, entry, or parent cannot be found.
      *
      * @param  Entry  $entry  The entry to find the parent for
@@ -261,9 +261,15 @@ class ValidateClinicalLocationsEntry
                 ?? $this->request->input('parent')
                 ?? $this->request->input('parent_id');
 
+            // A copy made by the Duplicate action names no parent: it is saved first and
+            // added to the tree under its original's parent afterward
+            if (! $parentId) {
+                return $this->getOriginalsParent($entry);
+            }
+
             // Return the parent entry if found, otherwise null
             /** @var ?Entry $parent */
-            $parent = $parentId ? EntryFacade::find($parentId) : null;
+            $parent = EntryFacade::find($parentId);
 
             return $parent;
         }
@@ -325,6 +331,25 @@ class ValidateClinicalLocationsEntry
         }
 
         return $parentEntry;
+    }
+
+    /**
+     * The parent of the entry a new entry was duplicated from, or null for an entry
+     * that is not a copy, or whose original is gone or top-level.
+     *
+     * @param  Entry  $entry  The new entry
+     * @return ?Entry The original's parent entry
+     */
+    private function getOriginalsParent(
+        Entry $entry
+    ): ?Entry {
+        // The Duplicate action records the original's id before it saves the copy
+        $originalId = $entry->get('duplicated_from');
+
+        /** @var ?Entry $original */
+        $original = $originalId ? EntryFacade::find($originalId) : null;
+
+        return $original instanceof Entry ? $this->getParent($original) : null;
     }
 
     /**
