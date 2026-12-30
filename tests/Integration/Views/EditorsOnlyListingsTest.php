@@ -356,7 +356,8 @@ it('gives each card its coordinates only on the list of every match, for the sor
         editorsOnlyEntry('clinical_locations', sprintf('more-%02d', $number), sprintf('More %02d', $number), false);
     }
     $near = mustBe(Entry::class, EntryFacade::find('clinical_locations-open-page'), 'the open location');
-    $near->set('map', ['lat' => 34.7465, 'lng' => -92.2896])->saveQuietly();
+    $near->set('map', ['lat' => 34.7465, 'lng' => -92.2896]);
+    $near->saveQuietly();
 
     $paged = editorsOnlyRender('{{ partial:clinical_locations/listing }}');
 
