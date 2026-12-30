@@ -196,6 +196,27 @@ it('leaves the not-accepting statement to the appointment CTA', function (): voi
         ->and($html)->not->toContain('provider-accepting-patients');
 });
 
+// The clinical profile shows no contact email at all, whatever the person answered about showing it
+// on their other profiles (UAMS-Web/uams-statamic#272). Patients reach a provider through a location.
+it('shows no contact email, whatever the person answered about it', function (array $answer): void {
+    /** @var array<string, mixed> $answer */
+    $html = renderProviderLensBody($answer + providerIdentityScope() + [
+        'email' => 'mccoy@example.test',
+        'uams_email' => 'mccoy@uams.example.test',
+        'accepting_patients_query' => new LabeledValue(true, 'Yes'),
+        'bio' => '<p>Chief medical officer aboard the Enterprise.</p>',
+    ]);
+
+    expect($html)->toContain('Leonard McCoy, M.D.', 'Accepting new patients', 'Chief medical officer')
+        ->not->toContain('@example.test')
+        ->not->toContain('@uams.example.test')
+        ->not->toContain('mailto:');
+})->with([
+    'answered yes' => [['email_public_query' => new LabeledValue(true, 'Yes')]],
+    'answered no' => [['email_public_query' => new LabeledValue(false, 'No')]],
+    'not answered' => [[]],
+]);
+
 it('omits the appointments section entirely for a person with no scheduling facts', function (): void {
     // An unset `true_false` is null, not false - a non-provider must show no
     // appointments block at all rather than a block asserting "Not accepting".
