@@ -12,7 +12,7 @@ use UAMSWeb\Aether\People\Support\PeopleCollection;
 
 /**
  * Clears a provider's spotlights from the static cache when the provider is saved, so switching
- * "Editors Only" on or off takes effect on a page already cached.
+ * a change to the provider's profile page takes effect on a page already cached.
  */
 final readonly class RefreshSpotlightsOfSavedProvider
 {

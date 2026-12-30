@@ -9,6 +9,7 @@ use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\View\FileViewFinder;
+use Statamic\Entries\Entry;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Search;
 use Statamic\Providers\AddonServiceProvider;
@@ -53,6 +54,7 @@ use UAMSWeb\Aether\Schema\Mergers\IdentifierMergerRegistry;
 use UAMSWeb\Aether\Search\Contracts\EntryVisibility;
 use UAMSWeb\Aether\Search\Contracts\SuggestionPresenter;
 use UAMSWeb\Aether\Seo\Canonical\CanonicalUrl;
+use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusionRules;
 use UAMSWeb\Aether\Shared\Validation\ValidationRuleRegistry;
 
 /**
@@ -362,7 +364,7 @@ class ServiceProvider extends AddonServiceProvider
     }
 
     /**
-     * Keep the spotlights of "Editors Only" providers out of search results and suggestions.
+     * Keep the spotlights of providers without a public profile page out of search results and suggestions.
      *
      * The results listing pipes `aether-search.always_scope` into its query, so the add-on's scope
      * is appended to the host's. The suggestions read the host's visibility, which is wrapped.
@@ -375,6 +377,17 @@ class ServiceProvider extends AddonServiceProvider
         config(['aether-search.always_scope' => \is_string($scopes) && $scopes !== '' ? "{$scopes}|{$handle}" : $handle]);
 
         $this->app->extend(EntryVisibility::class, static fn (EntryVisibility $inner): EntryVisibility => new HidesEditorsOnlySpotlightSuggestions($inner, new HiddenSpotlights));
+    }
+
+    /**
+     * Leave the hidden spotlights out of the sitemap, keeping each resource's own toggle.
+     */
+    private function hideSpotlightsFromSitemap(): void
+    {
+        $this->app->make(SitemapInclusionRules::class)->register(
+            HiddenSpotlights::COLLECTION,
+            static fn (Entry $entry, mixed $stored): bool => $stored !== false && ! (new HiddenSpotlights)->isHidden($entry),
+        );
     }
 
     /**
@@ -428,8 +441,11 @@ class ServiceProvider extends AddonServiceProvider
         // Limit a scoped editor to the locations of their organizations
         $this->registerEditingScope();
 
-        // Hide the spotlights of "Editors Only" providers from search
+        // Hide the spotlights of providers without a public profile page from search
         $this->hideEditorsOnlySpotlightsFromSearch();
+
+        // And leave them out of the sitemap
+        $this->hideSpotlightsFromSitemap();
 
         // Offer the Find-a-Doc blocks in the page builder, which reads its registry when a field loads
         $this->registerPageBuilderBlocks();

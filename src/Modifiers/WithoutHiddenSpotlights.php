@@ -11,7 +11,7 @@ use UAMSWeb\Aether\Clinical\Support\Spotlights\HiddenSpotlights;
 use UAMSWeb\Aether\People\Support\ListNormalizer;
 
 /**
- * Antlers modifier: a list of related resources without the spotlights of "Editors Only" providers.
+ * Antlers modifier: a list of related resources without the spotlights of providers without a public profile page.
  *
  * Use it where a hand-picked or related list of clinical resources is rendered, and gate the
  * list's heading on the result:

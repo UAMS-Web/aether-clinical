@@ -66,7 +66,7 @@ final readonly class ShowHiddenSpotlightNotice
                 'type' => 'html',
                 'display' => 'Hidden from the public',
                 'html' => \sprintf(
-                    '<p><strong>This spotlight is hidden from the public</strong> because its featured provider, %s, is set to Editors Only. Turn that switch off on the provider to show it again.</p>',
+                    '<p><strong>This spotlight is hidden from the public</strong> because its featured provider, %s, has no public provider profile page. It shows again when that page does.</p>',
                     e($this->providers->displayName($provider)),
                 ),
                 'localizable' => false,

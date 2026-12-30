@@ -9,7 +9,7 @@ use UAMSWeb\Aether\Clinical\Support\Spotlights\HiddenSpotlights;
 use UAMSWeb\Aether\Search\Contracts\EntryVisibility;
 
 /**
- * Adds the "Editors Only" provider's spotlights to what the host's search suggestions leave out.
+ * Adds the hidden provider spotlights to what the host's search suggestions leave out.
  */
 final readonly class HidesEditorsOnlySpotlightSuggestions implements EntryVisibility
 {

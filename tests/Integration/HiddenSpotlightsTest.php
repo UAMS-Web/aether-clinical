@@ -27,6 +27,7 @@ use UAMSWeb\Aether\Clinical\Scopes\HideEditorsOnlySpotlightSearchResults;
 use UAMSWeb\Aether\Clinical\ServiceProvider;
 use UAMSWeb\Aether\Clinical\Support\Spotlights\HiddenSpotlights;
 use UAMSWeb\Aether\Search\Contracts\EntryVisibility;
+use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusionRules;
 
 /**
  * A Provider Spotlight whose featured provider is "Editors Only" is hidden from the public (#181).
@@ -108,6 +109,25 @@ function hiddenSpotlightResponse(EntryInstance $entry): Response
 }
 
 /**
+ * The data of a person who has a public provider profile page.
+ *
+ * @return array<string, mixed>
+ */
+function hiddenSpotlightProvider(): array
+{
+    return [
+        'uams_worker_query' => true,
+        'uams_worker_subtype' => 'employee',
+        'uams_employee_subtype' => 'regular',
+        'trainee_type' => 'none',
+        'clinical_role_query' => true,
+        'direct_patient_care_query' => true,
+        'clinical_locations' => ['sickbay'],
+        'credentials' => ['md'],
+    ];
+}
+
+/**
  * Sign in a super user.
  */
 function hiddenSpotlightSignIn(): void
@@ -128,15 +148,18 @@ beforeEach(function (): void {
     $resources->dated(true);
     $resources->save();
 
-    hiddenSpotlightEntry('people', 'mccoy', ['editors_only' => true]);
-    hiddenSpotlightEntry('people', 'chapel', ['editors_only' => false]);
+    Collection::make('clinical_locations')->save();
+    hiddenSpotlightEntry('clinical_locations', 'sickbay');
+
+    hiddenSpotlightEntry('people', 'mccoy', [...hiddenSpotlightProvider(), 'editors_only' => true]);
+    hiddenSpotlightEntry('people', 'chapel', hiddenSpotlightProvider());
 
     hiddenSpotlightEntry('clinical_resources', 'hidden', ['featured_provider' => 'mccoy'], 'provider_spotlight', '2026-01-01');
     hiddenSpotlightEntry('clinical_resources', 'shown', ['featured_provider' => 'chapel'], 'provider_spotlight', '2026-02-01');
     hiddenSpotlightEntry('clinical_resources', 'article', ['featured_provider' => 'mccoy'], 'article', '2026-03-01');
 });
 
-it('hides only the spotlight of an "Editors Only" provider', function (): void {
+it('hides the spotlight of an "Editors Only" provider and no other resource', function (): void {
     $spotlights = new HiddenSpotlights;
 
     expect($spotlights->isHidden(hiddenSpotlight('hidden')))->toBeTrue()
@@ -155,6 +178,45 @@ it('restores the spotlight when the provider is no longer "Editors Only"', funct
         ->and((new HiddenSpotlights)->ids())->toBe([])
         ->and(hiddenSpotlight('hidden')->published())->toBeTrue()
         ->and(hiddenSpotlight('hidden')->get('editors_only'))->toBeNull();
+});
+
+it('hides a spotlight whenever its provider has no profile page', function (string $field, mixed $value): void {
+    $provider = hiddenSpotlight('chapel');
+
+    if ($field === 'published') {
+        $provider->published($value === true);
+    } else {
+        $provider->set($field, $value);
+    }
+
+    $provider->saveQuietly();
+
+    expect((new HiddenSpotlights)->isHidden(hiddenSpotlight('shown')))->toBeTrue()
+        ->and((new HiddenSpotlights)->ids())->toBe(['hidden', 'shown']);
+})->with([
+    'not eligible for a clinical profile' => ['clinical_role_query', false],
+    'listed only' => ['visibility_level', 'listed'],
+    'withheld' => ['visibility_level', 'withheld'],
+    'password protected' => ['password_protected', true],
+    'unpublished' => ['published', false],
+]);
+
+it('hides a spotlight whose provider is gone, and leaves one that names nobody', function (): void {
+    hiddenSpotlightEntry('clinical_resources', 'orphan', ['featured_provider' => 'nobody'], 'provider_spotlight');
+    hiddenSpotlightEntry('clinical_resources', 'unset', [], 'provider_spotlight');
+
+    expect((new HiddenSpotlights)->isHidden(hiddenSpotlight('orphan')))->toBeTrue()
+        ->and((new HiddenSpotlights)->isHidden(hiddenSpotlight('unset')))->toBeFalse()
+        ->and((new HiddenSpotlights)->hidingProvider(hiddenSpotlight('orphan')))->toBeNull();
+});
+
+it('keeps a hidden spotlight and a toggled-off resource out of the sitemap', function (): void {
+    $rule = app(SitemapInclusionRules::class)->all()['clinical_resources'];
+
+    expect($rule(hiddenSpotlight('hidden'), null))->toBeFalse()
+        ->and($rule(hiddenSpotlight('shown'), null))->toBeTrue()
+        ->and($rule(hiddenSpotlight('article'), null))->toBeTrue()
+        ->and($rule(hiddenSpotlight('shown'), false))->toBeFalse();
 });
 
 it('redirects a visitor without any of the page', function (): void {
@@ -236,7 +298,7 @@ it('says on the edit screen why the spotlight is hidden', function (): void {
     $blueprint = mustBe(Blueprint::class, hiddenSpotlight('hidden')->blueprint(), 'the blueprint');
     $field = mustBe(Field::class, $blueprint->field(ShowHiddenSpotlightNotice::FIELD), 'the notice field');
 
-    expect($field->get('html'))->toContain('mccoy', 'Editors Only');
+    expect($field->get('html'))->toContain('mccoy', 'no public provider profile page');
 
     expect(mustBe(Blueprint::class, hiddenSpotlight('shown')->blueprint(), 'the blueprint')->hasField(ShowHiddenSpotlightNotice::FIELD))->toBeFalse();
 });
