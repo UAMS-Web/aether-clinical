@@ -160,19 +160,46 @@ it('leaves an address something else answers', function (): void {
     expect(retiredAnswer('/condition/angina')[1])->toBe('/expertise');
 });
 
-it('follows a change of areas with a page cache on', function (): void {
+it('keeps no 404 in a page cache, so a later redirect or change of areas is read', function (): void {
     config()->set('statamic.static_caching.strategy', 'half');
     retiredArea('heart');
     retiredArea('lung');
     $entry = retiredEntry('clinical_conditions', 'angina', ['clinical_expertise' => ['heart']]);
 
-    expect(retiredAnswer('/condition/angina')[1])->toBe('/expertise/heart');
+    expect(retiredAnswer('/condition/angina')[1])->toBe('/expertise/heart')
+        ->and(app(Cacher::class)->hasCachedPage(Request::create('http://localhost/condition/angina')))->toBeFalse();
 
-    // The cacher holds the 404 the address was computed over, so the cache is in play
-    expect(app(Cacher::class)->hasCachedPage(Request::create('http://localhost/condition/angina')))->toBeTrue();
-
-    // Saved quietly, so nothing clears the cached page for the address
+    // Saved quietly, so nothing clears a cached page for the address
     $entry->set('clinical_expertise', ['lung'])->saveQuietly();
 
     expect(retiredAnswer('/condition/angina')[1])->toBe('/expertise/lung');
+
+    // Answers as the redirects add-on does a rule written after the first visit
+    NotFoundHttpException::renderUsing(fn (): RedirectResponse => redirect('/elsewhere', 302));
+
+    expect(retiredAnswer('/condition/angina')[1])->toBe('/elsewhere');
+
+    NotFoundHttpException::renderUsing(fn (): null => null);
 });
+
+it('answers for the published entry first, then the first by slug, when two share an address', function (): void {
+    retiredArea('heart');
+    retiredArea('lung');
+    $url = 'https://uamshealth.com/condition/flu/';
+    retiredEntry('clinical_conditions', 'a-draft', ['original_wordpress_url' => $url, 'clinical_expertise' => ['heart']], published: false);
+    retiredEntry('clinical_conditions', 'c-flu', ['original_wordpress_url' => $url, 'clinical_expertise' => ['heart']]);
+    retiredEntry('clinical_conditions', 'b-flu', ['original_wordpress_url' => $url, 'clinical_expertise' => ['lung']]);
+
+    expect(retiredAnswer('/condition/flu')[1])->toBe('/expertise/lung');
+});
+
+it('matches an address in any letter case, and a slug stored percent-encoded', function (string $path, string $stored): void {
+    retiredArea('heart');
+    retiredEntry('clinical_conditions', 'entry', ['original_wordpress_url' => $stored, 'clinical_expertise' => ['heart']]);
+
+    expect(retiredAnswer($path)[1])->toBe('/expertise/heart');
+})->with([
+    'capitals' => ['/Condition/Flu', 'https://uamshealth.com/condition/flu/'],
+    'encoded' => ['/condition/m%C3%A9ni%C3%A8re', 'https://uamshealth.com/condition/m%c3%a9ni%c3%a8re/'],
+    'query on the stored address' => ['/condition/flu', 'https://uamshealth.com/condition/flu?x=1'],
+]);

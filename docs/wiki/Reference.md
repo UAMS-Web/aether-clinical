@@ -62,7 +62,7 @@ WordPress had a page for each condition and treatment, at `/condition/{slug}` an
 | `/condition`, `/treatment` | The list page |
 | A slug no entry has | Nothing: a 404 |
 
-It acts only on a request that would otherwise be a 404, so a live page at the address wins, and so does a redirect rule an editor adds for it in the Control Panel. The target carries `utm_source`, `utm_medium`, `utm_campaign`, `utm_content` and, for one entry, `utm_specs`. Without a published list page the address stays a 404.
+It acts only on a request that would otherwise be a 404, so a live page at the address wins, and so does a redirect rule an editor adds for it in the Control Panel. The target carries `utm_source`, `utm_medium`, `utm_campaign`, `utm_content` and, for one entry, `utm_specs`. Without a published list page the address stays a 404. Letter case is ignored. Where two entries hold the same old address, a published one answers, and then the first by slug. A page cache keeps no 404 for an address the add-on redirects, so a redirect rule written later takes effect on the next request.
 
 ## Antlers tags and modifiers
 

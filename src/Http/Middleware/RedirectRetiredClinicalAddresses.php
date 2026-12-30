@@ -17,6 +17,7 @@ use Statamic\Fields\Blueprint;
 use Statamic\Sites\Site as StatamicSite;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Statamic;
+use Statamic\StaticCaching\Cacher;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -64,7 +65,17 @@ final class RedirectRetiredClinicalAddresses
             return $response;
         }
 
-        return $this->redirectFor($request) ?? $response;
+        $redirect = $this->redirectFor($request);
+
+        if (! $redirect instanceof RedirectResponse) {
+            return $response;
+        }
+
+        // A page cache holds the 404 the redirect replaces, and serves it without asking anything
+        // else again, so a redirect an editor writes for the address later would never be read
+        app(Cacher::class)->invalidateUrl($request->getUri());
+
+        return $redirect;
     }
 
     /**
@@ -93,12 +104,14 @@ final class RedirectRetiredClinicalAddresses
             $path = trim(substr($path, \strlen($base)), '/');
         }
 
-        if (preg_match('~^(condition|treatment)(?:/([^/]+))?$~D', $path, $matches) !== 1) {
+        // The stored rules these addresses had before ignored letter case
+        if (preg_match('~^(condition|treatment)(?:/([^/]+))?$~iD', $path, $matches) !== 1) {
             return null;
         }
 
-        $postType = $matches[1];
-        $slug = $matches[2] ?? null;
+        $path = mb_strtolower($path);
+        $postType = strtolower($matches[1]);
+        $slug = isset($matches[2]) ? mb_strtolower(rawurldecode($matches[2])) : null;
         $collection = CollectionFacade::findByHandle(self::COLLECTIONS[$postType]);
 
         if (! $collection instanceof Collection) {
@@ -116,7 +129,7 @@ final class RedirectRetiredClinicalAddresses
         $entry = null;
 
         if ($slug !== null) {
-            $entry = $this->entry(self::COLLECTIONS[$postType], $postType, rawurldecode($slug), $handle);
+            $entry = $this->entry(self::COLLECTIONS[$postType], $postType, $slug, $handle);
 
             if (! $entry instanceof Entry) {
                 return null;
@@ -145,44 +158,67 @@ final class RedirectRetiredClinicalAddresses
 
     /**
      * The entry an old slug names: the one whose stored WordPress address has it, or else the
-     * one with no such address that has it as its own slug.
+     * one with no such address that has it as its own slug. Where several do, a published entry
+     * comes before an unpublished one, and then the first by slug.
      */
     private function entry(string $collection, string $postType, string $slug, string $site): ?Entry
     {
-        $like = addcslashes($slug, '%_\\');
+        $query = $this->query($collection, $site);
 
-        foreach ($this->entries($collection, $site, 'original_wordpress_url', 'like', "%/{$postType}/{$like}%") as $entry) {
-            if ($this->wordPressSlug($entry, $postType) === $slug) {
-                return $entry;
+        // A stored address holds a slug outside ASCII either as it is or percent-encoded. The
+        // patterns end at the slug, so a short one does not load every entry that starts with it.
+        $query->where(static function (EntryQueryBuilder $query) use ($postType, $slug): void {
+            foreach (array_unique([$slug, rawurlencode($slug)]) as $form) {
+                $like = "%/{$postType}/".addcslashes($form, '%_\\');
+
+                foreach (['', '/%', '?%', '#%'] as $end) {
+                    $query->orWhere('original_wordpress_url', 'like', $like.$end);
+                }
             }
+        });
+
+        $named = $this->first($query, fn (Entry $entry): bool => mb_strtolower((string) $this->wordPressSlug($entry, $postType)) === $slug);
+
+        if ($named instanceof Entry) {
+            return $named;
         }
 
-        foreach ($this->entries($collection, $site, 'slug', '=', $slug) as $entry) {
-            if ($this->wordPressSlug($entry, $postType) === null) {
-                return $entry;
-            }
-        }
+        $query = $this->query($collection, $site);
+        $query->where('slug', $slug);
 
-        return null;
+        return $this->first($query, fn (Entry $entry): bool => $this->wordPressSlug($entry, $postType) === null);
     }
 
     /**
-     * A collection's entries on a site that match one condition.
-     *
-     * @return iterable<Entry>
+     * A query for a collection's entries on a site.
      */
-    private function entries(string $collection, string $site, string $field, string $operator, string $value): iterable
+    private function query(string $collection, string $site): EntryQueryBuilder
     {
         /** @var EntryQueryBuilder $query */
         $query = EntryFacade::query();
         $query->where('collection', $collection);
         $query->where('site', $site);
-        $query->where($field, $operator, $value);
 
-        /** @var iterable<Entry> $entries */
+        return $query;
+    }
+
+    /**
+     * The entry to answer for among a query's results that pass a test.
+     *
+     * @param  Closure(Entry): bool  $matches
+     */
+    private function first(EntryQueryBuilder $query, Closure $matches): ?Entry
+    {
+        /** @var SupportCollection<int, Entry> $entries */
         $entries = $query->get();
 
-        return $entries;
+        return $entries
+            ->filter($matches)
+            ->sortBy([
+                fn (Entry $a, Entry $b): int => $b->published() <=> $a->published(),
+                fn (Entry $a, Entry $b): int => $a->slug() <=> $b->slug(),
+            ])
+            ->first();
     }
 
     /**
