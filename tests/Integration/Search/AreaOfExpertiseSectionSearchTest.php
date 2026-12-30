@@ -206,3 +206,32 @@ it('renders the section card as a link to the subpage URL, escaping the title', 
         ->and($out)->not->toContain('<b>Cancer</b>')
         ->and($out)->toContain('Cancer');
 });
+
+it('renders every page of a results listing that holds a section page (UAMS-Web/aether-clinical#424)', function (): void {
+    // Keep this test's index file apart from every other worker's
+    $directory = sys_get_temp_dir().'/aether-clinical-search-'.uniqid('', true);
+    config(['statamic.search.drivers.local.path' => $directory]);
+
+    $location = makeLocation();
+    makeAoe('cancer-care', ['title' => 'Cancer Care', 'clinical_locations' => [$location->id()]]);
+
+    /** @var Index $index */
+    $index = Search::index('default');
+    $index->update();
+
+    // A paginated listing has Statamic add the total to each result, a section page included
+    $page = function (int $number): string {
+        request()->merge(['page' => $number]);
+
+        return (string) Antlers::parse('{{ search:results for="cancer" paginate="1" as="hits" }}{{ hits }}[{{ result_type }} {{ url }}]{{ /hits }}{{ /search:results }}', [], true);
+    };
+
+    $rendered = $page(1).$page(2);
+
+    File::deleteDirectory($directory);
+
+    // The area's own entry and its locations section page, one to a page
+    expect($rendered)->toContain('[clinical_expertise_section /cancer-care/locations]')
+        ->toContain('/cancer-care]')
+        ->and(substr_count($rendered, '['))->toBe(2);
+});

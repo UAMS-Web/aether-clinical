@@ -8,6 +8,7 @@ use Statamic\Contracts\Data\Augmentable;
 use Statamic\Contracts\Query\ContainsQueryableValues;
 use Statamic\Contracts\Search\Result as ResultContract;
 use Statamic\Contracts\Search\Searchable;
+use Statamic\Data\ContainsSupplementalData;
 use Statamic\Data\HasAugmentedData;
 use Statamic\Search\Result;
 use UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseSectionResolver;
@@ -32,6 +33,8 @@ use UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseSectionResolver;
  */
 final class AreaOfExpertiseSectionDocument implements Augmentable, ContainsQueryableValues, Searchable
 {
+    // A paginated listing sets the page totals on each result, which a search result passes to its document
+    use ContainsSupplementalData;
     use HasAugmentedData;
 
     /**
