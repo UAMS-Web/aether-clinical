@@ -28,12 +28,12 @@
 	{{ $fad_namespace = {page_builder_block_auto_id} }}
 	{{ partial:page_builder/uamsweb_block_fad
 		fad_block_class="clinical-resource-list"
-		fad_block_title_plural="Clinical Resources"
+		fad_block_title_plural="{fad_name:clinical_resource fallback='Clinical Resources'}"
 	}}
 		<div x-data="fadFilter(['type'], 'resource', 'resources')" data-fad-namespace="{{ $fad_namespace }}">
 			{{ partial:page_builder/components/block_fad_filter
 				fad_filter_collection="clinical_resources"
-				fad_filter_title_plural="Clinical Resources"
+				fad_filter_title_plural="{fad_name:clinical_resource fallback='Clinical Resources'}"
 				fad_filter_namespace="{{ $fad_namespace }}"
 			}}
 			{{ if expertise || clinical_locations || providers }}

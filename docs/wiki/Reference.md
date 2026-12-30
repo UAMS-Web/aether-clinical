@@ -59,6 +59,7 @@ An area, condition or treatment that is switched off for search is not matched b
 | `location_modified_hours_notice` | tag | Renders the notice for active modified hours, including closures from the Find a Doc Settings global. Takes `special_hours`. |
 | `clinical_resource_filter:provider_name` | tag | Names the provider the clinical resources archive is filtered to, for the notice above the results. Empty when no provider is requested, the slug names nobody, or that person is unpublished. |
 | `clinical_resource_facets:locations`, `clinical_resource_facets:expertise` | tag | The `slug` and `title` of the published locations or areas of expertise, in title order, for the archive's facets. |
+| `fad_name:<kind>` | tag | The configured name of a kind of item, or the `fallback` text; see Item names. |
 | `ap_style_time` | modifier | Formats a time in AP style. |
 | `clinical_provider_eligible` | modifier | Filters a list of `people` entries to those eligible for a clinical profile, currently searchable, and not marked "Editors Only". |
 | `without_editors_only` | modifier | Filters a list of related entries to those not marked "Editors Only". |
@@ -150,6 +151,23 @@ The clinical archive pages read these settings from the `uams_fad_settings` glob
 | Clinical resources | `clinical_resource_archive_headline` | `clinical_resource_archive_intro_text` | `clinical_resource_archive_featured_image` |
 
 On the providers and locations archives the headline replaces the page's own title, and shows wherever the site's page header shows that title; empty keeps the title. On the other two archives an empty headline prints "Areas of Expertise" or "Clinical Resources". An empty image prints nothing. An image's alt text is the asset's, and an asset with none is marked decorative. The conditions and treatments settings (`conditions_archive_*`, `treatments_archive_*`) have no archive page to appear on.
+
+## Item names
+
+The name settings of the `uams_fad_settings` global rename a kind of item where the clinical templates name it: headings, jump links, filter labels and counts. One item takes `<kind>_single_name`, otherwise `<kind>_plural_name`. An empty setting keeps the built-in words.
+
+| Kind | Where it appears |
+| --- | --- |
+| `provider` | Related provider headings on location, area of expertise and resource pages; the provider directory's filter heading and count; area of expertise provider filters; the Providers block |
+| `location` | Related location headings; the profile's locations and primary location headings; location, location type and region menus' labels; area of expertise location filters; the Locations block |
+| `location_descendant` | The child locations heading on a location page |
+| `expertise` | Area of expertise headings, filter labels and the archive's default headline; the profile's areas list; the Areas of Expertise block |
+| `expertise_descendant` | The "Within" heading on an area of expertise page |
+| `clinical_resource` | Related resource headings, the profile's resources heading, the archive's default headline, area of expertise resource filters and the resources block |
+| `clinical_resource_type` | The resource type menus' labels |
+| `conditions`, `treatments` | Their headings, jump links and filter labels |
+
+The `condition_treatment` names have no place yet. Card buttons, empty-list messages and the appointment text keep their built-in words.
 
 ## Scheduled location alerts
 

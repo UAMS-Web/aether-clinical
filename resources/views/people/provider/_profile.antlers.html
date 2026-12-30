@@ -281,7 +281,7 @@
 {{ if !hide_medical_ontology }}
 	{{
 		partial:people/provider/ontology_list
-		heading="Areas of Expertise"
+		heading="{fad_name:expertise fallback='Areas of Expertise'}"
 		block_id="provider-expertise"
 		block_class="profile-expertise"
 		:entries_list="$listed_areas"
@@ -290,7 +290,7 @@
 
 {{
 	partial:people/provider/ontology_list
-	heading="Conditions Treated"
+	heading="{fad_name:conditions fallback='Conditions Treated' format='[name] Treated'}"
 	block_id="provider-conditions"
 	block_class="profile-conditions"
 	:entries_list="conditions"
@@ -298,7 +298,7 @@
 
 {{
 	partial:people/provider/ontology_list
-	heading="Treatments and Services"
+	heading="{fad_name:treatments fallback='Treatments and Services'}"
 	block_id="provider-treatments"
 	block_class="profile-treatments"
 	:entries_list="treatments"
@@ -325,7 +325,7 @@
 	{{ partial:page_builder/components/container_row }}
 		{{
 			partial:page_builder/components/block_header
-			heading="{{ 'Locations Where ' + ( display_name_short_with_prefix.text | strip_tags ) + ' Practices' }}"
+			heading="{fad_name:location fallback='Locations'} Where {display_name_short_with_prefix.text | strip_tags} Practices"
 			block_id="locations"
 		}}
 		<div class="col-12">
@@ -376,7 +376,7 @@
 	{{ partial:page_builder/components/container_row }}
 		{{
 			partial:page_builder/components/block_header
-			heading="{{ 'Resources Related to ' + ( display_name_short_with_prefix.text | strip_tags ) }}"
+			heading="{fad_name:clinical_resource fallback='Resources'} Related to {display_name_short_with_prefix.text | strip_tags}"
 			block_id="provider-resources"
 		}}
 		<div class="col-12">

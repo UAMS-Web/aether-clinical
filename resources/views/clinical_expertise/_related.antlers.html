@@ -29,20 +29,20 @@
 {{ $listed_resources = clinical_resources | without_hidden_spotlights:newest }}
 {{ if eligible_providers || $listed_locations || $listed_areas || clinical_conditions || clinical_services || $listed_resources || ( related_news | length ) }}
 	<div class="aoe-related">
-		{{ partial:related_list :entries="eligible_providers" heading="Related Clinical Providers" jump_link="Providers" section_class="aoe-related-section aoe-related-providers" heading_class="aoe-related-title" list_class="aoe-related-list" }}
+		{{ partial:related_list :entries="eligible_providers" heading="{fad_name:provider fallback='Related Clinical Providers' format='Related [name]'}" jump_link="{fad_name:provider fallback='Providers' raw='true'}" section_class="aoe-related-section aoe-related-providers" heading_class="aoe-related-title" list_class="aoe-related-list" }}
 
 		{{# `id="locations"` is the target of the default appointment band's "contacting a clinic directly" link (UAMS-Web/uams-statamic#1584). #}}
-		{{ partial:related_list :entries="$listed_locations" heading="Related Clinical Locations" jump_link="Locations" section_class="aoe-related-section aoe-related-locations" section_id="locations" heading_class="aoe-related-title" list_class="aoe-related-list" }}
+		{{ partial:related_list :entries="$listed_locations" heading="{fad_name:location fallback='Related Clinical Locations' format='Related [name]'}" jump_link="{fad_name:location fallback='Locations' raw='true'}" section_class="aoe-related-section aoe-related-locations" section_id="locations" heading_class="aoe-related-title" list_class="aoe-related-list" }}
 
 		{{ if $listed_areas }}
 			<section class="aoe-related-section aoe-related-expertise" id="related-expertise" aria-labelledby="related-expertise-title">
-				<h2 class="aoe-related-title" id="related-expertise-title" data-jump-link="Related Areas">Related Areas of Expertise</h2>
+				<h2 class="aoe-related-title" id="related-expertise-title" data-jump-link="{{ fad_name:expertise fallback='Related Areas' format='Related [name]' }}">{{ fad_name:expertise fallback='Related Areas of Expertise' format='Related [name]' }}</h2>
 				<ul class="aoe-related-list">
 					{{ $listed_areas }}
 						{{# The excerpt is capped at 160 characters by the blueprint, shorter than
 							Find-a-Doc's 30-word trim, so it renders whole. Editor text is escaped. #}}
 						<li class="item">
-							<h3 class="h5"><a href="{{ url }}" aria-label="Go to Area of Expertise page for {{ title | striptags | sanitize }}">{{ title | sanitize }}</a></h3>
+							<h3 class="h5"><a href="{{ url }}" aria-label="Go to {{ fad_name:expertise fallback='Area of Expertise' single='true' }} page for {{ title | striptags | sanitize }}">{{ title | sanitize }}</a></h3>
 							{{ if excerpt }}<p>{{ excerpt | sanitize }}</p>{{ /if }}
 						</li>
 					{{ /$listed_areas }}
@@ -50,14 +50,14 @@
 			</section>
 		{{ /if }}
 
-		{{ partial:related_list :entries="clinical_conditions" heading="Related Clinical Conditions" jump_link="Conditions" section_class="aoe-related-section aoe-related-conditions" heading_class="aoe-related-title" list_class="aoe-related-list" }}
+		{{ partial:related_list :entries="clinical_conditions" heading="{fad_name:conditions fallback='Related Clinical Conditions' format='Related [name]'}" jump_link="{fad_name:conditions fallback='Conditions' raw='true'}" section_class="aoe-related-section aoe-related-conditions" heading_class="aoe-related-title" list_class="aoe-related-list" }}
 
-		{{ partial:related_list :entries="clinical_services" heading="Related Treatments and Procedures" jump_link="Treatments & Procedures" section_class="aoe-related-section aoe-related-services" heading_class="aoe-related-title" list_class="aoe-related-list" }}
+		{{ partial:related_list :entries="clinical_services" heading="{fad_name:treatments fallback='Related Treatments and Procedures' format='Related [name]'}" jump_link="{fad_name:treatments fallback='Treatments & Procedures' raw='true'}" section_class="aoe-related-section aoe-related-services" heading_class="aoe-related-title" list_class="aoe-related-list" }}
 
 		{{ if $listed_resources }}
 			{{ $resource_count = $listed_resources | length }}
 			<section class="aoe-related-section aoe-related-resources" id="related-resources" aria-labelledby="related-resources-title">
-				<h2 class="aoe-related-title" id="related-resources-title" data-jump-link="Resources">Related Resources</h2>
+				<h2 class="aoe-related-title" id="related-resources-title" data-jump-link="{{ fad_name:clinical_resource fallback='Resources' }}">{{ fad_name:clinical_resource fallback='Related Resources' format='Related [name]' }}</h2>
 				<div class="card-list">
 					{{ $listed_resources limit="4" }}
 						{{ partial:clinical_resources/card card_align="left" }}

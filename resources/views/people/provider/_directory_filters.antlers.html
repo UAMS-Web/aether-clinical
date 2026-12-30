@@ -14,7 +14,7 @@
 #}}
 
 <div class="ajax-filter provider-directory-filter" id="provider-directory-ajax-filter">
-	<h2 class="sr-only">Filter the providers</h2>
+	<h2 class="sr-only">Filter the {{ fad_name:provider fallback='providers' }}</h2>
 
 	{{# Alpine drives filtering client-side (fadProviderDirectory, UAMS-Web/uams-statamic-archive#570/UAMS-Web/uams-statamic-archive#1242); the
 	    submit is neutralized so pressing Enter never reloads the page. #}}
@@ -55,9 +55,9 @@
 
 			{{# Areas of Expertise - entries → `clinical_expertise`. #}}
 			<div class="col-12 mb-3 col-md-6 col-lg-4">
-				<label class="sr-only" for="provider_directory_expertise">Area of Expertise</label>
+				<label class="sr-only" for="provider_directory_expertise">{{ fad_name:expertise fallback='Area of Expertise' single='true' }}</label>
 				<select id="provider_directory_expertise" class="form-control" data-fad-facet="expertise" x-model="filters.expertise">
-					<option value="">Any Area of Expertise</option>
+					<option value="">Any {{ fad_name:expertise fallback='Area of Expertise' single='true' }}</option>
 					{{# The first alternate name follows the title in parentheses, so a reader who knows
 					    the clinical term finds the option (UAMS-Web/uams-statamic#72). Keep it the same as
 					    the Areas of Expertise options in `page_builder/components/_block_fad_filter`. #}}
@@ -69,9 +69,9 @@
 
 			{{# Conditions - entries → `clinical_conditions` (WP `physician_conditions_cpt`). #}}
 			<div class="col-12 mb-3 col-md-6 col-lg-4">
-				<label class="sr-only" for="provider_directory_conditions">Condition</label>
+				<label class="sr-only" for="provider_directory_conditions">{{ fad_name:conditions fallback='Condition' single='true' }}</label>
 				<select id="provider_directory_conditions" class="form-control" data-fad-facet="conditions" x-model="filters.conditions">
-					<option value="">Any Condition</option>
+					<option value="">Any {{ fad_name:conditions fallback='Condition' single='true' }}</option>
 					{{ clinical_entry_options from="clinical_conditions" }}
 						<option value="{{ slug }}">{{ title | sanitize }}</option>
 					{{ /clinical_entry_options }}
@@ -80,9 +80,9 @@
 
 			{{# Treatments & Procedures - entries → `clinical_services` (WP `physician_treatments_cpt`). #}}
 			<div class="col-12 mb-3 col-md-6 col-lg-4">
-				<label class="sr-only" for="provider_directory_treatments">Treatment or Procedure</label>
+				<label class="sr-only" for="provider_directory_treatments">{{ fad_name:treatments fallback='Treatment or Procedure' single='true' }}</label>
 				<select id="provider_directory_treatments" class="form-control" data-fad-facet="treatments" x-model="filters.treatments">
-					<option value="">Any Treatment or Procedure</option>
+					<option value="">Any {{ fad_name:treatments fallback='Treatment or Procedure' single='true' }}</option>
 					{{ clinical_entry_options from="clinical_services" }}
 						<option value="{{ slug }}">{{ title | sanitize }}</option>
 					{{ /clinical_entry_options }}
@@ -129,9 +129,9 @@
 
 			{{# Location(s) - entries → `clinical_locations`. #}}
 			<div class="col-12 mb-3 col-md-6 col-lg-4">
-				<label class="sr-only" for="provider_directory_location">Location</label>
+				<label class="sr-only" for="provider_directory_location">{{ fad_name:location fallback='Location' single='true' }}</label>
 				<select id="provider_directory_location" class="form-control" data-fad-facet="location" x-model="filters.location">
-					<option value="">Any Location</option>
+					<option value="">Any {{ fad_name:location fallback='Location' single='true' }}</option>
 					{{ clinical_entry_options from="clinical_locations" hide_editors_only="true" }}
 						<option value="{{ slug }}">{{ title | sanitize }}</option>
 					{{ /clinical_entry_options }}

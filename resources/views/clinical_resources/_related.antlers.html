@@ -68,7 +68,7 @@
 	<aside class="clinical-resource-related" aria-label="Related">
 		{{ if $provider_total }}
 			<section class="clinical-resource-related-group clinical-resource-related-providers" aria-labelledby="related-providers-title">
-				<h2 class="h5" id="related-providers-title" data-jump-link="Providers">Related Providers</h2>
+				<h2 class="h5" id="related-providers-title" data-jump-link="{{ fad_name:provider fallback='Providers' }}">{{ fad_name:provider fallback='Related Providers' format='Related [name]' }}</h2>
 				{{# The provider card's portrait is an `image` property with no item scope of
 					its own; the ItemList scope keeps it off the resource article's item. #}}
 				<div class="card-list-container">
@@ -100,7 +100,7 @@
 
 		{{ if $location_total }}
 			<section class="clinical-resource-related-group clinical-resource-related-locations" aria-labelledby="related-locations-title">
-				<h2 class="h5" id="related-locations-title" data-jump-link="Locations">Related Locations</h2>
+				<h2 class="h5" id="related-locations-title" data-jump-link="{{ fad_name:location fallback='Locations' }}">{{ fad_name:location fallback='Related Locations' format='Related [name]' }}</h2>
 				<div class="card-list-container">
 					<div class="card-list">
 						{{ $listed_locations }}
@@ -113,7 +113,7 @@
 
 		{{ if $expertise_total }}
 			<section class="clinical-resource-related-group clinical-resource-related-expertise" aria-labelledby="related-expertise-title">
-				<h2 class="h5" id="related-expertise-title" data-jump-link="Areas of Expertise">Areas of Expertise</h2>
+				<h2 class="h5" id="related-expertise-title" data-jump-link="{{ fad_name:expertise fallback='Areas of Expertise' }}">{{ fad_name:expertise fallback='Areas of Expertise' }}</h2>
 				{{# The expertise card is an `itemListElement`, so its list is the ItemList. #}}
 				<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
 					{{ $listed_areas }}
@@ -123,14 +123,14 @@
 			</section>
 		{{ /if }}
 
-		{{ partial:clinical_resources/related_list :entries="clinical_conditions" heading="Conditions" jump_link="Conditions" }}
-		{{ partial:clinical_resources/related_list :entries="clinical_services" heading="Treatments" jump_link="Treatments & Procedures" }}
+		{{ partial:clinical_resources/related_list :entries="clinical_conditions" heading="{fad_name:conditions fallback='Conditions'}" jump_link="{fad_name:conditions fallback='Conditions' raw='true'}" }}
+		{{ partial:clinical_resources/related_list :entries="clinical_services" heading="{fad_name:treatments fallback='Treatments'}" jump_link="{fad_name:treatments fallback='Treatments & Procedures' raw='true'}" }}
 
 		{{ if $resource_total > 4 }}
-			{{ partial:clinical_resources/related_list :entries="$listed_resources" heading="Related Resources" jump_link="Resources" }}
+			{{ partial:clinical_resources/related_list :entries="$listed_resources" heading="{fad_name:clinical_resource fallback='Related Resources' format='Related [name]'}" jump_link="{fad_name:clinical_resource fallback='Resources' raw='true'}" }}
 		{{ elseif $resource_total }}
 			<section class="clinical-resource-related-group clinical-resource-related-resources" aria-labelledby="related-resources-title">
-				<h2 class="h5" id="related-resources-title" data-jump-link="Resources">Related Resources</h2>
+				<h2 class="h5" id="related-resources-title" data-jump-link="{{ fad_name:clinical_resource fallback='Resources' }}">{{ fad_name:clinical_resource fallback='Related Resources' format='Related [name]' }}</h2>
 				<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
 					{{ $listed_resources }}
 						{{ partial:clinical_resources/card card_heading_level="h3" card_align="left" }}

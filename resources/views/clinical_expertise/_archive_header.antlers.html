@@ -13,7 +13,7 @@
 {{ $archive_intro = uams_fad_settings:expertise_archive_intro_text ?? null }}
 <section class="archive-description">
 	<header class="entry-header">
-		<h1 class="entry-title" itemprop="headline">{{ $archive_headline ? ($archive_headline | sanitize) : 'Areas of Expertise' }}</h1>
+		<h1 class="entry-title" itemprop="headline">{{ $archive_headline ? ($archive_headline | sanitize) : '{fad_name:expertise fallback="Areas of Expertise"}' }}</h1>
 	</header>
 	{{ partial:find_a_doc/archive_image :image="uams_fad_settings:expertise_archive_featured_image" }}
 	{{ if $archive_intro }}

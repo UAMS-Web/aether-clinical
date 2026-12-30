@@ -72,7 +72,7 @@
 		{{ else }}
 			{{ partial:page_builder/uamsweb_block_fad
 				fad_block_class="provider-list"
-				fad_block_title_plural="Providers"
+				fad_block_title_plural="{fad_name:provider fallback='Providers'}"
 			}}
 				{{ if enable_filtering }}
 					{{# Reader filtering on: the Alpine root wraps the facet controls + the card
@@ -83,7 +83,7 @@
 					<div x-data="fadFilter" data-fad-namespace="{{ $fad_namespace }}">
 						{{ partial:page_builder/components/block_fad_filter
 							fad_filter_collection="people"
-							fad_filter_title_plural="Providers"
+							fad_filter_title_plural="{fad_name:provider fallback='Providers'}"
 							fad_filter_namespace="{{ $fad_namespace }}"
 							:fad_filter_title_ids="items | clinical_titles_carried"
 						}}

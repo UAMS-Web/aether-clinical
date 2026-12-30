@@ -22,7 +22,7 @@
 {{ if $block_valid }}
 	{{ partial:page_builder/uamsweb_block_fad
 		fad_block_class="location-list"
-		fad_block_title_plural="Locations"
+		fad_block_title_plural="{fad_name:location fallback='Locations'}"
 	}}
 		{{ if enable_filtering }}
 			{{# Reader filtering on (UAMS-Web/uams-statamic#140): the `fadFilter` root wraps the facet
@@ -47,7 +47,7 @@
 					<div x-data="fadFilter(['location_type', 'region'], 'location', 'locations')" data-fad-namespace="{{ $fad_namespace }}">
 						{{ partial:page_builder/components/block_fad_filter
 							fad_filter_collection="clinical_locations"
-							fad_filter_title_plural="Locations"
+							fad_filter_title_plural="{fad_name:location fallback='Locations'}"
 							fad_filter_namespace="{{ $fad_namespace }}"
 						}}
 						{{ partial:clinical_locations/list_body fad_facet="true" fad_filterable="true" }}

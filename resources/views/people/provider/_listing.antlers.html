@@ -50,7 +50,7 @@
 					{{# Result count. The server-rendered total shows without JavaScript and
 					    until Alpine mounts; `x-text` then tracks the live match count. #}}
 					<p class="provider-directory-count text-center" aria-live="polite">
-						<span x-text="visibleCount">{{ total_results }}</span> providers
+						<span x-text="visibleCount">{{ total_results }}</span> {{ fad_name:provider fallback='providers' }}
 					</p>
 
 					<div class="card-list-container">
