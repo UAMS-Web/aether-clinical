@@ -43,11 +43,12 @@ final readonly class ShowHiddenSpotlightNotice
 
         $blueprint->removeField(self::FIELD);
 
-        $provider = $entry instanceof Entry ? $this->spotlights->hidingProvider($entry) : null;
-
-        if (! $provider instanceof Entry) {
+        if (! $entry instanceof Entry || ! $this->spotlights->isHidden($entry)) {
             return;
         }
+
+        $provider = $this->spotlights->hidingProvider($entry);
+        $name = $provider instanceof Entry ? $this->providers->displayName($provider) : 'who no longer exists';
 
         // Put the notice first in the first tab
         $contents = $blueprint->contents();
@@ -67,7 +68,7 @@ final readonly class ShowHiddenSpotlightNotice
                 'display' => 'Hidden from the public',
                 'html' => \sprintf(
                     '<p><strong>This spotlight is hidden from the public</strong> because its featured provider, %s, has no public provider profile page. It shows again when that page does.</p>',
-                    e($this->providers->displayName($provider)),
+                    e($name),
                 ),
                 'localizable' => false,
             ],

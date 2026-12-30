@@ -6,6 +6,7 @@ use Illuminate\Http\Response;
 use Statamic\Auth\File\User as FileUser;
 use Statamic\Entries\Collection as CollectionInstance;
 use Statamic\Entries\Entry as EntryInstance;
+use Statamic\Events\EntryDeleted;
 use Statamic\Events\EntrySaved;
 use Statamic\Events\ResponseCreated;
 use Statamic\Facades\Antlers;
@@ -25,6 +26,7 @@ use UAMSWeb\Aether\Clinical\Modifiers\WithoutHiddenSpotlights;
 use UAMSWeb\Aether\Clinical\Scopes\HideEditorsOnlySpotlights;
 use UAMSWeb\Aether\Clinical\Scopes\HideEditorsOnlySpotlightSearchResults;
 use UAMSWeb\Aether\Clinical\ServiceProvider;
+use UAMSWeb\Aether\Clinical\Support\ProviderEligibilityIndexRefresher;
 use UAMSWeb\Aether\Clinical\Support\Spotlights\HiddenSpotlights;
 use UAMSWeb\Aether\Search\Contracts\EntryVisibility;
 use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusionRules;
@@ -210,13 +212,48 @@ it('hides a spotlight whose provider is gone, and leaves one that names nobody',
         ->and((new HiddenSpotlights)->hidingProvider(hiddenSpotlight('orphan')))->toBeNull();
 });
 
-it('keeps a hidden spotlight and a toggled-off resource out of the sitemap', function (): void {
+it('keeps a resource the site would not list out of the sitemap', function (string $field, mixed $value): void {
+    $article = hiddenSpotlight('article');
+    $article->set($field, $value);
+    $article->saveQuietly();
+
+    expect(app(SitemapInclusionRules::class)->all()['clinical_resources'](hiddenSpotlight('article'), null))->toBeFalse();
+})->with([
+    'toggled off' => ['include_in_xml_sitemap', false],
+    'Editors Only' => ['editors_only', true],
+    'password protected' => ['password_protected', true],
+]);
+
+it("clears a deleted provider's spotlights from the static cache", function (): void {
+    $invalidator = Mockery::mock(Invalidator::class);
+    $invalidator->shouldReceive('invalidate')->once()->withArgs(static fn (EntryInstance $entry): bool => $entry->id() === 'shown');
+
+    (new RefreshSpotlightsOfSavedProvider(new HiddenSpotlights, mustBe(Invalidator::class, $invalidator, 'the invalidator double')))
+        ->handle(new EntryDeleted(hiddenSpotlight('chapel')));
+});
+
+it('clears the spotlights of a provider whose location changed', function (): void {
+    $invalidator = Mockery::mock(Invalidator::class);
+    $invalidator->shouldReceive('invalidate')->withArgs(static fn (EntryInstance $entry): bool => $entry->id() === 'shown')->once();
+    $invalidator->shouldReceive('invalidate');
+    app()->instance(Invalidator::class, $invalidator);
+
+    app(ProviderEligibilityIndexRefresher::class)->refreshPeopleLinking(['sickbay']);
+});
+
+it('leaves a hidden spotlight out of a location page', function (): void {
+    $source = (string) file_get_contents(dirname(__DIR__, 2).'/resources/views/clinical_locations/show.antlers.html');
+
+    expect($source)->toContain('clinical_resources | without_hidden_spotlights', ':entries="$listed_resources"')
+        ->and($source)->not->toContain(':entries="clinical_resources"');
+});
+
+it('keeps a hidden spotlight out of the sitemap', function (): void {
     $rule = app(SitemapInclusionRules::class)->all()['clinical_resources'];
 
     expect($rule(hiddenSpotlight('hidden'), null))->toBeFalse()
         ->and($rule(hiddenSpotlight('shown'), null))->toBeTrue()
-        ->and($rule(hiddenSpotlight('article'), null))->toBeTrue()
-        ->and($rule(hiddenSpotlight('shown'), false))->toBeFalse();
+        ->and($rule(hiddenSpotlight('article'), null))->toBeTrue();
 });
 
 it('redirects a visitor without any of the page', function (): void {

@@ -54,6 +54,7 @@ use UAMSWeb\Aether\Schema\Mergers\IdentifierMergerRegistry;
 use UAMSWeb\Aether\Search\Contracts\EntryVisibility;
 use UAMSWeb\Aether\Search\Contracts\SuggestionPresenter;
 use UAMSWeb\Aether\Seo\Canonical\CanonicalUrl;
+use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusion;
 use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusionRules;
 use UAMSWeb\Aether\Shared\Validation\ValidationRuleRegistry;
 
@@ -386,7 +387,7 @@ class ServiceProvider extends AddonServiceProvider
     {
         $this->app->make(SitemapInclusionRules::class)->register(
             HiddenSpotlights::COLLECTION,
-            static fn (Entry $entry, mixed $stored): bool => $stored !== false && ! (new HiddenSpotlights)->isHidden($entry),
+            static fn (Entry $entry): bool => SitemapInclusion::statusGate($entry) && ! (new HiddenSpotlights)->isHidden($entry),
         );
     }
 

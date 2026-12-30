@@ -11,8 +11,10 @@ use Statamic\Facades\Stache;
 use Statamic\Stache\Indexes\Index;
 use Statamic\Stache\Stores\AggregateStore;
 use Statamic\Stache\Stores\Store;
+use Statamic\StaticCaching\Invalidator;
 use UAMSWeb\Aether\Clinical\Jobs\RefreshProviderEligibilityForDatedLocations;
 use UAMSWeb\Aether\Clinical\Listeners\RefreshProviderEligibilityForLocation;
+use UAMSWeb\Aether\Clinical\Support\Spotlights\HiddenSpotlights;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
 
 /**
@@ -63,11 +65,22 @@ final class ProviderEligibilityIndexRefresher
             // @pest-mutate-ignore: InstanceOfToTrue
             if ($person instanceof Entry) {
                 $eligibility->updateItem($person);
+                $this->invalidateSpotlights($personId);
                 $refreshed++;
             }
         }
 
         return $refreshed;
+    }
+
+    /**
+     * Clear the cached spotlights of a person, which follow their profile page.
+     */
+    private function invalidateSpotlights(string $personId): void
+    {
+        foreach ((new HiddenSpotlights)->featuring($personId) as $spotlight) {
+            app(Invalidator::class)->invalidate($spotlight);
+        }
     }
 
     /**
