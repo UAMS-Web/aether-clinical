@@ -72,6 +72,8 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 | `location_modified_hours_notice` | tag | Renders the notice for active modified hours, including closures from the Find a Doc Settings global. Takes `special_hours`. |
 | `clinical_resource_filter:provider_name` | tag | Names the provider the clinical resources archive is filtered to, for the notice above the results. Empty when no provider is requested, the slug names nobody, or that person is unpublished. |
 | `clinical_resource_facets:locations`, `clinical_resource_facets:expertise` | tag | The `slug` and `title` of the published locations or areas of expertise, in title order, for the archive's facets. |
+| `clinical_entry_options` | tag | The `slug`, `title` and `alternate_name` of one collection's entries, for a filter list, without loading them. Takes `from`, `site` and `hide_editors_only`. |
+| `location_opening:ahead`, `location_opening:booking_closed` | tag | Whether the location in scope is announced for a later date, and whether its booking details are hidden until then. |
 | `drug_nodes` | tag | The chosen `drugs` terms as schema.org `Drug` nodes; see Drug fields. |
 | `fad_name:<kind>` | tag | The configured name of a kind of item, or the `fallback` text; see Item names. |
 | `ap_style_time` | modifier | Formats a time in AP style. |
