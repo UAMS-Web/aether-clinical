@@ -113,3 +113,36 @@ it('prints an SVG and a GIF as stored, with escaped alternative text', function 
         ->and($tag)->toContain('alt="A &quot;clinic&quot; drawing"')
         ->and($tag)->not->toContain('srcset');
 })->with(['drawing.svg', 'moving.gif', 'LOOP.GIF']);
+
+it("crops a resource row's image square beside the text and wide above it (UAMS-Web/aether-clinical#529)", function (?string $square, string $beside): void {
+    $context = ['blueprint' => 'video', 'featured_image_16_9' => sizedImage('wide.jpg', 1600)];
+    if ($square !== null) {
+        $context['featured_image_1_1'] = sizedImage($square, 1000);
+    }
+
+    $html = (string) Antlers::parse('{{ partial:clinical_resources/row }}', $context, true);
+    preg_match_all('~<source srcset="\S+/(wide|square)[^/]*\.jpg\?w=(\d+)&h=(\d+)&fit=crop\S* 1x, [^"]+ 2x" media="\(min-width: (\d+)px\)">~', $html, $sources, PREG_SET_ORDER);
+
+    expect(array_map(fn (array $source): string => implode(' ', array_slice($source, 1)), $sources))->toBe([
+        $beside.' 243 243 2054',
+        $beside.' 184 184 1784',
+        $beside.' 243 243 1200',
+        $beside.' 184 184 930',
+        'wide 580 326 768',
+        $beside.' 95 95 576',
+        'wide 510 286 1',
+    ]);
+})->with([
+    'with a square image' => ['square.jpg', 'square'],
+    'without one' => [null, 'wide'],
+]);
+
+it("leaves a row's SVG image, and an upright portrait, whole (UAMS-Web/aether-clinical#529)", function (array $context): void {
+    /** @var array<string, mixed> $context */
+    $html = (string) Antlers::parse('{{ partial:clinical_resources/row }}', $context, true);
+
+    expect($html)->toContain('<img ')->not->toContain('<source');
+})->with([
+    'SVG' => [fn (): array => ['blueprint' => 'video', 'featured_image_16_9' => ['id' => 'images::a.svg', 'url' => '/a.svg', 'extension' => 'svg']]],
+    'portrait' => [fn (): array => ['blueprint' => 'provider_spotlight', 'featured_provider' => ['portrait' => sizedImage('upright.jpg', 600)]]],
+]);

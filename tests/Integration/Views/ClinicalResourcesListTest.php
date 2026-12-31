@@ -174,6 +174,48 @@ it('prints each resource as a row with its type, button and related entries', fu
         ->not->toContain('>Draft<');
 });
 
+it('gives the list and its rows the class names the site styles reach (UAMS-Web/aether-clinical#529)', function (): void {
+    $html = resourceListHtml(['q' => 'heart']);
+
+    expect($html)->toContain('<div class="row list" itemscope')
+        ->toContain('<div class="col item-container">')
+        ->toContain('<div class="item" itemscope')
+        ->toContain('<div class="col image">')
+        ->toContain('<div class="col text">')
+        ->toContain('<div class="col-12 primary">')
+        ->toContain('<div class="col-12 secondary">');
+});
+
+it('prints the related column and the button in both columns of every row (UAMS-Web/aether-clinical#529)', function (string $slug, string $title, string $button): void {
+    resourceListEntry('clinical_resources', 'alone', ['title' => 'Alone'], 'document');
+
+    $html = resourceListHtml(['q' => $slug === 'alone' ? 'alone' : 'heart']);
+    $link = '<a class="btn btn-primary" href="/clinical_resources/'.$slug.'" aria-label="'.$button.', '.$title.'">'.$button.'</a>';
+
+    // The site's styles show the first in three columns and the second at other widths
+    expect(substr_count($html, $link))->toBe(2)
+        ->and((string) preg_replace('/\s+/', ' ', $html))->toContain('</dl> '.$link)
+        ->and($html)->toContain('<h4 class="h5">Related Content</h4>')
+        ->toContain('<a href="/clinical_resources/'.$slug.'" aria-label="'.$button.', '.$title.'" itemprop="https://schema.org/url">');
+})->with([
+    'with related entries' => ['heart-video', 'Heart Video', 'Watch the Video'],
+    'without related entries' => ['alone', 'Alone', 'Read the Document'],
+]);
+
+it('names the related entries in the order of Find-a-Doc (UAMS-Web/aether-clinical#529)', function (): void {
+    resourceListEntry('clinical_resources', 'full', [
+        'title' => 'Full',
+        'clinical_locations' => ['downtown'],
+        'clinical_expertise' => ['cardiology'],
+        'clinical_conditions' => ['asthma'],
+        'clinical_services' => ['knee'],
+    ], 'article');
+
+    preg_match_all('/<dt>(.*?)<\/dt>/', resourceListHtml(['q' => 'full']), $kinds);
+
+    expect($kinds[1])->toBe(['Location', 'Condition', 'Treatment or Procedure', 'Area of Expertise']);
+});
+
 it('narrows the rows by every filter', function (array $get, array $shown): void {
     /** @var array<string, mixed> $get */
     $html = resourceListHtml($get);
