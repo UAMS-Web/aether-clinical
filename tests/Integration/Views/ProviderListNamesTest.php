@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\File;
 use Illuminate\View\FileViewFinder;
-use Statamic\Contracts\Entries\Entry;
+use Statamic\Entries\Entry;
 use Statamic\Facades\Antlers;
 use UAMSWeb\Aether\Clinical\Modifiers\ProviderNameLinks;
 

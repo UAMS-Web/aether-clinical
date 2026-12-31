@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Modifiers;
 
-use Statamic\Contracts\Entries\Entry;
+use Statamic\Entries\Entry;
 use Statamic\Fields\Value;
 use Statamic\Modifiers\Modifier;
 
