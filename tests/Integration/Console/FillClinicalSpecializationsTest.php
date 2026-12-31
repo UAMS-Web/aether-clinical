@@ -12,6 +12,7 @@ use Statamic\Events\EntrySaving;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
+use Statamic\Revisions\Revision;
 use UAMSWeb\Aether\Clinical\Console\Commands\FillClinicalSpecializations;
 
 covers(FillClinicalSpecializations::class);
@@ -179,7 +180,7 @@ it('reports a save that fails, and goes on', function (): void {
     specializationRegistry(['1000000001' => '207R00000X', '1000000002' => '207R00000X']);
     Event::listen(EntrySaving::class, static function (EntrySaving $event): void {
         if (mustBe(EntryInstance::class, $event->entry, 'the entry')->id() === 'first') {
-            throw new RuntimeException('unwritable');
+            throw new RuntimeException('read-only');
         }
     });
 
@@ -194,10 +195,13 @@ it('does not fill a person with unpublished changes', function (): void {
     config()->set('statamic.revisions.enabled', true);
     config()->set('statamic.editions.pro', true);
     config()->set('statamic.revisions.path', storage_path('framework/testing/revisions-'.uniqid()));
-    CollectionFacade::make('people')->revisionsEnabled(true)->save();
+    $people = CollectionFacade::make('people');
+    $people->revisionsEnabled(true);
+    $people->save();
     specializationProvider('pending', '1000000001');
     specializationRegistry(['1000000001' => '207R00000X']);
-    mustBe(EntryInstance::class, Entry::find('pending'), 'the person')->makeWorkingCopy()->save();
+    $copy = mustBe(EntryInstance::class, Entry::find('pending'), 'the person')->makeWorkingCopy();
+    mustBe(Revision::class, $copy, 'the working copy')->save();
 
     Artisan::call('nppes:fill-specializations', ['--write' => true]);
     $output = Artisan::output();
