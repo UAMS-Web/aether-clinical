@@ -22,6 +22,7 @@ use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\FormatPhoneStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
 use UAMSWeb\Aether\PageBuilder\Tags\PageBuilderBlockAutoId;
 use UAMSWeb\Aether\People\Fieldtypes\PersonName;
+use UAMSWeb\Aether\People\Tags\PeopleLensUrl;
 
 /**
  * The Find-a-Doc locations and providers blocks list what the editor chose (UAMS-Web/aether-clinical#276).
@@ -444,9 +445,14 @@ it('leaves out on a second site whoever it leaves out on the people site', funct
     'not eligible' => ['clinical_role_query', false],
 ])->with(['cards', 'table']);
 
-it('links a provider to the page of the site that stores them, not under the current site', function (string $layout): void {
+it('links a provider to the clinical profile where the site has one, else to their own page (UAMS-Web/aether-clinical#461)', function (string $layout, bool $second, string $href): void {
     $people = mustBe(Collection::class, CollectionFacade::findByHandle('people'), 'the people collection');
-    fadChoicesOnASecondSite();
+    // The test app does not boot the people add-on's tags
+    PeopleLensUrl::register();
+
+    if ($second) {
+        fadChoicesOnASecondSite();
+    }
     $people->routes('/people/{slug}');
     $people->save();
 
@@ -459,8 +465,11 @@ it('links a provider to the page of the site that stores them, not under the cur
         'more_query' => false,
     ], true);
 
-    expect($html)->toContain('href="/people/ash"')->not->toContain('/health/people/');
-})->with(['cards', 'table']);
+    expect($html)->toContain($href)->not->toContain('/health/people/');
+})->with(['cards', 'table'])->with([
+    'a site with the provider lens' => [true, 'href="/health/provider/ash"'],
+    'a site without it' => [false, 'href="/people/ash"'],
+]);
 
 it('lists the providers the providers block selects', function (array $choices, array $expected, string $layout): void {
     expect(fadChoicesListed('uamsweb_block_fad_providers', $choices, FAD_CHOICES_PROVIDERS, $layout))->toBe($expected);
