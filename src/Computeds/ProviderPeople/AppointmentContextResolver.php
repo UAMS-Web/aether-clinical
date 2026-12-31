@@ -87,7 +87,10 @@ final readonly class AppointmentContextResolver
      *     main_line_enabled: bool,
      *     phone_tel: string,
      *     phone_display: string,
-     *     phone_name: string
+     *     phone_name: string,
+     *     no_booking: bool,
+     *     note: string,
+     *     referral_field: array{value: bool}|null
      * }
      */
     public function resolve(Entry $entry): array
@@ -114,7 +117,7 @@ final readonly class AppointmentContextResolver
 
         return [
             // No appointment is offered while no listed location takes bookings
-            'eligible' => $this->isEligible($entry) && ! $this->allBookingClosed($published),
+            'eligible' => $this->isEligible($entry) && ! $this->allBookingClosed($published) && ! AppointmentMode::hasNoBooking($entry),
             'location_valid' => $primary instanceof Entry,
             'location_count' => $count,
             'primary_location_id' => $primary instanceof Entry ? ($this->stringValue($primary->id()) ?: null) : null,
@@ -135,14 +138,36 @@ final readonly class AppointmentContextResolver
             'portal_name' => $portal instanceof LocalizedTerm ? $this->stringValue($portal->get('title')) : '',
             'portal_url' => $portal instanceof LocalizedTerm ? $this->stringValue($portal->get('official_website')) : '',
 
-            'referral_required' => $this->truthy($entry->get('referral_required')),
+            'referral_required' => AppointmentMode::referral($entry, $this->truthy($entry->get('referral_required'))),
             'accepting_patients' => $this->truthy($entry->get('accepting_patients_query')),
             'main_line_enabled' => $this->mainLineEnabled(),
 
             'phone_tel' => $phone['tel'],
             'phone_display' => $phone['display'],
             'phone_name' => $phone['name'],
+
+            // A mode with no booking link shows the editor's note instead (UAMS-Web/aether-clinical#352)
+            'no_booking' => AppointmentMode::hasNoBooking($entry),
+            'note' => $this->note($entry),
+
+            // What the referral disclaimer reads in place of the person's field: null with no mode
+            'referral_field' => AppointmentMode::of($entry) instanceof AppointmentMode
+                ? ['value' => AppointmentMode::of($entry) !== AppointmentMode::DirectBooking]
+                : null,
         ];
+    }
+
+    /**
+     * The note that says who arranges an appointment, for a provider with a mode that has no
+     * booking link; empty for any other provider, and for a resident.
+     */
+    private function note(Entry $entry): string
+    {
+        if (! AppointmentMode::hasNoBooking($entry) || TraineeType::isResident($entry->get(TraineeType::FIELD))) {
+            return '';
+        }
+
+        return trim($this->stringValue($entry->get('appointment_note')));
     }
 
     /**

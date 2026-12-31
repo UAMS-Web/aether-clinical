@@ -102,7 +102,7 @@
 	partial:page_builder/uamsweb_block
 	block_id="provider-at-a-glance"
 	block_class="profile-at-a-glance"
-	:when="accepting_patients_query:value === true || second_opinions_query:value === true || primary_care_query:value === true || ( patient_types | count ) || ( clinical_specializations | count ) || ( ( language | count ) && ( language | pluck:'value' | join:',' ) != 'en' )"
+	:when="( accepting_patients_query:value === true && !appointment_context:no_booking ) || second_opinions_query:value === true || primary_care_query:value === true || ( patient_types | count ) || ( clinical_specializations | count ) || ( ( language | count ) && ( language | pluck:'value' | join:',' ) != 'en' )"
 }}
 	{{ partial:page_builder/components/container_row }}
 		{{
@@ -135,7 +135,7 @@
 
 					The affirmative row duplicates nothing and always renders.
 				#}}
-				{{ if accepting_patients_query:value === true }}
+				{{ if accepting_patients_query:value === true && !appointment_context:no_booking }}
 					<dt>New patients</dt>
 					<dd class="provider-accepting-patients">Accepting new patients</dd>
 				{{ /if }}
@@ -466,4 +466,10 @@
 {{ /if }}
 
 {{# Referral-requirement disclaimer (UAMS-Web/uams-statamic-archive#1190) - shared component, shown only when set. #}}
-{{ partial:people/components/referral_disclaimer }}
+{{# An appointment mode answers in place of the field, so the disclaimer cannot contradict it
+	(UAMS-Web/aether-clinical#352). #}}
+{{ if appointment_context:referral_field }}
+	{{ partial:people/components/referral_disclaimer :referral_required="appointment_context:referral_field" }}
+{{ else }}
+	{{ partial:people/components/referral_disclaimer }}
+{{ /if }}
