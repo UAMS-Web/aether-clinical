@@ -2,8 +2,8 @@
 	@name Area of Expertise Card
 	@desc Renders a single `clinical_expertise` entry as an index card — an
 	      image-forward 16:9 featured image (or the shared 16:9 "no image
-	      available" fallback), a "Part of {parent}" subtitle for a child Area of
-	      Expertise (from the structure-tree computeds), the title, a short
+	      available" fallback), the title, linked, a "Part of {parent}" subtitle for a
+	      child Area of Expertise (from the structure-tree computeds), a short
 	      description, and a "View Area of Expertise" CTA link. Expects one Area of
 	      Expertise entry in scope, inside the listing's schema.org ItemList.
 
@@ -46,14 +46,18 @@
 		{{# Editor/import-controlled text is escaped with `sanitize` (htmlspecialchars,
 		    ENT_QUOTES) because Antlers output is raw by default — the parent name, the
 		    title, and the `excerpt` textarea are all stored verbatim. #}}
+		{{ $card_heading = card_heading_level == 'h3' ? 'h3' : 'h2' }}
+		<{{ $card_heading }} class="card-title h5"><a href="{{ $expertise_url }}" itemprop="name">{{ title | sanitize }}</a></{{ $card_heading }}>
 		{{ if parent_expertise_name && ! child_expertise_list }}
 			<p class="card-parent"><small>Part of {{ if parent_expertise_url }}<a href="{{ parent_expertise_url }}">{{ parent_expertise_name | sanitize }}</a>{{ else }}{{ parent_expertise_name | sanitize }}{{ /if }}</small></p>
 		{{ /if }}
-		{{ $card_heading = card_heading_level == 'h3' ? 'h3' : 'h2' }}
-		<{{ $card_heading }} class="card-title h5"><span itemprop="name">{{ title | sanitize }}</span></{{ $card_heading }}>
 		{{ if excerpt }}
 			<div class="card-excerpt" itemprop="description">{{ excerpt | sanitize }}</div>
 		{{ /if }}
-		<a href="{{ $expertise_url }}" class="btn btn-primary" itemprop="url" aria-label="View Area of Expertise: {{ title | striptags | sanitize }}">View Area of Expertise</a>
+	</div>
+	<div class="btn-container pb-3">
+		<div class="inner-container">
+			<a href="{{ $expertise_url }}" class="btn btn-primary" itemprop="url" aria-label="View Area of Expertise: {{ title | striptags | sanitize }}">View Area of Expertise</a>
+		</div>
 	</div>
 </article>
