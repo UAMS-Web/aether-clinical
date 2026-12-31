@@ -14,7 +14,8 @@
 {{# The short biography, else the first 30 words of the full one. #}}
 {{ $summary = bio_clinical_short | strip_tags | decode | collapse_whitespace }}
 {{ unless $summary }}
-	{{ $summary = bio_clinical | strip_tags | decode | collapse_whitespace }}
+	{{# A space where a block ends, so its sentences do not run into the next one's. #}}
+	{{ $summary = bio_clinical | replace:'</p>':' ' | replace:'</li>':' ' | replace:'</h3>':' ' | replace:'<br>':' ' | strip_tags | decode | collapse_whitespace | trim }}
 	{{ $words = $summary | explode:' ' }}
 	{{ if ($words | count) > 30 }}
 		{{ $summary = ($words | limit:30 | join:' ') + ' …' }}

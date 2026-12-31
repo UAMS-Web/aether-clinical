@@ -11,7 +11,7 @@
 	<div class="input-group mb-4">
 		<label class="sr-only" for="provider_directory_search">Search providers by name</label>
 		<input type="search" id="provider_directory_search" name="q" class="form-control"
-			value="{{ get:q | sanitize }}" placeholder="Search by name" autocomplete="off">
+			value="{{ search_term | sanitize }}" placeholder="Search by name" autocomplete="off">
 		<div class="input-group-append">
 			<button type="submit" class="btn btn-primary" aria-label="Search"><span class="fas fa-search" aria-hidden="true"></span></button>
 		</div>

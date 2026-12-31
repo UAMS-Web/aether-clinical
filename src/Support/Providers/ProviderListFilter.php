@@ -46,13 +46,21 @@ final readonly class ProviderListFilter
     ) {}
 
     /**
+     * The text of a value of Statamic's `get` variable, which arrives HTML-encoded.
+     */
+    public static function decode(mixed $value): string
+    {
+        return \is_string($value) ? \html_entity_decode($value, ENT_QUOTES | ENT_HTML5) : '';
+    }
+
+    /**
      * Read the filters from the query string; a blank value is no filter.
      *
      * @param  array<string, mixed>  $query
      */
     public static function from(array $query): self
     {
-        $term = \is_string($query['q'] ?? null) ? \mb_strtolower(\trim($query['q'])) : '';
+        $term = \mb_strtolower(\trim(self::decode($query['q'] ?? null)));
         $alpha = \is_string($query['alpha'] ?? null) ? \mb_strtoupper(\trim($query['alpha'])) : '';
 
         $chosen = [];

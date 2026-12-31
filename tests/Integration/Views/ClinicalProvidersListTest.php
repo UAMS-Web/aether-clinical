@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Pagination\Paginator;
 use Statamic\Assets\AssetContainer as AssetContainerInstance;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\AssetContainer;
@@ -11,6 +12,7 @@ use Statamic\Facades\Taxonomy;
 use Statamic\Facades\Term;
 use Statamic\Fields\FieldsetRepository;
 use Statamic\Query\Builder;
+use Statamic\Support\Arr;
 use Statamic\Tags\Tags;
 use UAMSWeb\Aether\Clinical\Scopes\ClinicalProvidersArchiveFilter;
 use UAMSWeb\Aether\Clinical\Support\Providers\ProviderList;
@@ -321,6 +323,38 @@ it('pages ten providers at a time with the range in the count', function (): voi
     expect(providerListNames($html))->toHaveCount(10)
         ->and($html)->toContain('1-10 of 11 Providers')
         ->and($html)->toContain('Page 1 of 2');
+});
+
+it('finds a name whose characters the query variable encodes', function (): void {
+    providerListPerson('obrien', 'Dee', "O'Brien");
+    /** @var array<string, mixed> $get */
+    $get = Arr::sanitize(['q' => "O'Brien", 'gender' => ['female']]);
+
+    expect(providerListNames(providerListHtml(Arr::sanitize(['q' => "o'br"]))))->toBe(["Dee O'Brien"])
+        ->and(providerListHtml($get))->toContain('value="O&#039;Brien"')
+        ->and(providerListFacets($get)['selections'][0]['value'])->toBe("O'Brien")
+        ->and(providerListFacets($get)['selections'][1]['remove_url'])->toBe('/providers?q=O%27Brien');
+});
+
+it('ignores a search sent as a list', function (): void {
+    expect(providerListNames(providerListHtml(['q' => ['x']])))->toBe(['Bob Young', 'Ann Zimmer']);
+});
+
+it('links back to the first page from a page past the end', function (): void {
+    request()->merge(['page' => '9']);
+    Paginator::currentPageResolver(fn (): int => 9);
+    $html = providerListHtml(['page' => '9', 'sort' => 'name-desc']);
+
+    expect($html)->toContain('This page is past the end of the list.')
+        ->and($html)->toContain('href="/providers?sort=name-desc"')
+        ->and($html)->toContain('>2 Providers<')
+        ->and($html)->not->toContain('No clinical providers are available.');
+});
+
+it('keeps the paragraphs of a biography apart', function (): void {
+    providerListPerson('cam', 'Cam', 'Abel', ['bio_clinical' => '<p>Treats asthma.</p><p>Joined in 2010.</p>']);
+
+    expect(providerListHtml([]))->toContain('Treats asthma. Joined in 2010.');
 });
 
 it('leaves the query narrowed to an id no entry has when nothing matches', function (): void {

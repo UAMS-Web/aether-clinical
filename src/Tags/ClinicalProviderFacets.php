@@ -100,9 +100,29 @@ final class ClinicalProviderFacets extends Tags
                 \array_values(\array_unique($filter->alpha === '' ? $letters : [...$letters, $filter->alpha]))
             ),
             'sort_key' => $sort === 'name-desc' ? 'name-desc' : 'name-asc',
+            'search_term' => \trim(ProviderListFilter::decode($query['q'] ?? null)),
+            'first_page_url' => $this->address(\array_diff_key($query, ['page' => true])),
             'selections' => $this->selections($query, $filter),
             'filtering' => $filter->filtering(),
         ];
+    }
+
+    /**
+     * The list's address with a query string, its values decoded so they are not encoded twice.
+     *
+     * @param  array<string, mixed>  $query
+     */
+    private function address(array $query): string
+    {
+        array_walk_recursive($query, static function (mixed &$value): void {
+            $value = \is_string($value) ? ProviderListFilter::decode($value) : $value;
+        });
+
+        $url = $this->params->get('url');
+        $url = \is_string($url) ? $url : '';
+        $string = \http_build_query($query);
+
+        return $string === '' ? $url : $url.'?'.$string;
     }
 
     /**
@@ -115,25 +135,20 @@ final class ClinicalProviderFacets extends Tags
         array $query,
         ProviderListFilter $filter
     ): array {
-        $url = $this->params->get('url');
-        $url = \is_string($url) ? $url : '';
-
         // The query string without one value, and back on the first page.
-        $without = static function (string $key, array $remaining = []) use ($query, $url): string {
+        $without = function (string $key, array $remaining = []) use ($query): string {
             $rest = $query;
             unset($rest['page'], $rest[$key]);
             if ($remaining !== []) {
                 $rest[$key] = \array_values($remaining);
             }
 
-            $string = \http_build_query($rest);
-
-            return $string === '' ? $url : $url.'?'.$string;
+            return $this->address($rest);
         };
 
         $selections = [];
-        if ($filter->term !== '' && \is_string($query['q'] ?? null)) {
-            $selections[] = ['kind' => 'search', 'value' => \trim($query['q']), 'remove_url' => $without('q')];
+        if ($filter->term !== '') {
+            $selections[] = ['kind' => 'search', 'value' => \trim(ProviderListFilter::decode($query['q'] ?? null)), 'remove_url' => $without('q')];
         }
 
         if ($filter->alpha !== '') {
