@@ -163,7 +163,7 @@ A standalone location (`facility_query` is not Yes) that takes up a whole buildi
 
 Where `uams-web/aether-campus-wayfinding` is installed, this add-on registers the published `clinical_locations` of the current site with it as a source of places, named `clinical-locations`. Without that add-on nothing is registered and nothing changes. A location is listed by its name and its page address. An "Editors Only" location and an unpublished one are not listed. Each place carries the point a route leads to: a standalone location's own map pin, or its linked building's main entrance when `coterminous_facility` names one (then the building's own map point, then the location's pin); a location contained within a building has no pin of its own, so it carries that building's main entrance, then the building's map point. A mobile unit, and a location with no building and no pin, are listed with no point. The location that names a building through `coterminous_facility` passes that building's ID, so wayfinding lists the two once; a child location that only inherits the link passes none.
 
-A location carrying the `mobile-unit` term of `location_types` is a mobile unit, and the add-on registers an `is_mobile_unit` computed on `clinical_locations` for it. A mobile unit shows no address, no map pin and no Get Directions button on its profile, on the directory card, in a provider's primary-location block and in a provider card's location line; its name, phone, email, hours and other contact information still show. The address, map pin and region fields stay stored and required, so the region is still filled from the pin.
+A location carrying the `mobile-unit` term of `location_types` is a mobile unit, and the add-on registers an `is_mobile_unit` computed on `clinical_locations` for it. A mobile unit shows no address and no Get Directions button on its profile, on the directory card, in a provider's primary-location block and in a provider card's location line; its name, phone, email, hours and other contact information still show. The address, map pin and region fields stay stored and required, so the region is still filled from the pin.
 
 The Get Directions link on a location's profile and directory card goes to the location's stored map coordinates when it has them, through the `directions_url` tag of the `aether-map-embeds` add-on, which is a required add-on. The link is Google's universal directions URL, so it works without JavaScript; the add-on's script then opens the native maps app on Android and Apple Maps on iPhone and iPad. A location with no coordinates keeps the link built from its address, and a location with neither coordinates nor address, and a mobile unit, shows no link.
 
@@ -192,7 +192,7 @@ A provider profile and a location profile each show one row of the main actions 
 | Get Directions | the location's stored coordinates, or its resolved address when it has none | the same location's |
 | Parking Instructions | when the page has a Parking Information section | not shown |
 
-A mobile unit has no Get Directions action. On a location profile the row replaces the Get Directions and Parking Instructions buttons that sat below the map. On a provider profile it sits above the primary location and the appointment section, neither of which it replaces. Each action's accessible name starts with its visible text and names the provider or the location.
+A mobile unit has no Get Directions action. On a location profile the row replaces the Get Directions and Parking Instructions buttons that sat below the address. On a provider profile it sits above the primary location and the appointment section, neither of which it replaces. Each action's accessible name starts with its visible text and names the provider or the location.
 
 ## UAMS Health Talk episodes on a provider profile
 
@@ -245,11 +245,11 @@ The page follows the WordPress location page: the same sections, elements and cl
 
 1. The header: the name, the parent location, the closing and opening notices, restricted access, the address, the action buttons, the website link, the places a mobile unit serves, the contact information, the modified hours, the hours and the after-hours text. The photos are beside it.
 2. The jump links and the location alert.
-3. Closing Information, Opening Information, About, Prescription Information, Schedule, the map, Parking Information, Appointment Information, what follows an appointment, Telemedicine Information and interior wayfinding.
+3. Closing Information, Opening Information, About, Prescription Information, Schedule, Parking Information, Appointment Information, what follows an appointment, Telemedicine Information and interior wayfinding.
 4. Providers, conditions, treatments, areas of expertise, the clinics within the location, clinical resources, related locations and related news.
 5. The patient portal.
 
-A section with nothing to show is left out. When the location's `prepend_the` is on, "the" goes before its name in a heading or a sentence, and before a parent's name in "Part of" when the parent's is on.
+A section with nothing to show is left out. The page shows no map of the location's own address and does not print its short description, as on WordPress. When the location's `prepend_the` is on, "the" goes before its name in a heading or a sentence, and before a parent's name in "Part of" when the parent's is on.
 
 The photos are the location's wayfinding photo (`wayfinding_image`) and then its gallery (`gallery_image`). Several photos show as a carousel. A child location shows its parent's, unless it overrides its parent's images and that one field.
 

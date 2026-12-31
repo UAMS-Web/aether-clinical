@@ -16,7 +16,7 @@
 	set's `modification`. `data-jump-link-under` puts a subheading's link under that item of the
 	page navigation, as WordPress nests both under About. An affiliation or a prescription text
 	that stands alone names the whole section, as on WordPress. #}}
-{{ $about_copy = short_desc || intro || about || video_url }}
+{{ $about_copy = intro || about || video_url }}
 {{ $affiliation_sets = 0 }}
 {{ $other_sets = 0 }}
 {{ description_sections }}
@@ -33,7 +33,6 @@
 				<div class="col-xs-12">
 					<h2 class="module-title" data-jump-link="{{ $about_label }}"><span class="title">{{ $about_title | sanitize }}</span></h2>
 					<div class="module-body">
-						{{ if short_desc }}<div itemprop="https://schema.org/description">{{ short_desc | sanitize }}</div>{{ /if }}
 						{{ intro | sanitize }}
 						{{ about }}
 						{{ if video_url }}

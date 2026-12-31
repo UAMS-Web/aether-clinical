@@ -9,8 +9,9 @@
 
 	      System-wide copy comes from the Find-a-Doc Settings global, `uams_fad_settings`.
 	      What WordPress does not have (restricted access, opening information, places served,
-	      the map, the guidance after an appointment, the interior wayfinding photo) takes the
-	      same markup beside the part it belongs with.
+	      the guidance after an appointment, the interior wayfinding photo) takes the same
+	      markup beside the part it belongs with. As on WordPress, the page shows no map of the
+	      location's own address.
 #}}
 
 {{# The name in a phrase: "the" goes before it when the location asks for it. #}}
@@ -290,21 +291,6 @@
 {{ /if }}
 
 {{ partial:clinical_locations/profile_overview :name_in_phrase="$name_in_phrase" :prescription_text="$prescription_text" }}
-
-{{# The location's pin (UAMS-Web/uams-statamic-archive#2608): a child without its own map group
-	shows its parent's, a location inside a facility none, and a mobile unit none
-	(UAMS-Web/aether-clinical#231). The viewer renders nothing without a coordinate. #}}
-{{ if resolved_map && ! is_mobile_unit }}
-	<section class="uams-module bg-auto location-map">
-		<div class="container-fluid">
-			<div class="row">
-				<div class="col-12">
-					{{ partial:map :coordinate="resolved_map" :label="title" height="360" }}
-				</div>
-			</div>
-		</div>
-	</section>
-{{ /if }}
 
 {{# Parking and directions (UAMS-Web/uams-statamic-archive#2389). The same rule: read the `resolved_*` computeds UAMS-Web/uams-statamic-archive#976
 	registered on this collection, which already walk a wing to its building and a child

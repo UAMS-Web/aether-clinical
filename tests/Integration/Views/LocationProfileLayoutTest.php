@@ -247,10 +247,25 @@ it('escapes the label of the website button, and names it without one', function
         ->and(locationProfile(['external_website_url' => 'https://example.com']))->toContain('>Visit website <span');
 });
 
-it('escapes the two plain text fields of About', function (): void {
-    expect(locationProfile(['short_desc' => 'Short <i>one</i>', 'intro' => 'Lead <i>two</i>', 'about' => '<p>About us.</p>']))
-        ->toContain('Short &lt;i&gt;one&lt;/i&gt;')
+it('escapes the introduction', function (): void {
+    expect(locationProfile(['intro' => 'Lead <i>two</i>', 'about' => '<p>About us.</p>']))
         ->toContain('Lead &lt;i&gt;two&lt;/i&gt;');
+});
+
+it('does not print the short description, or make an About section for it', function (): void {
+    expect(locationProfile(['short_desc' => 'Short text.', 'about' => '<p>About us.</p>']))
+        ->toContain('About us.')
+        ->not->toContain('Short text.')
+        ->and(locationProfile(['short_desc' => 'Short text.']))
+        ->not->toContain('id="description"');
+});
+
+it('shows no map of the location itself', function (): void {
+    $html = locationProfile(['resolved_map' => ['lat' => 34.7487, 'lng' => -92.3197], 'resolved_street_address' => '1 Main St.']);
+
+    expect($html)->toContain('1 Main St.')
+        ->not->toContain('location-map')
+        ->not->toContain('34.7487');
 });
 
 it('marks Affiliation and Prescription Information to be listed under About', function (bool $affiliated, string $prescription, array $under): void {
