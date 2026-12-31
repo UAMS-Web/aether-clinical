@@ -2,7 +2,7 @@
 	@name Clinical Location Profile Overview
 	@desc The opening blocks of a `clinical_locations` profile after the map
 	      (UAMS-Web/uams-statamic#1578), ported from Find-a-Doc's `single-locations.php`:
-	      the photo gallery, and the About section.
+	      the wayfinding photo and the gallery, and the About section.
 	      Rendered within the location entry's scope by `clinical_locations/show`. Each
 	      block renders only when it has something to show.
 #}}
@@ -11,13 +11,17 @@
 	(`clinical_locations/action_bar`, UAMS-Web/aether-clinical#344), which `show` renders
 	above the map; the parking link jumps to the Parking and Directions section as before. #}}
 
-{{# Photo gallery (UAMS-Web/uams-statamic#1578). `resolved_gallery_image` is the
-	location's own gallery or, for a child that does not override it, its parent's, as
-	Find-a-Doc resolves it. Each image's alt text comes from the asset, escaped because
+{{# Photos: the wayfinding photo, which shows the place from the road
+	(UAMS-Web/aether-clinical#483), then the gallery (UAMS-Web/uams-statamic#1578).
+	`resolved_wayfinding_image` and `resolved_gallery_image` are the location's own or, for
+	a child that does not override them, its parent's, as Find-a-Doc resolves them. Each image's alt text comes from the asset, escaped because
 	it is editor text. #}}
-{{ if resolved_gallery_image | length }}
+{{ if (resolved_wayfinding_image | length) || (resolved_gallery_image | length) }}
 	<section class="location-gallery" aria-label="Photos of {{ title | striptags | sanitize }}">
 		<ul class="location-gallery-list">
+			{{ resolved_wayfinding_image }}
+				<li class="location-gallery-item">{{ $photo_alt = alt | strip_tags }}{{ partial:find_a_doc/sized_image :image_alt="$photo_alt" image_sizes="(min-width: 768px) 630px, 100vw" image_lazy="true" }}</li>
+			{{ /resolved_wayfinding_image }}
 			{{ resolved_gallery_image }}
 				<li class="location-gallery-item">{{ $photo_alt = alt | strip_tags }}{{ partial:find_a_doc/sized_image :image_alt="$photo_alt" image_sizes="(min-width: 768px) 630px, 100vw" image_lazy="true" }}</li>
 			{{ /resolved_gallery_image }}
