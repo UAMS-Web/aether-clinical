@@ -123,6 +123,14 @@ Each checkbox shows how many providers it would list with the other filters as t
 
 The list sends none of the site's provider directory analytics events, which come from a script that filtered the old list in the browser.
 
+### What one request loads
+
+A request to the provider list loads the people on its page and nobody else. The filters, their numbers and the order come from the Stache's indexes ([#498](https://github.com/UAMS-Web/aether-clinical/issues/498)).
+
+Statamic builds an index from every person the first time a query needs it, which takes minutes with thousands of people. When `statamic:stache:warm` or `statamic:stache:refresh` starts, the add-on names the indexes that the provider, location, area of expertise and clinical resource lists read, so the command builds them. **Run one of the two after each deployment and on a new server, before the first visitor.** After `statamic:stache:clear` alone, the first visitor to a list waits for the build.
+
+The names are in [`src/Support/ListIndexes.php`](https://github.com/UAMS-Web/aether-clinical/blob/main/src/Support/ListIndexes.php). A list that starts to read another index needs it added there, and a test fails until it is.
+
 ## Page builder blocks
 
 Registered in the `uams_health` group: `uamsweb_block_fad_expertise` (Areas of Expertise), `uamsweb_block_fad_clinical_resources` (Clinical Resources), `uamsweb_block_fad_locations` (Locations) and `uamsweb_block_fad_providers` (Providers).

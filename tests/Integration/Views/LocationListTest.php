@@ -132,6 +132,13 @@ it('gives each chosen filter an address that removes it alone', function (): voi
         ->toContain('areas:heart* skin ;');
 });
 
+it('reads no index that a warm would leave to the first visitor', function (): void {
+    locationListFacets(['q' => 'a', 'type' => ['clinic'], 'region' => 'central', 'expertise' => 'heart']);
+    locationListSlugs(':type="types" editors_only:isnt="true"');
+
+    expect(undeclaredListIndexes())->toBe([]);
+});
+
 it('leaves the bare address when the only filter is removed', function (): void {
     expect(locationListFacets(['expertise' => 'skin']))->toContain('[expertise=Skin /location]');
 });

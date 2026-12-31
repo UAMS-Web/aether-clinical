@@ -188,6 +188,14 @@ it('narrows the rows by every filter', function (array $get, array $shown): void
     'combined' => [['location' => 'downtown', 'expertise' => 'cardiology'], ['Heart Video']],
 ]);
 
+it('reads no index that a warm would leave to the first visitor', function (): void {
+    resourceListHtml(['q' => 'heart', 'type' => ['video'], 'provider' => 'ann', 'location' => 'downtown', 'expertise' => 'cardiology', 'condition' => 'asthma', 'treatment' => 'knee']);
+    resourceListHtml(['sort' => 'title']);
+    resourceListHtml([]);
+
+    expect(undeclaredListIndexes())->toBe([]);
+});
+
 it('says when no resource matches the filters', function (): void {
     expect(resourceListHtml(['q' => 'zzz']))->toContain('No clinical resources match these filters.')
         ->toContain('0 Clinical Resources');
