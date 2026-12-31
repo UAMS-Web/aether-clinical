@@ -9,7 +9,7 @@ use Statamic\Query\Scopes\Scope;
 use UAMSWeb\Aether\Clinical\Support\Spotlights\HiddenSpotlights;
 
 /**
- * Leaves the spotlights of "Editors Only" providers out of a resource listing, for every reader.
+ * Leaves the spotlights of providers without a public profile page out of a resource listing, for every reader.
  */
 final class HideEditorsOnlySpotlights extends Scope
 {

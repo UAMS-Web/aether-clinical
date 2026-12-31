@@ -9,7 +9,7 @@ use Statamic\Query\Scopes\Scope;
 use UAMSWeb\Aether\Clinical\Support\Spotlights\HiddenSpotlights;
 
 /**
- * Leaves the spotlights of "Editors Only" providers out of search results for a reader who may
+ * Leaves the spotlights of providers without a public profile page out of search results for a reader who may
  * not open them. The add-on appends it to `aether-search.always_scope`.
  */
 final class HideEditorsOnlySpotlightSearchResults extends Scope

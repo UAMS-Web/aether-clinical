@@ -83,9 +83,11 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 | `ap_style_time` | modifier | Formats a time in AP style. |
 | `clinical_provider_eligible` | modifier | Filters a list of `people` entries to those eligible for a clinical profile, currently searchable, and not marked "Editors Only". |
 | `without_editors_only` | modifier | Filters a list of related entries to those not marked "Editors Only". |
-| `without_hidden_spotlights` | modifier | Filters a list of clinical resources to those that are not the Provider Spotlight of an "Editors Only" provider. `without_hidden_spotlights:newest` also puts the list newest first. |
+| `without_hidden_spotlights` | modifier | Filters a list of clinical resources to those that are not the Provider Spotlight of a provider without a public profile page. `without_hidden_spotlights:newest` also puts the list newest first. |
 | `hide_editors_only_spotlights` | query scope | Names in a collection tag's `query_scope` to leave those spotlights out of a resource listing. The add-on also appends it to `aether-search.always_scope`, so search results and suggestions leave them out. |
 | `clinical_titles_carried` | modifier | The distinct `clinical_specializations` entry ids a list of providers carries, in first-seen order. |
+
+A Provider Spotlight is public only while its featured provider has a public profile page: eligible for a clinical profile, published, at full visibility, and neither "Editors Only" nor password-protected. Otherwise a visitor is redirected, and the spotlight is left out of listings, search and the sitemap. It stays editable in the Control Panel, where a notice says why.
 
 ## Routes
 

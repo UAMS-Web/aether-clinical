@@ -4,22 +4,24 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Support\Spotlights;
 
-use Illuminate\Support\Collection;
 use Statamic\Contracts\Auth\User;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\User as UserFacade;
 use Statamic\Fields\Blueprint;
+use Statamic\Sites\Site;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderSpotlight\ProviderSpotlightComputedValues;
-use UAMSWeb\Aether\People\Support\PeopleCollection;
+use UAMSWeb\Aether\Clinical\Lenses\Gates\ClinicalProviderLensGate;
+use UAMSWeb\Aether\People\Http\Controllers\PeopleLensController;
 
 /**
- * The Provider Spotlights hidden from the public because their featured provider is "Editors Only".
+ * The Provider Spotlights hidden from the public: those whose featured provider has no public
+ * clinical profile page.
  *
- * A spotlight is about one provider, so hiding the provider hides the page about them (#176,
- * #181). Nothing is stored on the spotlight: the answer is read from the provider each time, so
- * turning the provider's switch off restores it.
+ * A spotlight is about one provider, so it shows only while that provider's profile page does
+ * (#176, #181). Nothing is stored on the spotlight: the answer is read from the provider each
+ * time, with the same two checks the profile page makes.
  */
 final readonly class HiddenSpotlights
 {
@@ -29,17 +31,32 @@ final readonly class HiddenSpotlights
     public const string COLLECTION = 'clinical_resources';
 
     /**
-     * Whether an entry is a spotlight whose featured provider is "Editors Only".
+     * Whether an entry is a spotlight whose featured provider has no public profile page.
      */
     public function isHidden(Entry $entry): bool
     {
-        return $this->hidingProvider($entry) instanceof Entry;
+        $id = $this->featuredProviderId($entry);
+
+        if ($id === null) {
+            return false;
+        }
+
+        $provider = EntryFacade::find($id);
+        $site = $entry->site();
+
+        if (! $provider instanceof Entry || ! $site instanceof Site) {
+            return true;
+        }
+
+        return ! app(PeopleLensController::class)->isPubliclyRenderable($provider)
+            || ! app(ClinicalProviderLensGate::class)->passes($provider, $site);
     }
 
     /**
-     * The "Editors Only" provider that hides a spotlight, or null when nothing does.
+     * The id of the provider a spotlight features, or null when the entry is not a spotlight or
+     * names nobody.
      */
-    public function hidingProvider(Entry $entry): ?Entry
+    private function featuredProviderId(Entry $entry): ?string
     {
         if ($entry->collectionHandle() !== self::COLLECTION) {
             return null;
@@ -55,13 +72,18 @@ final readonly class HiddenSpotlights
         $id = $entry->value('featured_provider');
         $id = \is_array($id) ? ($id[0] ?? null) : $id;
 
-        if (! \is_string($id) || $id === '') {
-            return null;
-        }
+        return \is_string($id) && $id !== '' ? $id : null;
+    }
 
-        $provider = EntryFacade::find($id);
+    /**
+     * The featured provider of a hidden spotlight, when there is one to name.
+     */
+    public function hidingProvider(Entry $entry): ?Entry
+    {
+        $id = $this->isHidden($entry) ? $this->featuredProviderId($entry) : null;
+        $provider = $id === null ? null : EntryFacade::find($id);
 
-        return $provider instanceof Entry && $provider->value('editors_only') === true ? $provider : null;
+        return $provider instanceof Entry ? $provider : null;
     }
 
     /**
@@ -78,51 +100,23 @@ final readonly class HiddenSpotlights
     /**
      * The ids of every hidden spotlight, localizations included.
      *
-     * The query starts from the "Editors Only" providers, so it does not read every clinical
-     * resource.
-     *
      * @return list<string>
      */
     public function ids(): array
     {
         /** @var EntryQueryBuilder $query */
         $query = EntryFacade::query();
-        $query->where('collection', PeopleCollection::handle());
-        $query->where('editors_only', true);
+        $query->where('collection', self::COLLECTION);
+        $query->where('blueprint', ProviderSpotlightComputedValues::BLUEPRINT);
 
         $ids = [];
-        foreach ($this->entries($query) as $provider) {
-            $providerId = $provider->id();
-
-            foreach (\is_string($providerId) ? $this->featuring($providerId) : [] as $spotlight) {
-                foreach ($this->withLocalizations($spotlight) as $localization) {
-                    if (\is_string($id = $localization->id()) && $this->isHidden($localization)) {
-                        $ids[] = $id;
-                    }
-                }
+        foreach ($this->entries($query) as $spotlight) {
+            if (\is_string($id = $spotlight->id()) && $this->isHidden($spotlight)) {
+                $ids[] = $id;
             }
         }
 
-        return array_values(array_unique($ids));
-    }
-
-    /**
-     * An entry and its localizations.
-     *
-     * @return list<Entry>
-     */
-    private function withLocalizations(Entry $entry): array
-    {
-        $descendants = $entry->descendants();
-        $entries = [$entry];
-
-        foreach ($descendants instanceof Collection ? $descendants->all() : [] as $localization) {
-            if ($localization instanceof Entry) {
-                $entries[] = $localization;
-            }
-        }
-
-        return $entries;
+        return $ids;
     }
 
     /**
