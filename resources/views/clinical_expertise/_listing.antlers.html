@@ -20,11 +20,11 @@
 {{# `id="expertise-listing"` is where a page change lands (UAMS-Web/uams-statamic#1584): each pager
 	link carries the fragment, so the next page opens at the top of the listing
 	rather than the top of the document, as Find-a-Doc scrolls to its listing. #}}
-<div class="container-fluid">
+<div class="container-fluid pt-4 pt-md-5">
 	<div class="row justify-content-center">
 		<div class="col-12 col-md-8 col-lg-6">
 			<form method="get" role="search" class="expertise-search" id="expertise-listing" aria-label="Search areas of expertise by name, condition or treatment">
-				<div class="input-group mb-2">
+				<div class="input-group mb-4">
 					<label class="sr-only" for="expertise-search-q">Search by name, condition or treatment</label>
 					<input type="search" id="expertise-search-q" name="q" class="form-control"
 						value="{{ get:q | sanitize }}"

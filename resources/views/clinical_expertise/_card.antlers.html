@@ -52,7 +52,7 @@
 			<p class="card-parent"><small>Part of {{ if parent_expertise_url }}<a href="{{ parent_expertise_url }}">{{ parent_expertise_name | sanitize }}</a>{{ else }}{{ parent_expertise_name | sanitize }}{{ /if }}</small></p>
 		{{ /if }}
 		{{ if excerpt }}
-			<div class="card-excerpt" itemprop="description">{{ excerpt | sanitize }}</div>
+			<div class="card-excerpt" itemprop="description">{{ excerpt | sanitize | widont }}</div>
 		{{ /if }}
 	</div>
 	<div class="btn-container pb-3">

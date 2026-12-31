@@ -128,3 +128,9 @@ it('lists only the top-level areas until a search is made (UAMS-Web/aether-clini
         ->and(renderExpertiseListingWithParent(['q' => '   ']))->not->toContain('Interventional Cardiology')
         ->and(renderExpertiseListingWithParent(['q' => 'interventional']))->toContain('>Interventional Cardiology</a></h3>');
 });
+
+it('keeps the last two words of a card description together, escaped (UAMS-Web/aether-clinical#460)', function (): void {
+    $html = (string) Antlers::parse('{{ partial:clinical_expertise/card }}', ['title' => 'Knees', 'excerpt' => '<b>Knee</b> and hip care'], true);
+
+    expect($html)->toContain('&lt;b&gt;Knee&lt;/b&gt; and hip&nbsp;care</div>');
+});

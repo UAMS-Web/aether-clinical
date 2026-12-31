@@ -81,3 +81,15 @@ dataset('every archive', [
     'expertise' => ['clinical_expertise/archive_header', 'expertise'],
     'resources' => ['clinical_resources/archive_header', 'clinical_resource'],
 ]);
+
+it('prints the expertise heading only when the page has no header of its own (UAMS-Web/aether-clinical#460)', function (): void {
+    $render = fn (array $data): string => (string) Antlers::parse('{{ partial:clinical_expertise/archive_header }}', $data, true);
+
+    expect($render([]))->toContain('<h1 class="page-title text-center"')
+        ->and($render(['title_options' => 'none']))->toContain('<h1 ')
+        ->and($render(['title_options' => 'graphic']))->not->toContain('<h1')
+        ->not->toContain('<section')
+        ->and($render(['title_options' => 'graphic', 'uams_fad_settings' => ['expertise_archive_intro_text' => '<p>Intro</p>']]))
+        ->toContain('<section class="archive-description">')
+        ->toContain('<p>Intro</p>');
+});
