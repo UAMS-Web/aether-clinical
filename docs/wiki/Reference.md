@@ -243,7 +243,7 @@ The page builder blocks of the page the list is on show between the introduction
 | `provider` | that name the person, or that the person lists. A slug naming nobody with a public page is ignored |
 | `location`, `expertise`, `condition`, `treatment` | related to the entry with that slug |
 
-`sort` takes `newest` (the default), `oldest`, `title_asc` or `title_desc`. A row shows the image whether or not the resource's own page shows it as a cover, a description over 160 characters as its first 23 words, and up to three of each kind of related entry.
+`sort` takes `newest` (the default), `oldest`, `title_asc` or `title_desc`. A row shows the image whether or not the resource's own page shows it as a cover, a description over 160 characters as its first 23 words, and up to three of each kind of related entry. The image is square beside the text and wide above it; a resource without a square image has its wide one cropped.
 
 A request loads the resources on its page and the entries their rows name. The filters, their numbers and the spotlights hidden because their provider has no public profile come from the Stache's indexes ([#515](https://github.com/UAMS-Web/aether-clinical/issues/515)); see [What one request loads](#what-one-request-loads).
 
