@@ -4,6 +4,8 @@
 	      video, infographic, document). Syndicated resources render their NCI
 	      embed verbatim (markup + scripts intact — never routed through Bard or a
 	      sanitizer, per UAMS-Web/uams-statamic-archive#799); native resources render their type-specific body.
+	      The infographic, document and transcript markup is Find-a-Doc's
+	      (UAMS-Web/aether-clinical#542); `single-clinical-resource` carries the site's styles for it.
 	      Related Find-a-Doc entities render below. (UAMS-Web/uams-statamic-archive#577)
 #}}
 
@@ -17,6 +19,7 @@
 	{{ $heading_supertitle = {fad_name:clinical_resource fallback='Clinical Resource' single='true' raw='true'} }}
 {{ /if }}
 {{ partial:layout/article
+	article_class="single-clinical-resource"
 	:heading_supertitle="$heading_supertitle"
 	:cover_image="cover_image"
 	:cover_image_alt_text_override="cover_image_alt_text_override"
@@ -60,19 +63,21 @@
 				{{ if article }}<div class="clinical-resource-body">{{ if article | is_array }}{{ article }}{{ if type == 'text' }}{{ text }}{{ elseif type == 'image' && image }}{{ partial:aether-page-builder::sets/image }}{{ /if }}{{ /article }}{{ else }}{{ article }}{{ /if }}</div>{{ /if }}
 
 			{{ elseif blueprint == 'infographic' }}
+				{{ if infographic_description }}
+					<h2 class="sr-only">Description</h2>
+					{{ infographic_description }}
+				{{ /if }}
 				{{ if infographic }}
+					<h2 class="sr-only">Infographic</h2>
 					{{ infographic }}
-						<figure class="clinical-resource-infographic">
-							{{ partial:find_a_doc/sized_image :image_alt="alt" image_sizes="(min-width: 768px) 630px, 100vw" image_itemprop="https://schema.org/image" }}
-						</figure>
+						<div class="alignwide">
+							{{ partial:find_a_doc/sized_image :image_alt="alt" image_sizes="(min-width: 1200px) 1019px, (min-width: 992px) 824px, (min-width: 664px) 630px, 90vw" image_itemprop="https://schema.org/image" }}
+						</div>
 					{{ /infographic }}
 				{{ /if }}
-				{{ if infographic_description }}<div class="clinical-resource-infographic-description">{{ infographic_description }}</div>{{ /if }}
 				{{ if infographic_transcript }}
-					<details class="clinical-resource-transcript">
-						<summary>View Transcript</summary>
-						<div class="clinical-resource-transcript-content">{{ infographic_transcript }}</div>
-					</details>
+					<h2>Transcript</h2>
+					{{ infographic_transcript }}
 				{{ /if }}
 
 			{{ elseif blueprint == 'video' }}
@@ -83,23 +88,22 @@
 				{{ partial:clinical_resources/episode_notes }}
 
 			{{ elseif blueprint == 'document' }}
-				{{ if documents_description }}<div class="clinical-resource-documents-description">{{ documents_description }}</div>{{ /if }}
+				{{ documents_description }}
 				{{ if documents | length }}
-					<section class="clinical-resource-documents">
-						<h2 class="h5">Documents</h2>
-						<ul class="clinical-resource-document-list">
-							{{ documents }}
-								{{# Capture the row's document title before the asset pair rebinds `title`. #}}
-								{{ $doc_title = title }}
-								{{ if file }}
-									{{ file }}
-										{{ $doc_label = $doc_title ? $doc_title : basename }}
-										{{ partial:clinical_resources/document_link :label="$doc_label" }}
-									{{ /file }}
-								{{ /if }}
-							{{ /documents }}
-						</ul>
-					</section>
+					<hr />
+					<h2>Attachments</h2>
+					<ul class="attachments">
+						{{ documents }}
+							{{# Capture the row's document title before the asset pair rebinds `title`. #}}
+							{{ $doc_title = title }}
+							{{ if file }}
+								{{ file }}
+									{{ $doc_label = $doc_title ? $doc_title : basename }}
+									{{ partial:clinical_resources/document_link :label="$doc_label" }}
+								{{ /file }}
+							{{ /if }}
+						{{ /documents }}
+					</ul>
 				{{ /if }}
 			{{ /if }}
 		{{ /if }}

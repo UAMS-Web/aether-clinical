@@ -40,18 +40,15 @@ it('renders the show notes and the transcript of an episode that has both', func
 
     expect($html)->toContain('Show Notes')
         ->and($html)->toContain('<li>Sleep</li>')
-        ->and($html)->toContain('Welcome to the show.')
-        ->and($html)->toContain('<details')
-        ->and($html)->toContain('aria-label="View Transcript for Episode 36"')
-        ->and($html)->not->toContain(' open');
+        ->and($html)->toMatch('~<h2>Transcript</h2>\s*<p>Welcome to the show\.</p>~')
+        ->and($html)->not->toContain('<details');
 });
 
-it('renders no transcript region for an episode without a transcript', function (mixed $transcript): void {
+it('renders no transcript heading for an episode without a transcript', function (mixed $transcript): void {
     $html = renderEpisodeNotes(['show_notes' => '<p>Notes only.</p>', 'episode_transcript' => $transcript]);
 
     expect($html)->toContain('Notes only.')
-        ->and($html)->not->toContain('<details')
-        ->and($html)->not->toContain('View Transcript');
+        ->and($html)->not->toContain('Transcript');
 })->with([
     'unset' => [null],
     'empty string' => [''],

@@ -232,6 +232,14 @@ A request loads the locations on its page and the parents those cards name. The 
 
 The **Article Content** field of an article resource accepts pictures: the page builder's image set, with alignment, crop, caption, media credit and alternative text. It offers no other set. A picture whose file is missing is left out of the page. The picture is printed by the page builder's image template, which uses the site's `picture_with_alt` tag. Audio and video resources, and location descriptions, take no pictures.
 
+## Body of a clinical resource page
+
+The page prints its body as the WordPress page does:
+
+- An infographic shows its description, the picture, then its transcript.
+- A transcript is open, under a "Transcript" heading. With several video or audio segments, each transcript follows its own segment.
+- A document resource lists its files under "Attachments", with an icon for each file's type. A file without a title shows its file name, and a file opens in a new tab.
+
 ## Resources list
 
 The resources list shows its filters beside the results, as the locations list does, and lists 10 resources to a page. Its heading is read by screen readers and not shown, and the archive headline setting replaces the page's title there.

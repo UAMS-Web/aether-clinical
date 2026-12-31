@@ -170,7 +170,7 @@ it('prints each resource as a row with its type, button and related entries', fu
         ->toContain(trim(str_repeat('abcdefg ', 23)).' …</p>')
         ->toContain('<dt>Locations</dt>')
         ->toContain('Downtown</a> and <a href="/clinical_locations/ozark">Ozark &lt;Clinic&gt;</a>')
-        ->toContain('<dt>Treatment or Procedure</dt>')
+        ->toContain('<dt>Treatment/Procedure</dt>')
         ->not->toContain('>Draft<');
 });
 
@@ -213,7 +213,7 @@ it('names the related entries in the order of Find-a-Doc (UAMS-Web/aether-clinic
 
     preg_match_all('/<dt>(.*?)<\/dt>/', resourceListHtml(['q' => 'full']), $kinds);
 
-    expect($kinds[1])->toBe(['Location', 'Condition', 'Treatment or Procedure', 'Area of Expertise']);
+    expect($kinds[1])->toBe(['Location', 'Condition', 'Treatment/Procedure', 'Area of Expertise']);
 });
 
 it('narrows the rows by every filter', function (array $get, array $shown): void {

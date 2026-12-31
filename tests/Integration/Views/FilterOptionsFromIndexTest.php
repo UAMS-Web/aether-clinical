@@ -29,7 +29,7 @@ use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
 const FILTER_OPTION_LISTS = [
     'clinical_expertise' => 'Any Area of Expertise',
     'clinical_conditions' => 'Any Condition',
-    'clinical_services' => 'Any Treatment or Procedure',
+    'clinical_services' => 'Any Treatment/Procedure',
     'patient_types' => 'Any Patient Type',
     'clinical_locations' => 'Any Location',
 ];

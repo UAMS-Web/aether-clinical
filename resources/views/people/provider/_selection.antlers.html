@@ -23,7 +23,7 @@
 {{ $site = '' }}
 {{ if kind == 'expertise' }}{{ $chip_label = {fad_name:expertise fallback='Area of Expertise' single='true'} }}{{ $from = 'clinical_expertise' }}{{ /if }}
 {{ if kind == 'conditions' }}{{ $chip_label = {fad_name:conditions fallback='Condition' single='true'} }}{{ $from = 'clinical_conditions' }}{{ /if }}
-{{ if kind == 'treatments' }}{{ $chip_label = {fad_name:treatments fallback='Treatment or Procedure' single='true'} }}{{ $from = 'clinical_services' }}{{ /if }}
+{{ if kind == 'treatments' }}{{ $chip_label = {fad_name:treatments fallback='Treatment/Procedure' single='true'} }}{{ $from = 'clinical_services' }}{{ /if }}
 {{ if kind == 'location' }}{{ $chip_label = {fad_name:location fallback='Location' single='true'} }}{{ $from = 'clinical_locations' }}{{ /if }}
 {{ if kind == 'patient_types' }}{{ $chip_label = 'Patient type' }}{{ $from = 'patient_types' }}{{ $site = 'default' }}{{ /if }}
 {{ if $from }}

@@ -72,9 +72,9 @@
 	</div>
 
 	<div class="filter-group">
-		<label class="h6" for="provider_directory_treatments">{{ fad_name:treatments fallback='Treatment or Procedure' single='true' }}</label>
+		<label class="h6" for="provider_directory_treatments">{{ fad_name:treatments fallback='Treatment/Procedure' single='true' }}</label>
 		<select id="provider_directory_treatments" name="treatments" class="form-control">
-			<option value="">Any {{ fad_name:treatments fallback='Treatment or Procedure' single='true' }}</option>
+			<option value="">Any {{ fad_name:treatments fallback='Treatment/Procedure' single='true' }}</option>
 			{{ clinical_entry_options from="clinical_services" }}
 				{{ unless unused.treatments[slug] }}
 					<option value="{{ slug }}"{{ if get:treatments == slug }} selected{{ /if }}>{{ title | sanitize }}</option>
