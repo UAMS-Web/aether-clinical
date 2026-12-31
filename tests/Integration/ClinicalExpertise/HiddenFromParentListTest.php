@@ -7,6 +7,8 @@ use Statamic\Entries\Entry as EntryObject;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
+use Statamic\Structures\CollectionStructure;
+use Statamic\Structures\CollectionTree;
 use UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseSectionResolver;
 
 /**
@@ -28,7 +30,8 @@ function areaWithChildren(array $children): void
 {
     /** @var Collection $collection */
     $collection = CollectionFacade::make('clinical_expertise');
-    $collection->routes('/expertise/{slug}')->structureContents(['root' => false]);
+    $collection->routes('/expertise/{slug}');
+    $collection->structureContents(['root' => false]);
     $collection->save();
 
     foreach (['parent' => null, ...$children] as $slug => $hidden) {
@@ -42,10 +45,13 @@ function areaWithChildren(array $children): void
         $entry->save();
     }
 
-    $collection->structure()->in('default')->tree([[
+    $structure = mustBe(CollectionStructure::class, $collection->structure(), 'the structure');
+    $tree = mustBe(CollectionTree::class, $structure->in('default'), 'the tree');
+    $tree->tree([[
         'entry' => 'parent',
         'children' => array_map(fn (string $slug): array => ['entry' => $slug], array_keys($children)),
-    ]])->save();
+    ]]);
+    $tree->save();
 }
 
 /**
@@ -55,7 +61,8 @@ function listedChildren(string $view): string
 {
     $source = (string) file_get_contents(servedResourcePath($view));
     preg_match('/collection:clinical_expertise blueprint:is="clinical_expertise" :parent:is="[^"]+" (.*?) ?as="(\w+)"/', $source, $match);
-    [, $params, $alias] = $match;
+    $params = $match[1] ?? throw new RuntimeException('The template has no child query.');
+    $alias = $match[2] ?? throw new RuntimeException('The template has no child query.');
 
     return trim((string) Antlers::parse(
         '{{ collection:clinical_expertise blueprint:is="clinical_expertise" :parent:is="parent_id" '.$params.' sort="title:asc" as="'.$alias.'" }}'
