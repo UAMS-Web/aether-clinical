@@ -1,9 +1,9 @@
 {{#
 	@name Clinical Location Card
 	@desc Renders a single `clinical_locations` entry as a directory card —
-	      featured image (or the shared 3:4 "no image available" fallback), a
-	      "Part of {parent}" subtitle for child locations, the name, short
-	      description, address, the appointment/contact phone, and a Get Directions
+	      featured image (or the shared 16:9 "no image available" fallback), a
+	      "Part of {parent}" subtitle for child locations, the linked name, a closure
+	      or changed-hours alert, the address, the labeled appointment or general phone, and a Get Directions
 	      link — with a link to its profile. Pass `fad_facet="true"` (the
 	      Find-a-Doc locations block, UAMS-Web/uams-statamic-archive#63) to emit the card's `data-id`
 	      anchor, and `fad_filterable="true"` (the same block with reader filtering on,
@@ -47,7 +47,7 @@
 {{ $appointment_number = {location_opening:booking_closed} ? '' : phone_appointment_new }}
 {{ $card_phone = $shared_number ? $shared_number : ( $appointment_number ? $appointment_number : phone ) }}
 
-<div class="item" itemscope itemtype="https://schema.org/MedicalClinic"{{ if fad_facet }} data-id="{{ id }}"{{ /if }}{{ if fad_filterable }} data-fad-card data-location_type="{{ location_types | pluck:'slug' | join:' ' | sanitize }}" data-region="{{ resolved_regions | join:' ' | sanitize }}"{{ /if }}>
+<div class="item d-flex mw-100" itemscope itemtype="https://schema.org/MedicalClinic"{{ if fad_facet }} data-id="{{ id }}"{{ /if }}{{ if fad_filterable }} data-fad-card data-location_type="{{ location_types | pluck:'slug' | join:' ' | sanitize }}" data-region="{{ resolved_regions | join:' ' | sanitize }}"{{ /if }}>
 	<div class="card h-100{{ if card_align == 'left' }} card-align-left{{ /if }}{{ if card_class }} {{ card_class | sanitize }}{{ /if }}">
 		{{ if featured_image }}
 			{{ featured_image }}
@@ -61,8 +61,8 @@
 				</div>
 			{{ /featured_image }}
 		{{ else }}
-			{{# No featured image: the shared 3:4 "no image available" fallback (UAMS-Web/uams-statamic-archive#63). #}}
-			<div class="card-img-top">{{ partial:components/no-image-available_3-4 }}</div>
+			{{# No featured image: the shared 16:9 "no image available" fallback (UAMS-Web/uams-statamic-archive#63). #}}
+			<div class="card-img-top">{{ partial:components/no-image-available_16-9 }}</div>
 		{{ /if }}
 		<div class="card-body">
 			{{# Editor/import-controlled text is escaped with `sanitize` (htmlspecialchars,
@@ -71,7 +71,7 @@
 			    its raw input on an unparseable value) are all stored verbatim. #}}
 			{{# A caller that nests the card under its own h2 passes `card_heading_level="h3"`. #}}
 			{{ $card_heading = card_heading_level == 'h3' ? 'h3' : 'h2' }}
-			<{{ $card_heading }} class="card-title h5" itemprop="https://schema.org/name">{{ $location_name | sanitize }}</{{ $card_heading }}>
+			<{{ $card_heading }} class="card-title h5"><a href="{{ $location_url }}" itemprop="https://schema.org/name">{{ $location_name | sanitize }}</a></{{ $card_heading }}>
 			{{# "Part of {parent}" subtitle for a child location. The parent name / URL come
 			    from the structure-tree computeds (the parent is a tree relationship, not a
 			    plain field, so it is not exposed in the listing augmentation); both are
@@ -79,13 +79,37 @@
 			{{ if parent_location_name }}
 				<p class="card-parent"><small>Part of {{ if parent_location_url }}<a href="{{ parent_location_url }}">{{ parent_location_name | sanitize }}</a>{{ else }}{{ parent_location_name | sanitize }}{{ /if }}</small></p>
 			{{ /if }}
-			{{ if short_desc }}
-				<div class="card-text" itemprop="https://schema.org/description">{{ short_desc | sanitize }}</div>
+			{{# A closure in effect or announced, else the location's own temporary change of hours
+				starting within 30 days, as Find-a-Doc's card alerts (UAMS-Web/aether-clinical#457). The
+				closure test is `_status_banner`'s; change the two together. #}}
+			{{ $alert = '' }}
+			{{ if closing_query }}
+				{{ $today = 'now' | format('Ymd') }}
+				{{ $temporary = closing_permanent_query ? false : true }}
+				{{ if ! ($temporary && reopening_date_query && reopening_date && (reopening_date | format_civil_date('Ymd')) <= $today) }}
+					{{ if closing_date && (closing_date | format_civil_date('Ymd')) > $today }}
+						{{ $closing_on = closing_date | format_civil_date('F j, Y') }}
+						{{ $lead = $temporary ? 'This location will be closing temporarily beginning on' : 'This location will be closing permanently on' }}
+						{{ $alert = $lead + ' ' + $closing_on + '.' }}
+					{{ else }}
+						{{ $alert = $temporary ? 'This location is temporarily closed.' : 'This location is permanently closed.' }}
+					{{ /if }}
+				{{ /if }}
+			{{ /if }}
+			{{ if ! $alert }}
+				{{ $alert = {location_modified_hours_notice:card :special_hours="special_hours"} }}
+			{{ /if }}
+			{{ if $alert }}
+				<div class="alert alert-warning" role="note">
+					{{ $alert }}
+					<p><a href="{{ $location_url }}" class="alert-link" aria-label="Learn more about {{ $location_name | striptags | sanitize }}">Learn more</a></p>
+				</div>
 			{{ /if }}
 			{{ if (resolved_city || resolved_street_address) && ! is_mobile_unit }}
 				{{# Compact address for the directory card (UAMS-Web/uams-statamic-archive#63), from the resolved computeds. #}}
 				<p class="card-address" itemprop="https://schema.org/address" itemscope itemtype="https://schema.org/PostalAddress">
-					{{ if resolved_street_address }}<span itemprop="https://schema.org/streetAddress">{{ resolved_street_address | sanitize }}</span>{{ /if }}
+					{{ if resolved_street_address }}<span itemprop="https://schema.org/streetAddress">{{ resolved_street_address | sanitize }}</span><br>{{ /if }}
+					{{ if resolved_address_line_2 }}<span class="card-address-line-2">{{ resolved_address_line_2 | sanitize }}</span><br>{{ /if }}
 					{{ if resolved_city }}<span itemprop="https://schema.org/addressLocality">{{ resolved_city | sanitize }}</span>{{ /if }}
 					{{ if $address_region }}<span itemprop="https://schema.org/addressRegion">{{ $address_region | sanitize }}</span>{{ /if }}
 					{{ if resolved_postal_code }}<span itemprop="https://schema.org/postalCode">{{ resolved_postal_code | sanitize }}</span>{{ /if }}
@@ -93,8 +117,13 @@
 			{{ /if }}
 			{{ if $card_phone }}
 				{{# Dialable contact number: raw E.164 in the tel: href (sanitized for the
-				    attribute), AP-national for display (sanitized as a raw-HTML guard). #}}
-				<p class="card-phone"><a href="tel:{{ $card_phone | sanitize }}" itemprop="https://schema.org/telephone">{{ $card_phone | format_phone | sanitize }}</a></p>
+				    attribute), AP-national for display (sanitized as a raw-HTML guard). The label
+				    is Find-a-Doc's: an appointment number where the card shows one. #}}
+				{{ $for_appointments = ! {location_opening:booking_closed} && (phone_appointment_new || $shared_number) }}
+				<dl class="card-phone">
+					<dt>{{ $for_appointments ? 'Appointment Phone Number' : 'General Information' }}</dt>
+					<dd><a href="tel:{{ $card_phone | sanitize }}" itemprop="https://schema.org/telephone">{{ $card_phone | format_phone | sanitize }}</a>{{ if $for_appointments }}<br><small class="text-muted">New and Returning Patients</small>{{ /if }}</dd>
+				</dl>
 			{{ /if }}
 			<div class="card-actions d-flex flex-wrap gap-2">
 				<a href="{{ $location_url }}" class="btn btn-primary" itemprop="https://schema.org/url" aria-label="View location: {{ $location_name | striptags | sanitize }}">View location</a>

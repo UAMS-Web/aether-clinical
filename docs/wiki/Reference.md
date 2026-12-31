@@ -70,6 +70,8 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 | --- | --- | --- |
 | `location_regular_hours` | tag | Renders a location's regular hours, merging runs of consecutive days with identical copy into one row. Where two rules name the same day, the later rule wins. It prints nothing when no day resolves. |
 | `location_modified_hours_notice` | tag | Renders the notice for active modified hours, including closures from the Find a Doc Settings global. Takes `special_hours`. |
+| `location_modified_hours_notice:card` | tag | The sentence a location card shows for a temporary change of the location's own hours that has started or starts within 30 days, or nothing. Takes `special_hours`. |
+| `clinical_location_facets` | tag | For the locations list's filter column: counts per location type and region, the chosen values, the areas of expertise that have a listed location, and the chosen filters with the address that removes each. Takes `url`. |
 | `clinical_resource_filter:provider_name` | tag | Names the provider the clinical resources archive is filtered to, for the notice above the results. Empty when no provider is requested, the slug names nobody, or that person is unpublished. |
 | `clinical_resource_facets:locations`, `clinical_resource_facets:expertise` | tag | The `slug` and `title` of the published locations or areas of expertise, in title order, for the archive's facets. |
 | `clinical_entry_options` | tag | The `slug`, `title` and `alternate_name` of one collection's entries, for a filter list, without loading them. Takes `from`, `site` and `hide_editors_only`. |
@@ -110,7 +112,7 @@ With `Table` selected, **Paginate the table** (off by default) shows the table a
 
 The Locations block has the same **Layout** field (`Cards`, the default, or `Table`) and the same **Paginate the table** and **Rows per page** fields, with the same behavior as the Providers block's. `Table` lists every published location that is not Editors Only, in title order, with a **Name** column linking to the location and the columns picked in **Table columns**: **General Information Phone Number**, **Appointments Phone Number** and **Fax**, with the first two selected by default. A phone number is a dialable link, formatted as on the location's own page, and when a location shares one number for both purposes (the Arkansas Children's switch) that number fills both phone columns. The fax number is plain text followed by its purpose, Referrals Fax or Records Fax, as on the location's page. A location with no value for a column has an empty cell. A block saved before these fields existed has no value and renders cards. The Arkansas Children's primary and specialty care appointment numbers are not shown, because the location's own page does not show them.
 
-With **Enable reader filtering** on (off by default), the Locations block shows a **Location Type** and a **Region** menu above its cards, the two choices the locations archive offers. Choosing a value narrows the cards in the browser without reloading the page, only values a listed location carries are offered, and a message with a reset button shows when nothing matches. A child location that inherits its address is filtered by its parent's region. The filter can only narrow what is in the page, so the block then lists every location it selects instead of twelve a page, and it always renders cards: the **Layout** field shows only while filtering is off. The host supplies the `fadFilter` Alpine component, as it does for the Providers block. Without JavaScript the full list shows.
+With **Enable reader filtering** on (off by default), the Locations block shows a **Location Type** and a **Region** menu above its cards, the two of the choices the locations archive offers. Choosing a value narrows the cards in the browser without reloading the page, only values a listed location carries are offered, and a message with a reset button shows when nothing matches. A child location that inherits its address is filtered by its parent's region. The filter can only narrow what is in the page, so the block then lists every location it selects instead of twelve a page, and it always renders cards: the **Layout** field shows only while filtering is off. The host supplies the `fadFilter` Alpine component, as it does for the Providers block. Without JavaScript the full list shows.
 
 The Area of Expertise list in the reader filtering of the Providers block, and in the provider directory's filters, shows an area's first alternate name in parentheses after its title, for example "Digestive Health (Gastroenterology)". The name is the first filled-in row of the area's **Alternate Names for This Area of Expertise** field. An area with none shows its title alone. Only these lists change: the area's own page title and heading stay as entered.
 
@@ -146,6 +148,22 @@ A mobile unit has no Get Directions action. On a location profile the row replac
 The add-on registers a `health_talk_episodes` computed on `people`: the UAMS Health Talk episodes the person is credited on, newest first. A provider profile lists them in its "UAMS Health Talk Podcast" section, each with its title, a link to its page and its date. Nothing in the section loads from another site.
 
 An entry is listed when the site's `credited_content` computed returns it for that person and it is published, uses the `audio` blueprint, has the `uams-health-talk` term in `series`, and has a page to link to. The host application provides `credited_content`; without it, no episodes are listed. A provider with no episodes has no section, and turning off `health_talk_query` in the Find a Doc Settings global removes the section from every profile. `podcast_guest_name_uams_health_talk` does not affect the section.
+
+## Locations list
+
+The locations list shows its filters beside the results. On a phone the filters are closed and a **Filters** button opens them. Its heading is read by screen readers and not shown, so the page has no title banner.
+
+| Query parameter | Narrows to |
+| --- | --- |
+| `q` | titles containing the text |
+| `type`, `type[]` | locations of any of the location types |
+| `region`, `region[]` | locations in any of the regions; a location inside a facility has the facility's |
+| `expertise` | locations of the area of expertise, whether the location names the area or the area names the location |
+| `sort` | `title_asc` (default) or `title_desc` |
+
+All given filters must match. Each location type and region shows how many locations it has among those matching the other filters. The line above the results gives the range and the total, and each chosen filter has its own link that removes it.
+
+Each card shows the image, the name (linked), the parent location, an alert for a closure or a temporary change of hours, the address, the appointment number (or the general number where there is none), and the View location and Get Directions links.
 
 ## Related locations
 

@@ -6,25 +6,17 @@
 	      (UAMS-Web/uams-statamic-archive#574)
 
 	      UAMS-Web/uams-statamic#1579: a GET form narrows the directory by a text
-	      search (`?q=`), an Arkansas region (`?region=`) and a location type
-	      (`?type=`), and orders it by `?sort=`, so every filtered view is a link.
-	      The filters run through the `clinical_locations_archive_filter` scope,
-	      which treats a blank parameter as no filter, as `clinical_resource_type`
-	      does for the resources archive's `?type=`. The result count is the
-	      paginator's total, the selected values are listed above the results, and
-	      Reset returns to the unfiltered archive. Every value reflected from the
-	      query string is escaped with `sanitize` (Antlers output is raw by default).
+	      search (`?q=`), location types (`?type=` or `?type[]=`), Arkansas regions
+	      (`?region=` or `?region[]=`) and an area of expertise (`?expertise=`), and
+	      orders it by `?sort=`, so every filtered view is a link. The filters run
+	      through the `clinical_locations_archive_filter` scope, and their counts and
+	      chosen values come from the `clinical_location_facets` tag
+	      (UAMS-Web/aether-clinical#457). Every value reflected from the query string
+	      is escaped with `sanitize` (Antlers output is raw by default).
 
 	      The Find-a-Doc locations page-builder block (UAMS-Web/uams-statamic-archive#63)
 	      reuses `_list_body` with its own facets and is unaffected.
 #}}
-
-{{# The filter values from the query string. `$filter_active` is true when any
-	filter narrows the list, which selects the filtered empty state. #}}
-{{ $filter_q = get:q ?? '' }}
-{{ $filter_region = get:region ?? '' }}
-{{ $filter_type = get:type ?? '' }}
-{{ $filter_active = $filter_q || $filter_region || $filter_type }}
 
 {{# Only the listed sort keys reach the collection tag; anything else is the
 	default, title A to Z, which is the order the archive had before. #}}
@@ -35,82 +27,123 @@
 	form submitting to it would keep the reader on page N of a new filter. #}}
 {{ $archive_url = url ?? current_url }}
 
-{{ partial:page_builder/components/container_row }}
-	<div class="col-12">
-		<form method="get" action="{{ $archive_url }}" role="search" class="locations-filter" aria-label="Search and filter locations">
-			<div class="locations-filter-field">
-				<label for="locations-filter-q">Search locations</label>
-				<input type="search" id="locations-filter-q" name="q" class="form-control"
-					value="{{ $filter_q | sanitize }}"
-					autocomplete="off">
-			</div>
-			<div class="locations-filter-field">
-				<label for="locations-filter-region">Region</label>
-				<select id="locations-filter-region" name="region" class="form-control">
-					<option value="">All regions</option>
-					{{ taxonomy:regions sort="title:asc" }}
-						<option value="{{ slug | sanitize }}"{{ if slug == $filter_region }} selected{{ /if }}>{{ title | sanitize }}</option>
-					{{ /taxonomy:regions }}
-				</select>
-			</div>
-			<div class="locations-filter-field">
-				<label for="locations-filter-type">{{ fad_name:location fallback='Location type' format='[name] type' single='true' }}</label>
-				<select id="locations-filter-type" name="type" class="form-control">
-					<option value="">All {{ fad_name:location fallback='location types' format='[name] types' single='true' }}</option>
+{{ $type_label = {fad_name:location fallback='Location type' format='[name] type' single='true'} }}
+{{ $places = {fad_name:location fallback='Locations'} }}
+
+{{ $filters_heading = 'Search ' + $places }}
+{{ $results_heading = 'List of ' + $places }}
+
+{{ clinical_location_facets :url="$archive_url" }}
+	{{ partial:find_a_doc/list_layout list_class="location-list" :filters_heading="$filters_heading" :results_heading="$results_heading" }}
+		{{ slot:filters }}
+			<form method="get" action="{{ $archive_url }}" id="locations-filter" role="search" class="locations-filter" aria-label="Search and filter locations">
+				<div class="input-group mb-4">
+					<label class="sr-only" for="locations-filter-q">Search locations</label>
+					<input type="search" id="locations-filter-q" name="q" class="form-control"
+						value="{{ get:q | sanitize }}" placeholder="Search {{ $places }}" autocomplete="off">
+					<div class="input-group-append">
+						<button type="submit" class="btn btn-primary" aria-label="Search"><span class="fas fa-search" aria-hidden="true"></span></button>
+					</div>
+				</div>
+				<h3 class="h4">Filters</h3>
+				<fieldset class="filter-group">
+					<legend class="h6">{{ $type_label }}</legend>
 					{{ taxonomy:location_types sort="title:asc" }}
-						<option value="{{ slug | sanitize }}"{{ if slug == $filter_type }} selected{{ /if }}>{{ title | sanitize }}</option>
+						{{ $count = type_counts[slug] ?? 0 }}
+						<div class="form-check">
+							<input type="checkbox" class="form-check-input" id="locations-type-{{ slug | sanitize }}" name="type[]" value="{{ slug | sanitize }}"{{ if checked_types[slug] }} checked{{ elseif ! $count }} disabled{{ /if }}>
+							<label class="form-check-label" for="locations-type-{{ slug | sanitize }}">{{ title | sanitize }} ({{ $count }})</label>
+						</div>
 					{{ /taxonomy:location_types }}
-				</select>
-			</div>
-			<div class="locations-filter-field">
-				<label for="locations-filter-sort">Sort by</label>
-				<select id="locations-filter-sort" name="sort" class="form-control">
-					<option value="title_asc"{{ if $sort_key == 'title_asc' }} selected{{ /if }}>Name, A to Z</option>
-					<option value="title_desc"{{ if $sort_key == 'title_desc' }} selected{{ /if }}>Name, Z to A</option>
-				</select>
-			</div>
-			<button type="submit" class="btn btn-primary locations-filter-submit">Apply</button>
-			<a href="{{ $archive_url }}" class="btn btn-outline-primary locations-filter-reset">Reset</a>
-		</form>
-	</div>
-{{ /partial:page_builder/components/container_row }}
-
-{{
-	collection:clinical_locations
-	query_scope="clinical_locations_archive_filter"
-	editors_only:isnt="true"
-	q="{{ $filter_q }}"
-	region="{{ $filter_region }}"
-	type="{{ $filter_type }}"
-	sort="{{ $sort }}"
-	paginate="12"
-	as="locations"
-}}
-	{{ partial:page_builder/components/container_row }}
-		<div class="col-12">
-			{{# The count and the selected values, announced when the results change. #}}
-			<div class="locations-result-status" role="status">
-				<span class="locations-result-count">{{ paginate:total_items ?? 0 }} {{ paginate:total_items == 1 ? 'location' : 'locations' }}</span>
-				{{ if $filter_active }}
-					<ul class="locations-selections" aria-label="Selected filters">
-						{{ if $filter_q }}
-							<li class="locations-selection">Search: {{ $filter_q | sanitize }}</li>
-						{{ /if }}
-						{{ if $filter_region }}
-							<li class="locations-selection">Region: {{ taxonomy:regions slug:is="{{ $filter_region }}" }}{{ title | sanitize }}{{ /taxonomy:regions }}</li>
-						{{ /if }}
-						{{ if $filter_type }}
-							<li class="locations-selection">{{ fad_name:location fallback='Location type' format='[name] type' single='true' }}: {{ taxonomy:location_types slug:is="{{ $filter_type }}" }}{{ title | sanitize }}{{ /taxonomy:location_types }}</li>
-						{{ /if }}
-					</ul>
+				</fieldset>
+				{{ if areas }}
+					<div class="filter-group">
+						<label class="h6" for="locations-filter-expertise">{{ fad_name:expertise fallback='Areas of Expertise' }}</label>
+						<select id="locations-filter-expertise" name="expertise" class="form-control">
+							<option value="">Any</option>
+							{{ areas }}
+								<option value="{{ slug | sanitize }}"{{ if chosen }} selected{{ /if }}>{{ title | sanitize }}</option>
+							{{ /areas }}
+						</select>
+					</div>
 				{{ /if }}
-			</div>
+				<fieldset class="filter-group">
+					<legend class="h6">Region</legend>
+					{{ taxonomy:regions sort="title:asc" }}
+						{{ $count = region_counts[slug] ?? 0 }}
+						<div class="form-check">
+							<input type="checkbox" class="form-check-input" id="locations-region-{{ slug | sanitize }}" name="region[]" value="{{ slug | sanitize }}"{{ if checked_regions[slug] }} checked{{ elseif ! $count }} disabled{{ /if }}>
+							<label class="form-check-label" for="locations-region-{{ slug | sanitize }}">{{ title | sanitize }} ({{ $count }})</label>
+						</div>
+					{{ /taxonomy:regions }}
+				</fieldset>
+				<div class="filter-buttons">
+					<button type="submit" class="btn btn-primary">Apply</button>
+					<a href="{{ $archive_url }}" class="btn btn-outline-primary locations-filter-reset">Reset</a>
+				</div>
+			</form>
+		{{ /slot:filters }}
+		{{ slot:results }}
+			{{# Patient-safety 911 disclaimer above the directory listing (UAMS-Web/uams-statamic-archive#1466). #}}
+			{{ partial:components/emergency_disclaimer_911 }}
+			{{
+				collection:clinical_locations
+				query_scope="clinical_locations_archive_filter"
+				editors_only:isnt="true"
+				:q="get:q"
+				:type="get:type"
+				:region="get:region"
+				:expertise="get:expertise"
+				sort="{{ $sort }}"
+				paginate="12"
+				as="locations"
+			}}
+				<div class="list-col-header">
+					{{# The range, the total and the chosen filters, announced when the results change. #}}
+					<div class="col result-status locations-result-status" role="status">
+						<span class="result-count locations-result-count">{{ if paginate:total_items > paginate:items_per_page }}{{ (paginate:current_page - 1) * paginate:items_per_page + 1 }}-{{ if paginate:current_page * paginate:items_per_page > paginate:total_items }}{{ paginate:total_items }}{{ else }}{{ paginate:current_page * paginate:items_per_page }}{{ /if }} of {{ /if }}{{ paginate:total_items ?? 0 }} {{ paginate:total_items == 1 ? {fad_name:location fallback='Location' single='true'} : $places }}</span>
+						{{ if selections }}
+							<ul class="facetwp-selections locations-selections list-inline" aria-label="Selected filters">
+								{{ selections }}
+									{{ if kind == 'search' }}
+										{{ $label = 'Search' }}
+										{{ $text = value }}
+									{{ elseif kind == 'type' }}
+										{{ $label = $type_label }}
+										{{ $text = '' }}
+										{{ taxonomy:location_types slug:is="{value}" }}{{ $text = title }}{{ /taxonomy:location_types }}
+									{{ elseif kind == 'region' }}
+										{{ $label = 'Region' }}
+										{{ $text = '' }}
+										{{ taxonomy:regions slug:is="{value}" }}{{ $text = title }}{{ /taxonomy:regions }}
+									{{ else }}
+										{{ $label = {fad_name:expertise fallback='Area of Expertise' single='true'} }}
+										{{ $text = value }}
+									{{ /if }}
+									<li class="list-inline-item locations-selection">
+										<span class="facetwp-selection-label">{{ $label }}:</span> {{ $text ? ($text | sanitize) : (value | sanitize) }}
+										<a href="{{ remove_url | sanitize }}" class="facetwp-selection-value" aria-label="Remove {{ $label | sanitize }}: {{ $text ? ($text | sanitize) : (value | sanitize) }}">&times;</a>
+									</li>
+								{{ /selections }}
+							</ul>
+						{{ /if }}
+					</div>
+					<div class="col sort-select">
+						<label class="sr-only" for="locations-filter-sort">Sort by</label>
+						<select id="locations-filter-sort" name="sort" form="locations-filter" class="custom-select">
+							<option value="title_asc"{{ if $sort_key == 'title_asc' }} selected{{ /if }}>Name (A-Z)</option>
+							<option value="title_desc"{{ if $sort_key == 'title_desc' }} selected{{ /if }}>Name (Z-A)</option>
+						</select>
+						<button type="submit" form="locations-filter" class="btn btn-outline-primary">Sort</button>
+					</div>
+				</div>
 
-			{{ if no_results && $filter_active }}
-				<p class="locations-empty">No locations match these filters. <a href="{{ $archive_url }}" class="locations-filter-reset">Show all locations</a></p>
-			{{ else }}
-				{{ partial:clinical_locations/list_body }}
-			{{ /if }}
-		</div>
-	{{ /partial:page_builder/components/container_row }}
-{{ /collection:clinical_locations }}
+				{{ if no_results && filtering }}
+					<p class="locations-empty">No locations match these filters. <a href="{{ $archive_url }}" class="locations-filter-reset">Show all locations</a></p>
+				{{ else }}
+					{{ partial:clinical_locations/list_body card_align="center" }}
+				{{ /if }}
+			{{ /collection:clinical_locations }}
+		{{ /slot:results }}
+	{{ /partial:find_a_doc/list_layout }}
+{{ /clinical_location_facets }}
