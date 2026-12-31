@@ -13,8 +13,9 @@
 	A Generic Section takes its own heading; Affiliation, Billing and Medical Records take fixed
 	ones. Billing and Medical Records start from the standard copy in the Find-a-Doc Settings
 	global and keep it, put the location's content before or after it, or replace it, per the
-	set's `modification`. An affiliation or a prescription text that stands alone names the whole
-	section, as on WordPress. #}}
+	set's `modification`. `data-jump-link-under` puts a subheading's link under that item of the
+	page navigation, as WordPress nests both under About. An affiliation or a prescription text
+	that stands alone names the whole section, as on WordPress. #}}
 {{ $about_copy = short_desc || intro || about || video_url }}
 {{ $affiliation_sets = 0 }}
 {{ $other_sets = 0 }}
@@ -43,7 +44,7 @@
 								<h3>{{ heading | sanitize }}</h3>
 								{{ body }}
 							{{ elseif type == 'affiliation' }}
-								{{ if ! $only_affiliation }}<h3 id="affiliation">Affiliation</h3>{{ /if }}
+								{{ if ! $only_affiliation }}<h3 id="affiliation" data-jump-link-under="About">Affiliation</h3>{{ /if }}
 								{{ body }}
 							{{ elseif type == 'billing' || type == 'medical_records' }}
 								{{ $standard_body = type == 'billing' ? uams_fad_settings:location_section_billing : uams_fad_settings:location_section_medical_records }}
@@ -57,7 +58,7 @@
 							{{ /if }}
 						{{ /description_sections }}
 						{{ if prescription_text }}
-							{{ if ! $only_prescription }}<h3 id="prescription-info">Prescription Information</h3>{{ /if }}
+							{{ if ! $only_prescription }}<h3 id="prescription-info" data-jump-link-under="About">Prescription Information</h3>{{ /if }}
 							{{ prescription_text }}
 						{{ /if }}
 					</div>

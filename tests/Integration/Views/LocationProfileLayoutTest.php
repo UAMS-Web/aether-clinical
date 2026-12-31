@@ -239,3 +239,16 @@ it('escapes the two plain text fields of About', function (): void {
         ->toContain('Short &lt;i&gt;one&lt;/i&gt;')
         ->toContain('Lead &lt;i&gt;two&lt;/i&gt;');
 });
+
+it('marks Affiliation and Prescription Information to be listed under About', function (array $context, array $under): void {
+    $html = locationProfile(['about' => '<p>About us.</p>', ...$context], 'profile_overview');
+
+    preg_match_all('/<h3 id="([^"]*)" data-jump-link-under="About">/', $html, $found);
+
+    expect($found[1])->toBe($under)
+        ->and($html)->toContain('data-jump-link="About"');
+})->with([
+    'both' => [['description_sections' => [['type' => 'affiliation', 'body' => 'Teaching network.']], 'prescription_text' => 'Call ahead.'], ['affiliation', 'prescription-info']],
+    'an affiliation' => [['description_sections' => [['type' => 'affiliation', 'body' => 'Teaching network.']]], ['affiliation']],
+    'neither' => [[], []],
+]);
