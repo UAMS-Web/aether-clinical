@@ -357,7 +357,7 @@ it('says when nothing matches and escapes the search term', function (): void {
 });
 
 it('finds a title typed with an apostrophe or an ampersand, which arrives encoded', function (string $title, string $typed): void {
-    locationListEntry('clinical_locations', 'womens', ['title' => $title, 'location_types' => ['clinic']]);
+    locationListEntry('clinical_locations', 'women-clinic', ['title' => $title, 'location_types' => ['clinic']]);
     Stache::refresh();
     // What Statamic puts in `get`
     $encoded = htmlspecialchars($typed, ENT_QUOTES);
@@ -368,7 +368,7 @@ it('finds a title typed with an apostrophe or an ampersand, which arrives encode
         true
     ));
 
-    expect($found)->toBe('womens')
+    expect($found)->toBe('women-clinic')
         ->and(locationListFacets(['q' => $encoded]))->toContain('types:1,0,0;')
         ->toContain('[search='.$typed.' /location]');
 })->with([
