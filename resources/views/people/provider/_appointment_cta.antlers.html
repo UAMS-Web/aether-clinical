@@ -40,6 +40,20 @@
 	      footing (the UAMS-Web/uams-statamic-archive#1500 pattern).
 	@set people.provider.appointment_cta
 #}}
+{{# A mode with no booking link shows who arranges the appointment, and nothing else
+	(UAMS-Web/aether-clinical#352). #}}
+{{ if appointment_context:note }}
+	<section class="uams-module cta-bar cta-bar-1 bg-auto profile-appointments" id="appointment-info-{{ instance ?? '1' }}">
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-xs-12 col-12">
+					<h2>Appointments With {{ display_name_short_with_prefix.text | strip_tags | sanitize }}</h2>
+					<p class="appointment-note">{{ appointment_context:note | sanitize }}</p>
+				</div>
+			</div>
+		</div>
+	</section>
+{{ /if }}
 {{ if appointment_context:eligible }}
 	<section class="uams-module cta-bar cta-bar-1 bg-auto profile-appointments" id="appointment-info-{{ instance ?? '1' }}">
 		<div class="container-fluid">
