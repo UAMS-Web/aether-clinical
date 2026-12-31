@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Scopes;
 
-use Statamic\Entries\Entry;
-use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Query\Builder;
 use Statamic\Query\Scopes\Scope;
-use Statamic\Stache\Query\EntryQueryBuilder;
+use UAMSWeb\Aether\Clinical\Support\Trees\TreeParents;
 
 /**
  * With no search term, narrows the Areas of Expertise list to the top-level areas, as the
@@ -37,23 +35,8 @@ class TopLevelExpertiseUnlessSearched extends Scope
             return $query;
         }
 
-        /** @var EntryQueryBuilder $areas */
-        $areas = EntryFacade::query();
-        $areas->where('collection', 'clinical_expertise');
-
-        /** @var iterable<int, Entry> $entries */
-        $entries = $areas->get();
-
         // An area with a parent in the collection's tree is inside another area
-        $childIds = [];
-        foreach ($entries as $area) {
-            $id = $area->id();
-            if (\is_string($id) && $area->parent() !== null) {
-                $childIds[] = $id;
-            }
-        }
-
-        $query->whereNotIn('id', $childIds);
+        $query->whereNotIn('id', \array_map(\strval(...), \array_keys(TreeParents::of('clinical_expertise'))));
 
         return $query;
     }
