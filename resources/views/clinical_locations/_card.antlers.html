@@ -1,7 +1,7 @@
 {{#
 	@name Clinical Location Card
 	@desc Renders a single `clinical_locations` entry as a directory card —
-	      featured image (or the shared 3:4 "no image available" fallback), a
+	      featured image (or the shared 16:9 "no image available" fallback), a
 	      "Part of {parent}" subtitle for child locations, the linked name, a closure
 	      or changed-hours alert, the address, the labeled appointment or general phone, and a Get Directions
 	      link — with a link to its profile. Pass `fad_facet="true"` (the
@@ -47,7 +47,7 @@
 {{ $appointment_number = {location_opening:booking_closed} ? '' : phone_appointment_new }}
 {{ $card_phone = $shared_number ? $shared_number : ( $appointment_number ? $appointment_number : phone ) }}
 
-<div class="item" itemscope itemtype="https://schema.org/MedicalClinic"{{ if fad_facet }} data-id="{{ id }}"{{ /if }}{{ if fad_filterable }} data-fad-card data-location_type="{{ location_types | pluck:'slug' | join:' ' | sanitize }}" data-region="{{ resolved_regions | join:' ' | sanitize }}"{{ /if }}>
+<div class="item d-flex mw-100" itemscope itemtype="https://schema.org/MedicalClinic"{{ if fad_facet }} data-id="{{ id }}"{{ /if }}{{ if fad_filterable }} data-fad-card data-location_type="{{ location_types | pluck:'slug' | join:' ' | sanitize }}" data-region="{{ resolved_regions | join:' ' | sanitize }}"{{ /if }}>
 	<div class="card h-100{{ if card_align == 'left' }} card-align-left{{ /if }}{{ if card_class }} {{ card_class | sanitize }}{{ /if }}">
 		{{ if featured_image }}
 			{{ featured_image }}
@@ -61,8 +61,8 @@
 				</div>
 			{{ /featured_image }}
 		{{ else }}
-			{{# No featured image: the shared 3:4 "no image available" fallback (UAMS-Web/uams-statamic-archive#63). #}}
-			<div class="card-img-top">{{ partial:components/no-image-available_3-4 }}</div>
+			{{# No featured image: the shared 16:9 "no image available" fallback (UAMS-Web/uams-statamic-archive#63). #}}
+			<div class="card-img-top">{{ partial:components/no-image-available_16-9 }}</div>
 		{{ /if }}
 		<div class="card-body">
 			{{# Editor/import-controlled text is escaped with `sanitize` (htmlspecialchars,

@@ -16,7 +16,7 @@
 	</div>
 	<div class="row">
 		<div class="col-12 col-sm filter-col" id="list-filters" x-bind:class="{ 'collapse': true, 'show': filtersOpen }">
-			<button type="button" class="close d-sm-none" aria-label="Close filters" x-on:click="filtersOpen = false; $refs.toggle.focus()">
+			<button type="button" class="close d-sm-none" aria-label="Close filters" x-on:click="filtersOpen = false" x-on:click.prevent="$refs.toggle.focus()">
 				<span aria-hidden="true">&times;</span>
 			</button>
 			<h2 class="h4">{{ filters_heading }}</h2>
