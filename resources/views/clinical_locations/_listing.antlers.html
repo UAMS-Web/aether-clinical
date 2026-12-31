@@ -30,8 +30,11 @@
 {{ $type_label = {fad_name:location fallback='Location type' format='[name] type' single='true'} }}
 {{ $places = {fad_name:location fallback='Locations'} }}
 
-{{ clinical_location_facets url="{$archive_url}" }}
-	{{ partial:find_a_doc/list_layout list_class="location-list" filters_heading="Search {$places}" results_heading="List of {$places}" }}
+{{ $filters_heading = 'Search ' + $places }}
+{{ $results_heading = 'List of ' + $places }}
+
+{{ clinical_location_facets :url="$archive_url" }}
+	{{ partial:find_a_doc/list_layout list_class="location-list" :filters_heading="$filters_heading" :results_heading="$results_heading" }}
 		{{ slot:filters }}
 			<form method="get" action="{{ $archive_url }}" id="locations-filter" role="search" class="locations-filter" aria-label="Search and filter locations">
 				<div class="input-group mb-4">

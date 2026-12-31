@@ -5,8 +5,10 @@ declare(strict_types=1);
 // cspell:ignore isnt
 
 use Illuminate\Support\Carbon;
+use Statamic\Assets\AssetContainer as AssetContainerInstance;
 use Statamic\Entries\Entry as EntryInstance;
 use Statamic\Facades\Antlers;
+use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Stache;
@@ -31,6 +33,12 @@ beforeEach(function (): void {
     app('statamic.modifiers')->put('without_editors_only', WithoutEditorsOnly::class);
     app('statamic.modifiers')->put('format_civil_date', FormatCivilDateStandIn::class);
     Carbon::setTestNow(Carbon::parse('2026-06-15 12:00:00'));
+
+    // The container the location blueprint's image fields name
+    config()->set('filesystems.disks.location-list', ['driver' => 'local', 'root' => sys_get_temp_dir().'/location-list-'.getmypid(), 'url' => '/images']);
+    $container = mustBe(AssetContainerInstance::class, AssetContainer::make('images'), 'the asset container');
+    $container->disk('location-list');
+    $container->save();
 
     foreach (['clinical_locations', 'clinical_expertise'] as $handle) {
         Collection::make($handle)->save();
@@ -227,4 +235,63 @@ it('puts the filters beside the results, opened by a button on a phone', functio
         ->toMatch('#filter-col" id="list-filters".*Search Locations</h2>\s*FILTERS.*list-col">\s*<h2 class="sr-only">List of Locations</h2>\s*RESULTS#s')
         // Closed by script only, so the filters stay open without it
         ->not->toContain('filter-col collapse');
+});
+
+/**
+ * The whole list, rendered for a query string.
+ *
+ * @param  array<string, mixed>  $get
+ */
+function locationList(array $get = []): string
+{
+    return (string) preg_replace('/\s+/', ' ', (string) Antlers::parse(
+        '{{ partial:clinical_locations/listing }}',
+        ['get' => $get, 'url' => '/locations'],
+        true
+    ));
+}
+
+it('renders the filters with their counts and the total', function (): void {
+    $html = locationList();
+
+    expect($html)
+        ->toContain('name="type[]" value="clinic">')
+        ->toContain('for="locations-type-clinic">Clinic (2)</label>')
+        ->toContain('value="pharmacy" disabled>')
+        ->toContain('for="locations-region-central">Central (2)</label>')
+        ->toContain('<option value="heart">Heart</option>')
+        ->toContain('<span class="result-count locations-result-count">3 Locations</span>')
+        ->toContain('Search Locations</h2>')
+        ->not->toContain('locations-selections');
+});
+
+it('marks the chosen filters and lists each with the address that removes it', function (): void {
+    $html = locationList(['type' => ['clinic'], 'region' => 'northwest', 'sort' => 'title_desc']);
+
+    expect($html)
+        ->toContain('value="clinic" checked>')
+        ->toContain('value="northwest" checked>')
+        ->toContain('<span class="result-count locations-result-count">1 Location</span>')
+        ->toContain('<span class="facetwp-selection-label">Location type:</span> Clinic')
+        ->toContain('<span class="facetwp-selection-label">Region:</span> Northwest')
+        ->toContain('href="/locations?region=northwest&amp;sort=title_desc"')
+        ->toContain('aria-label="Remove Region: Northwest"')
+        ->toContain('<option value="title_desc" selected>');
+});
+
+it('gives the range when the results run to more than one page', function (): void {
+    foreach (range(1, 12) as $number) {
+        locationListEntry('clinical_locations', 'extra-'.$number, []);
+    }
+    Stache::refresh();
+
+    expect(locationList())->toContain('<span class="result-count locations-result-count">1-12 of 15 Locations</span>');
+});
+
+it('says when nothing matches and escapes the search term', function (): void {
+    $html = locationList(['q' => '<script>x</script>']);
+
+    expect($html)->toContain('No locations match these filters.')
+        ->toContain('0 Locations')
+        ->not->toContain('<script>x</script>');
 });
