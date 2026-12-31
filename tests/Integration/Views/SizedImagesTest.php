@@ -112,4 +112,4 @@ it('prints an SVG and a GIF as stored, with escaped alternative text', function 
     expect($tag)->toContain('src="/images/'.$name.'"')
         ->and($tag)->toContain('alt="A &quot;clinic&quot; drawing"')
         ->and($tag)->not->toContain('srcset');
-})->with(['drawing.svg', 'moving.gif']);
+})->with(['drawing.svg', 'moving.gif', 'LOOP.GIF']);

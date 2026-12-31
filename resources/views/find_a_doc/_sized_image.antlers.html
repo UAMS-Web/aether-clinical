@@ -11,7 +11,8 @@
 	@param image_itemprop  Optional `itemprop`.
 	@param image_lazy      Optional. Truthy loads the image lazily.
 #}}
-{{ if width && extension != 'svg' && extension != 'gif' }}
+{{ $kind = extension | lower }}
+{{ if width && $kind != 'svg' && $kind != 'gif' }}
 	{{ $widest = width > 2400 ? 2400 : width }}
 	{{ $steps = [306, 455, 612, 910, 1440] }}
 	{{ $fallback = $widest > 910 ? 910 : $widest }}
