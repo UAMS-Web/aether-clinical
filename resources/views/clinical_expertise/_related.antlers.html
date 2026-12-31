@@ -35,34 +35,14 @@
 {{# Without the spotlights of "Editors Only" providers. #}}
 {{ $listed_resources = clinical_resources | without_hidden_spotlights:newest }}
 {{ if eligible_providers || $listed_locations || $listed_areas || $listed_conditions || $listed_services || $listed_resources || ( related_news | length ) }}
-	{{# A card takes a field its own entry does not carry from this page, so blank every page
-		field a card reads, as `clinical_resources/_related` does. #}}
-	{{ intro = null }}
-	{{ title_short = null }}
-	{{ excerpt = null }}
-	{{ short_desc = null }}
-	{{ generic_name = null }}
-	{{ documents_description = null }}
-	{{ infographic_description = null }}
-	{{ cover_image_query = null }}
-	{{ cover_image_alt_text_override = null }}
-	{{ featured_image = null }}
-	{{ featured_image_16_9 = null }}
-	{{ featured_image_credit_query = null }}
-	{{ featured_provider = null }}
-	{{ spotlight_auto_excerpt = null }}
-	{{ spotlight_image_wide = null }}
-	{{ spotlight_provider_name = null }}
-	{{ portrait = null }}
-	{{ portrait_wide = null }}
-	{{ clinical_title = null }}
-	{{ fad_facet = null }}
+	{{# The cards are rendered by an isolated `include`, so none takes a value from this page for a
+		field its entry does not carry (UAMS-Web/aether-clinical#524). #}}
 	<div class="aoe-related">
 		{{ if eligible_providers }}
 			<section class="aoe-related-section aoe-related-providers" id="related-providers" aria-labelledby="related-providers-title">
 				<h2 class="aoe-related-title" id="related-providers-title" data-jump-link="{{ fad_name:provider fallback='Providers' }}">{{ fad_name:provider fallback='Related Clinical Providers' format='Related [name]' setting='provider_fpage_title_expertise' }}</h2>
 				{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='provider_fpage_intro_expertise'}" :fad_image="uams_fad_settings:provider_fpage_featured_image_expertise" }}
-				{{ partial:find_a_doc/provider_cards :providers="eligible_providers" more_class="aoe-related-more" }}
+				{{ include:find_a_doc/provider_cards :providers="eligible_providers" more_class="aoe-related-more" }}
 			</section>
 		{{ /if }}
 
@@ -73,9 +53,7 @@
 				{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='location_fpage_intro_expertise'}" :fad_image="uams_fad_settings:location_fpage_featured_image_expertise" }}
 				<div class="card-list-container">
 					<div class="card-list card-list-locations">
-						{{ $listed_locations }}
-							{{ partial:clinical_locations/card card_heading_level="h3" card_class="location-card" }}
-						{{ /$listed_locations }}
+						{{ include:clinical_resources/related_cards :cards="$listed_locations" card="clinical_locations/card" card_heading_level="h3" card_class="location-card" }}
 					</div>
 				</div>
 			</section>
@@ -86,12 +64,13 @@
 				<h2 class="aoe-related-title" id="related-expertise-title" data-jump-link="{{ fad_name:expertise fallback='Related Areas' format='Related [name]' }}">{{ fad_name:expertise fallback='Related Areas of Expertise' format='Related [name]' setting='expertise_fpage_title_expertise' }}</h2>
 				{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='expertise_fpage_intro_expertise'}" :fad_image="uams_fad_settings:expertise_fpage_featured_image_expertise" }}
 				<ul class="aoe-related-list">
-					{{ $listed_areas }}
+					{{# Scoped, so an area with no excerpt does not take this page's. #}}
+					{{ $listed_areas scope="area" }}
 						{{# The excerpt is capped at 160 characters by the blueprint, shorter than
 							Find-a-Doc's 30-word trim, so it renders whole. Editor text is escaped. #}}
 						<li class="item">
-							<h3 class="h5"><a href="{{ url }}" aria-label="Go to {{ fad_name:expertise fallback='Area of Expertise' single='true' }} page for {{ title | striptags | sanitize }}">{{ title | sanitize }}</a></h3>
-							{{ if excerpt }}<p>{{ excerpt | sanitize }}</p>{{ /if }}
+							<h3 class="h5"><a href="{{ area:url }}" aria-label="Go to {{ fad_name:expertise fallback='Area of Expertise' single='true' }} page for {{ area:title | striptags | sanitize }}">{{ area:title | sanitize }}</a></h3>
+							{{ if area:excerpt }}<p>{{ area:excerpt | sanitize }}</p>{{ /if }}
 						</li>
 					{{ /$listed_areas }}
 				</ul>
@@ -108,9 +87,8 @@
 				<h2 class="aoe-related-title" id="related-resources-title" data-jump-link="{{ fad_name:clinical_resource fallback='Resources' }}">{{ fad_name:clinical_resource fallback='Related Resources' format='Related [name]' setting='clinical_resource_fpage_title_expertise' }}</h2>
 				{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='clinical_resource_fpage_intro_expertise'}" :fad_image="uams_fad_settings:clinical_resource_fpage_featured_image_expertise" }}
 				<div class="card-list">
-					{{ $listed_resources limit="4" }}
-						{{ partial:clinical_resources/card card_align="left" }}
-					{{ /$listed_resources }}
+					{{ $shown_resources = $listed_resources | limit(4) }}
+					{{ include:clinical_resources/related_cards :cards="$shown_resources" card="clinical_resources/card" card_align="left" }}
 				</div>
 				{{ if $resource_count > 4 }}
 					{{ $more_text = {fad_name:text setting='clinical_resource_fpage_more_text_expertise'} }}

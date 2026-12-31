@@ -56,7 +56,7 @@ function areaProviders(int $count): array
  *
  * @param  array<string, mixed>  $page
  */
-function relatedCardsHtml(array $page, string $view = 'clinical_expertise/related'): string
+function areaRelatedHtml(array $page, string $view = 'clinical_expertise/related'): string
 {
     return (string) Antlers::parse('{{ partial:'.$view.' }}', $page + ['title' => 'Heart Care', 'url' => '/expertise/heart'], true);
 }
@@ -74,7 +74,7 @@ function providerCardNames(string $html): array
 }
 
 it('shows providers as cards, by their sorting name, under a heading the jump links list', function (): void {
-    $html = relatedCardsHtml(['clinical_providers' => areaProviders(3)]);
+    $html = areaRelatedHtml(['clinical_providers' => areaProviders(3)]);
 
     expect(providerCardNames($html))->toBe(['Provider 01, M.D.', 'Provider 02, M.D.', 'Provider 03, M.D.'])
         ->and(substr_count($html, '<div class="card provider-card">'))->toBe(3)
@@ -84,8 +84,8 @@ it('shows providers as cards, by their sorting name, under a heading the jump li
 });
 
 it('shows 18 providers in full, and puts all but 12 of a longer list behind a control', function (string $view, string $class): void {
-    $short = relatedCardsHtml(['clinical_providers' => areaProviders(18)], $view);
-    $long = relatedCardsHtml(['clinical_providers' => areaProviders(19)], $view);
+    $short = areaRelatedHtml(['clinical_providers' => areaProviders(18)], $view);
+    $long = areaRelatedHtml(['clinical_providers' => areaProviders(19)], $view);
     [$shown, $rest] = explode('<details class="'.$class.'">', $long) + [1 => ''];
 
     expect($short)->not->toContain('<details')
@@ -101,14 +101,14 @@ it('shows 18 providers in full, and puts all but 12 of a longer list behind a co
 
 it('has no card for a provider with no display name', function (): void {
     $nameless = ['title' => 'McCoy, Leonard', 'slug' => 'mccoy', 'url' => '/people/mccoy', 'clinical_locations' => []];
-    $html = relatedCardsHtml(['clinical_providers' => [$nameless, ...areaProviders(1)]]);
+    $html = areaRelatedHtml(['clinical_providers' => [$nameless, ...areaProviders(1)]]);
 
     expect(providerCardNames($html))->toBe(['Provider 01, M.D.'])
         ->and($html)->not->toContain('McCoy');
 });
 
 it('shows locations as cards, by title, where the appointment band links to', function (): void {
-    $html = relatedCardsHtml(['clinical_locations' => [
+    $html = areaRelatedHtml(['clinical_locations' => [
         ['title' => 'West Clinic', 'url' => '/location/west'],
         ['title' => 'East Clinic', 'url' => '/location/east'],
     ]]);
@@ -120,7 +120,7 @@ it('shows locations as cards, by title, where the appointment band links to', fu
 });
 
 it('lists conditions and treatments by title', function (string $field): void {
-    $html = relatedCardsHtml([$field => [
+    $html = areaRelatedHtml([$field => [
         ['title' => 'stroke', 'url' => '/stroke'],
         ['title' => 'Angina', 'url' => '/angina'],
         ['title' => 'Bruit', 'url' => '/bruit'],
@@ -130,20 +130,37 @@ it('lists conditions and treatments by title', function (string $field): void {
 })->with(['clinical_conditions', 'clinical_services']);
 
 it('does not fill a card with the values of the area page', function (): void {
-    $html = relatedCardsHtml([
+    $html = areaRelatedHtml([
         'generic_name' => 'The page name',
         'clinical_title' => 'The page job title',
         'portrait' => ['url' => '/page.jpg'],
         'clinical_providers' => areaProviders(1),
         'clinical_locations' => [['title' => 'East Clinic', 'url' => '/location/east']],
+        'excerpt' => 'The page excerpt',
+        'clinical_expertise_related' => [['title' => 'Vein Care', 'url' => '/expertise/vein']],
+        'clinical_resources' => [['title' => 'Vein Facts', 'url' => '/resource/vein']],
     ]);
 
     expect($html)->toContain('Provider 01, M.D.')
         ->toContain('East Clinic')
+        ->toContain('Vein Care')
+        ->toContain('Vein Facts')
         ->not->toContain('The page')
         ->not->toContain('page.jpg');
 });
 
 it('renders nothing when nothing is related', function (): void {
-    expect(trim(relatedCardsHtml(['clinical_conditions' => [], 'clinical_providers' => []])))->toBe('');
+    expect(trim(areaRelatedHtml(['clinical_conditions' => [], 'clinical_providers' => []])))->toBe('');
+});
+
+it('shows each card and area its own values', function (): void {
+    $provider = areaProviders(1)[0] + ['clinical_title' => 'Cardiologist'];
+    $html = areaRelatedHtml([
+        'clinical_providers' => [$provider],
+        'clinical_expertise_related' => [['title' => 'Vein Care', 'url' => '/expertise/vein', 'excerpt' => 'Care for veins']],
+    ]);
+
+    expect($html)->toContain('<span class="subtitle">Cardiologist</span>')
+        ->toContain('<a href="/expertise/vein" aria-label="Go to Area of Expertise page for Vein Care">Vein Care</a>')
+        ->toContain('<p>Care for veins</p>');
 });

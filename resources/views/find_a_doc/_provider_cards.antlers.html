@@ -6,9 +6,11 @@
 
 	      A person with no display name has no card, since the card would have no name.
 
-	      Pass `:providers`, a plain list as `clinical_provider_eligible` returns it. Pass
-	      `more_class` to name the control's own class. The caller blanks the page fields a card
-	      reads, since a card takes a field its own entry does not carry from the page around it.
+	      Call it with `include`, never `partial`: an include carries only its parameters, so a
+	      card cannot take the page's value for a field its own entry does not carry
+	      (UAMS-Web/aether-clinical#524).
+	@param providers   The providers, as a plain list.
+	@param more_class  The class of the control that opens the rest.
 #}}
 {{ $provider_visible = 12 }}
 {{ $provider_overflow = ( providers | length ) > 18 }}
