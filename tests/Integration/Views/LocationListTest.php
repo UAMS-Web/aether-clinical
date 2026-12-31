@@ -292,7 +292,7 @@ it('puts the filters beside the results, opened by a button on a phone', functio
 
     expect($html)->toContain('class="container-fluid location-list"')
         ->toContain('aria-controls="list-filters"')
-        ->toMatch('#filter-col" id="list-filters".*Search Locations</h2>\s*FILTERS.*list-col">\s*<h2 class="sr-only">List of Locations</h2>\s*RESULTS#s')
+        ->toMatch('#filter-col" id="list-filters".*Search Locations</h2>\s*<button[^>]*>.*?</button>\s*FILTERS.*list-col">\s*<h2 class="sr-only">List of Locations</h2>\s*RESULTS#s')
         // Closed by script only, so the filters stay open without it
         ->not->toContain('filter-col collapse');
 });
