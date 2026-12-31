@@ -10,6 +10,7 @@ use Illuminate\Console\Command;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Stache\Query\EntryQueryBuilder;
+use Throwable;
 use UAMSWeb\Aether\Clinical\Nppes\IndividualTaxonomyCodes;
 use UAMSWeb\Aether\Clinical\Nppes\NpiTaxonomyCode;
 use UAMSWeb\Aether\Clinical\Nppes\NppesException;
@@ -111,7 +112,14 @@ class FillClinicalSpecializations extends Command
         if ($write) {
             $person->set(self::FIELD, [$id]);
 
-            if ($person->save() === false) {
+            try {
+                $saved = $person->save() !== false;
+            } catch (Throwable $throwable) {
+                report($throwable);
+                $saved = false;
+            }
+
+            if (! $saved) {
                 return [self::FAILED, sprintf('%s was not saved', $code)];
             }
         }

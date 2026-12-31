@@ -5,8 +5,10 @@ declare(strict_types=1);
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Statamic\Entries\Entry as EntryInstance;
+use Statamic\Events\EntrySaving;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Entry;
 use UAMSWeb\Aether\Clinical\Console\Commands\FillClinicalSpecializations;
@@ -165,6 +167,23 @@ it('reports a registry that cannot be reached as a failure, and goes on', functi
 
     expect(reportSection($output, 'Lookup or save failed'))->toContain('First [first]: The NPI registry could not be reached.')
         ->and(reportSection($output, 'No answer'))->toContain('Second [second]');
+});
+
+it('reports a save that fails, and goes on', function (): void {
+    specializationProvider('first', '1000000001');
+    specializationProvider('second', '1000000002');
+    specializationRegistry(['1000000001' => '207R00000X', '1000000002' => '207R00000X']);
+    Event::listen(EntrySaving::class, static function (EntrySaving $event): void {
+        if ($event->entry->id() === 'first') {
+            throw new RuntimeException('unwritable');
+        }
+    });
+
+    expect(Artisan::call('nppes:fill-specializations', ['--write' => true]))->toBe(1);
+    $output = Artisan::output();
+
+    expect(reportSection($output, 'Lookup or save failed'))->toContain('First [first]: 207R00000X was not saved')
+        ->and(reportSection($output, 'Filled'))->toContain('Second [second]');
 });
 
 it('asks about nobody the field does not apply to', function (array $data): void {
