@@ -80,6 +80,8 @@ function providerCardPerson(string $slug, array $data = []): void
         'clinical_locations' => ['downtown'],
         'credentials' => ['md'],
         'title' => $slug,
+        // A person with no display name has no card
+        'display_name_full_with_clinical_credentials' => ['text' => $slug],
         ...$data,
     ]);
 }

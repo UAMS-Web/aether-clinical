@@ -107,6 +107,8 @@ A Provider Spotlight is public only while its featured provider has a public pro
 
 An area of expertise with child areas lists every published one as a card under an "Areas Within" heading on its page, and on its Sub-specialties section page.
 
+Its related providers and locations are cards, in order of the entry's title, which for a provider is the last name first. More than 18 providers show as the first 12 with a **Load all providers** button for the rest, as on a clinical resource page. A provider with no display name has no card on either page. Related conditions and treatments are lists of links in title order.
+
 ## Provider list
 
 The provider list (`/providers`) shows its filters beside the results, ten providers to a page, one row each: the portrait, the name, the clinical title, the short biography (or the first 30 words of the full one), a **Full Profile** button and the provider's locations. It filters on the server, and its address holds the choices, so a filtered list can be saved or shared.
@@ -271,7 +273,7 @@ A `<kind>_fpage_*` setting of the `uams_fad_settings` global replaces the built-
 
 The "more resources" text, link text and link description come from `clinical_resource_fpage_more_text_*`, `more_link_text_*` and `more_link_descr_*` on the provider profile and the area of expertise page. An area of expertise's own introduction and image win over the settings on its subpages.
 
-On the location page, the lists and the location headings are printed by the site's `related_list` partial, which is handed `fad_intro` (already escaped) and `fad_image`; a site copy that does not print them shows no introduction or image there. The same holds for the provider and location lists of an area of expertise.
+On the location page, the lists and the location headings are printed by the site's `related_list` partial, which is handed `fad_intro` (already escaped) and `fad_image`; a site copy that does not print them shows no introduction or image there. The same holds for the condition and treatment lists of an area of expertise.
 
 A title or introduction may use `[Provider Short Name]`, `[Provider Short Name's]` (provider profile), `[Area of Expertise Title]`, `[the Location Title]` (the title of an area of expertise or location page, respectively) and `[Providers]` (the providers name). A value with a placeholder the page cannot fill is not shown.
 
