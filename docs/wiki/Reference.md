@@ -103,7 +103,7 @@ A Provider Spotlight is public only while its featured provider has a public pro
 
 ## Areas within an area of expertise
 
-An area of expertise with child areas lists them as cards under an "Areas Within" heading on its page, and on its Sub-specialties section page. **Hide this area from its parent's list** (`hide_from_parent_list`, off by default) leaves one child out of both. The child keeps its own page, and its breadcrumb still links to the parent. A parent whose children are all hidden has no "Areas Within" list and no Sub-specialties section. **Hide the Areas Within list on this page**, set on the parent, hides the cards only.
+An area of expertise with child areas lists every published one as a card under an "Areas Within" heading on its page, and on its Sub-specialties section page.
 
 ## Provider list
 
