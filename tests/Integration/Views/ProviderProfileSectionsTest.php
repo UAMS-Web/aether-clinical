@@ -122,7 +122,7 @@ it('orders the headings as the WordPress provider page does', function (): void 
         'member_of' => [['organization' => 'State Society']],
         'awards' => [['title' => 'Award']],
         'conditions' => [['title' => 'Asthma']],
-        'treatments' => [['title' => 'Spirometry']],
+        'treatments' => [['title' => 'Physical therapy']],
     ]);
 
     preg_match_all('/<h2 data-jump-link="([^"]*)"/', $html, $found);
