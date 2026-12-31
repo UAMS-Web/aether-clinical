@@ -332,7 +332,7 @@ it('finds a name whose characters the query variable encodes', function (): void
     /** @var array<string, mixed> $partial */
     $partial = Arr::sanitize(['q' => "o'd"]);
 
-    expect(providerListNames(providerListHtml($partial)))->toBe(["Dee O'Day"])
+    expect(providerListNames(providerListHtml($partial)))->toBe(['Dee O&#039;Day'])
         ->and(providerListHtml($get))->toContain('value="O&#039;Day"')
         ->and(providerListFacets($get)['selections'][0]['value'])->toBe("O'Day")
         ->and(providerListFacets($get)['selections'][1]['remove_url'])->toBe('/providers?q=O%27Day');
