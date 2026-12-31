@@ -102,3 +102,9 @@ tabs:
         fields:
           -
             import: uamsweb_entry_site_navigation
+      -
+        display: 'Sitemap'
+        collapsible: true
+        fields:
+          -
+            import: aether-seo::uamsweb_entry_sitemap

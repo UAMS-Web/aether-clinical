@@ -39,11 +39,21 @@ final class FadName extends Tags
         }
 
         if ($text === '' && $kind !== 'text') {
-            // A provider with no short name leaves a gap rather than a placeholder
-            $text = str_replace(["[Provider Short Name's]", '[Provider Short Name]'], '', $this->fill($this->named($kind)));
+            // A provider with no short name drops the placeholder and the space it leaves
+            $text = $this->withoutPersonPlaceholders($this->fill($this->named($kind)));
         }
 
         return $this->params->bool('raw') ? $text : e($text);
+    }
+
+    /**
+     * The text without the short-name placeholders, and without the doubled space they leave.
+     */
+    private function withoutPersonPlaceholders(string $text): string
+    {
+        $stripped = str_replace(["[Provider Short Name's]", '[Provider Short Name]'], '', $text);
+
+        return $stripped === $text ? $text : trim((string) preg_replace('/ {2,}/', ' ', $stripped));
     }
 
     /**
@@ -128,7 +138,8 @@ final class FadName extends Tags
             $value = $value->value();
         }
 
-        if (\is_array($value)) {
+        // A group field arrives as `Values`, which gives its members by array access only
+        if (\is_array($value) || $value instanceof ArrayAccess) {
             $value = $value['text'] ?? null;
         } elseif (\is_object($value)) {
             $value = get_object_vars($value)['text'] ?? ($value instanceof Stringable ? (string) $value : null);
