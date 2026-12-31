@@ -157,7 +157,7 @@ tabs:
                   sets:
                     image:
                       display: Image
-                      icon: media-image
+                      icon: media-image-photo-focus-frame
                       fields:
                         -
                           import: aether-page-builder::uamsweb_set_image
