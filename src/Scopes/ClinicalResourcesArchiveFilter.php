@@ -54,11 +54,8 @@ class ClinicalResourcesArchiveFilter extends Scope
         $values
     ): void {
         $filter = ResourceListFilter::from($values);
-        if ($filter->isEmpty()) {
-            return;
-        }
 
-        // A provider slug naming nobody leaves nothing to constrain
+        // Nothing chosen, or only a provider slug naming nobody, leaves nothing to constrain
         $wanted = $this->list->wanted($filter);
         if ($wanted === [] && $filter->term === '' && $filter->types === []) {
             return;

@@ -73,7 +73,7 @@ final class ClinicalResourceFacets extends Tags
 
         $list = app(ResourceList::class);
         $wanted = $list->wanted($filter);
-        $rows = \array_intersect_key($list->rows(), \array_flip($this->listedResources()));
+        $rows = $list->rows($this->listed(...));
 
         $typeCounts = [];
         $used = ['provider' => [], 'location' => [], 'expertise' => [], 'condition' => [], 'treatment' => []];
@@ -85,7 +85,7 @@ final class ClinicalResourceFacets extends Tags
 
             foreach (\array_keys($used) as $key) {
                 foreach ($row[$key] as $id) {
-                    $used[$key][$id] = true;
+                    $used[$key][$id] = $id;
                 }
             }
         }
@@ -93,7 +93,7 @@ final class ClinicalResourceFacets extends Tags
         $types = [];
         foreach (self::TYPES as $handle => $title) {
             $count = $typeCounts[$handle] ?? 0;
-            $checked = \in_array($handle, $filter->types, true);
+            $checked = \array_intersect($filter->types, [$handle]) !== [];
             if ($count > 0 || $checked) {
                 $types[] = ['slug' => $handle, 'title' => $title, 'total' => $count, 'chosen' => $checked];
             }
@@ -141,16 +141,11 @@ final class ClinicalResourceFacets extends Tags
     }
 
     /**
-     * The ids of the resources the list can show: published, on this site, and left in by the
-     * scopes the listing applies.
-     *
-     * @return list<string>
+     * Keep a resources query to what the list can show: published, on this site, and left in by
+     * the scopes the listing applies.
      */
-    private function listedResources(): array
+    private function listed(EntryQueryBuilder $query): void
     {
-        /** @var EntryQueryBuilder $query */
-        $query = EntryFacade::query();
-        $query->where('collection', 'clinical_resources');
         $query->where('published', true);
         $this->onThisSite($query, 'clinical_resources');
         // The second is a site's own scope, applied only where the site has it
@@ -160,11 +155,6 @@ final class ClinicalResourceFacets extends Tags
                 $scope->apply($query, []);
             }
         }
-
-        /** @var Collection<array-key, mixed> $ids */
-        $ids = $query->pluck('id');
-
-        return \array_values(\array_filter($ids->all(), \is_string(...)));
     }
 
     /**
@@ -172,7 +162,7 @@ final class ClinicalResourceFacets extends Tags
      * and title in title order.
      *
      * @param  string  $collection  The collection handle.
-     * @param  array<string, true>  $used  The ids the listed resources relate to.
+     * @param  array<string, string>  $used  The ids the listed resources relate to.
      * @param  string  $chosen  The chosen slug, or ''.
      * @return list<array{slug: string, title: string, chosen: bool}>
      */

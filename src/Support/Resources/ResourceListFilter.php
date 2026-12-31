@@ -53,10 +53,4 @@ final readonly class ResourceListFilter
             $string('treatment')
         );
     }
-
-    public function isEmpty(): bool
-    {
-        return $this->term === '' && $this->types === [] && $this->provider === '' && $this->location === ''
-            && $this->expertise === '' && $this->condition === '' && $this->treatment === '';
-    }
 }

@@ -6,7 +6,12 @@ use Statamic\Facades\Antlers;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
+use Statamic\Query\Builder;
+use Statamic\Query\Scopes\Scope;
+use UAMSWeb\Aether\Clinical\Scopes\ClinicalResourcesArchiveFilter;
 use UAMSWeb\Aether\Clinical\Support\People\ClinicalResourceProviderFilter;
+use UAMSWeb\Aether\Clinical\Support\Resources\ResourceList;
+use UAMSWeb\Aether\Clinical\Support\Resources\ResourceListFilter;
 use UAMSWeb\Aether\Clinical\Tags\ClinicalResourceFacets;
 
 /**
@@ -15,6 +20,8 @@ use UAMSWeb\Aether\Clinical\Tags\ClinicalResourceFacets;
  *
  * @command  vendor/bin/pest tests/Integration/Views/ClinicalResourcesListTest.php
  */
+covers(ClinicalResourceFacets::class, ResourceList::class, ResourceListFilter::class, ClinicalResourcesArchiveFilter::class);
+
 beforeEach(function (): void {
     isolateStacheAndBlueprintsIn('clinical-resources-list');
     app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartials');
@@ -221,4 +228,148 @@ it('finds a provider kept on another site than the resources', function (): void
     expect(array_column($facets['provider_options'], 'slug'))->toBe(['bea'])
         ->and($facets['selections'][0]['text'])->toBe('Bea Able')
         ->and(app(ClinicalResourceProviderFilter::class)->find('bea'))->not->toBeNull();
+});
+
+/** Stands in for a scope the listing applies: it leaves the video out. */
+final class LeaveOutTheVideo extends Scope
+{
+    public static function handle(): string
+    {
+        return 'exclude_suppressed_dependents';
+    }
+
+    /**
+     * @param  Builder  $query
+     * @param  array<string, mixed>  $values
+     */
+    public function apply($query, $values): void
+    {
+        $query->whereNotIn('id', ['heart-video']);
+    }
+}
+
+/** The same, under the add-on's own scope handle. */
+final class LeaveOutTheArticle extends Scope
+{
+    public static function handle(): string
+    {
+        return 'hide_editors_only_spotlights';
+    }
+
+    /**
+     * @param  Builder  $query
+     * @param  array<string, mixed>  $values
+     */
+    public function apply($query, $values): void
+    {
+        $query->whereNotIn('id', ['lung-article']);
+    }
+}
+
+it('counts only the resources the scopes of the listing leave in', function (string $scope, string $left): void {
+    /** @var class-string<Scope> $scope */
+    $handle = $scope === LeaveOutTheVideo::class ? 'exclude_suppressed_dependents' : 'hide_editors_only_spotlights';
+    app('statamic.scopes')->put($handle, $scope);
+
+    expect(array_column(resourceListFacets([])['type_options'], 'slug'))->toBe([$left]);
+})->with([
+    'the site scope' => [LeaveOutTheVideo::class, 'article'],
+    'the spotlight scope' => [LeaveOutTheArticle::class, 'video'],
+]);
+
+it('offers every type in use, in order, with how many resources have it', function (): void {
+    foreach (['audio', 'document', 'infographic', 'provider_spotlight', 'article'] as $type) {
+        resourceListEntry('clinical_resources', 'extra-'.$type, ['title' => 'Extra '.$type], $type);
+    }
+
+    $options = resourceListFacets([])['type_options'];
+
+    expect(array_column($options, 'title'))->toBe(['Article', 'Audio', 'Document', 'Infographic', 'Provider Spotlight', 'Video'])
+        ->and(array_column($options, 'total'))->toBe([2, 1, 1, 1, 1, 1]);
+});
+
+it('offers only public, titled entries of the right collection, in title order', function (): void {
+    resourceListEntry('clinical_locations', 'alpha', ['title' => 'alpha']);
+    resourceListEntry('clinical_locations', 'hidden', ['title' => 'Hidden', 'editors_only' => true]);
+    resourceListEntry('clinical_locations', 'offline', ['title' => 'Offline'], published: false);
+    resourceListEntry('clinical_locations', 'untitled', []);
+    resourceListEntry('clinical_locations', 'blank', ['title' => '']);
+    /** @var Statamic\Entries\Entry $slugless */
+    $slugless = Entry::make();
+    $slugless->collection('clinical_locations');
+    $slugless->id('slugless');
+    $slugless->data(['title' => 'Slugless']);
+    $slugless->saveQuietly();
+    resourceListEntry('clinical_resources', 'all', ['title' => 'All', 'clinical_locations' => ['alpha', 'hidden', 'offline', 'untitled', 'blank', 'slugless', 'cardiology']], 'article');
+    // Only resources count, not a person's own locations
+    resourceListEntry('people', 'cy', ['title' => 'Cy', 'clinical_locations' => ['unused']]);
+
+    $options = resourceListFacets(['location' => 'ozark'])['location_options'];
+
+    expect($options)->toBe([
+        ['slug' => 'alpha', 'title' => 'alpha', 'chosen' => false],
+        ['slug' => 'downtown', 'title' => 'Downtown', 'chosen' => false],
+        ['slug' => 'ozark', 'title' => 'Ozark <Clinic>', 'chosen' => true],
+    ]);
+});
+
+it('names each related filter in its chip and drops it from the address', function (): void {
+    $facets = resourceListFacets(['expertise' => 'cardiology', 'condition' => 'asthma', 'treatment' => 'knee']);
+
+    expect(array_column($facets['selections'], 'text'))->toBe(['Cardiology', 'Asthma', 'Knee Replacement'])
+        ->and(array_column($facets['selections'], 'kind'))->toBe(['expertise', 'condition', 'treatment']);
+});
+
+it('leaves a bare address when the only filter is removed', function (): void {
+    expect(array_column(resourceListFacets(['q' => 'heart'])['selections'], 'remove_url'))->toBe(['/resources']);
+
+    $tag = new ClinicalResourceFacets;
+    $tag->setProperties(['parser' => null, 'content' => '', 'context' => ['get' => ['q' => 'heart']], 'params' => [], 'tag' => 'clinical_resource_facets', 'tag_method' => 'index']);
+    /** @var array{selections: list<array<string, string>>} $facets */
+    $facets = $tag->index();
+
+    expect($facets['selections'][0]['remove_url'])->toBe('');
+});
+
+it('shows no search chip for a blank term', function (): void {
+    expect(resourceListFacets(['q' => '  '])['selections'])->toBe([]);
+});
+
+it('leaves the query alone when nothing is chosen', function (array $values): void {
+    $query = Mockery::mock(Builder::class);
+    $query->shouldNotReceive('whereIn');
+
+    /** @var array<string, mixed> $values */
+    app(ClinicalResourcesArchiveFilter::class)->apply($query, $values);
+})->with([
+    'no parameters' => [[]],
+    'blank parameters' => [['q' => ' ', 'type' => '', 'location' => '']],
+    'a provider naming nobody' => [['provider' => 'nobody']],
+]);
+
+it('keeps resources and related entries to the current site', function (): void {
+    Site::setSites([
+        'default' => ['name' => 'Default', 'url' => '/', 'locale' => 'en_US'],
+        'health' => ['name' => 'Health', 'url' => '/health/', 'locale' => 'en_US'],
+    ]);
+    config(['statamic.system.multisite' => true]);
+    isolateStacheAndBlueprintsIn('clinical-resources-two-sites');
+    foreach (['clinical_resources', 'clinical_locations'] as $handle) {
+        $collection = CollectionFacade::make($handle);
+        $collection->title($handle);
+        $collection->sites(['default', 'health']);
+        $collection->routes('/'.$handle.'/{slug}');
+        $collection->save();
+    }
+    resourceListEntry('clinical_locations', 'near', ['title' => 'Near'], site: 'health');
+    resourceListEntry('clinical_locations', 'far', ['title' => 'Far'], site: 'default');
+    resourceListEntry('clinical_resources', 'here', ['title' => 'Here', 'clinical_locations' => ['near', 'far']], 'article', site: 'health');
+    resourceListEntry('clinical_resources', 'there', ['title' => 'There'], 'video', site: 'default');
+    Site::setCurrent('health');
+
+    $facets = resourceListFacets([]);
+
+    expect(array_column($facets['type_options'], 'slug'))->toBe(['article'])
+        ->and(array_column($facets['location_options'], 'slug'))->toBe(['near'])
+        ->and($facets['treatment_options'])->toBe([]);
 });

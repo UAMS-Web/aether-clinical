@@ -36,16 +36,20 @@ final readonly class ResourceList
     ) {}
 
     /**
-     * Every resource, whatever its status, as the values the filters read. A provider relates to a
-     * resource from either side.
+     * The resources as the values the filters read, every one whatever its status unless narrowed.
+     * A provider relates to a resource from either side.
      *
+     * @param  (\Closure(EntryQueryBuilder): void)|null  $narrow  Further constraints on the query.
      * @return array<string, array{title: string, type: string, provider: list<string>, location: list<string>, expertise: list<string>, condition: list<string>, treatment: list<string>}>
      */
-    public function rows(): array
+    public function rows(?\Closure $narrow = null): array
     {
         /** @var EntryQueryBuilder $query */
         $query = EntryFacade::query();
         $query->where('collection', 'clinical_resources');
+        if ($narrow instanceof \Closure) {
+            $narrow($query);
+        }
 
         // The id is read as a column too, because a numeric id does not survive as an array key
         $columns = [];
