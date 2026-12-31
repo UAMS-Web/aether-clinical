@@ -190,6 +190,12 @@ it('loads only the locations on the page, and the parents they name', function (
     'a search' => [['q' => 'BIRCH'], ['Birch'], ['birch-id']],
 ]);
 
+it('marks its card list, so the site can fit two cards beside the filters', function (): void {
+    $html = (string) Antlers::parse('{{ partial:clinical_locations/listing }}', ['get' => [], 'url' => '/location'], true);
+
+    expect($html)->toContain('<div class="card-list card-list-locations" itemscope');
+});
+
 it('leaves the bare address when the only filter is removed', function (): void {
     expect(locationListFacets(['expertise' => 'skin']))->toContain('[expertise=Skin /location]');
 });

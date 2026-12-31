@@ -15,7 +15,7 @@
 {{ else }}
 	{{# Left unless the caller asks otherwise (UAMS-Web/uams-statamic#1604). #}}
 	{{ $align = card_align ? card_align : 'left' }}
-	<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
+	<div class="card-list{{ if card_list_class }} {{ card_list_class }}{{ /if }}" itemscope itemtype="https://schema.org/ItemList">
 		{{ locations }}
 			{{ partial:clinical_locations/card :fad_facet="fad_facet" :fad_filterable="fad_filterable" :card_align="$align" }}
 		{{ /locations }}

@@ -141,7 +141,7 @@
 				{{ if no_results && filtering }}
 					<p class="locations-empty">No locations match these filters. <a href="{{ $archive_url }}" class="locations-filter-reset">Show all locations</a></p>
 				{{ else }}
-					{{ partial:clinical_locations/list_body card_align="center" }}
+					{{ partial:clinical_locations/list_body card_align="center" card_list_class="card-list-locations" }}
 				{{ /if }}
 			{{ /collection:clinical_locations }}
 		{{ /slot:results }}

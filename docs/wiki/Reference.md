@@ -186,7 +186,7 @@ An entry is listed when the site's `credited_content` computed returns it for th
 
 ## Locations list
 
-The locations list shows its filters beside the results. On a phone the filters are closed and a **Filters** button opens them. Its heading is read by screen readers and not shown, so the page has no title banner.
+The locations list shows its filters beside the results. On a phone the filters are closed and a **Filters** button opens them. Its heading is read by screen readers and not shown, so the page has no title banner. The list carries the `card-list-locations` class, which the site styles so that two cards fit a row beside the filters.
 
 | Query parameter | Narrows to |
 | --- | --- |
