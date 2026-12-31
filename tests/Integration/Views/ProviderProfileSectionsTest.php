@@ -111,3 +111,21 @@ it('marks only the headings of the sections that rendered for "On this page"', f
     expect($found[1])->toBe(['About', 'Locations'])
         ->and($html)->toContain('<!--jump-links-->');
 });
+
+it('orders the headings as the WordPress provider page does', function (): void {
+    profileSectionsEntry('clinical_expertise', 'heart', ['title' => 'Heart Care']);
+    profileSectionsEntry('clinical_locations', 'first', ['title' => 'First Clinic']);
+
+    $html = profileSectionsHtml([
+        'bio' => '<p>Biography.</p>',
+        'clinical_focus' => '<p>Focus.</p>',
+        'member_of' => [['organization' => 'State Society']],
+        'awards' => [['title' => 'Award']],
+        'conditions' => [['title' => 'Asthma']],
+        'treatments' => [['title' => 'Spirometry']],
+    ]);
+
+    preg_match_all('/<h2 data-jump-link="([^"]*)"/', $html, $found);
+
+    expect($found[1])->toBe(['About', 'Clinical Focus', 'Credentials', 'Awards', 'Conditions', 'Treatments &amp; Procedures', 'Areas of Expertise', 'Locations']);
+});
