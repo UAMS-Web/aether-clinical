@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Tags;
 
-use Statamic\Entries\Entry;
+use Illuminate\Support\Collection;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Tags\Tags;
@@ -71,16 +71,16 @@ final class ClinicalResourceFacets extends Tags
             $query->where('blueprint', $blueprint);
         }
 
+        // Read each column from its index, keyed by entry id, so no entry is built
+        /** @var Collection<array-key, mixed> $titles */
+        $titles = $query->pluck('data->title', 'id');
+        /** @var Collection<array-key, mixed> $slugs */
+        $slugs = $query->pluck('slug', 'id');
+
         // Keep each entry with a slug and a title.
         $options = [];
-        $entries = $query->get();
-        foreach (\is_iterable($entries) ? $entries : [] as $entry) {
-            if (! $entry instanceof Entry) {
-                continue;
-            }
-
-            $slug = $entry->slug();
-            $title = $entry->get('title');
+        foreach ($titles as $id => $title) {
+            $slug = $slugs->get($id);
             if (\is_string($slug) && $slug !== '' && \is_string($title) && $title !== '') {
                 $options[] = ['slug' => $slug, 'title' => $title];
             }
