@@ -53,6 +53,8 @@ The search box on the Areas of Expertise archive lists an area when the words ty
 
 An area, condition or treatment that is switched off for search is not matched by its own name. An area switched off for search still appears for a condition or treatment linked to it.
 
+A request loads the areas on its page and, for a search, the areas its results are part of. Which areas are inside another one comes from the collection's tree ([#514](https://github.com/UAMS-Web/aether-clinical/issues/514)), and the matching from the Stache's indexes; see [What one request loads](#what-one-request-loads).
+
 ## Old condition and treatment addresses
 
 WordPress had a page for each condition and treatment, at `/condition/{slug}` and `/treatment/{slug}`. The add-on answers those addresses with a `301`, on the sites the `clinical_conditions` and `clinical_services` collections are on. The slug is the one in the entry's `original_wordpress_url`, or the entry's own slug when it has none.
@@ -211,6 +213,8 @@ The locations list shows its filters beside the results. On a phone the filters 
 All given filters must match. Each location type and region shows how many locations it has among those matching the other filters. The line above the results gives the range and the total, and each chosen filter has its own link that removes it.
 
 Each card shows the image, the name (linked), the parent location, an alert for a closure or a temporary change of hours, the address, the appointment number (or the general number where there is none), and the View location and Get Directions links.
+
+A request loads the locations on its page and the parents those cards name. The filters, their numbers and the regions a location takes from its parent or its facility come from the Stache's indexes ([#513](https://github.com/UAMS-Web/aether-clinical/issues/513)), which a warm builds; see [What one request loads](#what-one-request-loads).
 
 ## Pictures in a resource article
 

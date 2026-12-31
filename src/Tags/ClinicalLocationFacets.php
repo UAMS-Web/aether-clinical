@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Tags;
 
-use Statamic\Entries\Entry;
+use Illuminate\Support\Collection;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Site;
-use Statamic\Fields\Blueprint;
 use Statamic\Sites\Site as SiteObject;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Tags\Tags;
-use UAMSWeb\Aether\Clinical\Locations\LocationInheritedAddressService;
 use UAMSWeb\Aether\Clinical\Locations\LocationListFilter;
+use UAMSWeb\Aether\Clinical\Support\Locations\LocationList;
 
 /**
  * What the filter column of the locations list shows (UAMS-Web/aether-clinical#457).
@@ -40,25 +39,23 @@ final class ClinicalLocationFacets extends Tags
         $query = \is_array($get) ? $get : [];
         $filter = LocationListFilter::from($query['q'] ?? null, $query['type'] ?? null, $query['region'] ?? null, $query['expertise'] ?? null);
 
-        $addresses = app(LocationInheritedAddressService::class);
         $typeCounts = [];
         $regionCounts = [];
         $listedIds = [];
         $listedAreaIds = [];
-        foreach ($this->listed('clinical_locations') as $location) {
-            $regions = $addresses->resolveRegionSlugs($location);
-            $listedIds = [...$listedIds, ...$this->ids($location->id())];
-            $listedAreaIds = [...$listedAreaIds, ...$this->ids($location->get('expertise'))];
+        foreach (app(LocationList::class)->rows($this->listed(...)) as $row) {
+            $listedIds[] = $row['id'];
+            $listedAreaIds = [...$listedAreaIds, ...$row['expertise']];
 
             // A value's count ignores its own facet, so a second value can still be added.
-            if ($filter->matches($location, $regions, 'type')) {
-                foreach (\array_unique(LocationListFilter::slugs($location->get('location_types'))) as $slug) {
+            if ($filter->matches($row, 'type')) {
+                foreach (\array_unique($row['types']) as $slug) {
                     $typeCounts[$slug] = ($typeCounts[$slug] ?? 0) + 1;
                 }
             }
 
-            if ($filter->matches($location, $regions, 'region')) {
-                foreach (\array_unique($regions) as $slug) {
+            if ($filter->matches($row, 'region')) {
+                foreach ($row['regions'] as $slug) {
                     $regionCounts[$slug] = ($regionCounts[$slug] ?? 0) + 1;
                 }
             }
@@ -78,17 +75,11 @@ final class ClinicalLocationFacets extends Tags
     }
 
     /**
-     * The entries of a collection a list on this site shows: published, no redirect, not
+     * Keep a query to the entries a list on this site shows: published, no redirect, not
      * "Editors Only".
-     *
-     * @param  string  $collection  The collection handle.
-     * @return iterable<int, Entry>
      */
-    private function listed(string $collection): iterable
+    private function listed(EntryQueryBuilder $query): void
     {
-        /** @var EntryQueryBuilder $query */
-        $query = EntryFacade::query();
-        $query->where('collection', $collection);
         $query->where('published', true);
         $query->whereNull('redirect');
         $query->where('editors_only', '!=', true);
@@ -97,13 +88,6 @@ final class ClinicalLocationFacets extends Tags
             $site = Site::current();
             $query->where('site', $site->handle());
         }
-
-        $query->orderBy('title', 'asc');
-
-        /** @var iterable<int, Entry> $entries */
-        $entries = $query->get();
-
-        return $entries;
     }
 
     /**
@@ -120,19 +104,36 @@ final class ClinicalLocationFacets extends Tags
         array $areaIds,
         string $chosen
     ): array {
+        /** @var EntryQueryBuilder $query */
+        $query = EntryFacade::query();
+        $query->where('collection', 'clinical_expertise');
+        // Content pages nested under an area are not areas.
+        $query->where('blueprint', 'clinical_expertise');
+        $this->listed($query);
+        $query->orderBy('title', 'asc');
+
+        // Read each column from its index, so no area is loaded. The id is read as a column
+        // too, because a numeric id does not survive as an array key.
+        /** @var Collection<array-key, mixed> $ids */
+        $ids = $query->pluck('id', 'id');
+        /** @var Collection<array-key, mixed> $slugs */
+        $slugs = $query->pluck('slug', 'id');
+        /** @var Collection<array-key, mixed> $titles */
+        $titles = $query->pluck('data->title', 'id');
+        /** @var Collection<array-key, mixed> $locations */
+        $locations = $query->pluck('data->clinical_locations', 'id');
+
         $areas = [];
-        foreach ($this->listed('clinical_expertise') as $area) {
-            $slug = $area->slug();
-            $title = $area->get('title');
-            $blueprint = $area->blueprint();
-            // Content pages nested under an area are not areas.
-            if (! \is_string($slug) || ! \is_string($title) || ! $blueprint instanceof Blueprint || $blueprint->handle() !== 'clinical_expertise') {
+        foreach ($ids as $key => $id) {
+            $slug = $slugs->get($key);
+            $title = $titles->get($key);
+            if (! \is_string($slug) || ! \is_string($title)) {
                 continue;
             }
 
             if ($slug === $chosen
-                || \array_intersect($this->ids($area->id()), $areaIds) !== []
-                || \array_intersect($this->ids($area->get('clinical_locations')), $locationIds) !== []) {
+                || \in_array($id, $areaIds, true)
+                || \array_intersect(LocationListFilter::strings($locations->get($key)), $locationIds) !== []) {
                 $areas[] = ['slug' => $slug, 'title' => $title, 'chosen' => $slug === $chosen];
             }
         }
@@ -190,16 +191,5 @@ final class ClinicalLocationFacets extends Tags
         }
 
         return $selections;
-    }
-
-    /**
-     * The entry ids in one value or a list.
-     *
-     * @param  mixed  $value  The stored value.
-     * @return list<string>
-     */
-    private function ids(mixed $value): array
-    {
-        return \array_values(\array_filter(\is_array($value) ? $value : [$value], \is_string(...)));
     }
 }

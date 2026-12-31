@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use Illuminate\Cache\Events\CacheHit;
+use Illuminate\Support\Facades\Event;
 use Statamic\Entries\Collection;
 use Statamic\Facades\Antlers;
+use Statamic\Facades\Blink;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
@@ -128,6 +131,44 @@ it('lists only the top-level areas until a search is made (UAMS-Web/aether-clini
         ->and(renderExpertiseListingWithParent(['q' => '   ']))->not->toContain('Interventional Cardiology')
         ->and(renderExpertiseListingWithParent(['q' => 'interventional']))->toContain('>Interventional Cardiology</a></h3>');
 });
+
+it('loads only the areas on the page (UAMS-Web/aether-clinical#514)', function (array $get, array $shown): void {
+    /** @var array<string, string> $get */
+    $branches = [];
+    foreach (range(10, 26) as $number) {
+        makeExpertiseTreeEntry('area-'.$number, 'area-'.$number, 'Area '.$number);
+        $branches[] = ['entry' => 'area-'.$number];
+    }
+    $collection = mustBe(Collection::class, CollectionFacade::find('clinical_expertise'), 'the areas');
+    $tree = mustBe(CollectionTree::class, mustBe(CollectionStructure::class, $collection->structure(), 'the structure')->in('default'), 'the tree');
+    // The nested area sorts onto the first page, were it listed
+    $tree->tree([...$branches, ['entry' => 'aoe-parent', 'children' => [['entry' => 'aoe-child']]]]);
+    $tree->save();
+    makeExpertiseTreeEntry('aoe-child', 'aaa', 'Aaa inside Cardiology');
+
+    // Build the indexes, which reads every area once
+    renderExpertiseListingWithParent($get);
+
+    // An area is loaded when the Stache reads it from its cache
+    $loaded = [];
+    Event::listen(CacheHit::class, static function (CacheHit $event) use (&$loaded): void {
+        if (preg_match('/^stache::items::entries::clinical_expertise::(.+)$/', $event->key, $matches) === 1) {
+            $loaded[$matches[1]] = true;
+        }
+    });
+    Blink::flush();
+
+    $html = renderExpertiseListingWithParent($get);
+    preg_match_all('#itemprop="name">([^<]+)</a>#', $html, $names);
+
+    $loaded = array_keys($loaded);
+    sort($loaded);
+    expect($names[1])->toBe($shown)
+        ->and($loaded)->toBe($get === [] ? array_map(static fn (int $number): string => 'area-'.$number, range(10, 24)) : ['aoe-child', 'aoe-parent']);
+})->with([
+    'the first of two pages' => [[], array_map(static fn (int $number): string => 'Area '.$number, range(10, 24))],
+    'a search, which finds a nested area and names its parent' => [['q' => 'cardiology'], ['Aaa inside Cardiology', 'Cardiology']],
+]);
 
 it('keeps the last two words of a card description together, escaped (UAMS-Web/aether-clinical#460)', function (): void {
     $html = (string) Antlers::parse('{{ partial:clinical_expertise/card }}', ['title' => 'Knees', 'excerpt' => '<b>Knee</b> and hip care'], true);
