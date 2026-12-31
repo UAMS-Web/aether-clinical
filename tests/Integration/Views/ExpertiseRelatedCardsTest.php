@@ -172,15 +172,15 @@ it('puts the sections in the order of the WordPress page, with news last', funct
         'clinical_locations' => $entry('East Clinic'),
         'clinical_expertise_related' => $entry('Vein Care'),
         'clinical_conditions' => $entry('Angina'),
-        'clinical_services' => $entry('Stenting'),
+        'clinical_services' => $entry('Dialysis'),
         'clinical_resources' => $entry('Vein Facts'),
         'related_news' => $entry('A new clinic'),
     ]);
 
     // One name of each section, since the site's own list has a stand-in with no heading
-    preg_match_all('/Vein Facts(?=<)|Angina(?=<)|Stenting(?=<)|Provider 01, M\.D\.(?=<)|East Clinic(?=<)|Vein Care(?=<)|A new clinic(?=<)/', $html, $names);
+    preg_match_all('/Vein Facts(?=<)|Angina(?=<)|Dialysis(?=<)|Provider 01, M\.D\.(?=<)|East Clinic(?=<)|Vein Care(?=<)|A new clinic(?=<)/', $html, $names);
 
     expect(array_values(array_unique($names[0])))->toBe([
-        'Vein Facts', 'Angina', 'Stenting', 'Provider 01, M.D.', 'East Clinic', 'Vein Care', 'A new clinic',
+        'Vein Facts', 'Angina', 'Dialysis', 'Provider 01, M.D.', 'East Clinic', 'Vein Care', 'A new clinic',
     ]);
 });
