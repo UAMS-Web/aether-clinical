@@ -77,47 +77,46 @@ class ClinicalResourcesArchiveFilter extends Scope
         $locationId = $location === '' ? '' : $this->entryId('clinical_locations', $location);
         $expertiseId = $expertise === '' ? '' : $this->entryId('clinical_expertise', $expertise);
 
-        // Collect the ids of the resources matching every given filter.
+        // Collect the ids of the resources matching every given filter. A slug that names no
+        // entry resolves to null, which no stored id equals.
         $ids = [];
-        if ($locationId !== null && $expertiseId !== null) {
-            // Read each column from its index, so no resource is built. The collection tag
-            // applies status itself. The id is read as a column too, because a numeric id
-            // does not survive as an array key: the builder renumbers those.
-            /** @var EntryQueryBuilder $resources */
-            $resources = EntryFacade::query();
-            $resources->where('collection', self::COLLECTION);
+        // Read each column from its index, so no resource is built. The collection tag
+        // applies status itself. The id is read as a column too, because a numeric id
+        // does not survive as an array key: the builder renumbers those.
+        /** @var EntryQueryBuilder $resources */
+        $resources = EntryFacade::query();
+        $resources->where('collection', self::COLLECTION);
 
-            /** @var Collection<array-key, mixed> $found */
-            $found = $resources->pluck('id', 'id');
-            /** @var Collection<array-key, mixed> $titles */
-            $titles = $resources->pluck('data->title', 'id');
-            /** @var Collection<array-key, mixed> $locations */
-            $locations = $resources->pluck('data->clinical_locations', 'id');
-            /** @var Collection<array-key, mixed> $areas */
-            $areas = $resources->pluck('data->clinical_expertise', 'id');
+        /** @var Collection<array-key, mixed> $found */
+        $found = $resources->pluck('id', 'id');
+        /** @var Collection<array-key, mixed> $titles */
+        $titles = $resources->pluck('data->title', 'id');
+        /** @var Collection<array-key, mixed> $locations */
+        $locations = $resources->pluck('data->clinical_locations', 'id');
+        /** @var Collection<array-key, mixed> $areas */
+        $areas = $resources->pluck('data->clinical_expertise', 'id');
 
-            foreach ($titles as $key => $title) {
-                // The title must contain the search term; a title that is not a string contains nothing.
-                if ($term !== '' && (! \is_string($title) || ! \str_contains(\mb_strtolower($title), $term))) {
-                    continue;
-                }
+        foreach ($titles as $key => $title) {
+            // The title must contain the search term; a title that is not a string contains nothing.
+            if ($term !== '' && (! \is_string($title) || ! \str_contains(\mb_strtolower($title), $term))) {
+                continue;
+            }
 
-                // The related locations must include the location.
-                if ($locationId !== '' && ! \in_array($locationId, $this->ids($locations->get($key)), true)) {
-                    continue;
-                }
+            // The related locations must include the location.
+            if ($locationId !== '' && ! \in_array($locationId, $this->ids($locations->get($key)), true)) {
+                continue;
+            }
 
-                // The related areas of expertise must include the area.
-                if ($expertiseId !== '' && ! \in_array($expertiseId, $this->ids($areas->get($key)), true)) {
-                    continue;
-                }
+            // The related areas of expertise must include the area.
+            if ($expertiseId !== '' && ! \in_array($expertiseId, $this->ids($areas->get($key)), true)) {
+                continue;
+            }
 
-                $id = $found->get($key);
-                if (\is_string($id) || \is_int($id)) {
-                    // A Stache entry id is a string, so the cast changes nothing a test can observe
-                    // @pest-mutate-ignore: RemoveStringCast
-                    $ids[] = (string) $id;
-                }
+            $id = $found->get($key);
+            if (\is_string($id) || \is_int($id)) {
+                // A Stache entry id is a string, so the cast changes nothing a test can observe
+                // @pest-mutate-ignore: RemoveStringCast
+                $ids[] = (string) $id;
             }
         }
 
