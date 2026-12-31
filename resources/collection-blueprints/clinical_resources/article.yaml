@@ -151,6 +151,16 @@ tabs:
               localizable: false
               if:
                 syndication_query: 'custom articleVisible'
+              sets:
+                media:
+                  display: Media
+                  sets:
+                    image:
+                      display: Image
+                      icon: media-image-photo-focus-frame
+                      fields:
+                        -
+                          import: aether-page-builder::uamsweb_set_image
               validate:
                 - required
                 - sometimes
