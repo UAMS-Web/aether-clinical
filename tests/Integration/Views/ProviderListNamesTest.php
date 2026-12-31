@@ -60,7 +60,7 @@ it('turns providers into rows named by their display name, leaving out one with 
         ->and(app(ProviderNameLinks::class)->index(null))->toBe([]);
 });
 
-it('lists the eligible providers by display name on the area and location pages', function (string $view): void {
+it('lists the eligible providers by display name on the location page', function (string $view): void {
     $source = (string) file_get_contents(servedResourcePath($view));
     $start = (int) strpos($source, '{{ $provider_links =');
     $call = substr($source, $start, (int) strpos($source, "\n", (int) strpos($source, ':entries="$provider_links"', $start)) - $start);
@@ -72,7 +72,6 @@ it('lists the eligible providers by display name on the area and location pages'
         ->and($html)->toContain('<a href="/provider/mccoy">Leonard McCoy, M.D.</a>')
         ->not->toContain('Bones');
 })->with([
-    'area of expertise' => ['views/clinical_expertise/_related.antlers.html'],
     'location' => ['views/clinical_locations/show.antlers.html'],
 ]);
 

@@ -1,0 +1,149 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\View\FileViewFinder;
+use Statamic\Facades\Antlers;
+use Statamic\Facades\Stache;
+use Statamic\Facades\Taxonomy;
+use Statamic\Taxonomies\Taxonomy as TaxonomyInstance;
+use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\PassThroughStandIn;
+use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
+use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeUrlStandIn;
+
+/**
+ * An area of expertise page shows its providers and locations as cards, and every related list in
+ * title order (UAMS-Web/aether-clinical#492). The provider cards are shared with the clinical
+ * resource page.
+ *
+ * `clinical_provider_eligible` hands its list on here. `ClinicalProviderEligibleTest` covers it.
+ *
+ * @command  vendor/bin/pest tests/Integration/Views/ExpertiseRelatedCardsTest.php
+ */
+beforeEach(function (): void {
+    Stache::clear();
+    app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartials');
+    $finder = mustBe(FileViewFinder::class, app('view')->getFinder(), 'the view finder');
+    $finder->prependLocation(dirname(__DIR__, 2).'/Fixtures/HostPartialsRendered');
+    // The add-on's own cards, ahead of the fixtures that stand in for them
+    $finder->prependLocation(dirname(__DIR__, 3).'/resources/views');
+    foreach (['regions', 'location_types'] as $handle) {
+        mustBe(TaxonomyInstance::class, Taxonomy::make($handle), 'the taxonomy')->save();
+    }
+    app('statamic.modifiers')->put('sanitize', SanitizeStandIn::class);
+    app('statamic.modifiers')->put('sanitize_url', SanitizeUrlStandIn::class);
+    app('statamic.modifiers')->put('clinical_provider_eligible', PassThroughStandIn::class);
+});
+
+/**
+ * The given number of providers, last first, named `Provider 01` and up.
+ *
+ * @return list<array<string, mixed>>
+ */
+function areaProviders(int $count): array
+{
+    return array_map(static fn (int $number): array => [
+        'title' => sprintf('Sorting name %02d', $number),
+        'slug' => "provider-{$number}",
+        'url' => "/people/provider-{$number}",
+        'display_name_full_with_clinical_credentials' => ['text' => sprintf('Provider %02d, M.D.', $number)],
+        'clinical_locations' => [],
+    ], range($count, 1));
+}
+
+/**
+ * Render the related sections of an area, or of a clinical resource.
+ *
+ * @param  array<string, mixed>  $page
+ */
+function relatedCardsHtml(array $page, string $view = 'clinical_expertise/related'): string
+{
+    return (string) Antlers::parse('{{ partial:'.$view.' }}', $page + ['title' => 'Heart Care', 'url' => '/expertise/heart'], true);
+}
+
+/**
+ * The names on the provider cards, in order.
+ *
+ * @return list<string>
+ */
+function providerCardNames(string $html): array
+{
+    preg_match_all('/<span class="name">([^<]*)<\/span>/', $html, $names);
+
+    return $names[1];
+}
+
+it('shows providers as cards, by their sorting name, under a heading the jump links list', function (): void {
+    $html = relatedCardsHtml(['clinical_providers' => areaProviders(3)]);
+
+    expect(providerCardNames($html))->toBe(['Provider 01, M.D.', 'Provider 02, M.D.', 'Provider 03, M.D.'])
+        ->and(substr_count($html, '<div class="card provider-card">'))->toBe(3)
+        ->and($html)->toContain('id="related-providers-title" data-jump-link="Providers">Related Clinical Providers</h2>')
+        ->not->toContain('Sorting name')
+        ->not->toContain('<details');
+});
+
+it('shows 18 providers in full, and puts all but 12 of a longer list behind a control', function (string $view, string $class): void {
+    $short = relatedCardsHtml(['clinical_providers' => areaProviders(18)], $view);
+    $long = relatedCardsHtml(['clinical_providers' => areaProviders(19)], $view);
+    [$shown, $rest] = explode('<details class="'.$class.'">', $long) + [1 => ''];
+
+    expect($short)->not->toContain('<details')
+        ->and(providerCardNames($short))->toHaveCount(18)
+        ->and(providerCardNames($shown))->toHaveCount(12)
+        ->and($rest)->toContain('<summary class="btn btn-primary">Load all providers</summary>')
+        ->and(providerCardNames($rest))->toHaveCount(7)
+        ->and(array_unique(providerCardNames($long)))->toHaveCount(19);
+})->with([
+    'area of expertise' => ['clinical_expertise/related', 'aoe-related-more'],
+    'clinical resource' => ['clinical_resources/related', 'clinical-resource-related-more'],
+]);
+
+it('has no card for a provider with no display name', function (): void {
+    $nameless = ['title' => 'McCoy, Leonard', 'slug' => 'mccoy', 'url' => '/people/mccoy', 'clinical_locations' => []];
+    $html = relatedCardsHtml(['clinical_providers' => [$nameless, ...areaProviders(1)]]);
+
+    expect(providerCardNames($html))->toBe(['Provider 01, M.D.'])
+        ->and($html)->not->toContain('McCoy');
+});
+
+it('shows locations as cards, by title, where the appointment band links to', function (): void {
+    $html = relatedCardsHtml(['clinical_locations' => [
+        ['title' => 'West Clinic', 'url' => '/location/west'],
+        ['title' => 'East Clinic', 'url' => '/location/east'],
+    ]]);
+
+    expect(substr_count($html, 'class="card h-100 location-card"'))->toBe(2)
+        ->and((int) strpos($html, 'East Clinic'))->toBeLessThan((int) strpos($html, 'West Clinic'))
+        ->and($html)->toMatch('/<section [^>]*id="locations"[^>]*>\s*<h2 [^>]*data-jump-link="Locations">Related Clinical Locations<\/h2>/')
+        ->toContain('<h3 class="card-title h5"><a href="/location/east"');
+});
+
+it('lists conditions and treatments by title', function (string $field): void {
+    $html = relatedCardsHtml([$field => [
+        ['title' => 'stroke', 'url' => '/stroke'],
+        ['title' => 'Angina', 'url' => '/angina'],
+        ['title' => 'Bruit', 'url' => '/bruit'],
+    ]]);
+
+    expect(strip_tags(str_replace('</a>', '|', $html)))->toContain('Angina|Bruit|stroke|');
+})->with(['clinical_conditions', 'clinical_services']);
+
+it('does not fill a card with the values of the area page', function (): void {
+    $html = relatedCardsHtml([
+        'generic_name' => 'The page name',
+        'clinical_title' => 'The page job title',
+        'portrait' => ['url' => '/page.jpg'],
+        'clinical_providers' => areaProviders(1),
+        'clinical_locations' => [['title' => 'East Clinic', 'url' => '/location/east']],
+    ]);
+
+    expect($html)->toContain('Provider 01, M.D.')
+        ->toContain('East Clinic')
+        ->not->toContain('The page')
+        ->not->toContain('page.jpg');
+});
+
+it('renders nothing when nothing is related', function (): void {
+    expect(trim(relatedCardsHtml(['clinical_conditions' => [], 'clinical_providers' => []])))->toBe('');
+});

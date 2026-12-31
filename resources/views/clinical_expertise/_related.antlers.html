@@ -14,6 +14,11 @@
 	        there are more than four, a "View the Full List" link reaches the routed
 	        `{entry}/resources` section page, which lists them all
 	        (`templates/blocks/clinical-resources.php`).
+
+	      UAMS-Web/aether-clinical#492, also as Find-a-Doc's page:
+	      - Providers and locations render as cards, by title. A provider's entry title is a
+	        sorting name, last name first; the card prints the display name.
+	      - Conditions and treatments are lists of links, by title.
 #}}
 
 {{# Capture the entry's own url and title: the relationship loops below rebind both. #}}
@@ -21,20 +26,60 @@
 {{ $aoe_title = title }}
 
 {{# UAMS-Web/uams-statamic-archive#919: narrow the provider relationship to clinical-provider-eligible, searchable people before it drives the gate and the list. #}}
-{{ eligible_providers = clinical_providers | clinical_provider_eligible }}
+{{ eligible_providers = clinical_providers | clinical_provider_eligible | without_editors_only:title }}
 {{# Hand-picked relations, without their "Editors Only" entries. #}}
-{{ $listed_locations = clinical_locations | without_editors_only }}
+{{ $listed_locations = clinical_locations | without_editors_only:title }}
 {{ $listed_areas = clinical_expertise_related | without_editors_only:title }}
+{{ $listed_conditions = clinical_conditions | without_editors_only:title }}
+{{ $listed_services = clinical_services | without_editors_only:title }}
 {{# Without the spotlights of "Editors Only" providers. #}}
 {{ $listed_resources = clinical_resources | without_hidden_spotlights:newest }}
-{{ if eligible_providers || $listed_locations || $listed_areas || clinical_conditions || clinical_services || $listed_resources || ( related_news | length ) }}
+{{ if eligible_providers || $listed_locations || $listed_areas || $listed_conditions || $listed_services || $listed_resources || ( related_news | length ) }}
+	{{# A card takes a field its own entry does not carry from this page, so blank every page
+		field a card reads, as `clinical_resources/_related` does. #}}
+	{{ intro = null }}
+	{{ title_short = null }}
+	{{ excerpt = null }}
+	{{ short_desc = null }}
+	{{ generic_name = null }}
+	{{ documents_description = null }}
+	{{ infographic_description = null }}
+	{{ cover_image_query = null }}
+	{{ cover_image_alt_text_override = null }}
+	{{ featured_image = null }}
+	{{ featured_image_16_9 = null }}
+	{{ featured_image_credit_query = null }}
+	{{ featured_provider = null }}
+	{{ spotlight_auto_excerpt = null }}
+	{{ spotlight_image_wide = null }}
+	{{ spotlight_provider_name = null }}
+	{{ portrait = null }}
+	{{ portrait_wide = null }}
+	{{ clinical_title = null }}
+	{{ fad_facet = null }}
 	<div class="aoe-related">
-		{{# By display name: the entry title is a sorting name. #}}
-		{{ $provider_links = eligible_providers | provider_name_links }}
-		{{ partial:related_list :entries="$provider_links" heading="{fad_name:provider fallback='Related Clinical Providers' format='Related [name]' setting='provider_fpage_title_expertise'}" jump_link="{fad_name:provider fallback='Providers' raw='true'}" section_class="aoe-related-section aoe-related-providers" heading_class="aoe-related-title" list_class="aoe-related-list" fad_intro="{fad_name:text setting='provider_fpage_intro_expertise'}" :fad_image="uams_fad_settings:provider_fpage_featured_image_expertise" }}
+		{{ if eligible_providers }}
+			<section class="aoe-related-section aoe-related-providers" id="related-providers" aria-labelledby="related-providers-title">
+				<h2 class="aoe-related-title" id="related-providers-title" data-jump-link="{{ fad_name:provider fallback='Providers' }}">{{ fad_name:provider fallback='Related Clinical Providers' format='Related [name]' setting='provider_fpage_title_expertise' }}</h2>
+				{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='provider_fpage_intro_expertise'}" :fad_image="uams_fad_settings:provider_fpage_featured_image_expertise" }}
+				{{ partial:find_a_doc/provider_cards :providers="eligible_providers" more_class="aoe-related-more" }}
+			</section>
+		{{ /if }}
 
-		{{# `id="locations"` is the target of the default appointment band's "contacting a clinic directly" link (UAMS-Web/uams-statamic#1584). #}}
-		{{ partial:related_list :entries="$listed_locations" heading="{fad_name:location fallback='Related Clinical Locations' format='Related [name]' setting='location_fpage_title_expertise'}" jump_link="{fad_name:location fallback='Locations' raw='true'}" section_class="aoe-related-section aoe-related-locations" section_id="locations" heading_class="aoe-related-title" list_class="aoe-related-list" fad_intro="{fad_name:text setting='location_fpage_intro_expertise'}" :fad_image="uams_fad_settings:location_fpage_featured_image_expertise" }}
+		{{ if $listed_locations }}
+			{{# `id="locations"` is the target of the default appointment band's "contacting a clinic directly" link (UAMS-Web/uams-statamic#1584). #}}
+			<section class="aoe-related-section aoe-related-locations" id="locations" aria-labelledby="related-locations-title">
+				<h2 class="aoe-related-title" id="related-locations-title" data-jump-link="{{ fad_name:location fallback='Locations' }}">{{ fad_name:location fallback='Related Clinical Locations' format='Related [name]' setting='location_fpage_title_expertise' }}</h2>
+				{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='location_fpage_intro_expertise'}" :fad_image="uams_fad_settings:location_fpage_featured_image_expertise" }}
+				<div class="card-list-container">
+					<div class="card-list card-list-locations">
+						{{ $listed_locations }}
+							{{ partial:clinical_locations/card card_heading_level="h3" card_class="location-card" }}
+						{{ /$listed_locations }}
+					</div>
+				</div>
+			</section>
+		{{ /if }}
 
 		{{ if $listed_areas }}
 			<section class="aoe-related-section aoe-related-expertise" id="related-expertise" aria-labelledby="related-expertise-title">
@@ -53,9 +98,9 @@
 			</section>
 		{{ /if }}
 
-		{{ partial:related_list :entries="clinical_conditions" heading="{fad_name:conditions fallback='Related Clinical Conditions' format='Related [name]' setting='conditions_fpage_title_expertise'}" jump_link="{fad_name:conditions fallback='Conditions' raw='true'}" fad_intro="{fad_name:text setting='conditions_fpage_intro_expertise'}" section_class="aoe-related-section aoe-related-conditions" heading_class="aoe-related-title" list_class="aoe-related-list" }}
+		{{ partial:related_list :entries="$listed_conditions" heading="{fad_name:conditions fallback='Related Clinical Conditions' format='Related [name]' setting='conditions_fpage_title_expertise'}" jump_link="{fad_name:conditions fallback='Conditions' raw='true'}" fad_intro="{fad_name:text setting='conditions_fpage_intro_expertise'}" section_class="aoe-related-section aoe-related-conditions" heading_class="aoe-related-title" list_class="aoe-related-list" }}
 
-		{{ partial:related_list :entries="clinical_services" heading="{fad_name:treatments fallback='Related Treatments and Procedures' format='Related [name]' setting='treatments_fpage_title_expertise'}" jump_link="{fad_name:treatments fallback='Treatments & Procedures' raw='true'}" fad_intro="{fad_name:text setting='treatments_fpage_intro_expertise'}" section_class="aoe-related-section aoe-related-services" heading_class="aoe-related-title" list_class="aoe-related-list" }}
+		{{ partial:related_list :entries="$listed_services" heading="{fad_name:treatments fallback='Related Treatments and Procedures' format='Related [name]' setting='treatments_fpage_title_expertise'}" jump_link="{fad_name:treatments fallback='Treatments & Procedures' raw='true'}" fad_intro="{fad_name:text setting='treatments_fpage_intro_expertise'}" section_class="aoe-related-section aoe-related-services" heading_class="aoe-related-title" list_class="aoe-related-list" }}
 
 		{{ if $listed_resources }}
 			{{ $resource_count = $listed_resources | length }}

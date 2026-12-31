@@ -32,12 +32,6 @@
 {{ $resource_total = $listed_resources | length }}
 {{ $has_related = $provider_total || $location_total || $expertise_total || ( clinical_conditions | count ) || ( clinical_services | count ) || $resource_total }}
 
-{{# Find-a-Doc's provider cutoff: a list of up to 18 shows in full; a longer
-	one shows its first 12 and offers the rest. #}}
-{{ $provider_cutoff = 18 }}
-{{ $provider_visible = 12 }}
-{{ $provider_overflow = $provider_total > $provider_cutoff }}
-
 {{ if $has_related }}
 	{{# The cards below render inside this page's scope, and Antlers resolves a
 		field a related entry does not carry from the enclosing scope: a related
@@ -70,32 +64,7 @@
 			<section class="clinical-resource-related-group clinical-resource-related-providers" aria-labelledby="related-providers-title">
 				<h2 class="h5" id="related-providers-title" data-jump-link="{{ fad_name:provider fallback='Providers' }}">{{ fad_name:provider fallback='Related Providers' format='Related [name]' setting='provider_fpage_title_clinical_resource' }}</h2>
 				{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='provider_fpage_intro_clinical_resource'}" :fad_image="uams_fad_settings:provider_fpage_featured_image_clinical_resource" }}
-				{{# The provider card's portrait is an `image` property with no item scope of
-					its own; the ItemList scope keeps it off the resource article's item. #}}
-				<div class="card-list-container">
-					<div class="card-list card-list-doctors" itemscope itemtype="https://schema.org/ItemList">
-						{{ eligible_providers }}
-							{{ if ! $provider_overflow || index < $provider_visible }}
-								{{ partial:page_builder/components/fad_provider_card profile_url="{{ people_lens_url lens='provider' }}" card_class="provider-card" }}
-							{{ /if }}
-						{{ /eligible_providers }}
-					</div>
-				</div>
-				{{ if $provider_overflow }}
-					{{# A native disclosure, so the rest of the list opens without script. #}}
-					<details class="clinical-resource-related-more">
-						<summary class="btn btn-primary">Load all providers</summary>
-						<div class="card-list-container">
-							<div class="card-list card-list-doctors" itemscope itemtype="https://schema.org/ItemList">
-								{{ eligible_providers }}
-									{{ if index >= $provider_visible }}
-										{{ partial:page_builder/components/fad_provider_card profile_url="{{ people_lens_url lens='provider' }}" card_class="provider-card" }}
-									{{ /if }}
-								{{ /eligible_providers }}
-							</div>
-						</div>
-					</details>
-				{{ /if }}
+				{{ partial:find_a_doc/provider_cards :providers="eligible_providers" more_class="clinical-resource-related-more" }}
 			</section>
 		{{ /if }}
 
