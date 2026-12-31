@@ -95,7 +95,7 @@ it('looks up its ids without loading an entry', function (Scope $scope, string $
     'archive search, conditions' => [new ExpertiseByAssociatedOntologySearch, 'clinical_expertise', ['q' => 'asthma'], 'clinical_conditions'],
     'archive search, services' => [new ExpertiseByAssociatedOntologySearch, 'clinical_expertise', ['q' => 'knee'], 'clinical_services'],
     'block filters' => [new FadBlockChoices, 'clinical_locations', ['fad_collection' => 'clinical_locations', 'fad_types' => 'clinic'], 'clinical_locations'],
-    'resource filters' => [new ClinicalResourcesArchiveFilter, 'clinical_resources', ['q' => 'guide', 'location' => 'main'], 'clinical_resources'],
+    'resource filters' => [fn () => app(ClinicalResourcesArchiveFilter::class), 'clinical_resources', ['q' => 'guide', 'location' => 'main'], 'clinical_resources'],
     'region filter' => [new OntologyOverlapRegions, 'people', ['regions' => 'central'], 'clinical_locations'],
 ]);
 

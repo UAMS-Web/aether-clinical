@@ -75,6 +75,7 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 | `location_modified_hours_notice:card` | tag | The sentence a location card shows for a temporary change of the location's own hours that has started or starts within 30 days, or nothing. Takes `special_hours`. |
 | `clinical_location_facets` | tag | For the locations list's filter column: counts per location type and region, the chosen values, the areas of expertise that have a listed location, and the chosen filters with the address that removes each. Takes `url`. |
 | `clinical_resource_filter:provider_name` | tag | Names the provider the clinical resources archive is filtered to, for the notice above the results. Empty when no provider is requested, the slug names nobody, or that person is unpublished. |
+| `clinical_resource_facets` | tag | For the resources list's filter column: each resource type with its count, the providers, locations, areas of expertise, conditions and treatments that a listed resource has, and the chosen filters with the address that removes each. Takes `url`. |
 | `clinical_resource_facets:locations`, `clinical_resource_facets:expertise` | tag | The `slug` and `title` of the published locations or areas of expertise, in title order, for the archive's facets. |
 | `clinical_entry_options` | tag | The `slug`, `title` and `alternate_name` of one collection's entries, for a filter list, without loading them. Takes `from`, `site` and `hide_editors_only`. |
 | `location_opening:ahead`, `location_opening:booking_closed` | tag | Whether the location in scope is announced for a later date, and whether its booking details are hidden until then. |
@@ -168,6 +169,19 @@ The locations list shows its filters beside the results. On a phone the filters 
 All given filters must match. Each location type and region shows how many locations it has among those matching the other filters. The line above the results gives the range and the total, and each chosen filter has its own link that removes it.
 
 Each card shows the image, the name (linked), the parent location, an alert for a closure or a temporary change of hours, the address, the appointment number (or the general number where there is none), and the View location and Get Directions links.
+
+## Resources list
+
+The resources list shows its filters beside the results, as the locations list does, and lists 10 resources to a page. Its heading is read by screen readers and not shown, and the archive headline setting replaces the page's title there.
+
+| Query parameter | Narrows the list to resources |
+| --- | --- |
+| `q` | whose title contains the text |
+| `type`, or `type[]` for several | of the type: `article`, `audio`, `document`, `infographic`, `provider_spotlight` or `video` |
+| `provider` | that name the person, or that the person lists. A slug naming nobody with a public page is ignored |
+| `location`, `expertise`, `condition`, `treatment` | related to the entry with that slug |
+
+`sort` takes `newest` (the default), `oldest`, `title_asc` or `title_desc`. A row shows the image whether or not the resource's own page shows it as a cover, a description over 160 characters as its first 23 words, and up to three of each kind of related entry.
 
 ## Related locations
 

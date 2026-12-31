@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Support\People;
 
+use Illuminate\Support\Collection;
 use Statamic\Entries\Entry;
+use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Site;
 use Statamic\Fields\Value;
@@ -41,8 +43,8 @@ final readonly class ClinicalResourceProviderFilter
     }
 
     /**
-     * The publicly-renderable person carrying the given slug on the current site,
-     * or null.
+     * The publicly-renderable person carrying the given slug, on the current site where the
+     * people collection is on it, or null.
      *
      * The gate is the full one, not just publication: `editors_only` and
      * `password_protected` are checked exactly as
@@ -51,7 +53,7 @@ final readonly class ClinicalResourceProviderFilter
      * them in the archive notice: and listing the resources they relate: would
      * leak through a query parameter what the lens route deliberately withholds.
      *
-     * The lookup is scoped to the current site and filters for an eligible match
+     * The lookup is scoped to the current site where people are kept on it, and filters for an eligible match
      * INSIDE the query rather than testing `first()` afterwards: a slug can exist
      * on more than one site or as an unpublished namesake, and taking the first row
      * then rejecting it would let one ineligible entry silently disable the filter
@@ -71,7 +73,13 @@ final readonly class ClinicalResourceProviderFilter
         /** @var EntryQueryBuilder $query */
         $query = EntryFacade::query();
         $query->where('collection', self::providerCollection());
-        $query->where('site', $site->handle());
+        // People kept on one shared site are found from every other one
+        $handle = $site->handle();
+        $people = CollectionFacade::findByHandle(self::providerCollection());
+        $sites = $people?->sites();
+        if (! $sites instanceof Collection || $sites->contains($handle)) {
+            $query->where('site', $handle);
+        }
         $query->where('slug', $slug);
 
         $matches = $query->get();

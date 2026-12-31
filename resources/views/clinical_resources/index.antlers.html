@@ -1,19 +1,17 @@
 {{#
 	@name Clinical Resources Index
-	@desc The `clinical_resources` collection index (listing) page. Renders the
-	      shared type-filterable, paginated resources listing in the standard
-	      article shell. (UAMS-Web/uams-statamic-archive#576)
+	@desc The `clinical_resources` collection index (listing) page. Renders the shared
+	      paginated resources directory at full width, its heading for screen readers only,
+	      as on the Find-a-Doc clinical resources page (UAMS-Web/uams-statamic-archive#576,
+	      UAMS-Web/aether-clinical#459).
 #}}
 
-{{ partial:layout/article }}
-	{{
-		partial:layout/entry-content
-		content_width="true"
-	}}
-		{{# Archive heading and introduction from the Find-a-Doc settings global (UAMS-Web/uams-statamic#1584). #}}
+{{# The `clinical_resource_archive_headline` setting replaces the page's own title; empty keeps it. #}}
+{{ $archive_title = uams_fad_settings:clinical_resource_archive_headline ? (uams_fad_settings:clinical_resource_archive_headline | sanitize) : title }}
+
+{{ partial:layout/article :title="$archive_title" title_options="hidden" }}
+	{{ partial:layout/entry-content }}
 		{{ partial:clinical_resources/archive_header }}
-		{{# Patient-safety 911 disclaimer above the directory listing (UAMS-Web/uams-statamic-archive#1466). #}}
-		{{ partial:components/emergency_disclaimer_911 }}
 		{{ partial:clinical_resources/listing }}
 	{{ /partial:layout/entry-content }}
 {{ /partial:layout/article }}

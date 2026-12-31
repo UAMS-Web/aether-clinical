@@ -98,7 +98,7 @@ function clinicalResourcesArchiveFilterSlugs(array $values, bool $asBag = false)
     $query = Entry::query();
     $query->where('collection', 'clinical_resources');
 
-    new ClinicalResourcesArchiveFilter()->apply($query, $asBag ? new ArrayObject($values) : $values);
+    app(ClinicalResourcesArchiveFilter::class)->apply($query, $asBag ? new ArrayObject($values) : $values);
 
     /** @var Collection<int, Statamic\Entries\Entry> $entries */
     $entries = $query->get();
@@ -182,7 +182,7 @@ function clinicalResourcesArchiveFilterId(string $collection, string $slug): str
  */
 function clinicalResourcesArchiveFilterApply(Builder $query, array $values): void
 {
-    new ClinicalResourcesArchiveFilter()->apply($query, $values);
+    app(ClinicalResourcesArchiveFilter::class)->apply($query, $values);
 }
 
 it('adds no id constraint at all when no parameter is given', function (): void {

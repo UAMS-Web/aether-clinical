@@ -1,0 +1,16 @@
+{{#
+	@name Clinical Resource Row Related Entries
+	@desc One term and its links in a resource row's related content, as Find-a-Doc writes
+	      them: up to three, "A, B and C", then "and more" (UAMS-Web/aether-clinical#459).
+	@param entries  A list of related entries.
+	@param one, many  The term for one entry and for several.
+	@param lens  Optional people lens the links open.
+#}}
+{{ $total = entries | length }}
+{{ if $total }}
+	<dt>{{ $total > 1 ? many : one }}</dt>
+	<dd>
+		{{# Written without breaks between the tags, so no space lands before a comma. #}}
+		{{ entries limit="3" }}{{ $href = url }}{{ if lens }}{{ $lens_url = {people_lens_url :lens="lens"} }}{{ if $lens_url }}{{ $href = $lens_url }}{{ /if }}{{ /if }}{{ $name = display_name_full_with_clinical_credentials.text ? display_name_full_with_clinical_credentials.text : title }}{{ if ! first }}{{ if last && $total <= 3 }} and {{ else }}, {{ /if }}{{ /if }}<a href="{{ $href }}">{{ $name | sanitize }}</a>{{ /entries }}{{ if $total > 3 }} and more{{ /if }}
+	</dd>
+{{ /if }}

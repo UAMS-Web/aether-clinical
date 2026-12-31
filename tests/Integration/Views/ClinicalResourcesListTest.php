@@ -1,0 +1,224 @@
+<?php
+
+declare(strict_types=1);
+
+use Statamic\Facades\Antlers;
+use Statamic\Facades\Collection as CollectionFacade;
+use Statamic\Facades\Entry;
+use Statamic\Facades\Site;
+use UAMSWeb\Aether\Clinical\Support\People\ClinicalResourceProviderFilter;
+use UAMSWeb\Aether\Clinical\Tags\ClinicalResourceFacets;
+
+/**
+ * The clinical resources list: its filters, their options, and the rows it prints
+ * (UAMS-Web/aether-clinical#459).
+ *
+ * @command  vendor/bin/pest tests/Integration/Views/ClinicalResourcesListTest.php
+ */
+beforeEach(function (): void {
+    isolateStacheAndBlueprintsIn('clinical-resources-list');
+    app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartials');
+
+    foreach (['clinical_resources', 'clinical_locations', 'clinical_expertise', 'clinical_conditions', 'clinical_services', 'people'] as $handle) {
+        $collection = CollectionFacade::make($handle);
+        $collection->title($handle);
+        $collection->routes('/'.$handle.'/{slug}');
+        $collection->save();
+    }
+
+    resourceListEntry('clinical_locations', 'downtown', ['title' => 'Downtown']);
+    resourceListEntry('clinical_locations', 'ozark', ['title' => 'Ozark <Clinic>']);
+    resourceListEntry('clinical_locations', 'unused', ['title' => 'Unused']);
+    resourceListEntry('clinical_expertise', 'cardiology', ['title' => 'Cardiology']);
+    resourceListEntry('clinical_conditions', 'asthma', ['title' => 'Asthma']);
+    resourceListEntry('clinical_services', 'knee', ['title' => 'Knee Replacement']);
+
+    resourceListEntry('clinical_resources', 'heart-video', [
+        'title' => 'Heart Video',
+        'intro' => '<p>A <strong>short</strong> talk &amp; tour.</p>',
+        'clinical_locations' => ['downtown', 'ozark'],
+        'clinical_expertise' => ['cardiology'],
+    ], 'video');
+    resourceListEntry('clinical_resources', 'lung-article', [
+        'title' => 'Lung Article',
+        'intro' => str_repeat('abcdefg ', 30),
+        'clinical_conditions' => ['asthma'],
+        'clinical_services' => ['knee'],
+        'clinical_locations' => ['downtown'],
+    ], 'article');
+    resourceListEntry('clinical_resources', 'draft', ['title' => 'Draft', 'clinical_locations' => ['unused']], 'audio', false);
+    // Relates the video from the person's side only
+    resourceListEntry('people', 'ann', ['title' => 'Ann Able', 'clinical_resources' => ['heart-video']]);
+});
+
+/**
+ * Save one entry whose id is its slug.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function resourceListEntry(string $collection, string $slug, array $data, ?string $blueprint = null, bool $published = true, ?string $site = null): void
+{
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = Entry::make();
+    $entry->collection($collection);
+    $entry->id($slug);
+    $entry->slug($slug);
+    if ($blueprint !== null) {
+        $entry->blueprint($blueprint);
+    }
+    if ($site !== null) {
+        $entry->locale($site);
+    }
+    $entry->published($published);
+    $entry->data($data);
+    $entry->saveQuietly();
+}
+
+/**
+ * The filter column's values for a query string.
+ *
+ * @param  array<string, mixed>  $get
+ * @return array{type_options: list<array<string, mixed>>, provider_options: list<array<string, mixed>>, location_options: list<array<string, mixed>>, area_options: list<array<string, mixed>>, condition_options: list<array<string, mixed>>, treatment_options: list<array<string, mixed>>, selections: list<array<string, mixed>>, filtering: bool}
+ */
+function resourceListFacets(array $get): array
+{
+    $tag = new ClinicalResourceFacets;
+    $tag->setProperties(['parser' => null, 'content' => '', 'context' => ['get' => $get], 'params' => ['url' => '/resources'], 'tag' => 'clinical_resource_facets', 'tag_method' => 'index']);
+
+    /** @var array{type_options: list<array<string, mixed>>, provider_options: list<array<string, mixed>>, location_options: list<array<string, mixed>>, area_options: list<array<string, mixed>>, condition_options: list<array<string, mixed>>, treatment_options: list<array<string, mixed>>, selections: list<array<string, mixed>>, filtering: bool} $facets */
+    $facets = $tag->index();
+
+    return $facets;
+}
+
+/**
+ * The list page for a query string.
+ *
+ * @param  array<string, mixed>  $get
+ */
+function resourceListHtml(array $get): string
+{
+    return (string) Antlers::parse('{{ partial:clinical_resources/listing }}', ['get' => $get, 'url' => '/resources'], true);
+}
+
+it('lists only the values a listed resource has, with a count for each type', function (): void {
+    $facets = resourceListFacets([]);
+
+    expect($facets['type_options'])->toBe([
+        ['slug' => 'article', 'title' => 'Article', 'total' => 1, 'chosen' => false],
+        ['slug' => 'video', 'title' => 'Video', 'total' => 1, 'chosen' => false],
+    ])
+        ->and(array_column($facets['location_options'], 'slug'))->toBe(['downtown', 'ozark'])
+        ->and(array_column($facets['provider_options'], 'slug'))->toBe(['ann'])
+        ->and(array_column($facets['condition_options'], 'slug'))->toBe(['asthma'])
+        ->and(array_column($facets['treatment_options'], 'slug'))->toBe(['knee'])
+        ->and($facets['selections'])->toBe([])
+        ->and($facets['filtering'])->toBeFalse();
+});
+
+it('counts a type against the other filters and keeps a chosen type that matches nothing', function (): void {
+    $facets = resourceListFacets(['type' => ['audio'], 'condition' => 'asthma']);
+
+    expect($facets['type_options'])->toBe([
+        ['slug' => 'article', 'title' => 'Article', 'total' => 1, 'chosen' => false],
+        ['slug' => 'audio', 'title' => 'Audio', 'total' => 0, 'chosen' => true],
+    ]);
+});
+
+it('gives each chosen filter an address without it', function (): void {
+    $facets = resourceListFacets(['q' => ' Heart ', 'type' => ['video', 'article'], 'location' => 'downtown', 'provider' => 'ann', 'page' => '2']);
+
+    expect($facets['selections'])->toBe([
+        ['kind' => 'search', 'text' => 'Heart', 'remove_url' => '/resources?type%5B0%5D=video&type%5B1%5D=article&location=downtown&provider=ann'],
+        ['kind' => 'type', 'text' => 'Video', 'remove_url' => '/resources?q=+Heart+&type%5B0%5D=article&location=downtown&provider=ann'],
+        ['kind' => 'type', 'text' => 'Article', 'remove_url' => '/resources?q=+Heart+&type%5B0%5D=video&location=downtown&provider=ann'],
+        ['kind' => 'provider', 'text' => 'Ann Able', 'remove_url' => '/resources?q=+Heart+&type%5B0%5D=video&type%5B1%5D=article&location=downtown'],
+        ['kind' => 'location', 'text' => 'Downtown', 'remove_url' => '/resources?q=+Heart+&type%5B0%5D=video&type%5B1%5D=article&provider=ann'],
+    ])->and($facets['filtering'])->toBeTrue();
+});
+
+it('shows no chip for a provider slug naming nobody', function (): void {
+    $facets = resourceListFacets(['provider' => 'nobody']);
+
+    expect($facets['selections'])->toBe([])
+        ->and($facets['filtering'])->toBeFalse();
+});
+
+it('prints each resource as a row with its type, button and related entries', function (): void {
+    $html = resourceListHtml([]);
+
+    expect($html)->toContain('2 Clinical Resources')
+        ->toContain('id="resources-filter-provider"')
+        ->toContain('id="resources-filter-location"')
+        ->toContain('id="resources-filter-expertise"')
+        ->toContain('id="resources-filter-condition"')
+        ->toContain('id="resources-filter-treatment"')
+        ->toContain('Video (1)</label>')
+        ->toContain('>Watch the Video</a>')
+        ->toContain('>Read the Article</a>')
+        ->toContain('<p itemprop="https://schema.org/description">A short talk &amp; tour.</p>')
+        ->toContain(trim(str_repeat('abcdefg ', 23)).' …</p>')
+        ->toContain('<dt>Locations</dt>')
+        ->toContain('Downtown</a> and <a href="/clinical_locations/ozark">Ozark &lt;Clinic&gt;</a>')
+        ->toContain('<dt>Treatment or Procedure</dt>')
+        ->not->toContain('>Draft<');
+});
+
+it('narrows the rows by every filter', function (array $get, array $shown): void {
+    /** @var array<string, mixed> $get */
+    $html = resourceListHtml($get);
+    $found = array_values(array_filter(['Heart Video', 'Lung Article'], fn (string $title): bool => str_contains($html, $title.'</span>')));
+
+    expect($found)->toBe($shown);
+})->with([
+    'one type as a string' => [['type' => 'video'], ['Heart Video']],
+    'two types' => [['type' => ['video', 'article']], ['Heart Video', 'Lung Article']],
+    'provider from the person side' => [['provider' => 'ann'], ['Heart Video']],
+    'unknown provider' => [['provider' => 'nobody'], ['Heart Video', 'Lung Article']],
+    'condition' => [['condition' => 'asthma'], ['Lung Article']],
+    'treatment' => [['treatment' => 'knee'], ['Lung Article']],
+    'unknown condition' => [['condition' => 'gout'], []],
+    'combined' => [['location' => 'downtown', 'expertise' => 'cardiology'], ['Heart Video']],
+]);
+
+it('says when no resource matches the filters', function (): void {
+    expect(resourceListHtml(['q' => 'zzz']))->toContain('No clinical resources match these filters.')
+        ->toContain('0 Clinical Resources');
+});
+
+it('names at most three related entries and says there are more', function (): void {
+    foreach (['a-one', 'b-two', 'c-three', 'd-four'] as $slug) {
+        resourceListEntry('clinical_locations', $slug, ['title' => $slug]);
+    }
+    resourceListEntry('clinical_resources', 'many', ['title' => 'Many', 'clinical_locations' => ['a-one', 'b-two', 'c-three', 'd-four']], 'document');
+
+    expect(resourceListHtml(['q' => 'many']))
+        ->toContain('a-one</a>, <a href="/clinical_locations/b-two">b-two</a>, <a href="/clinical_locations/c-three">c-three</a> and more')
+        ->not->toContain('d-four</a>')
+        ->toContain('>Read the Document</a>');
+});
+
+it('finds a provider kept on another site than the resources', function (): void {
+    Site::setSites([
+        'default' => ['name' => 'Default', 'url' => '/', 'locale' => 'en_US'],
+        'health' => ['name' => 'Health', 'url' => '/health/', 'locale' => 'en_US'],
+    ]);
+    config(['statamic.system.multisite' => true]);
+    isolateStacheAndBlueprintsIn('clinical-resources-sites');
+    foreach (['people' => 'default', 'clinical_resources' => 'health'] as $handle => $site) {
+        $collection = CollectionFacade::make($handle);
+        $collection->title($handle);
+        $collection->sites([$site]);
+        $collection->routes('/'.$handle.'/{slug}');
+        $collection->save();
+    }
+    resourceListEntry('people', 'bea', ['title' => 'Bea Able'], site: 'default');
+    resourceListEntry('clinical_resources', 'skin-article', ['title' => 'Skin Article', 'clinical_providers' => ['bea']], 'article', site: 'health');
+    Site::setCurrent('health');
+
+    $facets = resourceListFacets(['provider' => 'bea']);
+
+    expect(array_column($facets['provider_options'], 'slug'))->toBe(['bea'])
+        ->and($facets['selections'][0]['text'])->toBe('Bea Able')
+        ->and(app(ClinicalResourceProviderFilter::class)->find('bea'))->not->toBeNull();
+});
