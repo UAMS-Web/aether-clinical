@@ -184,3 +184,21 @@ it('puts the sections in the order of the WordPress page, with news last', funct
         'Vein Facts', 'Angina', 'Dialysis', 'Provider 01, M.D.', 'East Clinic', 'Vein Care', 'A new clinic',
     ]);
 });
+
+it('puts the sections of a clinical resource page in the order of the WordPress page', function (int $resources): void {
+    $entry = static fn (string $title): array => [['title' => $title, 'url' => '/'.$title]];
+    $html = areaRelatedHtml([
+        'clinical_providers' => areaProviders(1),
+        'clinical_locations' => $entry('East Clinic'),
+        'clinical_expertise' => $entry('Vein Care'),
+        'clinical_conditions' => $entry('Angina'),
+        'clinical_services' => $entry('Dialysis'),
+        'clinical_resources' => array_fill(0, $resources, $entry('Vein Facts')[0]),
+    ], 'clinical_resources/related');
+
+    preg_match_all('/Vein Facts(?=<)|Angina(?=<)|Dialysis(?=<)|Provider 01, M\.D\.(?=<)|East Clinic(?=<)|Vein Care(?=<)/', $html, $names);
+
+    expect(array_values(array_unique($names[0])))->toBe([
+        'Vein Facts', 'Angina', 'Dialysis', 'Provider 01, M.D.', 'East Clinic', 'Vein Care',
+    ]);
+})->with(['resource cards' => 1, 'a list of resources' => 5]);
