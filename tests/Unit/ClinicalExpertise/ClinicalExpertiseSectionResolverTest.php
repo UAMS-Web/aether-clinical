@@ -9,7 +9,6 @@ use Statamic\Contracts\Entries\EntryRepository;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Blueprint;
-use Statamic\Fields\Value;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseSectionResolver;
 
@@ -65,6 +64,7 @@ function fakeExpertiseEntry(string $blueprintHandle, array $values, ?string $id 
     $entry->allows('blueprint')->andReturn($blueprint);
     $entry->allows('id')->andReturn($id);
     $entry->allows('value')->andReturnUsing(fn (string $handle): mixed => $values[$handle] ?? null);
+    $entry->allows('augmentedValue')->andReturnUsing(fn (string $handle): string => 'augmented '.$handle);
 
     return $entry;
 }
@@ -351,9 +351,7 @@ it('takes the short description from the field the toggle names', function (arra
 
 it('gives a section with its own image that image for the social tags', function (): void {
     $entry = fakeExpertiseEntry('clinical_expertise', ['clinical_providers' => ['p1'], 'clinical_providers_fpage_featured_image' => 'own.jpg']);
-    $asset = new Value('the asset');
-    $entry->allows('augmentedValue')->with('clinical_providers_fpage_featured_image')->andReturn($asset);
     $payload = requireSectionPayload((new ClinicalExpertiseSectionResolver)->resolve($entry, 'providers'), 'providers payload');
 
-    expect($payload['featured_image_16_9'])->toBe($asset);
+    expect($payload['featured_image_16_9'])->toBe('augmented clinical_providers_fpage_featured_image');
 });
