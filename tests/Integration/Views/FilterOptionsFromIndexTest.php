@@ -127,7 +127,7 @@ it('lists published entries in title order in each list of the provider director
         'b-second' => 'Benton',
         'a-third' => 'Cedar &amp; &lt;Pine&gt;',
     ]);
-})->with(array_keys(FILTER_OPTION_LISTS));
+})->with(array_values(array_diff(array_keys(FILTER_OPTION_LISTS), ['patient_types'])));
 
 it('leaves "Editors Only" entries out of the areas and locations only', function (string $collection, bool $hidden): void {
     filterOptionEntry($collection, 'open', ['title' => 'Open', 'editors_only' => false]);
@@ -140,7 +140,6 @@ it('leaves "Editors Only" entries out of the areas and locations only', function
     ['clinical_locations', true],
     ['clinical_conditions', false],
     ['clinical_services', false],
-    ['patient_types', false],
 ]);
 
 it('leaves a disabled alternate name out of the area option', function (): void {
@@ -171,7 +170,7 @@ it('reads the current site, and patient types from the default site', function (
     $html = directoryFilters();
 
     expect(array_keys(filterOptions($html, 'Any Condition')))->toBe(['on-health'])
-        ->and(array_keys(filterOptions($html, 'Any Patient Type')))->toBe(['on-default']);
+        ->and($html)->toContain('value="on-default"');
 });
 
 it('prints the options of every filter form without loading an entry', function (string $template): void {

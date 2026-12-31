@@ -76,6 +76,7 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 | `clinical_location_facets` | tag | For the locations list's filter column: counts per location type and region, the chosen values, the areas of expertise that have a listed location, and the chosen filters with the address that removes each. Takes `url`. |
 | `clinical_resource_filter:provider_name` | tag | Names the provider the clinical resources archive is filtered to, for the notice above the results. Empty when no provider is requested, the slug names nobody, or that person is unpublished. |
 | `clinical_resource_facets` | tag | For the resources list's filter column: each resource type with its count, the providers, locations, areas of expertise, conditions and treatments that a listed resource has, and the chosen filters with the address that removes each. Takes `url`. |
+| `clinical_provider_facets` | tag | For the provider list's filter form: the number beside each checkbox, the options no listed provider has, the letters last names start with, and the chosen filters with the address that removes each. |
 | `clinical_resource_facets:locations`, `clinical_resource_facets:expertise` | tag | The `slug` and `title` of the published locations or areas of expertise, in title order, for the archive's facets. |
 | `clinical_entry_options` | tag | The `slug`, `title` and `alternate_name` of one collection's entries, for a filter list, without loading them. Takes `from`, `site` and `hide_editors_only`. |
 | `location_opening:ahead`, `location_opening:booking_closed` | tag | Whether the location in scope is announced for a later date, and whether its booking details are hidden until then. |
@@ -99,9 +100,23 @@ A Provider Spotlight is public only while its featured provider has a public pro
 | `GET /api/v1/find-a-doc/providers` | The eligible providers. |
 | `GET /api/v1/find-a-doc/providers/{provider}` | One provider. `{provider}` is the `people` entry's ID, not its slug. |
 
-## Provider directory filters
+## Provider list
 
-The provider directory's filters include **New Patients**, with one choice, "Accepting new patients". It lists only the providers whose **Is the person accepting new patients?** answer is Yes. A provider whose answer is No, or who has no answer, is left out while the filter is set. With the filter not set, every provider is listed whatever the answer. The filter works only on a site whose filter script knows the `accepting_patients` key.
+The provider list (`/providers`) shows its filters beside the results, ten providers to a page, one row each: the portrait, the name, the clinical title, the short biography (or the first 30 words of the full one), a **Full Profile** button and the provider's locations. It filters on the server, and its address holds the choices, so a filtered list can be saved or shared.
+
+| Parameter | Filter | Values |
+| --- | --- | --- |
+| `q` | Search by name | Part of a name |
+| `alpha` | Last name starts with | A letter |
+| `primary_care` | Primary care | `yes` |
+| `accepting_patients` | New patients | `yes` |
+| `expertise`, `conditions`, `treatments`, `location` | The related entry | An entry slug |
+| `patient_types`, `gender`, `language`, `region` | Checkboxes, any of which may match | Slugs, `female`, `male` or `other`, and language codes |
+| `sort` | Sort by | `name-asc` (the default) or `name-desc`, by last name |
+
+Each checkbox shows how many providers it would list with the other filters as they are. An option that no listed provider has is left out of the lists. **Accepting new patients** lists only the providers whose **Is the person accepting new patients?** answer is Yes. Patient ratings are not shown.
+
+The list sends none of the site's provider directory analytics events, which come from a script that filtered the old list in the browser.
 
 ## Page builder blocks
 
@@ -119,7 +134,7 @@ The Locations block has the same **Layout** field (`Cards`, the default, or `Tab
 
 With **Enable reader filtering** on (off by default), the Locations block shows a **Location Type** and a **Region** menu above its cards, the two of the choices the locations archive offers. Choosing a value narrows the cards in the browser without reloading the page, only values a listed location carries are offered, and a message with a reset button shows when nothing matches. A child location that inherits its address is filtered by its parent's region. The filter can only narrow what is in the page, so the block then lists every location it selects instead of twelve a page, and it always renders cards: the **Layout** field shows only while filtering is off. The host supplies the `fadFilter` Alpine component, as it does for the Providers block. Without JavaScript the full list shows.
 
-The Area of Expertise list in the reader filtering of the Providers block, and in the provider directory's filters, shows an area's first alternate name in parentheses after its title, for example "Digestive Health (Gastroenterology)". The name is the first filled-in row of the area's **Alternate Names for This Area of Expertise** field. An area with none shows its title alone. Only these lists change: the area's own page title and heading stay as entered.
+The Area of Expertise list in the reader filtering of the Providers block, and in the provider list's filters, shows an area's first alternate name in parentheses after its title, for example "Digestive Health (Gastroenterology)". The name is the first filled-in row of the area's **Alternate Names for This Area of Expertise** field. An area with none shows its title alone. Only these lists change: the area's own page title and heading stay as entered.
 
 ## Location fields read by other add-ons
 
@@ -229,7 +244,7 @@ The name settings of the `uams_fad_settings` global rename a kind of item where 
 
 | Kind | Where it appears |
 | --- | --- |
-| `provider` | Related provider headings on location, area of expertise and resource pages; the provider directory's filter heading and count; area of expertise provider filters; the Providers block |
+| `provider` | Related provider headings on location, area of expertise and resource pages; the provider list's filter heading and count; area of expertise provider filters; the Providers block |
 | `location` | Related location headings; the profile's locations and primary location headings; location, location type and region menus' labels; area of expertise location filters; the Locations block |
 | `location_descendant` | The child locations heading on a location page |
 | `expertise` | Area of expertise headings, filter labels and the archive's default headline; the profile's areas list; the Areas of Expertise block |
