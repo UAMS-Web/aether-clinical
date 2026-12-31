@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore itemtitle (the `data-itemtitle` attribute, named by Find-a-Doc)
+
 use Illuminate\Http\UploadedFile;
 use Statamic\Assets\Asset;
 use Statamic\Assets\AssetContainer as AssetContainerInstance;
