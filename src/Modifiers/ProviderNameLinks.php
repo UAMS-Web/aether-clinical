@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+namespace UAMSWeb\Aether\Clinical\Modifiers;
+
+use Statamic\Contracts\Entries\Entry;
+use Statamic\Fields\Value;
+use Statamic\Modifiers\Modifier;
+
+/**
+ * Turns a list of provider `people` entries into `title` and `url` rows for a linked name list.
+ *
+ * The entry `title` is a Control Panel sorting name, which can hold a former or alternate name,
+ * so a public list prints the display name with clinical credentials instead. A person with no
+ * display name is left out rather than listed by their title.
+ */
+class ProviderNameLinks extends Modifier
+{
+    /**
+     * @param  mixed  $value  A list of people entries, as `clinical_provider_eligible` returns it
+     * @return list<array{title: string, url: mixed}>
+     */
+    public function index(mixed $value): array
+    {
+        $rows = [];
+
+        foreach (\is_iterable($value) ? $value : [] as $entry) {
+            if (! $entry instanceof Entry) {
+                continue;
+            }
+
+            $name = $this->displayName($entry);
+
+            if ($name !== '') {
+                $rows[] = ['title' => $name, 'url' => $entry->url()];
+            }
+        }
+
+        return $rows;
+    }
+
+    private function displayName(Entry $entry): string
+    {
+        // A computed value: `value()` reads it, `get()` does not
+        $name = $entry->value('display_name_full_with_clinical_credentials');
+
+        if ($name instanceof Value) {
+            $name = $name->value();
+        }
+
+        return \is_array($name) && \is_string($name['text'] ?? null) ? trim($name['text']) : '';
+    }
+}

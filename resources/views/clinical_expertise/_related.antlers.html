@@ -29,7 +29,9 @@
 {{ $listed_resources = clinical_resources | without_hidden_spotlights:newest }}
 {{ if eligible_providers || $listed_locations || $listed_areas || clinical_conditions || clinical_services || $listed_resources || ( related_news | length ) }}
 	<div class="aoe-related">
-		{{ partial:related_list :entries="eligible_providers" heading="{fad_name:provider fallback='Related Clinical Providers' format='Related [name]' setting='provider_fpage_title_expertise'}" jump_link="{fad_name:provider fallback='Providers' raw='true'}" section_class="aoe-related-section aoe-related-providers" heading_class="aoe-related-title" list_class="aoe-related-list" fad_intro="{fad_name:text setting='provider_fpage_intro_expertise'}" :fad_image="uams_fad_settings:provider_fpage_featured_image_expertise" }}
+		{{# By display name: the entry title is a sorting name. #}}
+		{{ $provider_links = eligible_providers | provider_name_links }}
+		{{ partial:related_list :entries="$provider_links" heading="{fad_name:provider fallback='Related Clinical Providers' format='Related [name]' setting='provider_fpage_title_expertise'}" jump_link="{fad_name:provider fallback='Providers' raw='true'}" section_class="aoe-related-section aoe-related-providers" heading_class="aoe-related-title" list_class="aoe-related-list" fad_intro="{fad_name:text setting='provider_fpage_intro_expertise'}" :fad_image="uams_fad_settings:provider_fpage_featured_image_expertise" }}
 
 		{{# `id="locations"` is the target of the default appointment band's "contacting a clinic directly" link (UAMS-Web/uams-statamic#1584). #}}
 		{{ partial:related_list :entries="$listed_locations" heading="{fad_name:location fallback='Related Clinical Locations' format='Related [name]' setting='location_fpage_title_expertise'}" jump_link="{fad_name:location fallback='Locations' raw='true'}" section_class="aoe-related-section aoe-related-locations" section_id="locations" heading_class="aoe-related-title" list_class="aoe-related-list" fad_intro="{fad_name:text setting='location_fpage_intro_expertise'}" :fad_image="uams_fad_settings:location_fpage_featured_image_expertise" }}
