@@ -370,3 +370,12 @@ php artisan press-ganey:map-identifiers --list=25
 ```
 
 A read-only report of how the identifiers Press Ganey holds for providers and locations match `people` and `clinical_locations` entries: counts, then named lists of entries Press Ganey does not hold, identifiers shared by more than one entry, malformed NPIs, identifiers Press Ganey holds more than once, and Press Ganey identifiers no entry holds. A provider matches on the `npi` field. A location matches on its `press_ganey_id` list (a repeater of IDs, like the Epic DEP IDs) against the `id` of the Press Ganey record, a record matching when it equals any value in the list, because Press Ganey holds no NPI for a location and only some records carry a `code`; a location with no `press_ganey_id` is not reported as unmatched, and a Press Ganey record with no `id` is counted. The command still tallies the `codeType` values Press Ganey holds. `--list` sets how many names each list shows (`0` shows none, `-1` shows all). It writes nothing to either side and prints no credential, token or request address. Run it where the `press_ganey` credential is set and the full `people` set is imported.
+
+```bash
+php artisan nppes:fill-specializations
+php artisan nppes:fill-specializations --write
+```
+
+Compares each provider's Clinical Specialization with the primary taxonomy code on their National Provider Identifier record in NPPES, the public registry. A provider here is a person with a stored `npi` to whom the field applies: clinical role and direct patient care are on, and they are not a resident or a fellow. The NPI is sent to the registry and nothing else is. Without `--write` nothing changes. With it, only an empty field is filled, with the entry for the primary code; a field that holds a value is never changed. A person with unpublished changes is not filled, because publishing those changes would replace what was written; publish or discard them and run the command again. Each save is printed as it happens.
+
+The report lists each provider under one heading: would fill (or filled), has unpublished changes, differs, no answer (no record, no primary code, the student code, a code that only groups others, or a code with no entry), lookup or save failed, and already right. The exit status is a failure when any provider could not be looked up or saved, and the run goes on to the rest.
