@@ -6,24 +6,24 @@ namespace UAMSWeb\Aether\Clinical\Computeds\Registration;
 
 use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
-use UAMSWeb\Aether\Campus\Contracts\ResolvesFacilityParking;
+use UAMSWeb\Aether\Clinical\Locations\LocationInheritedParkingService;
 
 /**
  * Registers the own-or-inherited parking computeds on the `clinical_locations` collection,
  * exposing each location's effective parking entity and its name, instructions, directions
- * and free/validated flags for templates and structured data.
+ * free/validated flags and map point for templates and structured data.
  *
  * `uams-web/aether-campus` registers the same handles on `points_of_interest` and leaves this
- * collection to the clinical add-on, which resolves them through the campus add-on's
- * {@see ResolvesFacilityParking} contract.
+ * collection to the clinical add-on, whose {@see LocationInheritedParkingService} follows a
+ * child location to its parent before asking the campus add-on.
  */
 final readonly class LocationsInheritedParkingComputedsRegistrar
 {
     /**
-     * @param  ResolvesFacilityParking  $parking  Resolves the own-or-inherited parking values.
+     * @param  LocationInheritedParkingService  $parking  Resolves the own-or-inherited parking values.
      */
     public function __construct(
-        private ResolvesFacilityParking $parking
+        private LocationInheritedParkingService $parking
     ) {}
 
     /**
@@ -42,6 +42,7 @@ final readonly class LocationsInheritedParkingComputedsRegistrar
             'resolved_directions_from_parking' => fn (Entry $entry, mixed $_stored): mixed => $parking->resolveDirectionsFromParking($entry),
             'resolved_parking_free' => fn (Entry $entry, mixed $_stored): ?bool => $parking->resolveParkingFree($entry),
             'resolved_parking_validated' => fn (Entry $entry, mixed $_stored): ?bool => $parking->resolveParkingValidated($entry),
+            'resolved_parking_map' => fn (Entry $entry, mixed $_stored): mixed => $parking->resolveParkingMap($entry),
         ];
 
         // Register every computed on the clinical locations
