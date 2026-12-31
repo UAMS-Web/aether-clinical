@@ -76,6 +76,7 @@ dataset('image templates', [
     'infographic' => ['clinical_resources/show', 'infographic', ['blueprint' => 'infographic']],
     'photo gallery' => ['clinical_locations/profile_overview', 'resolved_gallery_image', []],
     'wayfinding image' => ['clinical_locations/profile_details', 'interior_wayfinding_image', []],
+    'resource row' => ['clinical_resources/row', 'featured_image_16_9', []],
 ]);
 
 it('offers widths up to the stored one, never cropped', function (string $partial, string $field, array $context): void {
