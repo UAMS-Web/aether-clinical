@@ -8,6 +8,7 @@ use Illuminate\Support\Collection;
 use Statamic\Contracts\Assets\Asset;
 use Statamic\Entries\Entry;
 use Statamic\Fields\Value;
+use Statamic\Query\OrderedQueryBuilder;
 
 /**
  * Resolves the photo gallery a `clinical_locations` profile shows (UAMS-Web/uams-statamic#1578).
@@ -87,6 +88,9 @@ final readonly class LocationInheritedGalleryService
         // Augment through the field, so a one-file field and a many-file field both resolve
         $value = $owner->augmentedValue(self::GALLERY);
         $value = $value instanceof Value ? $value->value() : $value;
+
+        // A field holding several files augments to a query, not to the assets themselves
+        $value = $value instanceof OrderedQueryBuilder ? $value->get() : $value;
 
         // Normalize one asset, a collection or a list to a list of assets
         $items = match (true) {
