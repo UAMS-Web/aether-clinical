@@ -7,6 +7,7 @@ namespace UAMSWeb\Aether\Clinical\ClinicalExpertise;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Blueprint;
+use Statamic\Fields\Value;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use UAMSWeb\Aether\Clinical\Http\Controllers\EntrySectionController;
 use UAMSWeb\Aether\Clinical\Sections\SectionStrategy;
@@ -225,9 +226,14 @@ class ClinicalExpertiseSectionResolver implements SectionStrategy
             $values['excerpt'] = $excerpt;
         }
 
-        // The social image is read from the asset, which the stored path alone does not name
+        // The social image is read from the asset, which the stored path alone does not name. A
+        // path whose asset is gone leaves the area's own image in place
         if (! empty($entry->value($prefix.'_fpage_featured_image'))) {
-            $values['featured_image_16_9'] = $entry->augmentedValue($prefix.'_fpage_featured_image');
+            $image = $entry->augmentedValue($prefix.'_fpage_featured_image');
+
+            if ($image instanceof Value && $image->value() !== null) {
+                $values['featured_image_16_9'] = $image;
+            }
         }
 
         return $values;
