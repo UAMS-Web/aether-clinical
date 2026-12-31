@@ -39,11 +39,11 @@ afterEach(function (): void {
  * @param  mixed  $get  The query string.
  * @param  mixed  $blocks  The landing entry's blocks.
  */
-function renderLandingArchive(mixed $get, mixed $blocks): string
+function renderLandingArchive(mixed $get, mixed $blocks, string $url = '/resources'): string
 {
     return (string) Antlers::parse(
         '{{ partial:clinical_resources/index }}',
-        ['title' => 'Resources', 'get' => $get, 'page_builder' => $blocks, 'uams_fad_settings' => []],
+        ['title' => 'Resources', 'get' => $get, 'page_builder' => $blocks, 'current_url' => $url, 'uams_fad_settings' => []],
         true
     );
 }
@@ -76,6 +76,11 @@ it('leaves the blocks out of a filtered or later page', function (array $get): v
     'treatment' => [['treatment' => 'surgery']],
     'page 2' => [['page' => '2']],
 ]);
+
+it('leaves the blocks out of a later page addressed by path', function (): void {
+    expect(renderLandingArchive([], [['type' => 'probe', 'text' => 'Tiles']], '/resources/page/2'))->not->toContain('Tiles')
+        ->and(renderLandingArchive([], [['type' => 'probe', 'text' => 'Tiles']], '/resources'))->toContain('Tiles');
+});
 
 it('adds nothing for a landing entry with no blocks', function (): void {
     // The same output, spacing aside, as with the blocks left out by a filter
