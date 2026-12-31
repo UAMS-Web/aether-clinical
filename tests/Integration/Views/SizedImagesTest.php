@@ -8,6 +8,7 @@ use Statamic\Assets\AssetContainer as AssetContainerInstance;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\AssetContainer;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
+use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeUrlStandIn;
 
 /**
  * The clinical templates request images near the size they show them at
@@ -17,8 +18,10 @@ use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
  */
 beforeEach(function (): void {
     isolateStacheAndBlueprintsIn('sized-images');
+    app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartialsRendered');
     app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartials');
     app('statamic.modifiers')->put('sanitize', SanitizeStandIn::class);
+    app('statamic.modifiers')->put('sanitize_url', SanitizeUrlStandIn::class);
 
     config()->set('filesystems.disks.sized-images', ['driver' => 'local', 'root' => sys_get_temp_dir().'/aether-clinical-sized-images-'.getmypid(), 'url' => '/images']);
     $container = mustBe(AssetContainerInstance::class, AssetContainer::make('images'), 'the asset container');
