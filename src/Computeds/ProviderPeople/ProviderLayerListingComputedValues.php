@@ -78,26 +78,15 @@ class ProviderLayerListingComputedValues
     public function computeRegions(
         Entry $entry
     ): array {
-        // Get the location IDs from the entry
-        $locationIds = $entry->get(
-            'clinical_locations',
-            []
-        );
-
-        // Return early if the location IDs are empty
-        if (empty($locationIds)) {
-            return [];
-        }
-
-        // Keep the ids, a single stored one included
-        $locationIds = array_values(array_filter((array) $locationIds, is_string(...)));
+        // Get the location IDs from the entry, a single stored one included
+        $locationIds = array_filter((array) $entry->get('clinical_locations'), is_string(...));
 
         // Keep each location's answer, so providers who share one do not work it out again
         /** @var SpatieBlink $known */
         $known = Blink::store(self::LOCATION_REGIONS);
 
         // Load only the locations not yet answered
-        $unknown = array_values(array_filter($locationIds, static fn (string $id): bool => ! $known->has($id)));
+        $unknown = array_filter($locationIds, static fn (string $id): bool => ! $known->has($id));
         if ($unknown !== []) {
             $locations = $this->entries->whereInId($unknown);
 

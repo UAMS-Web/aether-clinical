@@ -136,6 +136,17 @@ it('works out a location once for all the providers there', function (): void {
         ->and($values->computeRegions(listingEntry('two', ['clinical_locations' => ['loc-b', 'loc-a']])))->toBe(['northwest', 'central']);
 });
 
+it('reads a single stored id, and passes over what is not an id', function (mixed $stored): void {
+    $entries = Mockery::mock(StacheEntryRepository::class);
+    $entries->shouldReceive('whereInId')->once()
+        ->andReturn(EntryCollection::make([listingEntry('loc-a', ['regions' => 'central'])]));
+
+    expect(listingValues($entries)->computeRegions(listingEntry('one', ['clinical_locations' => $stored])))->toBe(['central']);
+})->with([
+    'a single id' => ['loc-a'],
+    'a blank row among ids' => [[null, 'loc-a']],
+]);
+
 it('forgets the kept regions when an entry is saved, moved or deleted', function (): void {
     isolateStacheAndBlueprintsIn('location-regions');
     $collection = mustBe(CollectionInstance::class, Collection::make('clinical_locations'), 'a collection');
