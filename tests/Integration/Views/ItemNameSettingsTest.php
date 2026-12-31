@@ -74,7 +74,7 @@ it('prints the names on a real template', function (): void {
 it('leaves no placeholder in the fallback of a provider with no short name', function (): void {
     $text = renderFadName("{{ fad_name:location fallback='Where [Provider Short Name] Practices' }}", [], ['display_name_short_with_prefix' => ['text' => '']]);
 
-    expect($text)->toBe('Where  Practices');
+    expect($text)->toBe('Where Practices');
 });
 
 it('fills the short name from a group value, as a provider page holds it', function (mixed $value): void {
