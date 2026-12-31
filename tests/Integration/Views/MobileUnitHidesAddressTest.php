@@ -79,13 +79,13 @@ it('prints the address section for a location, and not for a mobile unit', funct
     $fragment = mobileUnitViewFragment('clinical_locations/_profile_details', '{{ if ! is_mobile_unit && (resolved_street_address', '{{# Serves');
 
     expect(renderMobileUnitSource($fragment, mobileUnitAddressData(false)))
-        ->toContain('location-address')
+        ->toContain('>Address</h2>')
         ->toContain('4301 Example St.')
         ->and(renderMobileUnitSource($fragment, mobileUnitAddressData(true)))->toBe('');
 });
 
 it('draws the map pin for a location, and not for a mobile unit', function (): void {
-    $source = mobileUnitViewSource('clinical_locations/show');
+    $source = mobileUnitViewSource('clinical_locations/_profile_details');
 
     // The map section is gated on the flag beside the pin
     expect($source)->toContain('{{ if resolved_map && ! is_mobile_unit }}');

@@ -47,7 +47,7 @@ function contactSection(array $location): string
         'fax' => null,
         ...$location,
     ], true);
-    $found = preg_match('/<section class="location-contact">.*?<\/section>/s', $html, $section);
+    $found = preg_match('/<h2>Contact Information<\/h2>.*?<\/dl>/s', $html, $section);
 
     return $found === 1 ? (string) preg_replace(['/\s+/', '/> </'], [' ', '><'], $section[0]) : '';
 }
@@ -73,16 +73,16 @@ function additionalNumbers(array $rows): mixed
 
 it('names the patients of each appointment number when the two differ', function (): void {
     expect(contactSection(['phone_appointment_new' => '+15015550111', 'phone_appointment_return' => '+15015550122']))
-        ->toContain('<dt class="location-contact-label">Appointments</dt>'
-            .'<dd><a href="tel:+15015550111">501-555-0111</a><br><span class="location-contact-note">New Patients</span></dd>'
-            .'<dd><a href="tel:+15015550122">501-555-0122</a><br><span class="location-contact-note">Returning Patients</span></dd>');
+        ->toContain('<dt>Appointments</dt>'
+            .'<dd><a href="tel:+15015550111" class="icon-phone" data-categorytitle="Telephone Number" data-typetitle="Appointment Phone Number for New and Returning Patients">501-555-0111</a><br><span class="subtitle">New Patients</span></dd>'
+            .'<dd><a href="tel:+15015550122" class="icon-phone" data-categorytitle="Telephone Number" data-typetitle="Appointment Phone Number for Returning Patients">501-555-0122</a><br><span class="subtitle">Returning Patients</span></dd>');
 });
 
 it('shows one appointment number, without a note, when there is no other', function (array $location): void {
     /** @var array<string, mixed> $location */
     expect(contactSection($location))
-        ->toContain('<dt class="location-contact-label">Appointments</dt><dd><a href="tel:+15015550111">501-555-0111</a></dd></dl>')
-        ->not->toContain('location-contact-note');
+        ->toContain('<dt>Appointments</dt><dd><a href="tel:+15015550111" class="icon-phone" data-categorytitle="Telephone Number" data-typetitle="Appointment Phone Number for New and Returning Patients">501-555-0111</a></dd></dl>')
+        ->not->toContain('class="subtitle"');
 })->with([
     'no returning-patient number' => [['phone_appointment_new' => '+15015550111']],
     'the same number' => [['phone_appointment_new' => '+15015550111', 'phone_appointment_return' => '+15015550111']],
@@ -92,7 +92,7 @@ it('shows one appointment number, without a note, when there is no other', funct
 
 it('shows a returning-patient number that stands alone, once and named', function (): void {
     expect(contactSection(['phone_appointment_return' => '+15015550122']))
-        ->toContain('<dt class="location-contact-label">Appointments</dt><dd><a href="tel:+15015550122">501-555-0122</a><br><span class="location-contact-note">Returning Patients</span></dd></dl>')
+        ->toContain('<dt>Appointments</dt><dd><a href="tel:+15015550122" class="icon-phone" data-categorytitle="Telephone Number" data-typetitle="Appointment Phone Number for Returning Patients">501-555-0122</a><br><span class="subtitle">Returning Patients</span></dd></dl>')
         ->not->toContain('New Patients');
 });
 
@@ -123,10 +123,10 @@ it('lists each enabled additional number under its own label, after the fax', fu
         ]),
     ]);
 
-    expect($html)->toEndWith('<dt class="location-contact-label">Records Fax</dt><dd>501-555-0100</dd>'
-        .'<dt class="location-contact-label">Referral &lt;Fax&gt;</dt><dd><a href="tel:+15015550144">501-555-0144</a></dd>'
-        .'<dt class="location-contact-label">Nurse Line</dt><dd><a href="tel:+15015550166">501-555-0166</a><br><span class="location-contact-note">After 5 p.m.</span></dd>'
-        .'</dl></section>');
+    expect($html)->toEndWith('<dt>Records Fax</dt><dd>501-555-0100</dd>'
+        .'<dt>Referral &lt;Fax&gt;</dt><dd><a href="tel:+15015550144" data-typetitle="Additional Phone Number: Referral ">501-555-0144</a></dd>'
+        .'<dt>Nurse Line</dt><dd><a href="tel:+15015550166" data-typetitle="Additional Phone Number: Nurse Line">501-555-0166</a><br><span class="subtitle">After 5 p.m.</span></dd>'
+        .'</dl>');
 });
 
 it('shows an additional number alone, and never the general number in place of a missing one', function (): void {

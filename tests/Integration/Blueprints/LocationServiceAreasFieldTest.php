@@ -101,7 +101,7 @@ function renderServesSection(array $data): string
 
     // Cut the section out by its landmark comments, so the test needs no other tag the partial calls
     $start = strpos($source, '{{ if service_areas }}');
-    $end = strpos($source, '{{# Parking and directions');
+    $end = strpos($source, '{{# Contact information');
 
     expect($start)->not->toBeFalse()->and($end)->not->toBeFalse();
 
@@ -119,7 +119,7 @@ it('renders the service areas in the order entered, escaping each and never prin
     $second = strpos($html, 'Conway');
 
     expect($html)
-        ->toContain('<h2 data-jump-link="Serves">Serves</h2>')
+        ->toContain('<h2 id="service-areas">Serves</h2>')
         ->toContain('<li>Pulaski County</li>')
         ->toContain('<li>Conway</li>')
         ->not->toContain('<b>72201</b>')

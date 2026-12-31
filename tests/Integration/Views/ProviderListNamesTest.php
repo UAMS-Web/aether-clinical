@@ -60,6 +60,12 @@ it('turns providers into rows named by their display name, leaving out one with 
         ->and(app(ProviderNameLinks::class)->index(null))->toBe([]);
 });
 
+it('returns the entries of the people it would name, for a list of cards', function (): void {
+    $named = listedProvider('Leonard McCoy, M.D.');
+
+    expect(app(ProviderNameLinks::class)->index([$named, listedProvider(null)], ['entries']))->toBe([$named]);
+});
+
 it('lists the eligible providers by display name on the area page', function (): void {
     $source = (string) file_get_contents(servedResourcePath('views/clinical_expertise/_related.antlers.html'));
     $start = (int) strpos($source, '{{ $provider_links =');

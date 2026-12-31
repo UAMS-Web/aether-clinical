@@ -53,7 +53,6 @@ function locationProviders(int $count): array
     for ($i = $count; $i >= 1; $i--) {
         $providers[] = locationProviderEntry('people', sprintf('p%02d', $i), [
             'title' => sprintf('Person %02d', $i),
-            'display_name_full_with_clinical_credentials' => ['text' => "Name {$i}"],
             'clinical_specializations' => $i % 5 === 0 ? ['nurse', 'retired'] : ['surgeon'],
         ]);
     }
@@ -134,10 +133,8 @@ it('ignores a title that no listed provider has', function (mixed $title): void 
     ]);
 })->with(['unused', 'retired', '"><script>', '', [['x' => ['nurse']]]]);
 
-it('leaves out a person with no display name and anything that is not an entry', function (): void {
-    $nameless = locationProviderEntry('people', 'nameless', ['title' => 'Person 00']);
-
-    expect(locationProvidersPage([$nameless, 'stray', ...locationProviders(12)]))->toMatchArray([
+it('leaves out anything that is not an entry', function (): void {
+    expect(locationProvidersPage(['stray', ...locationProviders(12)]))->toMatchArray([
         'state' => '1-12 of 12, page 1 of 1',
         'titles' => '',
     ]);

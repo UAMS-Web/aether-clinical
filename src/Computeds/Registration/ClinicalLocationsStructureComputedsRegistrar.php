@@ -30,7 +30,7 @@ final class ClinicalLocationsStructureComputedsRegistrar
     public const string MOBILE_UNIT_TERM = 'mobile-unit';
 
     /**
-     * Register the parent-location name and URL computeds and the mobile-unit flag on `clinical_locations`.
+     * Register the parent-location name, URL and article computeds and the mobile-unit flag on `clinical_locations`.
      */
     public function register(): void
     {
@@ -52,6 +52,14 @@ final class ClinicalLocationsStructureComputedsRegistrar
 
                 return is_string($url) ? $url : null;
             }
+        );
+
+        // Whether "the" goes before the parent's name in a phrase, as the parent's own `prepend_the` says
+        // (UAMS-Web/aether-clinical#486).
+        Collection::computed(
+            'clinical_locations',
+            'parent_location_prepend_the',
+            static fn (Entry $entry, mixed $_stored): bool => self::parentEntry($entry)?->get('prepend_the') === true
         );
 
         // Whether the location carries the `mobile-unit` term, which hides its address, map pin and

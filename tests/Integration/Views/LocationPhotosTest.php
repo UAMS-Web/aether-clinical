@@ -21,24 +21,55 @@ beforeEach(function (): void {
     app('statamic.modifiers')->put('sanitize_url', SanitizeUrlStandIn::class);
 });
 
-it('shows the wayfinding photo first, then the gallery, and no block without either', function (array $wayfinding, array $gallery, array $expected): void {
+/**
+ * The photo column of a location with these photos.
+ *
+ * @param  list<string>  $wayfinding
+ * @param  list<string>  $gallery
+ */
+function locationPhotos(array $wayfinding, array $gallery): string
+{
+    $photo = static fn (string $name): array => ['url' => "/images/{$name}.svg", 'extension' => 'svg', 'alt' => "Photo {$name}"];
+
+    return (string) Antlers::parse('{{ partial:clinical_locations/photos }}', [
+        'resolved_wayfinding_image' => $wayfinding === [] ? null : array_map($photo, $wayfinding),
+        'resolved_gallery_image' => $gallery === [] ? null : array_map($photo, $gallery),
+    ], true);
+}
+
+it('shows several photos as a carousel, the wayfinding photo first', function (array $wayfinding, array $gallery, array $expected): void {
     /** @var list<string> $wayfinding */
     /** @var list<string> $gallery */
-    $photo = static fn (string $name): array => ['url' => "/images/{$name}.svg", 'extension' => 'svg', 'alt' => "Photo {$name}"];
-    $html = (string) Antlers::parse('{{ partial:clinical_locations/profile_overview }}', [
-        'title' => 'Downtown Clinic',
-        'resolved_wayfinding_image' => array_map($photo, $wayfinding),
-        'resolved_gallery_image' => array_map($photo, $gallery),
-    ], true);
+    /** @var list<string> $expected */
+    $html = locationPhotos($wayfinding, $gallery);
 
-    preg_match_all('/<li class="location-gallery-item">\s*<img src="\/images\/(\w+)\.svg" alt="Photo (\w+)"/', $html, $shown);
+    preg_match_all('/<div class="carousel-item( active)?">\s*(?:<picture>)?\s*<img src="\/images\/(\w+)\.svg" alt="Photo (\w+)"/', $html, $slides);
+    preg_match_all('/data-slide-to="(\d)"/', $html, $positions);
 
-    expect($shown[1])->toBe($expected)
-        ->and($shown[2])->toBe($expected)
-        ->and(substr_count($html, '<section class="location-gallery"'))->toBe($expected === [] ? 0 : 1);
+    expect($slides[2])->toBe($expected)
+        ->and($slides[3])->toBe($expected)
+        ->and($slides[1])->toBe(array_pad([' active'], count($expected), ''))
+        ->and($positions[1])->toBe(array_map(strval(...), array_keys($expected)))
+        ->and($html)->toContain('id="location-info-carousel"')
+        ->not->toContain('single-image');
 })->with([
-    'the wayfinding photo alone' => [['road'], [], ['road']],
     'both' => [['road'], ['lobby', 'desk'], ['road', 'lobby', 'desk']],
-    'the gallery alone' => [[], ['lobby'], ['lobby']],
-    'neither' => [[], [], []],
+    'a gallery alone' => [[], ['lobby', 'desk'], ['lobby', 'desk']],
 ]);
+
+it('shows one photo alone, without a carousel', function (array $wayfinding, array $gallery): void {
+    /** @var list<string> $wayfinding */
+    /** @var list<string> $gallery */
+    $html = locationPhotos($wayfinding, $gallery);
+
+    expect($html)->toMatch('/<img src="\/images\/road\.svg" alt="Photo road" class="single-image"/')
+        ->not->toContain('carousel')
+        ->and(substr_count($html, '<img'))->toBe(1);
+})->with([
+    'the wayfinding photo' => [['road'], []],
+    'a gallery photo' => [[], ['road']],
+]);
+
+it('shows no photo column without a photo', function (): void {
+    expect(trim(locationPhotos([], [])))->toBe('');
+});

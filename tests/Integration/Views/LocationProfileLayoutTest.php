@@ -10,6 +10,7 @@ use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Taxonomy;
+use Statamic\Fields\LabeledValue;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\FormatPhoneStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\JumpLinksStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
@@ -54,7 +55,7 @@ beforeEach(function (): void {
  */
 function locationProfile(array $context, string $partial = 'show'): string
 {
-    $html = (string) Antlers::parse("{{ partial:clinical_locations/{$partial} }}", ['title' => 'Heart Clinic', 'url' => '/location/heart', ...$context], true);
+    $html = (string) Antlers::parse("{{ partial:clinical_locations/{$partial} }}", ['title' => 'Heart Clinic', 'collection' => 'clinical_locations', 'url' => '/location/heart', ...$context], true);
 
     return (string) preg_replace('/\s+/', ' ', $html);
 }
@@ -100,12 +101,20 @@ it('puts the address, contact information and hours before the photos and About,
         'telemed_query' => true,
     ]);
 
-    preg_match_all('/class="(location-(?:address|website|contact|hours|after-hours|gallery|about|parking|appointment-info|telemedicine))[ "]/', $html, $sections);
+    preg_match_all('/<h2\b[^>]*>(?:<span class="title">)?([^<]+)/', $html, $headings);
 
-    expect($sections[1])->toBe([
-        'location-address', 'location-website', 'location-contact', 'location-hours', 'location-after-hours',
-        'location-gallery', 'location-about', 'location-parking', 'location-appointment-info', 'location-telemedicine',
-    ]);
+    expect($headings[1])->toBe([
+        'Address', 'Contact Information', 'Hours Vary', 'After Hours',
+        'About Heart Clinic', 'Parking Information', 'Appointment Information', 'Telemedicine Information',
+    ])
+        // The photos are beside the header text, before everything below the header
+        ->and(strpos($html, 'class="single-image"'))->toBeGreaterThan((int) strpos($html, 'After Hours'))
+        ->toBeLessThan((int) strpos($html, 'About Heart Clinic'));
+});
+
+it('prints its own main heading, once, and asks the site for none', function (): void {
+    expect(substr_count(locationProfile([]), '<h1'))->toBe(1)
+        ->and(locationProfile([]))->toContain('<h1 class="page-title">Heart Clinic');
 });
 
 it('shows areas of expertise and clinical resources as cards under their headings', function (): void {
@@ -114,9 +123,17 @@ it('shows areas of expertise and clinical resources as cards under their heading
         'clinical_resources' => [['title' => 'Heart Tips', 'url' => '/resource/tips']],
     ]);
 
-    expect($html)->toMatch('/<section [^>]*id="expertise"[^>]*> <h2 [^>]*data-jump-link="Areas of Expertise">Areas of Expertise<\/h2>.*?<article class="card expertise-card.*?<h3 class="card-title h5"><a href="\/expertise\/cardiology" itemprop="name">Cardiology<\/a><\/h3>/')
-        ->toMatch('/<section [^>]*id="related-resources"[^>]*> <h2 [^>]*data-jump-link="Resources">Clinical Resources<\/h2>.*?<div class="card-list">.*?Heart Tips/');
+    expect($html)->toMatch('/<section [^>]*id="expertise"[^>]*>.*?<h2 [^>]*data-jump-link="Areas of Expertise"><span class="title">Areas of Expertise Represented at Heart Clinic<\/span><\/h2>.*?<article class="card expertise-card.*?<h3 class="card-title h5"><a href="\/expertise\/cardiology" itemprop="name">Cardiology<\/a><\/h3>/')
+        ->toMatch('/<section [^>]*id="related-resources"[^>]*>.*?<h2 [^>]*data-jump-link="Resources"><span class="title">Resources Related to Heart Clinic<\/span><\/h2>.*?<div class="card-list">.*?Heart Tips/');
 });
+
+it('prints each list of cards in the section element of the WordPress page', function (string $id, array $context): void {
+    /** @var array<string, mixed> $context */
+    expect(locationProfile($context))->toMatch('/<section class="uams-module [^"]*bg-auto" id="'.$id.'"/');
+})->with([
+    'areas of expertise' => ['expertise', ['expertise' => [['title' => 'Cardiology']]]],
+    'clinical resources' => ['related-resources', ['clinical_resources' => [['title' => 'Heart Tips']]]],
+]);
 
 it('takes nothing from the location for a card whose entry has no value of its own', function (): void {
     $html = locationProfile([
@@ -143,7 +160,7 @@ it('shows no related block, heading or card without related items', function ():
 it('shows a short provider list as cards with no filter or pager', function (): void {
     $html = locationProfile(['eligible_providers' => profileProviders(2)], 'providers');
 
-    expect($html)->toContain('<h2 id="location-providers-title" data-jump-link="Providers">Providers at This Location</h2>')
+    expect($html)->toContain('<h2 class="module-title" id="location-providers-title" data-jump-link="Providers"><span class="title">Providers at Heart Clinic</span></h2>')
         ->toMatch('/<div class="card provider-card">.*<span class="name">Name 1, M\.D\.<\/span> <span class="subtitle">Surgeon &lt;i&gt;<\/span>.*Name 2, M\.D\./')
         ->not->toContain('Person 0')
         ->not->toContain('<form')
@@ -170,4 +187,55 @@ it('filters and pages a long provider list', function (): void {
         ->toContain('href="/location/heart?provider_title=surgeon#providers" rel="prev"')
         ->toContain('<a href="/location/heart#providers" class="btn btn-outline-primary">Reset</a>')
         ->not->toContain('rel="next"');
+});
+
+it('lists conditions and treatments in title order, without the Editors Only ones', function (): void {
+    $html = locationProfile([
+        'prepend_the' => true,
+        'implied_conditions' => [['title' => 'Vertigo <b>'], ['title' => 'Asthma'], ['title' => 'Drafted', 'editors_only' => true]],
+        'implied_services' => [['title' => 'Vaccines', 'url' => '/treatment/vaccines']],
+    ]);
+
+    expect($html)->toMatch('/<section class="uams-module conditions-treatments bg-auto" id="conditions".*?Asthma.*?Vertigo &lt;b&gt;.*?<section class="uams-module conditions-treatments bg-auto" id="treatments".*?href="\/treatment\/vaccines"/')
+        ->toContain('Conditions Diagnosed or Treated at the Heart Clinic</span>')
+        ->not->toContain('Drafted');
+});
+
+it('shows no conditions or treatments section without one to list', function (): void {
+    expect(locationProfile(['implied_conditions' => [['title' => 'Drafted', 'editors_only' => true]], 'implied_services' => []]))
+        ->not->toContain('conditions-treatments');
+});
+
+it('names the parent under the main heading, with "the" when the parent takes it', function (bool $takesThe, string $expected): void {
+    expect(locationProfile([
+        'parent_location_name' => 'Heart Center',
+        'parent_location_url' => '/location/heart-center',
+        'parent_location_prepend_the' => $takesThe,
+    ]))->toContain('<span class="subtitle"><span class="sr-only">(</span>Part of '.$expected.'<a href="/location/heart-center">Heart Center</a><span class="sr-only">)</span></span>');
+})->with(['with it' => [true, 'the '], 'without it' => [false, '']]);
+
+it('puts "the" before its name in every heading when the button group says so', function (bool $answer, string $name): void {
+    // A button group gives its answer as a labeled value, not as a boolean
+    $html = locationProfile([
+        'prepend_the' => new LabeledValue($answer, $answer ? 'Yes' : 'No'),
+        'about' => '<p>About us.</p>',
+        'expertise' => [['title' => 'Cardiology']],
+        'implied_conditions' => [['title' => 'Asthma']],
+    ]);
+
+    expect($html)->toContain("About {$name}</span>")
+        ->toContain("Areas of Expertise Represented at {$name}</span>")
+        ->toContain("Conditions Diagnosed or Treated at {$name}</span>");
+})->with(['Yes' => [true, 'the Heart Clinic'], 'No' => [false, 'Heart Clinic']]);
+
+it('escapes the label of the website button, and names it without one', function (): void {
+    expect(locationProfile(['external_website_url' => 'https://example.com', 'external_website_label' => 'Our <b>site</b>']))
+        ->toContain('data-categorytitle="External Link">Our &lt;b&gt;site&lt;/b&gt; <span')
+        ->and(locationProfile(['external_website_url' => 'https://example.com']))->toContain('>Visit website <span');
+});
+
+it('escapes the two plain text fields of About', function (): void {
+    expect(locationProfile(['short_desc' => 'Short <i>one</i>', 'intro' => 'Lead <i>two</i>', 'about' => '<p>About us.</p>']))
+        ->toContain('Short &lt;i&gt;one&lt;/i&gt;')
+        ->toContain('Lead &lt;i&gt;two&lt;/i&gt;');
 });

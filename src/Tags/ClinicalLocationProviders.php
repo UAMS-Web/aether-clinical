@@ -9,7 +9,6 @@ use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Tags\Tags;
 use UAMSWeb\Aether\Clinical\Locations\LocationListFilter;
 use UAMSWeb\Aether\Clinical\Modifiers\ClinicalTitlesCarried;
-use UAMSWeb\Aether\Clinical\Modifiers\ProviderNameLinks;
 use UAMSWeb\Aether\Clinical\Modifiers\WithoutEditorsOnly;
 
 /**
@@ -23,7 +22,7 @@ use UAMSWeb\Aether\Clinical\Modifiers\WithoutEditorsOnly;
  * {{ clinical_location_providers :providers="eligible_providers" :url="url" }} ... {{ /clinical_location_providers }}
  * ```
  *
- * `providers` is a list of eligible `people` entries and `url` the profile's address. The chosen
+ * `providers` is a list of the `people` entries to show and `url` the profile's address. The chosen
  * title and the page come from the query string, as `provider_title` and `provider_page`.
  */
 final class ClinicalLocationProviders extends Tags
@@ -85,17 +84,15 @@ final class ClinicalLocationProviders extends Tags
     }
 
     /**
-     * The providers that have a display name, in title order.
+     * The providers in title order.
      *
      * @return list<Entry>
      */
     private function providers(): array
     {
-        $names = new ProviderNameLinks;
-
         return \array_values(\array_filter(
             (new WithoutEditorsOnly)->index($this->params->get('providers'), ['title'], []),
-            static fn (mixed $provider): bool => $provider instanceof Entry && $names->index([$provider]) !== []
+            static fn (mixed $provider): bool => $provider instanceof Entry
         ));
     }
 

@@ -6,6 +6,7 @@ namespace UAMSWeb\Aether\Clinical\Tags;
 
 use ArrayAccess;
 use Statamic\Entries\Collection;
+use Statamic\Fields\LabeledValue;
 use Statamic\Fields\Value;
 use Statamic\Tags\Tags;
 use Stringable;
@@ -96,7 +97,8 @@ final class FadName extends Tags
         ][$this->collectionHandle()] ?? null;
 
         if ($title !== '' && $placeholder !== null) {
-            $values[$placeholder] = $title;
+            // A location says whether its name takes "the" in a phrase
+            $values[$placeholder] = ($placeholder === '[the Location Title]' && $this->takesThe() ? 'the ' : '').$title;
         }
 
         if ($person !== '') {
@@ -107,6 +109,21 @@ final class FadName extends Tags
         }
 
         return strtr($text, $values);
+    }
+
+    /**
+     * Whether the location being rendered asks for "the" before its name.
+     */
+    private function takesThe(): bool
+    {
+        $prepend = $this->context->value('prepend_the');
+
+        if ($prepend instanceof Value) {
+            $prepend = $prepend->value();
+        }
+
+        // The field is a button group, which gives its answer with a label
+        return ($prepend instanceof LabeledValue ? $prepend->value() : $prepend) === true;
     }
 
     /**

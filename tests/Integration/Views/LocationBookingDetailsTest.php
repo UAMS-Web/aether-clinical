@@ -96,11 +96,11 @@ it('shows no appointment number or setting-up text, and calls the general number
 it('shows a shared number once, as Information', function (): void {
     $views = renderBookingViews(unopenedLocation(['shared_phone_number' => true, 'shared_phone' => '+18705550199']));
 
-    foreach (['profile', 'table'] as $view) {
-        expect(substr_count($views[$view], 'href="tel:+18705550199"'))->toBe(1, $view);
-    }
+    // On the profile, once under Contact Information and once on the Call button
+    expect(substr_count($views['profile'], 'href="tel:+18705550199"'))->toBe(2)
+        ->and(substr_count($views['table'], 'href="tel:+18705550199"'))->toBe(1);
 
-    expect($views['profile'])->toContain('>Information<')
+    expect($views['profile'])->toContain('>General Information<')
         ->not->toContain('>Appointments<')
         ->and($views['table'])->toContain('<td></td>');
 });
@@ -127,10 +127,10 @@ it('shows the setting-up text whatever the two appointment questions say, and no
     /** @var array<string, mixed> $answers */
     $open = unopenedLocation(['opening_query' => false, ...$answers]);
 
-    expect(renderBookingViews($open)['profile'])->toContain('<h2 data-jump-link="">Appointment Information</h2> <div class="location-appointment-setup">Ring us to set up a visit.</div>')
-        ->and(renderBookingViews([...$open, 'setting_up_appointment_info' => null])['profile'])->not->toContain('location-appointment-setup')
+    expect(renderBookingViews($open)['profile'])->toContain('<h2 class="module-title" data-jump-link="Appointment Information"><span class="title">Appointment Information</span></h2> <div class="module-body"> Ring us to set up a visit.')
+        ->and(renderBookingViews([...$open, 'setting_up_appointment_info' => null])['profile'])->not->toContain('Ring us to set up a visit.')
         ->not->toContain('id="appointment-info"')
-        ->and(renderBookingViews(unopenedLocation($answers))['profile'])->not->toContain('location-appointment-setup');
+        ->and(renderBookingViews(unopenedLocation($answers))['profile'])->not->toContain('Ring us to set up a visit.');
 })->with([
     'never answered' => [['appointments_required_query' => null, 'appointments_schedule_query' => null]],
     'both No' => [['appointments_required_query' => false, 'appointments_schedule_query' => false]],

@@ -72,7 +72,8 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 
 | Handle | Kind | What it does |
 | --- | --- | --- |
-| `location_regular_hours` | tag | Renders a location's regular hours, merging runs of consecutive days with identical copy into one row. Where two rules name the same day, the later rule wins. It prints nothing when no day resolves. |
+| `location_regular_hours` | tag | Renders a location's regular hours, merging runs of consecutive days with identical copy into one row. Where two rules name the same day, the later rule wins. It prints nothing when no day resolves. Takes `regular_hours`, and `typical` for the heading "Typical Hours" in place of "Hours". |
+| `location_regular_hours:always_open` | tag | Whether every day of the week is open around the clock. Takes `regular_hours`. |
 | `location_modified_hours_notice` | tag | Renders the notice for active modified hours, including closures from the Find a Doc Settings global. Takes `special_hours`. |
 | `location_modified_hours_notice:card` | tag | The sentence a location card shows for a temporary change of the location's own hours that has started or starts within 30 days, or nothing. Takes `special_hours`. |
 | `clinical_location_facets` | tag | For the locations list's filter column: counts per location type and region, the chosen values, the areas of expertise that have a listed location, and the chosen filters with the address that removes each. Takes `url`. |
@@ -88,7 +89,7 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 | `ap_style_time` | modifier | Formats a time in AP style. |
 | `clinical_provider_eligible` | modifier | Filters a list of `people` entries to those eligible for a clinical profile, currently searchable, and not marked "Editors Only". |
 | `without_editors_only` | modifier | Filters a list of related entries to those not marked "Editors Only". |
-| `provider_name_links` | modifier | Turns eligible providers into the rows of a linked name list, named by display name with clinical credentials. The provider list on an area of expertise page uses it, and a location page counts its providers with it, so the sorting title of a `people` entry is not shown. A person with no display name is left out. |
+| `provider_name_links` | modifier | Turns eligible providers into the rows of a linked name list, named by display name with clinical credentials. The provider list on an area of expertise page uses it, and a location page counts its providers with it, so the sorting title of a `people` entry is not shown. A person with no display name is left out. `provider_name_links:entries` returns the entries of those people instead. |
 | `without_hidden_spotlights` | modifier | Filters a list of clinical resources to those that are not the Provider Spotlight of a provider without a public profile page. `without_hidden_spotlights:newest` also puts the list newest first. |
 | `hide_editors_only_spotlights` | query scope | Names in a collection tag's `query_scope` to leave those spotlights out of a resource listing. The add-on also appends it to `aether-search.always_scope`, so search results and suggestions leave them out. |
 | `clinical_titles_carried` | modifier | The distinct `clinical_specializations` entry ids a list of providers carries, in first-seen order. |
@@ -189,7 +190,7 @@ A provider profile and a location profile each show one row of the main actions 
 | Make an Appointment | not shown | jumps to the first appointment section, when the provider is eligible for appointments and [a listed location takes bookings](#locations-that-have-not-opened-yet) |
 | Call | the location's number: `shared_phone` when the shared number is on, then `phone_appointment_new`, then `phone`; `phone_appointment_new` is skipped while the location [is not open and not accepting appointments](#locations-that-have-not-opened-yet) | the same number from the provider's first listed location that is not "Editors Only" |
 | Get Directions | the location's stored coordinates, or its resolved address when it has none | the same location's |
-| Parking Instructions | when the page has a Parking and Directions section | not shown |
+| Parking Instructions | when the page has a Parking Information section | not shown |
 
 A mobile unit has no Get Directions action. On a location profile the row replaces the Get Directions and Parking Instructions buttons that sat below the map. On a provider profile it sits above the primary location and the appointment section, neither of which it replaces. Each action's accessible name starts with its visible text and names the provider or the location.
 
@@ -240,11 +241,19 @@ A request loads the resources on its page and the entries their rows name. The f
 
 ## Location profile layout
 
-A location's profile runs in this order: the notices (restricted access, alert, closing, opening), the address, the website link, the contact information, the hours, the photos, the About section, parking, appointments, prescriptions, telemedicine, interior wayfinding, the clinics within the location, and the related items. A section with nothing to show is left out.
+The page follows the WordPress location page: the same sections, elements and classes, edge to edge. It runs in this order:
 
-The photos are the location's wayfinding photo (`wayfinding_image`) and then its gallery (`gallery_image`). A child location shows its parent's, unless it overrides its parent's images and that one field.
+1. The header: the name, the parent location, the closing and opening notices, restricted access, the address, the action buttons, the website link, the places a mobile unit serves, the contact information, the modified hours, the hours and the after-hours text. The photos are beside it.
+2. The jump links and the location alert.
+3. Closing Information, Opening Information, About, Prescription Information, Schedule, the map, Parking Information, Appointment Information, what follows an appointment, Telemedicine Information and interior wayfinding.
+4. Providers, conditions, treatments, areas of expertise, the clinics within the location, clinical resources, related locations and related news.
+5. The patient portal.
 
-Providers, areas of expertise and clinical resources show as cards; related locations, conditions, treatments and news are lists of linked names. The provider cards are in order of last name. A location with more than 12 providers shows 12 to a page with a clinical title menu above them. The server answers both, through two query parameters of the profile's address:
+A section with nothing to show is left out. When the location's `prepend_the` is on, "the" goes before its name in a heading or a sentence, and before a parent's name in "Part of" when the parent's is on.
+
+The photos are the location's wayfinding photo (`wayfinding_image`) and then its gallery (`gallery_image`). Several photos show as a carousel. A child location shows its parent's, unless it overrides its parent's images and that one field.
+
+Providers, areas of expertise and clinical resources show as cards. Conditions and treatments are a centered row of names in title order, each a button when the entry has a page of its own. Related locations and news are lists of linked names. The provider cards are in order of last name. A location with more than 12 providers shows 12 to a page with a clinical title menu above them. The server answers both, through two query parameters of the profile's address:
 
 | Parameter | Value |
 | --- | --- |

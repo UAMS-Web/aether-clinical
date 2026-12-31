@@ -74,14 +74,13 @@ dataset('image templates', [
     'spotlight card' => ['clinical_resources/card', 'spotlight_image_wide', ['blueprint' => 'provider_spotlight']],
     'location card' => ['clinical_locations/card', 'featured_image', []],
     'infographic' => ['clinical_resources/show', 'infographic', ['blueprint' => 'infographic']],
-    'photo gallery' => ['clinical_locations/profile_overview', 'resolved_gallery_image', []],
     'wayfinding image' => ['clinical_locations/profile_details', 'interior_wayfinding_image', []],
     'resource row' => ['clinical_resources/row', 'featured_image_16_9', []],
 ]);
 
 it('offers widths up to the stored one, never cropped', function (string $partial, string $field, array $context): void {
     /** @var array<string, mixed> $context */
-    $context[$field] = $field === 'resolved_gallery_image' ? [sizedImage('photo.jpg', 1000)] : sizedImage('photo.jpg', 1000);
+    $context[$field] = sizedImage('photo.jpg', 1000);
     $tags = array_values(array_filter(sizedImageTags($partial, $context), fn (string $tag): bool => str_contains($tag, 'srcset=')));
 
     expect($tags)->toHaveCount(1)
@@ -113,3 +112,13 @@ it('prints an SVG and a GIF as stored, with escaped alternative text', function 
         ->and($tag)->toContain('alt="A &quot;clinic&quot; drawing"')
         ->and($tag)->not->toContain('srcset');
 })->with(['drawing.svg', 'moving.gif', 'LOOP.GIF']);
+
+it('offers a location photo in the shape of each screen width, as on WordPress', function (): void {
+    $html = html_entity_decode((string) Antlers::parse('{{ partial:clinical_locations/photos }}', ['resolved_gallery_image' => [sizedImage('photo.jpg', 1000)]], true));
+
+    preg_match_all('/<source[^>]*>/', $html, $sources);
+    $shapes = array_map(static fn (string $source): string => preg_match('/w=(\d+)&h=(\d+).*min-width: (\d+)px/s', $source, $found) === 1 ? "{$found[1]}x{$found[2]} from {$found[3]}" : $source, $sources[0]);
+
+    expect($shapes)->toBe(['630x473 from 1350', '572x429 from 992', '992x558 from 768', '768x432 from 576', '576x324 from 1'])
+        ->and($html)->toContain('single-image');
+});
