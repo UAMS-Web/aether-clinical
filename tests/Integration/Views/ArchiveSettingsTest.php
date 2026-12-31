@@ -90,6 +90,6 @@ it('prints the expertise heading only when the page has no header of its own (UA
         ->and($render(['title_options' => 'graphic']))->not->toContain('<h1')
         ->not->toContain('<section')
         ->and($render(['title_options' => 'graphic', 'uams_fad_settings' => ['expertise_archive_intro_text' => '<p>Intro</p>']]))
-        ->toContain('<section class="archive-description">')
+        ->toContain('<section class="archive-description container-fluid">')
         ->toContain('<p>Intro</p>');
 });
