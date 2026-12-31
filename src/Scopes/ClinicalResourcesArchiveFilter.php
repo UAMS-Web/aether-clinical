@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Scopes;
 
+use Illuminate\Support\Collection;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Query\Builder;
@@ -29,8 +30,9 @@ use Statamic\Stache\Query\EntryQueryBuilder;
  * A slug that names no entry matches nothing, so a stale facet link shows the
  * filtered empty state and its reset link rather than the unfiltered archive.
  *
- * The matching runs in PHP over the collection and constrains the query to the
- * matching ids, as `clinical_locations_archive_filter` does. A filter that matches
+ * The matching runs in PHP over values read from the Stache indexes, so no resource
+ * is built (UAMS-Web/aether-clinical#383), and constrains the query to the
+ * matching ids. A filter that matches
  * nothing constrains to an id no entry has, so it empties the listing rather than
  * widening it.
  *
@@ -78,9 +80,40 @@ class ClinicalResourcesArchiveFilter extends Scope
         // Collect the ids of the resources matching every given filter.
         $ids = [];
         if ($locationId !== null && $expertiseId !== null) {
-            foreach ($this->resources() as $resource) {
-                $id = $resource->id();
-                if ((\is_string($id) || \is_int($id)) && $this->matches($resource, $term, $locationId, $expertiseId)) {
+            // Read each column from its index, so no resource is built. The collection tag
+            // applies status itself. The id is read as a column too, because a numeric id
+            // does not survive as an array key: the builder renumbers those.
+            /** @var EntryQueryBuilder $resources */
+            $resources = EntryFacade::query();
+            $resources->where('collection', self::COLLECTION);
+
+            /** @var Collection<array-key, mixed> $found */
+            $found = $resources->pluck('id', 'id');
+            /** @var Collection<array-key, mixed> $titles */
+            $titles = $resources->pluck('data->title', 'id');
+            /** @var Collection<array-key, mixed> $locations */
+            $locations = $resources->pluck('data->clinical_locations', 'id');
+            /** @var Collection<array-key, mixed> $areas */
+            $areas = $resources->pluck('data->clinical_expertise', 'id');
+
+            foreach ($titles as $key => $title) {
+                // The title must contain the search term; a title that is not a string contains nothing.
+                if ($term !== '' && (! \is_string($title) || ! \str_contains(\mb_strtolower($title), $term))) {
+                    continue;
+                }
+
+                // The related locations must include the location.
+                if ($locationId !== '' && ! \in_array($locationId, $this->ids($locations->get($key)), true)) {
+                    continue;
+                }
+
+                // The related areas of expertise must include the area.
+                if ($expertiseId !== '' && ! \in_array($expertiseId, $this->ids($areas->get($key)), true)) {
+                    continue;
+                }
+
+                $id = $found->get($key);
+                if (\is_string($id) || \is_int($id)) {
                     // A Stache entry id is a string, so the cast changes nothing a test can observe
                     // @pest-mutate-ignore: RemoveStringCast
                     $ids[] = (string) $id;
@@ -90,35 +123,6 @@ class ClinicalResourcesArchiveFilter extends Scope
 
         // Constrain to the matches, or to no entry when nothing matched.
         $query->whereIn('id', $ids === [] ? [self::NO_MATCH_SENTINEL] : $ids);
-    }
-
-    /**
-     * Whether a resource matches every given filter.
-     *
-     * @param  Entry  $resource  The resource to test.
-     * @param  string  $term  The lower-cased search term, or ''.
-     * @param  string  $locationId  The location entry id, or ''.
-     * @param  string  $expertiseId  The area of expertise entry id, or ''.
-     */
-    private function matches(
-        Entry $resource,
-        string $term,
-        string $locationId,
-        string $expertiseId
-    ): bool {
-        // The title must contain the search term; a title that is not a string contains nothing.
-        $title = $resource->get('title');
-        if ($term !== '' && (! \is_string($title) || ! \str_contains(\mb_strtolower($title), $term))) {
-            return false;
-        }
-
-        // The related locations must include the location.
-        if ($locationId !== '' && ! \in_array($locationId, $this->ids($resource->get('clinical_locations')), true)) {
-            return false;
-        }
-
-        // The related areas of expertise must include the area.
-        return $expertiseId === '' || \in_array($expertiseId, $this->ids($resource->get('clinical_expertise')), true);
     }
 
     /**
@@ -142,24 +146,6 @@ class ClinicalResourcesArchiveFilter extends Scope
         // A Stache entry id is a string, so the cast changes nothing a test can observe
         // @pest-mutate-ignore: RemoveStringCast
         return \is_string($id) || \is_int($id) ? (string) $id : null;
-    }
-
-    /**
-     * Every entry in the resources collection.
-     *
-     * @return iterable<int, Entry>
-     */
-    private function resources(): iterable
-    {
-        // One query over the collection; the collection tag applies status itself.
-        /** @var EntryQueryBuilder $query */
-        $query = EntryFacade::query();
-        $query->where('collection', self::COLLECTION);
-
-        /** @var iterable<int, Entry> $resources */
-        $resources = $query->get();
-
-        return $resources;
     }
 
     /**

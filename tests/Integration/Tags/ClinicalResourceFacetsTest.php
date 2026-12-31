@@ -38,31 +38,14 @@ function facetEntry(string $collection, string $blueprint, string $slug, array $
 }
 
 /**
- * An unsaved entry carrying the given slug and data, for a stubbed query result.
- *
- * @param  array<string, mixed>  $data
+ * Stand a query with one indexed row in for `Entry::query()`.
  */
-function unsavedFacetEntry(?string $slug, array $data): EntryObject
-{
-    /** @var EntryObject $entry */
-    $entry = Entry::make();
-    $entry->collection('clinical_locations');
-    $entry->slug($slug);
-    $entry->data($data);
-
-    return $entry;
-}
-
-/**
- * Stand a query returning the given items in for `Entry::query()`.
- *
- * @param  list<mixed>  $items
- */
-function stubFacetQuery(array $items): void
+function stubFacetRow(mixed $slug, mixed $title): void
 {
     $query = Mockery::mock(EntryQueryBuilder::class);
     $query->shouldReceive('where')->andReturnSelf();
-    $query->shouldReceive('get')->andReturn(new LaravelCollection($items));
+    $query->shouldReceive('pluck')->with('data->title', 'id')->andReturn(new LaravelCollection(['one' => $title]));
+    $query->shouldReceive('pluck')->with('slug', 'id')->andReturn(new LaravelCollection(['one' => $slug]));
 
     Entry::shouldReceive('query')->andReturn($query);
 }
@@ -121,22 +104,13 @@ it('returns no options when the collection has no entries', function (): void {
     expect(new ClinicalResourceFacets()->locations())->toBe([]);
 });
 
-it('skips a result that is not an entry and keeps the entries after it', function (): void {
-    stubFacetQuery([new stdClass, unsavedFacetEntry('main', ['title' => 'Main Campus'])]);
-
-    expect(new ClinicalResourceFacets()->locations())->toBe([
-        ['slug' => 'main', 'title' => 'Main Campus'],
-    ]);
-});
-
 it('skips an entry without a usable slug or title', function (?string $slug, mixed $title): void {
-    stubFacetQuery([unsavedFacetEntry($slug, ['title' => $title])]);
+    stubFacetRow($slug, $title);
 
     expect(new ClinicalResourceFacets()->locations())->toBe([]);
 })->with([
     'no slug' => [null, 'Main Campus'],
-    // Statamic reads a blank slug back as null, but converts a stored one to a slug on read, so punctuation alone reads back as ''
-    'slug of punctuation only' => ['!!!', 'Main Campus'],
+    'empty slug' => ['', 'Main Campus'],
     'no title' => ['main', null],
     'empty title' => ['main', ''],
     'title that is not a string' => ['main', 42],
