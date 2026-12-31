@@ -15,7 +15,7 @@ use Symfony\Component\Yaml\Yaml;
  * Put the provider fields back on the person blueprint, in the sections they had.
  *
  * The `people` collection belongs to `aether-people`, and its `person` blueprint no longer
- * carries the ten fields that read clinical data, or the five computed fields that report it.
+ * carries the twelve fields that read clinical data, or the five computed fields that report it.
  * This add-on owns the clinical collections and the `uamsweb_common_fad` fieldset, so it adds
  * those fields to `collections/people`: with this add-on installed the person blueprint shows
  * them where it did before the move, and without it the blueprint has none of them

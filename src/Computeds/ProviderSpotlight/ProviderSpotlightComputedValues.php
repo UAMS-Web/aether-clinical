@@ -10,6 +10,7 @@ use Statamic\Entries\Entry;
 use Statamic\Facades\Asset as AssetFacade;
 use Statamic\Facades\Entry as EntryFacade;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\AppointmentContextResolver;
+use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\AppointmentMode;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\ClinicalTitleResolver;
 use UAMSWeb\Aether\Clinical\Support\ProviderNarrativeLanguage;
 use UAMSWeb\Aether\Fieldtypes\Services\PhoneUtil;
@@ -255,7 +256,7 @@ final class ProviderSpotlightComputedValues
         }
 
         // Residents are never bookable
-        if (TraineeType::isResident($provider->get(TraineeType::FIELD))) {
+        if (TraineeType::isResident($provider->get(TraineeType::FIELD)) || AppointmentMode::hasNoBooking($provider)) {
             return false;
         }
 
@@ -272,7 +273,7 @@ final class ProviderSpotlightComputedValues
     {
         $provider = $this->resolveFeaturedProvider($spotlight);
 
-        return $provider instanceof Entry && $this->truthy($provider->get('referral_required'));
+        return $provider instanceof Entry && AppointmentMode::referral($provider, $this->truthy($provider->get('referral_required')));
     }
 
     /**

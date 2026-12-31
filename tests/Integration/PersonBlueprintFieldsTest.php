@@ -14,8 +14,9 @@ use UAMSWeb\Aether\Clinical\Listeners\AddProviderFieldsToPersonBlueprint;
  * The provider fields are injected into the person blueprint (UAMS-Web/aether-clinical#6).
  *
  * `tests/Fixtures/person-sections.json` records the tabs, sections and field handles of
- * `aether-people`'s `person` blueprint before the ten fields left it. The tests rebuild that
- * blueprint without the ten, run the listener, and compare with the record.
+ * `aether-people`'s `person` blueprint before ten fields left it, with the two appointment
+ * fields (UAMS-Web/aether-clinical#352) added where they belong. The tests rebuild that
+ * blueprint without those the add-on injects, run the listener, and compare with the record.
  *
  * @command  vendor/bin/pest tests/Integration/PersonBlueprintFieldsTest.php
  */
@@ -27,6 +28,8 @@ const INJECTED_HANDLES = [
     'podcast_guest_name_uams_health_talk',
     'clinical_specializations',
     'service_line',
+    'appointment_mode',
+    'appointment_note',
     'clinical_locations',
     'expertise',
     'special_interest_clinical_conditions',
@@ -143,7 +146,7 @@ function layoutOf(StatamicBlueprint $blueprint): array
     return $layout;
 }
 
-it('puts the ten fields back in the tabs, sections and order the person blueprint had', function (): void {
+it('puts the injected fields back in the tabs, sections and order the person blueprint had', function (): void {
     $blueprint = personBlueprintWithout();
 
     (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound($blueprint));
@@ -205,7 +208,7 @@ it('keeps the field reference and configuration each field had', function (): vo
         }
     }
 
-    expect($found)->toHaveCount(10)
+    expect($found)->toHaveCount(12)
         ->and($found['service_line'] ?? '')->toContain('"field":"aether-clinical::uamsweb_common_fad.service_line"', '"localizable":false')
         ->and($found['clinical_locations'] ?? '')->toContain('"validate":["required_unless:clinical_separated_query,true","sometimes"]');
 });
@@ -318,8 +321,8 @@ it('logs each field whose tab the blueprint lacks', function (): void {
 
     (new AddProviderFieldsToPersonBlueprint)->handle(new EntryBlueprintFound(personBlueprintWithTabs([])));
 
-    // One warning for each of the fifteen fields, each naming its tab and field
-    $log->shouldHaveReceived('warning')->times(15);
+    // One warning for each of the seventeen fields, each naming its tab and field
+    $log->shouldHaveReceived('warning')->times(17);
     $log->shouldHaveReceived('warning', ['The person blueprint has no associated_media tab, so the podcast_guest_name_uams_health_talk field was not added.'])->once();
 });
 
