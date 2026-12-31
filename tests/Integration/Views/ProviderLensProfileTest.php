@@ -187,6 +187,16 @@ it('states that a provider is accepting new patients', function (): void {
 // WordPress renders its Accepting-New-Patients row only for an appointment-eligible
 // provider anyway. `ProviderLensAppointmentCtaTest` owns the assertions on that
 // sentence; this pins that the facts list no longer duplicates it.
+it('leaves out the new-patients row, and a block holding nothing else, when there is no booking', function (): void {
+    $html = renderProviderLensBody(providerIdentityScope() + [
+        'accepting_patients_query' => new LabeledValue(true, 'Yes'),
+        'appointment_context' => ['no_booking' => true, 'eligible' => false, 'note' => ''],
+    ]);
+
+    expect($html)->not->toContain('Accepting new patients')
+        ->not->toContain('At a Glance');
+});
+
 it('leaves the not-accepting statement to the appointment CTA', function (): void {
     $html = renderProviderLensBody(providerIdentityScope() + [
         'accepting_patients_query' => new LabeledValue(false, 'No'),

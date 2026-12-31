@@ -102,7 +102,7 @@
 	partial:page_builder/uamsweb_block
 	block_id="provider-at-a-glance"
 	block_class="profile-at-a-glance"
-	:when="accepting_patients_query:value === true || second_opinions_query:value === true || primary_care_query:value === true || ( patient_types | count ) || ( clinical_specializations | count ) || ( ( language | count ) && ( language | pluck:'value' | join:',' ) != 'en' )"
+	:when="( accepting_patients_query:value === true && !appointment_context:no_booking ) || second_opinions_query:value === true || primary_care_query:value === true || ( patient_types | count ) || ( clinical_specializations | count ) || ( ( language | count ) && ( language | pluck:'value' | join:',' ) != 'en' )"
 }}
 	{{ partial:page_builder/components/container_row }}
 		{{
