@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Collection as LaravelCollection;
 use Statamic\Entries\Entry as EntryObject;
 use Statamic\Facades\Antlers;
+use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use UAMSWeb\Aether\Clinical\Tags\ClinicalResourceFacets;
@@ -115,3 +116,22 @@ it('skips an entry without a usable slug or title', function (?string $slug, mix
     'empty title' => ['main', ''],
     'title that is not a string' => ['main', 42],
 ]);
+
+it('names a provider choice by display name, in the order of the sorting titles', function (): void {
+    // Stands in for the computed value the people add-on registers
+    CollectionFacade::computed(
+        'people',
+        'display_name_full_with_clinical_credentials',
+        fn (EntryObject $entry): array => ['text' => [
+            'people-zed' => 'Zed Adams, M.D.',
+            'people-amy' => 'Amy Baker, M.D.',
+        ][$entry->id()] ?? '']
+    );
+    facetEntry('people', 'person', 'zed', ['title' => 'Adams, Zed (Ziggy)']);
+    facetEntry('people', 'person', 'amy', ['title' => 'Baker, Amy']);
+    facetEntry('clinical_resources', 'article', 'guide', ['title' => 'Guide', 'clinical_providers' => ['people-amy', 'people-zed']]);
+
+    $html = (string) Antlers::parse('{{ clinical_resource_facets }}{{ provider_options }}[{{ title }}]{{ /provider_options }}{{ /clinical_resource_facets }}', []);
+
+    expect($html)->toBe('[Zed Adams, M.D.][Amy Baker, M.D.]');
+});
