@@ -5,12 +5,15 @@ declare(strict_types=1);
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
 use Spatie\Blink\Blink as SpatieBlink;
+use Statamic\Entries\Collection as CollectionInstance;
 use Statamic\Entries\Entry;
 use Statamic\Entries\EntryCollection;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Stache\Repositories\EntryRepository as StacheEntryRepository;
+use Statamic\Structures\CollectionStructure;
+use Statamic\Structures\CollectionTree;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\ProviderLayerListingComputedValues;
 use UAMSWeb\Aether\Clinical\Listeners\ForgetLocationRegions;
 use UAMSWeb\Aether\Clinical\Locations\LocationInheritedAddressService;
@@ -133,9 +136,12 @@ it('works out a location once for all the providers there', function (): void {
         ->and($values->computeRegions(listingEntry('two', ['clinical_locations' => ['loc-b', 'loc-a']])))->toBe(['northwest', 'central']);
 });
 
-it('forgets the kept regions when an entry is saved or deleted', function (): void {
+it('forgets the kept regions when an entry is saved, moved or deleted', function (): void {
     isolateStacheAndBlueprintsIn('location-regions');
-    Collection::make('clinical_locations')->save();
+    $collection = mustBe(CollectionInstance::class, Collection::make('clinical_locations'), 'a collection');
+    $collection->structureContents(['root' => false]);
+    $collection->save();
+
     $entry = mustBe(Entry::class, EntryFacade::make(), 'an entry');
     $entry->collection('clinical_locations');
     $entry->slug('a');
@@ -145,6 +151,11 @@ it('forgets the kept regions when an entry is saved or deleted', function (): vo
     $known->put('loc-a', 'central');
 
     $entry->save();
+    expect($known->has('loc-a'))->toBeFalse();
+
+    $known->put('loc-a', 'central');
+    $structure = mustBe(CollectionStructure::class, $collection->structure(), 'a structure');
+    mustBe(CollectionTree::class, $structure->in('default') ?? $structure->makeTree('default'), 'a tree')->save();
     expect($known->has('loc-a'))->toBeFalse();
 
     $known->put('loc-a', 'central');
