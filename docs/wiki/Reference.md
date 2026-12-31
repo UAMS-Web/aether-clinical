@@ -87,7 +87,7 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 | `ap_style_time` | modifier | Formats a time in AP style. |
 | `clinical_provider_eligible` | modifier | Filters a list of `people` entries to those eligible for a clinical profile, currently searchable, and not marked "Editors Only". |
 | `without_editors_only` | modifier | Filters a list of related entries to those not marked "Editors Only". |
-| `provider_name_links` | modifier | Turns eligible providers into the rows of a linked name list, named by display name with clinical credentials. The provider lists on area of expertise and location pages use it, so the sorting title of a `people` entry is not shown. A person with no display name is left out. |
+| `provider_name_links` | modifier | Turns eligible providers into the rows of a linked name list, named by display name with clinical credentials. The provider list on location pages uses it, so the sorting title of a `people` entry is not shown. A person with no display name is left out. |
 | `without_hidden_spotlights` | modifier | Filters a list of clinical resources to those that are not the Provider Spotlight of a provider without a public profile page. `without_hidden_spotlights:newest` also puts the list newest first. |
 | `hide_editors_only_spotlights` | query scope | Names in a collection tag's `query_scope` to leave those spotlights out of a resource listing. The add-on also appends it to `aether-search.always_scope`, so search results and suggestions leave them out. |
 | `clinical_titles_carried` | modifier | The distinct `clinical_specializations` entry ids a list of providers carries, in first-seen order. |
@@ -106,6 +106,8 @@ A Provider Spotlight is public only while its featured provider has a public pro
 ## Areas within an area of expertise
 
 An area of expertise with child areas lists every published one as a card under an "Areas Within" heading on its page, and on its Sub-specialties section page.
+
+Its related providers and locations are cards, in order of the entry's title, which for a provider is the last name first. More than 18 providers show as the first 12 with a **Load all providers** button for the rest, as on a clinical resource page. A provider with no display name has no card on either page. Related conditions and treatments are lists of links in title order.
 
 ## Provider list
 
@@ -202,6 +204,14 @@ The add-on registers a `health_talk_episodes` computed on `people`: the UAMS Hea
 
 An entry is listed when the site's `credited_content` computed returns it for that person and it is published, uses the `audio` blueprint, has the `uams-health-talk` term in `series`, and has a page to link to. The host application provides `credited_content`; without it, no episodes are listed. A provider with no episodes has no section, and turning off `health_talk_query` in the Find a Doc Settings global removes the section from every profile. `podcast_guest_name_uams_health_talk` does not affect the section.
 
+## UAMS Health Talk episodes on an area of expertise page
+
+The add-on registers a `health_talk_episodes` computed on `clinical_expertise`: the UAMS Health Talk episodes linked to the area, newest first. The area's page lists them in a "UAMS Health Talk Podcast" section, the first section after the page's content, each with its title, a link to its page and its date. The page's jump links list the section as "Podcast".
+
+An episode is listed when its own `clinical_expertise` field links the area and it is published, is in `clinical_resources`, uses the `audio` blueprint, has the `uams-health-talk` term in `series`, and has a page to link to. The podcast sync does not fill in `clinical_expertise`, so an editor links each episode to its areas; a later sync leaves the links as they are. `podcast_topic_name_uams_health_talk` does not affect the section: it is a label of the RadioMD player, and episodes do not store their topics.
+
+An area with no linked episodes has no section. Turning off `health_talk_query` in the Find a Doc Settings global removes the section from every area, as it does from every provider profile, and `health_talk_more_url` sets the "Listen to More Episodes" link of both.
+
 ## Locations list
 
 The locations list shows its filters beside the results. On a phone the filters are closed and a **Filters** button opens them. Its heading is read by screen readers and not shown, so the page has no title banner.
@@ -237,7 +247,7 @@ The page builder blocks of the page the list is on show between the introduction
 | `provider` | that name the person, or that the person lists. A slug naming nobody with a public page is ignored |
 | `location`, `expertise`, `condition`, `treatment` | related to the entry with that slug |
 
-`sort` takes `newest` (the default), `oldest`, `title_asc` or `title_desc`. A row shows the image whether or not the resource's own page shows it as a cover, a description over 160 characters as its first 23 words, and up to three of each kind of related entry.
+`sort` takes `newest` (the default), `oldest`, `title_asc` or `title_desc`. A row shows the image whether or not the resource's own page shows it as a cover, a description over 160 characters as its first 23 words, and up to three of each kind of related entry. The image is square beside the text and wide above it; a resource without a square image has its wide one cropped.
 
 A request loads the resources on its page and the entries their rows name. The filters, their numbers and the spotlights hidden because their provider has no public profile come from the Stache's indexes ([#515](https://github.com/UAMS-Web/aether-clinical/issues/515)); see [What one request loads](#what-one-request-loads).
 
@@ -281,11 +291,21 @@ A `<kind>_fpage_*` setting of the `uams_fad_settings` global replaces the built-
 
 The "more resources" text, link text and link description come from `clinical_resource_fpage_more_text_*`, `more_link_text_*` and `more_link_descr_*` on the provider profile and the area of expertise page. An area of expertise's own introduction and image win over the settings on its subpages.
 
-On the location page, the lists and the location headings are printed by the site's `related_list` partial, which is handed `fad_intro` (already escaped) and `fad_image`; a site copy that does not print them shows no introduction or image there. The same holds for the provider and location lists of an area of expertise.
+On the location page, the lists and the location headings are printed by the site's `related_list` partial, which is handed `fad_intro` (already escaped) and `fad_image`; a site copy that does not print them shows no introduction or image there. The same holds for the condition and treatment lists of an area of expertise.
 
 A title or introduction may use `[Provider Short Name]`, `[Provider Short Name's]` (provider profile), `[Area of Expertise Title]`, `[the Location Title]` (the title of an area of expertise or location page, respectively) and `[Providers]` (the providers name). A value with a placeholder the page cannot fill is not shown.
 
 These settings have no place yet: every `ref_main_*` and `ref_top_*` setting, the `*_general` settings other than the related locations list, the `condition_treatment` settings, the `provider` images on sections that do not exist here, and the settings a page above does not list.
+
+## Section order of an area of expertise page
+
+The sections after an area's own content come in the order uamshealth.com has them: podcast, areas within, resources, conditions, treatments and procedures, providers, locations, related areas. Related news comes last, before the appointment section. A section with nothing to list is left out, and the jump links follow the same order.
+
+## Page headings
+
+The heading of an area of expertise page has the kind of page above the title and, for an area with a parent, "Part of" with a link to the parent below it. A landing page or basic page under an area has neither. A clinical resource page has the kind of page above the title; for a provider spotlight that is "Provider Spotlight". The words come from `expertise_single_name` and `clinical_resource_single_name`; empty, they are "Area of Expertise" and "Clinical Resource".
+
+The site's page header prints the heading. The page templates hand the site's `layout/article` partial `heading_supertitle`, `heading_parent_name` and `heading_parent_url` as plain text, for the header to escape. A header that does not read them shows the title alone.
 
 ## Item names
 

@@ -26,6 +26,7 @@ const SPOTLIGHT_REGISTRAR_HANDLES = [
     'spotlight_auto_excerpt',
     'spotlight_featured_image',
     'spotlight_provider_name',
+    'spotlight_provider_name_possessive',
     'spotlight_provider_title',
     'spotlight_bookable',
     'spotlight_referral_required',
@@ -132,11 +133,11 @@ function spotlightRegistrarComputeds(ProviderSpotlightComputedValues $service): 
  *
  * @command vendor/bin/pest tests/Integration/Services/ComputedFields/Registration/ClinicalResourcesProviderSpotlightComputedsRegistrarTest.php
  */
-it('registers the nine spotlight computeds on clinical_resources', function (): void {
+it('registers the ten spotlight computeds on clinical_resources', function (): void {
     $captured = spotlightRegistrarComputeds(app(ProviderSpotlightComputedValues::class));
 
     expect(array_keys($captured))->toBe(SPOTLIGHT_REGISTRAR_HANDLES)
-        ->and(array_column($captured, 0))->toBe(array_fill(0, 9, 'clinical_resources'));
+        ->and(array_column($captured, 0))->toBe(array_fill(0, 10, 'clinical_resources'));
 });
 
 it('derives each value from its own service method on a provider spotlight', function (): void {
@@ -158,6 +159,7 @@ it('derives each value from its own service method on a provider spotlight', fun
         'spotlight_auto_excerpt' => $service->autoExcerpt($spotlight),
         'spotlight_featured_image' => $asset,
         'spotlight_provider_name' => $service->providerName($spotlight),
+        'spotlight_provider_name_possessive' => "Dr. Kirk's",
         'spotlight_provider_title' => 'Cardiologist',
         'spotlight_bookable' => true,
         'spotlight_referral_required' => true,
@@ -167,8 +169,8 @@ it('derives each value from its own service method on a provider spotlight', fun
 
     $strings = array_filter($actual, is_string(...));
 
-    expect($strings)->toHaveCount(6)
-        ->and(array_unique($strings))->toHaveCount(6);
+    expect($strings)->toHaveCount(7)
+        ->and(array_unique($strings))->toHaveCount(7);
 });
 
 it('derives nothing for a resource that is not a provider spotlight', function (?Blueprint $blueprint): void {
@@ -187,6 +189,7 @@ it('derives nothing for a resource that is not a provider spotlight', function (
         'spotlight_auto_excerpt' => null,
         'spotlight_featured_image' => null,
         'spotlight_provider_name' => null,
+        'spotlight_provider_name_possessive' => null,
         'spotlight_provider_title' => null,
         'spotlight_bookable' => false,
         'spotlight_referral_required' => false,
