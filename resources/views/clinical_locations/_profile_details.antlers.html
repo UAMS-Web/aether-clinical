@@ -234,16 +234,14 @@
 	over the parts when the setting-up text is present or both other parts are, otherwise the
 	one part's own heading.
 
-	The setting-up text renders only while the location takes appointments and lets patients
-	schedule them (`appointments_required_query`, then `appointments_schedule_query`), the
-	conditions under which the blueprint shows the field, so text left behind after an editor
-	turns scheduling off stays hidden. What to bring falls back to the system-wide copy in the
+	The setting-up text renders whenever it is filled, as on the WordPress location page
+	(UAMS-Web/aether-clinical#485). What to bring falls back to the system-wide copy in the
 	Find-a-Doc Settings global (`location_bring_to_appointment_info`), as the field's
 	instructions say; Find-a-Doc itself has no such fallback.
 
 	The setting-up text is also hidden while the location is not open and not accepting
 	appointments (UAMS-Web/aether-clinical#431). #}}
-{{ $appointment_setup = ! $booking_closed && appointments_required_query && appointments_schedule_query ? setting_up_appointment_info : '' }}
+{{ $appointment_setup = $booking_closed ? '' : setting_up_appointment_info }}
 {{ $appointment_bring = bring_to_appointment_info ? bring_to_appointment_info : uams_fad_settings:location_bring_to_appointment_info }}
 {{ $appointment_expect = expect_at_appointment_info }}
 {{ if $appointment_setup || $appointment_bring || $appointment_expect }}

@@ -783,8 +783,6 @@ tabs:
                 - orderedlist
                 - removeformat
                 - anchor
-              if:
-                appointments_schedule_query: 'equals true'
               localizable: false
           -
             handle: bring_to_appointment_info

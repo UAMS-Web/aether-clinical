@@ -123,6 +123,20 @@ it('renders as before on the opening date, when accepting, and with no opening a
     'no date' => [['opening_date' => null]],
 ]);
 
+it('shows the setting-up text whatever the two appointment questions say, and no empty block without it', function (array $answers): void {
+    /** @var array<string, mixed> $answers */
+    $open = unopenedLocation(['opening_query' => false, ...$answers]);
+
+    expect(renderBookingViews($open)['profile'])->toContain('<h2 data-jump-link="">Appointment Information</h2> <div class="location-appointment-setup">Ring us to set up a visit.</div>')
+        ->and(renderBookingViews([...$open, 'setting_up_appointment_info' => null])['profile'])->not->toContain('location-appointment-setup')
+        ->not->toContain('id="appointment-info"')
+        ->and(renderBookingViews(unopenedLocation($answers))['profile'])->not->toContain('location-appointment-setup');
+})->with([
+    'never answered' => [['appointments_required_query' => null, 'appointments_schedule_query' => null]],
+    'both No' => [['appointments_required_query' => false, 'appointments_schedule_query' => false]],
+    'both Yes' => [[]],
+]);
+
 it('keeps the details hidden until the date arrives in Central time', function (): void {
     $location = unopenedLocation(['opening_date' => Carbon::parse('2026-08-01', 'UTC')]);
 
