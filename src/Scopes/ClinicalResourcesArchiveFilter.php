@@ -6,6 +6,7 @@ namespace UAMSWeb\Aether\Clinical\Scopes;
 
 use Statamic\Query\Builder;
 use Statamic\Query\Scopes\Scope;
+use UAMSWeb\Aether\Clinical\Support\Providers\ProviderListFilter;
 use UAMSWeb\Aether\Clinical\Support\Resources\ResourceList;
 use UAMSWeb\Aether\Clinical\Support\Resources\ResourceListFilter;
 
@@ -53,6 +54,8 @@ class ClinicalResourcesArchiveFilter extends Scope
         $query,
         $values
     ): void {
+        // `q` arrives from the `get` variable, HTML-encoded
+        $values['q'] = ProviderListFilter::decode($values['q'] ?? null);
         $filter = ResourceListFilter::from($values);
 
         // Nothing chosen, or only a provider slug naming nobody, leaves nothing to constrain
