@@ -128,7 +128,8 @@ final class FadName extends Tags
             $value = $value->value();
         }
 
-        if (\is_array($value)) {
+        // A group field arrives as `Values`, which gives its members by array access only
+        if (\is_array($value) || $value instanceof ArrayAccess) {
             $value = $value['text'] ?? null;
         } elseif (\is_object($value)) {
             $value = get_object_vars($value)['text'] ?? ($value instanceof Stringable ? (string) $value : null);

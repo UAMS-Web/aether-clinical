@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\File;
 use Statamic\Facades\Antlers;
+use Statamic\Fields\Values;
 
 /**
  * The item name settings of the `uams_fad_settings` global (UAMS-Web/aether-clinical#411).
@@ -75,3 +76,16 @@ it('leaves no placeholder in the fallback of a provider with no short name', fun
 
     expect($text)->toBe('Where  Practices');
 });
+
+it('fills the short name from a group value, as a provider page holds it', function (mixed $value): void {
+    $out = (string) Antlers::parse(
+        "{{ fad_name:location setting='heading' }}",
+        ['uams_fad_settings' => ['heading' => "Where [Provider Short Name] practices, [Provider Short Name's] places"], 'display_name_short_with_prefix' => $value],
+        true
+    );
+
+    expect(trim($out))->toBe("Where Dr. Kirk practices, Dr. Kirk&#039;s places");
+})->with([
+    'group values' => [new Values(['text' => 'Dr. Kirk'])],
+    'array' => [['text' => 'Dr. Kirk']],
+]);
