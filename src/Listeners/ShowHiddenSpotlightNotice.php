@@ -7,6 +7,7 @@ namespace UAMSWeb\Aether\Clinical\Listeners;
 use Statamic\Entries\Entry;
 use Statamic\Events\EntryBlueprintFound;
 use Statamic\Fields\Blueprint;
+use Statamic\Statamic;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderSpotlight\ProviderSpotlightComputedValues;
 use UAMSWeb\Aether\Clinical\Support\People\ClinicalResourceProviderFilter;
 use UAMSWeb\Aether\Clinical\Support\Spotlights\HiddenSpotlights;
@@ -43,7 +44,8 @@ final readonly class ShowHiddenSpotlightNotice
 
         $blueprint->removeField(self::FIELD);
 
-        if (! $entry instanceof Entry || ! $this->spotlights->isHidden($entry)) {
+        // Only the edit screen shows the notice, and finding out loads the provider
+        if (! Statamic::isCpRoute() || ! $entry instanceof Entry || ! $this->spotlights->isHidden($entry)) {
             return;
         }
 

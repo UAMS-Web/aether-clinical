@@ -46,7 +46,7 @@ final class ListIndexes
         'clinical_resources' => [
             'blueprint', 'data->clinical_conditions', 'data->clinical_expertise',
             'data->clinical_locations', 'data->clinical_providers', 'data->clinical_services',
-            'data->title', 'date', 'publish_depends_on', 'published', 'redirect',
+            'data->title', 'date', 'featured_provider', 'publish_depends_on', 'published', 'redirect',
         ],
         'clinical_services' => [
             'alternate_name', 'data->alternate_name', 'data->searchable', 'data->title',
@@ -67,8 +67,9 @@ final class ListIndexes
         'data->clinical_locations', 'data->clinical_resources', 'data->conditions',
         'data->expertise', 'data->gender', 'data->language', 'data->patient_types',
         'data->person_name', 'data->primary_care_query', 'data->title', 'data->treatments',
-        'display_name_full_with_clinical_credentials', 'editors_only', 'language',
-        'person_name->first_name->text', 'person_name->last_name->text', 'published',
+        'data->visibility_level', 'display_name_full_with_clinical_credentials', 'editors_only',
+        'language', 'password_protected', 'person_name->first_name->text',
+        'person_name->last_name->text', 'published',
         'redirect', 'regions', 'searchable',
     ];
 

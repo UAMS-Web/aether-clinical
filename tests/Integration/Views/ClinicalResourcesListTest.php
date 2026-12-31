@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use Illuminate\Cache\Events\CacheHit;
+use Illuminate\Support\Facades\Event;
 use Statamic\Facades\Antlers;
+use Statamic\Facades\Blink;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
@@ -195,6 +198,52 @@ it('reads no index that a warm would leave to the first visitor', function (): v
 
     expect(undeclaredListIndexes())->toBe([]);
 });
+
+it('loads only the resources on the page, and the entries their rows name (UAMS-Web/aether-clinical#515)', function (array $get, array $shown, array $loaded): void {
+    /** @var array<string, mixed> $get */
+    $public = [
+        'uams_worker_query' => true, 'uams_worker_subtype' => 'employee', 'uams_employee_subtype' => 'regular',
+        'trainee_type' => 'none', 'clinical_role_query' => true, 'direct_patient_care_query' => true,
+        'clinical_locations' => ['ozark'], 'credentials' => ['md'],
+    ];
+    foreach (range(10, 19) as $number) {
+        resourceListEntry('clinical_resources', 'mid-'.$number, ['title' => 'Mid '.$number], 'article');
+    }
+    resourceListEntry('people', 'bea', ['title' => 'Bea', ...$public]);
+    resourceListEntry('people', 'cal', ['title' => 'Cal', ...$public, 'editors_only' => true]);
+    resourceListEntry('clinical_resources', 'zed-shown', ['title' => 'Zed Shown', 'featured_provider' => 'bea'], 'provider_spotlight');
+    // Sorts first, were it listed
+    resourceListEntry('clinical_resources', 'aaa-hidden', ['title' => 'Aaa Hidden', 'featured_provider' => 'cal'], 'provider_spotlight');
+
+    // Build the indexes, which reads every entry once
+    resourceListHtml($get);
+    expect(undeclaredListIndexes())->toBe([]);
+
+    // An entry is loaded when the Stache reads it from its cache
+    $seen = [];
+    Event::listen(CacheHit::class, static function (CacheHit $event) use (&$seen): void {
+        if (preg_match('/^stache::items::entries::[^:]+::(.+)$/', $event->key, $matches) === 1) {
+            $seen[$matches[1]] = true;
+        }
+    });
+    Blink::flush();
+
+    $html = resourceListHtml($get);
+    preg_match_all('#<span class="name" itemprop="https://schema.org/name">([^<]+)</span>#', $html, $names);
+
+    $seen = array_keys($seen);
+    sort($seen);
+    expect($names[1])->toBe($shown)
+        ->and($seen)->toBe($loaded)
+        ->and($html)->toContain($get === ['sort' => 'title_asc'] ? 'of 13 Clinical Resources' : '1 Clinical Resource');
+})->with([
+    'the first of two pages' => [
+        ['sort' => 'title_asc'],
+        ['Heart Video', 'Lung Article', ...array_map(static fn (int $number): string => 'Mid '.$number, range(10, 17))],
+        ['asthma', 'cardiology', 'downtown', 'heart-video', 'knee', 'lung-article', ...array_map(static fn (int $number): string => 'mid-'.$number, range(10, 17)), 'ozark'],
+    ],
+    'a filter' => [['type' => ['video']], ['Heart Video'], ['cardiology', 'downtown', 'heart-video', 'ozark']],
+]);
 
 it('says when no resource matches the filters', function (): void {
     expect(resourceListHtml(['q' => 'zzz']))->toContain('No clinical resources match these filters.')
