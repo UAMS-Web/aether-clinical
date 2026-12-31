@@ -71,7 +71,7 @@ it('prints the title, introduction and image of a section', function (string $pa
         "{$kind}_fpage_featured_image_{$page}" => ['url' => '/assets/s.jpg'],
     ], $context);
 
-    expect($html)->toContain('Ours &lt;b&gt;</h2>')
+    expect($html)->toMatch('~Ours &lt;b&gt;(</span>)?</h2>~')
         ->toContain('Read &lt;this&gt;</p>')
         ->toContain('src="/assets/s.jpg"');
 })->with('sections');

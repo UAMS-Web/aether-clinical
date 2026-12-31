@@ -103,11 +103,10 @@ it('gives each provider card the values the filter reads', function (): void {
         ->toContain('data-specialty="surgery cardiology" data-region="central"');
 });
 
-it('gives the cards behind the control their filter values too', function (): void {
+it('gives every card of a long list its filter values', function (): void {
     $html = areaFiltersHtml(['clinical_providers' => filteredProviders(19)]);
 
     expect(substr_count($html, 'data-fad-card'))->toBe(19)
-        ->and(substr_count(explode('<details class="aoe-related-more">', $html)[1] ?? '', 'data-fad-card'))->toBe(7)
         ->and(substr_count($html, 'Sorry, there are no providers matching your filter criteria.'))->toBe(1);
 });
 
@@ -149,7 +148,7 @@ it('has no filter on a clinical resource page', function (): void {
 
     expect($html)->toContain('Provider 01, M.D.')
         ->toContain('East Clinic')
-        ->not->toContain('ajax-filter')
+        ->not->toContain('class="ajax-filter"')
         ->not->toContain('data-fad-card')
         ->not->toContain('no-results');
 });

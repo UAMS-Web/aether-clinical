@@ -114,18 +114,21 @@
 				Source: <a href="{{ syndication_url }}" rel="noopener noreferrer">{{ syndication_source ? syndication_source : syndication_url }}</a>
 			</p>
 		{{ /if }}
-
-		{{# The "On this page" nav (UAMS-Web/uams-statamic#1575), after the resource body as on
-			Find-a-Doc: the tag lists the related sections and the appointment band below, once at
-			least two rendered, and puts the nav before them. #}}
-		{{ jump_links }}
-		{{# Related Find-a-Doc entities (providers, locations, expertise, …). #}}
-		{{ partial:clinical_resources/related }}
-
-		{{# Default "Make an Appointment" band (UAMS-Web/uams-statamic#1584). Provider Spotlight
-			resources take the branch above, which carries its own call to action. #}}
-		{{ partial:clinical_resources/appointment }}
-		{{ /jump_links }}
 	{{ /partial:layout/entry-content }}
 	{{ /if }}
 {{ /partial:layout/article }}
+
+{{ if blueprint != 'provider_spotlight' }}
+{{# The "On this page" nav (UAMS-Web/uams-statamic#1575) and the sections, after the
+	article as on Find-a-Doc, so they run the full width (UAMS-Web/aether-clinical#543): the
+	tag lists the related sections and the appointment band below, once at least two rendered,
+	and puts the nav before them. A provider spotlight has none of these. #}}
+{{ jump_links }}
+{{# Related Find-a-Doc entities (providers, locations, expertise, …). #}}
+{{ partial:clinical_resources/related }}
+
+{{# Default "Make an Appointment" band (UAMS-Web/uams-statamic#1584). Provider Spotlight
+	resources take the branch above, which carries its own call to action. #}}
+{{ partial:clinical_resources/appointment }}
+{{ /jump_links }}
+{{ /if }}

@@ -1,8 +1,10 @@
 {{#
 	@name Find-a-Doc related provider cards
 	@desc The provider cards of a "related providers" section, shared by the clinical resource and
-	      area of expertise pages. A list of up to 18 shows in full; a longer one shows its first
-	      12, and the rest sit behind a "Load all providers" control (UAMS-Web/uams-statamic#1582).
+	      area of expertise pages, in Find-a-Doc's markup (UAMS-Web/aether-clinical#543). Every
+	      card prints. The site's script shows one row and the "Load All" button when there is
+	      more than one row (UAMS-Web/uams-statamic#2833); without it, every card shows and the
+	      site's styles hide the button.
 
 	      A person with no display name has no card, since the card would have no name.
 
@@ -10,37 +12,20 @@
 	      card cannot take the page's value for a field its own entry does not carry
 	      (UAMS-Web/aether-clinical#524).
 	@param providers   The providers, as a plain list.
-	@param more_class  The class of the control that opens the rest.
-	@param fad_facet   `true` inside a `fadFilter` section: the cards carry their filter values. The
-	                   site's script opens the rest while a filter is chosen, so a match there is not
-	                   missed (UAMS-Web/uams-statamic#2830).
+	@param fad_facet   `true` inside a `fadFilter` section: the cards carry their filter values.
 #}}
-{{ $provider_visible = 12 }}
-{{ $provider_overflow = ( providers | length ) > 18 }}
 {{# The provider card's portrait is an `image` property with no item scope of its own; the
-	ItemList scope keeps it off the page's own item. #}}
+	ItemList scope gives it one. #}}
 <div class="card-list-container">
 	<div class="card-list card-list-doctors" itemscope itemtype="https://schema.org/ItemList">
 		{{ providers }}
-			{{ if display_name_full_with_clinical_credentials.text && ( ! $provider_overflow || index < $provider_visible ) }}
+			{{ if display_name_full_with_clinical_credentials.text }}
 				{{ partial:page_builder/components/fad_provider_card profile_url="{{ people_lens_url lens='provider' }}" card_class="provider-card" }}
 			{{ /if }}
 		{{ /providers }}
 		{{ if fad_facet }}{{ partial:clinical_expertise/related_filter_status filter_kind="provider" }}{{ /if }}
 	</div>
 </div>
-{{ if $provider_overflow }}
-	{{# A native disclosure, so the rest of the list opens without script. #}}
-	<details class="{{ more_class ?? 'fad-related-more' }}">
-		<summary class="btn btn-primary">Load all providers</summary>
-		<div class="card-list-container">
-			<div class="card-list card-list-doctors" itemscope itemtype="https://schema.org/ItemList">
-				{{ providers }}
-					{{ if display_name_full_with_clinical_credentials.text && index >= $provider_visible }}
-						{{ partial:page_builder/components/fad_provider_card profile_url="{{ people_lens_url lens='provider' }}" card_class="provider-card" }}
-					{{ /if }}
-				{{ /providers }}
-			</div>
-		</div>
-	</details>
-{{ /if }}
+<div class="ajax-filter-load-more">
+	<button class="btn btn-lg btn-primary" aria-label="Load all providers">Load All</button>
+</div>
