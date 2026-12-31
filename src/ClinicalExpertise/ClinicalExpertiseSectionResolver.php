@@ -43,7 +43,10 @@ use UAMSWeb\Aether\Clinical\Sections\SectionStrategy;
  *     section_intro: mixed,
  *     section_excerpt: mixed,
  *     section_excerpt_query: mixed,
- *     section_featured_image: mixed
+ *     section_featured_image: mixed,
+ *     document_title: string,
+ *     excerpt?: string,
+ *     featured_image_16_9?: mixed
  * }
  */
 class ClinicalExpertiseSectionResolver implements SectionStrategy
@@ -190,7 +193,7 @@ class ClinicalExpertiseSectionResolver implements SectionStrategy
         $prefix = $config['override_prefix'];
         $id = $entry->id();
 
-        return [
+        return $this->headValues($entry, $prefix, $config['label']) + [
             'section' => $section,
             'section_label' => $config['label'],
             'source' => $config['source'],
@@ -202,6 +205,32 @@ class ClinicalExpertiseSectionResolver implements SectionStrategy
             'section_excerpt_query' => $entry->value($prefix.'_fpage_excerpt_query'),
             'section_featured_image' => $entry->value($prefix.'_fpage_featured_image'),
         ];
+    }
+
+    /**
+     * The values the page head reads in place of the area's own: the title naming both, and the
+     * section's short description and image where an editor set them.
+     *
+     * @return array{document_title: string, excerpt?: string, featured_image_16_9?: mixed}
+     */
+    private function headValues(Entry $entry, string $prefix, string $label): array
+    {
+        // Name the area and the section, so no two of its pages share a title
+        $title = $entry->value('title');
+        $values = ['document_title' => is_string($title) && $title !== '' ? $title.': '.$label : $label];
+
+        // The intro stands in for the short description when the editor says so
+        $excerpt = $entry->value($prefix.($entry->value($prefix.'_fpage_excerpt_query') === true ? '_fpage_intro' : '_fpage_excerpt'));
+        if (is_string($excerpt) && trim($excerpt) !== '') {
+            $values['excerpt'] = $excerpt;
+        }
+
+        // The social image is read from the asset, which the stored path alone does not name
+        if (! empty($entry->value($prefix.'_fpage_featured_image'))) {
+            $values['featured_image_16_9'] = $entry->augmentedValue($prefix.'_fpage_featured_image');
+        }
+
+        return $values;
     }
 
     /**
