@@ -14,6 +14,7 @@ use Statamic\Sites\Site as SiteObject;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Tags\Tags;
 use UAMSWeb\Aether\Clinical\Locations\LocationListFilter;
+use UAMSWeb\Aether\Clinical\Support\Providers\ProviderListFilter;
 use UAMSWeb\Aether\Clinical\Support\Resources\ResourceList;
 use UAMSWeb\Aether\Clinical\Support\Resources\ResourceListFilter;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
@@ -69,6 +70,12 @@ final class ClinicalResourceFacets extends Tags
         $get = $this->context->raw('get');
         /** @var array<string, mixed> $query */
         $query = \is_array($get) ? $get : [];
+        // `get` arrives HTML-encoded; the filters and the removal addresses need what was typed
+        \array_walk_recursive($query, static function (mixed &$value): void {
+            if (\is_string($value)) {
+                $value = ProviderListFilter::decode($value);
+            }
+        });
         $filter = ResourceListFilter::from($query);
 
         $list = app(ResourceList::class);
