@@ -16,12 +16,14 @@ use Statamic\Facades\Term;
 use Statamic\Fields\Field;
 use Statamic\Fields\FieldsetRepository;
 use Statamic\Fields\Fieldtype;
+use Statamic\Fields\Value;
 use Statamic\Query\StatusQueryBuilder;
 use Symfony\Component\Yaml\Yaml;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\FormatPhoneStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
 use UAMSWeb\Aether\PageBuilder\Tags\PageBuilderBlockAutoId;
 use UAMSWeb\Aether\People\Fieldtypes\PersonName;
+use UAMSWeb\Aether\People\Scopes\RecognitionListMembership;
 use UAMSWeb\Aether\People\Tags\PeopleLensUrl;
 
 /**
@@ -326,8 +328,12 @@ describe('reader filtering on the locations block (UAMS-Web/uams-statamic#140)',
             ->and(fadChoicesFacets($html))->toHaveCount(4);
     });
 
-    it('shows no menus when the block selects no location', function (): void {
-        $html = fadChoicesFilterBlock(['regions' => fadChoicesItems(['regions::nowhere'])]);
+    it('shows no menus when there is no location to list', function (): void {
+        foreach (['alder', 'birch', 'cedar', 'dogwood'] as $slug) {
+            fadChoicesSwitch('location-'.$slug, published: false, editorsOnly: false);
+        }
+
+        $html = fadChoicesFilterBlock();
 
         expect($html)->toContain('No locations found.')
             ->and($html)->not->toContain('<select');
@@ -685,4 +691,158 @@ describe('a block with a filter set keeps the visibility conditions (UAMS-Web/ae
 
         expect(fadChoicesListed('uamsweb_block_fad_clinical_resources', $choices, $names))->toBe(['Pulse Article']);
     });
+});
+
+/**
+ * A block's entries field as a saved page hands it to the template: the stored ids, with the entries
+ * that can be shown worked out from them.
+ *
+ * @param  list<string>  $ids
+ */
+function fadChoicesStored(string $handle, string $collection, array $ids): Value
+{
+    $field = new Field($handle, ['type' => 'entries', 'collections' => [$collection]]);
+
+    return new Value($ids, $handle, mustBe(Fieldtype::class, $field->fieldtype(), 'the fieldtype'));
+}
+
+/**
+ * Render a block over fields as a saved page hands them to the template.
+ *
+ * @param  array<string, mixed>  $fields
+ */
+function fadChoicesRendered(string $block, array $fields): string
+{
+    return (string) Antlers::parse('{{ partial:page_builder/'.$block.' }}', array_merge([
+        'id' => 'where',
+        'block_heading' => 'The block',
+        'background_color' => 'bg-white',
+        'more_query' => false,
+    ], $fields), true);
+}
+
+/**
+ * A dataset's block settings, keyed by field handle.
+ *
+ * @param  array<array-key, mixed>  $settings
+ * @return array<string, mixed>
+ */
+function fadChoicesSettings(array $settings): array
+{
+    return array_filter($settings, is_string(...), ARRAY_FILTER_USE_KEY);
+}
+
+describe('a block whose choices cannot be shown lists nothing (UAMS-Web/aether-clinical#548)', function (): void {
+    beforeEach(function (): void {
+        app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/views');
+        app('statamic.tags')->put('page_builder_block_auto_id', PageBuilderBlockAutoId::class);
+
+        foreach (['clinical_resources', 'recognition_lists'] as $handle) {
+            /** @var Collection $collection */
+            $collection = CollectionFacade::make($handle);
+            $collection->save();
+        }
+
+        fadChoicesEntry('clinical_expertise', 'clinical_expertise', 'exp-heart', 'Heart Area', ['clinical_locations' => ['location-alder']]);
+        fadChoicesEntry('clinical_expertise', 'clinical_expertise', 'exp-bone', 'Bone Area', ['clinical_locations' => ['location-cedar']]);
+        fadChoicesEntry('clinical_resources', 'article', 'res-pulse', 'Pulse Article', ['clinical_expertise' => ['exp-heart']]);
+        fadChoicesEntry('clinical_resources', 'article', 'res-joint', 'Joint Article', ['clinical_expertise' => ['exp-bone']]);
+    });
+
+    $blocks = [
+        'providers' => ['uamsweb_block_fad_providers', 'providers', 'people', 'person-ash', 'person-birch', ['Pat Ash', 'Pat Birch', 'Pat Cedar', 'Pat Dogwood']],
+        'locations' => ['uamsweb_block_fad_locations', 'clinical_locations', 'clinical_locations', 'location-alder', 'location-birch', ['Alder', 'Birch', 'Cedar', 'Dogwood']],
+        'areas of expertise' => ['uamsweb_block_fad_expertise', 'expertise', 'clinical_expertise', 'exp-heart', 'exp-bone', ['Heart Area', 'Bone Area']],
+        'clinical resources' => ['uamsweb_block_fad_clinical_resources', 'clinical_resources', 'clinical_resources', 'res-pulse', 'res-joint', ['Pulse Article', 'Joint Article']],
+    ];
+
+    it('lists the chosen entries that can be shown, and prints nothing once none can', function (string $block, string $field, string $collection, string $first, string $second, array $names, array $settings): void {
+        $render = static fn (string ...$ids): string => fadChoicesRendered($block, [$field => fadChoicesStored($field, $collection, array_values($ids)), ...fadChoicesSettings($settings)]);
+        $listed = static fn (string $html): array => array_values(array_filter($names, static fn (mixed $name): bool => is_string($name) && str_contains($html, $name)));
+
+        // No choice lists everything, which is what a block with hidden choices must not do
+        expect($listed($render()))->toBe($names)
+            ->and($listed($render($first, $second)))->toBe([$names[0], $names[1]]);
+
+        fadChoicesSwitch($first, published: false, editorsOnly: false);
+
+        expect($listed($render($first, $second)))->toBe([$names[1]])
+            ->and(trim(strip_tags($render($first))))->toBe('', 'unpublished')
+            ->and(trim(strip_tags($render('deleted'))))->toBe('', 'deleted')
+            ->and(trim(strip_tags($render($first, 'deleted'))))->toBe('', 'unpublished and deleted')
+            // The wrapper's class ends in `-list` for each block, so no wrapper is left either
+            ->and($render($second))->toContain('-list')
+            ->and($render($first))->not->toContain('-list');
+
+        fadChoicesSwitch($first, published: true, editorsOnly: true);
+
+        // A resource picked by name keeps its own rule: only a hidden spotlight is left out of the picks
+        if ($field !== 'clinical_resources') {
+            expect(trim(strip_tags($render($first))))->toBe('');
+        }
+    })->with(function () use ($blocks): Generator {
+        foreach ($blocks as $name => $block) {
+            yield $name => [...$block, []];
+        }
+
+        yield 'providers, as a table' => [...$blocks['providers'], ['layout' => 'table']];
+        yield 'locations, as a table' => [...$blocks['locations'], ['layout' => 'table', 'table_columns' => []]];
+        yield 'locations, with reader filtering' => [...$blocks['locations'], ['enable_filtering' => true]];
+    });
+
+    it('applies a filter whose entry is not published, by what is linked to it', function (string $block, string $field, string $collection, string $id, array $names, array $expected): void {
+        fadChoicesSwitch($id, published: false, editorsOnly: false);
+
+        $html = fadChoicesRendered($block, [$field => fadChoicesStored($field, $collection, [$id])]);
+
+        expect(array_values(array_filter($names, static fn (mixed $name): bool => is_string($name) && str_contains($html, $name))))->toBe($expected);
+    })->with([
+        'providers by area' => ['uamsweb_block_fad_providers', 'expertise', 'clinical_expertise', 'exp-heart', FAD_CHOICES_PROVIDERS, ['Pat Ash', 'Pat Birch']],
+        'locations by area' => ['uamsweb_block_fad_locations', 'expertise', 'clinical_expertise', 'exp-bone', FAD_CHOICES_LOCATIONS, ['Cedar']],
+        'areas by location' => ['uamsweb_block_fad_expertise', 'clinical_locations', 'clinical_locations', 'location-cedar', ['Heart Area', 'Bone Area'], ['Bone Area']],
+        'resources by area' => ['uamsweb_block_fad_clinical_resources', 'expertise', 'clinical_expertise', 'exp-heart', ['Pulse Article', 'Joint Article'], ['Pulse Article']],
+    ]);
+
+    it('lists no provider for a recognition list that is not published and names none', function (): void {
+        // aether-people registers its scope on a site; the test host does not
+        app('statamic.scopes')->put('recognition_list_membership', RecognitionListMembership::class);
+        fadChoicesEntry('recognition_lists', 'recognition_lists', 'list-top', 'Top list', []);
+        fadChoicesSwitch('list-top', published: false, editorsOnly: false);
+
+        expect(trim(strip_tags(fadChoicesRendered('uamsweb_block_fad_providers', ['recognition_lists' => fadChoicesStored('recognition_lists', 'recognition_lists', ['list-top'])]))))->toBe('');
+    });
+
+    it('keeps the message in a block with no choice when there is nothing to list', function (string $block, string $collection, string $message): void {
+        $hidden = [
+            'clinical_locations' => ['location-alder', 'location-birch', 'location-cedar', 'location-dogwood'],
+            'clinical_expertise' => ['exp-heart', 'exp-bone'],
+            'clinical_resources' => ['res-pulse', 'res-joint'],
+        ];
+
+        foreach ($hidden[$collection] ?? [] as $id) {
+            fadChoicesSwitch($id, published: false, editorsOnly: false);
+        }
+
+        expect(fadChoicesRendered($block, []))->toContain('-list')->toContain($message);
+    })->with([
+        'locations' => ['uamsweb_block_fad_locations', 'clinical_locations', 'No locations found.'],
+        'areas of expertise' => ['uamsweb_block_fad_expertise', 'clinical_expertise', 'No areas of expertise found.'],
+        'clinical resources' => ['uamsweb_block_fad_clinical_resources', 'clinical_resources', 'No clinical resources found.'],
+    ]);
+
+    it('keeps the block on a page past the end of the chosen locations', function (): void {
+        request()->merge(['page' => 2]);
+
+        expect(fadChoicesRendered('uamsweb_block_fad_locations', ['clinical_locations' => fadChoicesStored('clinical_locations', 'clinical_locations', ['location-alder'])]))->toContain('No locations found.');
+    });
+
+    it('names the ids the editor chose', function (mixed $field, string $expected): void {
+        expect((string) Antlers::parse('{{ fad_chosen:picked }}', ['picked' => $field], true))->toBe($expected);
+    })->with([
+        'nothing' => [null, ''],
+        'an empty list' => [[], ''],
+        'items with an id' => [[['id' => 'a'], ['id' => 7], ['title' => 'No id'], 'b', 'a'], 'a,7,b'],
+        'stored, one shown and one deleted' => fn (): array => [fadChoicesStored('picked', 'clinical_expertise', ['gone', 'exp-heart']), 'gone,exp-heart'],
+        'an entry' => fn (): array => [[EntryFacade::find('exp-heart')], 'exp-heart'],
+    ]);
 });
