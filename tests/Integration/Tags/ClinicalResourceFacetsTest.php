@@ -122,13 +122,19 @@ it('names a provider choice by display name, in the order of the sorting titles'
     CollectionFacade::computed(
         'people',
         'display_name_full_with_clinical_credentials',
-        fn (EntryObject $entry): array => ['text' => $entry->slug() === 'zed' ? 'Zed Adams, M.D.' : 'Amy Baker, M.D.']
+        fn (EntryObject $entry): array => ['text' => match ($entry->slug()) {
+            'zed' => 'Zed Adams, M.D.',
+            'amy' => 'Amy Baker, M.D.',
+            default => '',
+        }]
     );
     facetEntry('people', 'person', 'zed', ['title' => 'Adams, Zed (Ziggy)']);
     facetEntry('people', 'person', 'amy', ['title' => 'Baker, Amy']);
-    facetEntry('clinical_resources', 'article', 'guide', ['title' => 'Guide', 'clinical_providers' => ['people-amy', 'people-zed']]);
+    // With no display name the choice keeps the title rather than showing nothing
+    facetEntry('people', 'person', 'cy', ['title' => 'Cole, Cy']);
+    facetEntry('clinical_resources', 'article', 'guide', ['title' => 'Guide', 'clinical_providers' => ['people-amy', 'people-cy', 'people-zed']]);
 
     $html = (string) Antlers::parse('{{ clinical_resource_facets }}{{ provider_options }}[{{ title }}]{{ /provider_options }}{{ /clinical_resource_facets }}', []);
 
-    expect($html)->toBe('[Zed Adams, M.D.][Amy Baker, M.D.]');
+    expect($html)->toBe('[Zed Adams, M.D.][Amy Baker, M.D.][Cole, Cy]');
 });
