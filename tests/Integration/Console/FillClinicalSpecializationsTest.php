@@ -174,7 +174,7 @@ it('reports a save that fails, and goes on', function (): void {
     specializationProvider('second', '1000000002');
     specializationRegistry(['1000000001' => '207R00000X', '1000000002' => '207R00000X']);
     Event::listen(EntrySaving::class, static function (EntrySaving $event): void {
-        if ($event->entry->id() === 'first') {
+        if (mustBe(EntryInstance::class, $event->entry, 'the entry')->id() === 'first') {
             throw new RuntimeException('unwritable');
         }
     });
