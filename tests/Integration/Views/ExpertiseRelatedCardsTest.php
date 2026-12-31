@@ -164,3 +164,23 @@ it('shows each card and area its own values', function (): void {
         ->toContain('<a href="/expertise/vein" aria-label="Go to Area of Expertise page for Vein Care">Vein Care</a>')
         ->toContain('<p>Care for veins</p>');
 });
+
+it('puts the sections in the order of the WordPress page, with news last', function (): void {
+    $entry = static fn (string $title): array => [['title' => $title, 'url' => '/'.$title]];
+    $html = areaRelatedHtml([
+        'clinical_providers' => areaProviders(1),
+        'clinical_locations' => $entry('East Clinic'),
+        'clinical_expertise_related' => $entry('Vein Care'),
+        'clinical_conditions' => $entry('Angina'),
+        'clinical_services' => $entry('Stenting'),
+        'clinical_resources' => $entry('Vein Facts'),
+        'related_news' => $entry('A new clinic'),
+    ]);
+
+    // One name of each section, since the site's own list has a stand-in with no heading
+    preg_match_all('/Vein Facts(?=<)|Angina(?=<)|Stenting(?=<)|Provider 01, M\.D\.(?=<)|East Clinic(?=<)|Vein Care(?=<)|A new clinic(?=<)/', $html, $names);
+
+    expect(array_values(array_unique($names[0])))->toBe([
+        'Vein Facts', 'Angina', 'Stenting', 'Provider 01, M.D.', 'East Clinic', 'Vein Care', 'A new clinic',
+    ]);
+});

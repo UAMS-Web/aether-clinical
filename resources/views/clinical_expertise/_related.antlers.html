@@ -19,6 +19,9 @@
 	      - Providers and locations render as cards, by title. A provider's entry title is a
 	        sorting name, last name first; the card prints the display name.
 	      - Conditions and treatments are lists of links, by title.
+
+	      The sections come in that page's order (UAMS-Web/aether-clinical#526): resources, conditions,
+	      treatments, providers, locations, related areas. Related news is not on that page, so it is last.
 #}}
 
 {{# Capture the entry's own url and title: the relationship loops below rebind both. #}}
@@ -38,6 +41,33 @@
 	{{# The cards are rendered by an isolated `include`, so none takes a value from this page for a
 		field its entry does not carry (UAMS-Web/aether-clinical#524). #}}
 	<div class="aoe-related">
+		{{ if $listed_resources }}
+			{{ $resource_count = $listed_resources | length }}
+			<section class="aoe-related-section aoe-related-resources" id="related-resources" aria-labelledby="related-resources-title">
+				<h2 class="aoe-related-title" id="related-resources-title" data-jump-link="{{ fad_name:clinical_resource fallback='Resources' }}">{{ fad_name:clinical_resource fallback='Related Resources' format='Related [name]' setting='clinical_resource_fpage_title_expertise' }}</h2>
+				{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='clinical_resource_fpage_intro_expertise'}" :fad_image="uams_fad_settings:clinical_resource_fpage_featured_image_expertise" }}
+				<div class="card-list">
+					{{ $shown_resources = $listed_resources | limit(4) }}
+					{{ include:clinical_resources/related_cards :cards="$shown_resources" card="clinical_resources/card" card_align="left" }}
+				</div>
+				{{ if $resource_count > 4 }}
+					{{ $more_text = {fad_name:text setting='clinical_resource_fpage_more_text_expertise'} }}
+					{{ $more_link = {fad_name:text setting='clinical_resource_fpage_more_link_text_expertise'} }}
+					{{ $more_label = {fad_name:text setting='clinical_resource_fpage_more_link_descr_expertise'} }}
+					<div class="more">
+						<p class="lead">{{ $more_text ? $more_text : 'Want to find more resources related to ' + ($aoe_title | sanitize) + '?' }}</p>
+						<div class="cta-container">
+							<a href="{{ $aoe_url }}/resources" class="btn btn-outline-primary" aria-label="{{ $more_label ? $more_label : 'View the full list of clinical resources related to ' + ($aoe_title | striptags | sanitize) }}">{{ $more_link ? $more_link : 'View the Full List' }}</a>
+						</div>
+					</div>
+				{{ /if }}
+			</section>
+		{{ /if }}
+
+		{{ partial:related_list :entries="$listed_conditions" heading="{fad_name:conditions fallback='Related Clinical Conditions' format='Related [name]' setting='conditions_fpage_title_expertise'}" jump_link="{fad_name:conditions fallback='Conditions' raw='true'}" fad_intro="{fad_name:text setting='conditions_fpage_intro_expertise'}" section_class="aoe-related-section aoe-related-conditions" heading_class="aoe-related-title" list_class="aoe-related-list" }}
+
+		{{ partial:related_list :entries="$listed_services" heading="{fad_name:treatments fallback='Related Treatments and Procedures' format='Related [name]' setting='treatments_fpage_title_expertise'}" jump_link="{fad_name:treatments fallback='Treatments & Procedures' raw='true'}" fad_intro="{fad_name:text setting='treatments_fpage_intro_expertise'}" section_class="aoe-related-section aoe-related-services" heading_class="aoe-related-title" list_class="aoe-related-list" }}
+
 		{{ if eligible_providers }}
 			<section class="aoe-related-section aoe-related-providers" id="related-providers" aria-labelledby="related-providers-title">
 				<h2 class="aoe-related-title" id="related-providers-title" data-jump-link="{{ fad_name:provider fallback='Providers' }}">{{ fad_name:provider fallback='Related Clinical Providers' format='Related [name]' setting='provider_fpage_title_expertise' }}</h2>
@@ -74,33 +104,6 @@
 						</li>
 					{{ /$listed_areas }}
 				</ul>
-			</section>
-		{{ /if }}
-
-		{{ partial:related_list :entries="$listed_conditions" heading="{fad_name:conditions fallback='Related Clinical Conditions' format='Related [name]' setting='conditions_fpage_title_expertise'}" jump_link="{fad_name:conditions fallback='Conditions' raw='true'}" fad_intro="{fad_name:text setting='conditions_fpage_intro_expertise'}" section_class="aoe-related-section aoe-related-conditions" heading_class="aoe-related-title" list_class="aoe-related-list" }}
-
-		{{ partial:related_list :entries="$listed_services" heading="{fad_name:treatments fallback='Related Treatments and Procedures' format='Related [name]' setting='treatments_fpage_title_expertise'}" jump_link="{fad_name:treatments fallback='Treatments & Procedures' raw='true'}" fad_intro="{fad_name:text setting='treatments_fpage_intro_expertise'}" section_class="aoe-related-section aoe-related-services" heading_class="aoe-related-title" list_class="aoe-related-list" }}
-
-		{{ if $listed_resources }}
-			{{ $resource_count = $listed_resources | length }}
-			<section class="aoe-related-section aoe-related-resources" id="related-resources" aria-labelledby="related-resources-title">
-				<h2 class="aoe-related-title" id="related-resources-title" data-jump-link="{{ fad_name:clinical_resource fallback='Resources' }}">{{ fad_name:clinical_resource fallback='Related Resources' format='Related [name]' setting='clinical_resource_fpage_title_expertise' }}</h2>
-				{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='clinical_resource_fpage_intro_expertise'}" :fad_image="uams_fad_settings:clinical_resource_fpage_featured_image_expertise" }}
-				<div class="card-list">
-					{{ $shown_resources = $listed_resources | limit(4) }}
-					{{ include:clinical_resources/related_cards :cards="$shown_resources" card="clinical_resources/card" card_align="left" }}
-				</div>
-				{{ if $resource_count > 4 }}
-					{{ $more_text = {fad_name:text setting='clinical_resource_fpage_more_text_expertise'} }}
-					{{ $more_link = {fad_name:text setting='clinical_resource_fpage_more_link_text_expertise'} }}
-					{{ $more_label = {fad_name:text setting='clinical_resource_fpage_more_link_descr_expertise'} }}
-					<div class="more">
-						<p class="lead">{{ $more_text ? $more_text : 'Want to find more resources related to ' + ($aoe_title | sanitize) + '?' }}</p>
-						<div class="cta-container">
-							<a href="{{ $aoe_url }}/resources" class="btn btn-outline-primary" aria-label="{{ $more_label ? $more_label : 'View the full list of clinical resources related to ' + ($aoe_title | striptags | sanitize) }}">{{ $more_link ? $more_link : 'View the Full List' }}</a>
-						</div>
-					</div>
-				{{ /if }}
 			</section>
 		{{ /if }}
 

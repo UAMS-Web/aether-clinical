@@ -293,6 +293,10 @@ A title or introduction may use `[Provider Short Name]`, `[Provider Short Name's
 
 These settings have no place yet: every `ref_main_*` and `ref_top_*` setting, the `*_general` settings other than the related locations list, the `condition_treatment` settings, the `provider` images on sections that do not exist here, and the settings a page above does not list.
 
+## Section order of an area of expertise page
+
+The sections after an area's own content come in the order uamshealth.com has them: podcast, areas within, resources, conditions, treatments and procedures, providers, locations, related areas. Related news comes last, before the appointment section. A section with nothing to list is left out, and the jump links follow the same order.
+
 ## Page headings
 
 The heading of an area of expertise page has the kind of page above the title and, for an area with a parent, "Part of" with a link to the parent below it. A clinical resource page other than a provider spotlight has the kind of page above the title. The words come from `expertise_single_name` and `clinical_resource_single_name`; empty, they are "Area of Expertise" and "Clinical Resource".
