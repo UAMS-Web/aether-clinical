@@ -8,6 +8,7 @@ use Statamic\Facades\Stache;
 use Statamic\Fields\LabeledValue;
 use Symfony\Component\Yaml\Yaml;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\FormatCivilDateStandIn;
+use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\FormatPhoneStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
 
 /**
@@ -22,6 +23,7 @@ beforeEach(function (): void {
     app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartials');
     app('statamic.modifiers')->put('sanitize', SanitizeStandIn::class);
     app('statamic.modifiers')->put('format_civil_date', FormatCivilDateStandIn::class);
+    app('statamic.modifiers')->put('format_phone', FormatPhoneStandIn::class);
     config([
         'app.timezone' => 'UTC',
         'statamic.system.display_timezone' => 'America/Chicago',
