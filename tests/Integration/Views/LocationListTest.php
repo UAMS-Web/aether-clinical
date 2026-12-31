@@ -355,3 +355,23 @@ it('says when nothing matches and escapes the search term', function (): void {
         ->toContain('0 Locations')
         ->not->toContain('<script>x</script>');
 });
+
+it('finds a title typed with an apostrophe or an ampersand, which arrives encoded', function (string $title, string $typed): void {
+    locationListEntry('clinical_locations', 'women-clinic', ['title' => $title, 'location_types' => ['clinic']]);
+    Stache::refresh();
+    // What Statamic puts in `get`
+    $encoded = htmlspecialchars($typed, ENT_QUOTES);
+
+    $found = trim((string) Antlers::parse(
+        '{{ collection:clinical_locations query_scope="clinical_locations_archive_filter" :q="term" }}{{ slug }} {{ /collection:clinical_locations }}',
+        ['term' => $encoded],
+        true
+    ));
+
+    expect($found)->toBe('women-clinic')
+        ->and(locationListFacets(['q' => $encoded]))->toContain('types:1,0,0;')
+        ->toContain('[search='.$typed.' /location]');
+})->with([
+    'an apostrophe' => ["Women's Clinic", "women's"],
+    'an ampersand' => ['Ear & Nose', 'ear & nose'],
+]);

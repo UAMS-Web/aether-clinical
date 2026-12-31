@@ -433,3 +433,19 @@ it('keeps resources and related entries to the current site', function (): void 
         ->and(array_column($facets['location_options'], 'slug'))->toBe(['near'])
         ->and($facets['treatment_options'])->toBe([]);
 });
+
+it('finds a title typed with an apostrophe, which arrives encoded', function (): void {
+    resourceListEntry('clinical_resources', 'women-guide', ['title' => "Women's Guide"], 'article');
+    $encoded = htmlspecialchars("women's", ENT_QUOTES);
+
+    $found = trim((string) Antlers::parse(
+        '{{ collection:clinical_resources query_scope="clinical_resources_archive_filter" :q="term" }}{{ slug }} {{ /collection:clinical_resources }}',
+        ['term' => $encoded],
+        true
+    ));
+    $facets = resourceListFacets(['q' => $encoded]);
+
+    expect($found)->toBe('women-guide')
+        ->and(array_column($facets['type_options'], 'total', 'slug'))->toMatchArray(['article' => 1])
+        ->and(array_column($facets['selections'], 'text'))->toBe(["women's"]);
+});
