@@ -388,6 +388,18 @@ it('keeps `specialties` as the slugs in stored order, dropping an id that is not
     expect($body)->toContain('"specialties":["thoracic-surgeon","congenital-heart-surgeon"]');
 });
 
+it('reports the appointment flags the mode allows', function (string $mode, bool $accepting, bool $referral): void {
+    fadApiPerson('prov-mode', 'mode-person', 'Mode', 'Person', ['appointment_mode' => $mode, 'accepting_patients_query' => true, 'referral_required' => true]);
+
+    $payload = mustBeArray($this->getJson('/api/v1/find-a-doc/providers/prov-mode')->assertOk()->json('data'), 'data');
+
+    expect($payload['appointments'])->toBe(['accepting_new_patients' => $accepting, 'referral_required' => $referral]);
+})->with([
+    'direct booking' => ['direct_booking', true, false],
+    'arranged elsewhere' => ['workflow_referred', false, false],
+    'not bookable' => ['not_bookable', false, false],
+]);
+
 it('emits null for an empty text and a false for a missing flag', function (): void {
     fadApiPerson('prov-bare', 'bare-person', 'Bare', 'Person', ['service_line' => '']);
 

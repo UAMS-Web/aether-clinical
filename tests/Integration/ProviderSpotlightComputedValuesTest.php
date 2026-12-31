@@ -319,6 +319,20 @@ it('reports the referral requirement from the featured provider', function (bool
     'no referral required' => [false, false],
 ]);
 
+it('offers no booking and takes the referral answer from the appointment mode', function (string $mode, bool $bookable, bool $referral): void {
+    $provider = spotlightProviderFixture(['id' => 'prov-mode', 'appointment_mode' => $mode, 'appointments_query' => true, 'accepting_patients_query' => true, 'referral_required' => true]);
+    Entry::partialMock()->shouldReceive('find')->with('prov-mode')->andReturn($provider);
+    $spotlight = spotlightFixture(['featured_provider' => ['prov-mode']]);
+
+    expect(spotlightService()->isBookable($spotlight))->toBe($bookable)
+        ->and(spotlightService()->referralRequired($spotlight))->toBe($referral);
+})->with([
+    'direct booking' => ['direct_booking', true, false],
+    'referral required' => ['referral_required', true, true],
+    'arranged elsewhere' => ['workflow_referred', false, false],
+    'not bookable' => ['not_bookable', false, false],
+]);
+
 it('resolves the provider-spotlight blueprint with the expected fields and no intro or closing field', function (): void {
     $blueprint = Blueprint::in('collections/clinical_resources')->get('provider_spotlight');
 
