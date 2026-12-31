@@ -197,6 +197,8 @@ dataset('card alerts', [
     'closing later' => [['closing_query' => true, 'closing_date' => new DateTimeImmutable('2026-07-01')], 'This location will be closing temporarily beginning on July 1, 2026.'],
     'closing for good later' => [['closing_query' => true, 'closing_permanent_query' => true, 'closing_date' => new DateTimeImmutable('2026-07-01')], 'This location will be closing permanently on July 1, 2026.'],
     'changed hours now' => [['special_hours' => [['type' => 'temporary_change', 'valid_from' => '2026-06-01']]], "This location's hours have been temporarily modified."],
+    'changed hours 30 days ahead' => [['special_hours' => [['type' => 'temporary_change', 'valid_from' => '2026-07-15']]], 'hours will be temporarily modified beginning on July 15, 2026.'],
+    'changed hours after rows that do not count' => [['special_hours' => [['type' => 'holiday'], ['type' => 'temporary_change'], ['type' => 'temporary_change', 'valid_from' => '2026-05-01', 'valid_through' => '2026-05-31'], ['type' => 'temporary_change', 'valid_from' => '2026-06-01']]], "This location's hours have been temporarily modified."],
     'changed hours in 30 days' => [['special_hours' => [['type' => 'temporary_change', 'valid_from' => '2026-07-15'], ['type' => 'temporary_change', 'valid_from' => '2026-07-01']]], 'hours will be temporarily modified beginning on July 1, 2026.'],
 ]);
 
