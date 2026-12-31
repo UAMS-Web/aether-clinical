@@ -12,9 +12,9 @@ use Statamic\Query\Scopes\Scope;
  * subtype: the entry's blueprint handle (`article` / `audio` / `document` /
  * `infographic` / `video`): from the `?type=` query param.
  *
- * Drives the on-page resource-type control (`clinical_resources/_type_filter`,
- * UAMS-Web/uams-statamic-archive#1468). A blank (or absent) type: the "All" case: leaves the query
- * unfiltered so every subtype lists; a value constrains to that blueprint.
+ * A blank (or absent) type, the "All" case, leaves the query unfiltered so every subtype lists; a
+ * value constrains to that blueprint. The add-on's own list page filters types, several at once,
+ * through `clinical_resources_archive_filter` (UAMS-Web/aether-clinical#459).
  *
  * A scope is used rather than the collection tag's inline `blueprint:is`
  * *because* of the "All" case: `blueprint:is="{{ empty }}"` matches NO entry in
@@ -22,7 +22,7 @@ use Statamic\Query\Scopes\Scope;
  * rejected and list everything: it is not), so the index rendered its empty
  * state by default. Normalizing the blank case here restores the browse-all view.
  *
- * Example usage on the index listing tag:
+ * Example usage on a collection tag:
  * ```
  * {{ collection:clinical_resources
  *      query_scope="clinical_resource_type"
