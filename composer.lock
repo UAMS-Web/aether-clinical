@@ -9760,16 +9760,16 @@
         },
         {
             "name": "uams-web/aether-fieldtypes",
-            "version": "v0.10.3",
+            "version": "v0.10.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-fieldtypes.git",
-                "reference": "350060fc019ac199c512d013353cf8829991d3da"
+                "reference": "bd96410f5422089366aa4b17abc1cb87f71ea30c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-fieldtypes/zipball/350060fc019ac199c512d013353cf8829991d3da",
-                "reference": "350060fc019ac199c512d013353cf8829991d3da",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-fieldtypes/zipball/bd96410f5422089366aa4b17abc1cb87f71ea30c",
+                "reference": "bd96410f5422089366aa4b17abc1cb87f71ea30c",
                 "shasum": ""
             },
             "require": {
@@ -9839,8 +9839,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-fieldtypes/issues",
                 "source": "https://github.com/UAMS-Web/aether-fieldtypes"
             },
-            "time": "2026-12-30T20:18:36+00:00",
-            "published-time": "2026-12-30T20:22:32+00:00"
+            "time": "2026-12-31T09:43:31+00:00",
+            "published-time": "2026-12-31T09:47:51+00:00"
         },
         {
             "name": "uams-web/aether-geography",
@@ -10075,16 +10075,16 @@
         },
         {
             "name": "uams-web/aether-people",
-            "version": "v0.30.0",
+            "version": "v0.31.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-people.git",
-                "reference": "fb189bcb6f6cb9080c53a6a96feee7274c105d84"
+                "reference": "90bbe21091f3185f0b44af92dd3ba63a467f8328"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/fb189bcb6f6cb9080c53a6a96feee7274c105d84",
-                "reference": "fb189bcb6f6cb9080c53a6a96feee7274c105d84",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/90bbe21091f3185f0b44af92dd3ba63a467f8328",
+                "reference": "90bbe21091f3185f0b44af92dd3ba63a467f8328",
                 "shasum": ""
             },
             "require": {
@@ -10154,8 +10154,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-people/issues",
                 "source": "https://github.com/UAMS-Web/aether-people"
             },
-            "time": "2026-12-28T00:11:33+00:00",
-            "published-time": "2026-12-28T00:17:59+00:00"
+            "time": "2026-12-30T23:53:58+00:00",
+            "published-time": "2026-12-31T00:00:55+00:00"
         },
         {
             "name": "uams-web/aether-publishing",
