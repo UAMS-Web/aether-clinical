@@ -7,6 +7,7 @@ namespace UAMSWeb\Aether\Clinical\Computeds\Registration;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
 use UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseComputedFieldsService;
+use UAMSWeb\Aether\Clinical\ClinicalExpertise\ExpertiseHealthTalkEpisodesResolver;
 
 /**
  * Registers `clinical_expertise` collection computeds for the AoE subsite chrome
@@ -18,18 +19,21 @@ final readonly class ClinicalExpertiseCollectionComputedsRegistrar
 {
     /**
      * @param  ClinicalExpertiseComputedFieldsService  $clinicalExpertiseComputedFields  Resolves the nearest-expertise-ancestor and the AoE section nav.
+     * @param  ExpertiseHealthTalkEpisodesResolver  $healthTalkEpisodesResolver  The UAMS Health Talk episodes linked to the area.
      */
     public function __construct(
-        private ClinicalExpertiseComputedFieldsService $clinicalExpertiseComputedFields
+        private ClinicalExpertiseComputedFieldsService $clinicalExpertiseComputedFields,
+        private ExpertiseHealthTalkEpisodesResolver $healthTalkEpisodesResolver
     ) {}
 
     /**
-     * Register the AoE primary-nav section-link list computed.
+     * Register the AoE subsite and podcast computeds.
      */
     public function register(): void
     {
-        // Alias the injected service for a shorter computed callback.
+        // Alias the injected services for shorter computed callbacks.
         $expertise = $this->clinicalExpertiseComputedFields;
+        $healthTalkEpisodes = $this->healthTalkEpisodesResolver;
 
         // Whether the page is within an AoE subsite. The nav templates gate the
         // AoE-vs-global primary nav on this so an AoE page never runs the pages
@@ -55,6 +59,14 @@ final readonly class ClinicalExpertiseCollectionComputedsRegistrar
             'clinical_expertise',
             'aoe_effective_cta',
             fn (Entry $entry, mixed $_stored): mixed => $expertise->resolveEffectiveCta($entry)
+        );
+
+        // The UAMS Health Talk episodes linked to the area, newest first, which the
+        // page's podcast section lists (UAMS-Web/aether-clinical#487).
+        Collection::computed(
+            'clinical_expertise',
+            'health_talk_episodes',
+            fn (Entry $entry, mixed $_stored): array => $healthTalkEpisodes->resolve($entry)
         );
     }
 }

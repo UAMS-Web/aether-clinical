@@ -24,6 +24,9 @@
 			Find-a-Doc: the tag lists the sections below whose heading carries `data-jump-link`,
 			once at least two rendered, and puts the nav before them. #}}
 		{{ jump_links }}
+		{{# The UAMS Health Talk episodes linked to the area, first as on Find-a-Doc (UAMS-Web/aether-clinical#487). #}}
+		{{ partial:clinical_expertise/podcast }}
+
 		{{# "Areas Within" cards: the entry's child areas, unless hidden (UAMS-Web/uams-statamic#1581). #}}
 		{{ partial:clinical_expertise/areas_within }}
 

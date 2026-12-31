@@ -184,6 +184,14 @@ The add-on registers a `health_talk_episodes` computed on `people`: the UAMS Hea
 
 An entry is listed when the site's `credited_content` computed returns it for that person and it is published, uses the `audio` blueprint, has the `uams-health-talk` term in `series`, and has a page to link to. The host application provides `credited_content`; without it, no episodes are listed. A provider with no episodes has no section, and turning off `health_talk_query` in the Find a Doc Settings global removes the section from every profile. `podcast_guest_name_uams_health_talk` does not affect the section.
 
+## UAMS Health Talk episodes on an area of expertise page
+
+The add-on registers a `health_talk_episodes` computed on `clinical_expertise`: the UAMS Health Talk episodes linked to the area, newest first. The area's page lists them in a "UAMS Health Talk Podcast" section, the first section after the page's content, each with its title, a link to its page and its date. The page's jump links list the section as "Podcast".
+
+An episode is listed when its own `clinical_expertise` field links the area and it is published, is in `clinical_resources`, uses the `audio` blueprint, has the `uams-health-talk` term in `series`, and has a page to link to. The podcast sync does not fill in `clinical_expertise`, so an editor links each episode to its areas; a later sync leaves the links as they are. `podcast_topic_name_uams_health_talk` does not affect the section: it is a label of the RadioMD player, and episodes do not store their topics.
+
+An area with no linked episodes has no section. Turning off `health_talk_query` in the Find a Doc Settings global removes the section from every area, as it does from every provider profile, and `health_talk_more_url` sets the "Listen to More Episodes" link of both.
+
 ## Locations list
 
 The locations list shows its filters beside the results. On a phone the filters are closed and a **Filters** button opens them. Its heading is read by screen readers and not shown, so the page has no title banner.
