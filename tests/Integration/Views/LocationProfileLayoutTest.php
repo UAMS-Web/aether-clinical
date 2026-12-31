@@ -41,6 +41,7 @@ beforeEach(function (): void {
     $people->routes('people/{slug}');
     $people->save();
     Collection::make('clinical_specializations')->save();
+    Collection::make('clinical_locations')->save();
     foreach (['regions', 'location_types'] as $handle) {
         /** @var Statamic\Taxonomies\Taxonomy $taxonomy */
         $taxonomy = Taxonomy::make($handle);
@@ -61,9 +62,9 @@ function locationProfile(array $context, string $partial = 'show'): string
 }
 
 /**
- * Providers who all carry the `surgeon` title.
+ * The ids of saved, listed providers who all carry the `surgeon` title.
  *
- * @return list<Entry>
+ * @return list<string>
  */
 function profileProviders(int $count): array
 {
@@ -77,13 +78,24 @@ function profileProviders(int $count): array
 
         return $entry;
     };
+    $make('clinical_locations', 'clinic', ['title' => 'Clinic']);
     $make('clinical_specializations', 'surgeon', ['title' => 'Surgeon <i>']);
 
-    return array_map(static fn (int $i): Entry => $make('people', "p{$i}", [
+    return array_map(static fn (int $i): string => (string) $make('people', "p{$i}", [
         'title' => sprintf('Person %02d', $i),
+        'uams_worker_query' => true,
+        'uams_worker_subtype' => 'employee',
+        'uams_employee_subtype' => 'regular',
+        'trainee_type' => 'none',
+        'clinical_role_query' => true,
+        'direct_patient_care_query' => true,
+        'clinical_locations' => ['clinic'],
+        'credentials' => ['md'],
+        // aether-people computes this on a site; the test host registers no such computed field
+        'searchable' => true,
         'clinical_specializations' => ['surgeon'],
         'display_name_full_with_clinical_credentials' => ['text' => "Name {$i}, M.D."],
-    ]), range(1, $count));
+    ])->slug(), range(1, $count));
 }
 
 it('puts the address, contact information and hours before the photos and About, and the rest after', function (): void {
@@ -154,11 +166,12 @@ it('takes nothing from the location for a card whose entry has no value of its o
 it('shows no related block, heading or card without related items', function (): void {
     expect(locationProfile(['expertise' => [], 'clinical_resources' => [], 'physician_locations' => []]))
         ->not->toContain('location-related')
-        ->not->toContain('card-list');
+        ->not->toContain('card-list')
+        ->not->toContain('id="providers"');
 });
 
 it('shows a short provider list as cards with no filter or pager', function (): void {
-    $html = locationProfile(['eligible_providers' => profileProviders(2)], 'providers');
+    $html = locationProfile(['physician_locations' => profileProviders(2)], 'providers');
 
     expect($html)->toContain('<h2 class="module-title" id="location-providers-title" data-jump-link="Providers"><span class="title">Providers at Heart Clinic</span></h2>')
         ->toMatch('/<div class="card provider-card">.*<span class="name">Name 1, M\.D\.<\/span> <span class="subtitle">Surgeon &lt;i&gt;<\/span>.*Name 2, M\.D\./')
@@ -171,8 +184,8 @@ it('shows a short provider list as cards with no filter or pager', function (): 
 
 it('filters and pages a long provider list', function (): void {
     $providers = profileProviders(13);
-    $html = locationProfile(['eligible_providers' => $providers], 'providers');
-    $filtered = locationProfile(['eligible_providers' => $providers, 'get' => ['provider_title' => 'surgeon', 'provider_page' => '2']], 'providers');
+    $html = locationProfile(['physician_locations' => $providers], 'providers');
+    $filtered = locationProfile(['physician_locations' => $providers, 'get' => ['provider_title' => 'surgeon', 'provider_page' => '2']], 'providers');
 
     expect(substr_count($html, '<div class="card provider-card">'))->toBe(12)
         ->and($html)->toContain('<form method="get" action="/location/heart#providers"')

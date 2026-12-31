@@ -14,21 +14,15 @@ use Statamic\Modifiers\Modifier;
  * The entry `title` is a Control Panel sorting name, which can hold a former or alternate name,
  * so a public list prints the display name with clinical credentials instead. A person with no
  * display name is left out rather than listed by their title.
- *
- * `provider_name_links:entries` returns the entries of those people instead of the rows, for a
- * list of cards that leaves out the same people.
  */
 class ProviderNameLinks extends Modifier
 {
     /**
      * @param  mixed  $value  A list of people entries, as `clinical_provider_eligible` returns it
-     * @param  array<int|string, mixed>  $params  `entries` to return the entries
-     * @return list<array{title: string, url: mixed, editors_only: false}|Entry>
+     * @return list<array{title: string, url: mixed, editors_only: false}>
      */
-    public function index(
-        mixed $value,
-        array $params = []
-    ): array {
+    public function index(mixed $value): array
+    {
         $rows = [];
 
         foreach (\is_iterable($value) ? $value : [] as $entry) {
@@ -38,13 +32,7 @@ class ProviderNameLinks extends Modifier
 
             $name = $this->displayName($entry);
 
-            if ($name === '') {
-                continue;
-            }
-
-            if (($params[0] ?? null) === 'entries') {
-                $rows[] = $entry;
-            } else {
+            if ($name !== '') {
                 // Without its own `editors_only`, a row in Antlers takes the page's, and an
                 // "Editors Only" page would list nobody
                 $rows[] = ['title' => $name, 'url' => $entry->url(), 'editors_only' => false];
