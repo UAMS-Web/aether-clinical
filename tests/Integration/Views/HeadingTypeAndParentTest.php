@@ -30,6 +30,7 @@ beforeEach(function (): void {
     $finder = mustBe(FileViewFinder::class, app('view')->getFinder(), 'the view finder');
     $finder->prependLocation(dirname(__DIR__, 2).'/Fixtures/HostPartialsRendered');
     $finder->prependLocation($this->views);
+
     app('statamic.modifiers')->put('sanitize', SanitizeStandIn::class);
     app('statamic.modifiers')->put('sanitize_url', SanitizeUrlStandIn::class);
     app('statamic.tags')->put('jump_links', JumpLinksStandIn::class);
