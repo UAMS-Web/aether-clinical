@@ -36,7 +36,7 @@
 		{{ featured_image_16_9 }}
 			{{ $card_alt = cover_image_alt_text_override ? cover_image_alt_text_override : alt }}
 			<div class="card-img-top">
-				<picture><img src="{{ url }}" alt="{{ $card_alt | sanitize }}" itemprop="image" loading="lazy"></picture>
+				<picture>{{ partial:find_a_doc/sized_image :image_alt="$card_alt" image_sizes="(min-width: 768px) 455px, 100vw" image_itemprop="image" image_lazy="true" }}</picture>
 			</div>
 		{{ /featured_image_16_9 }}
 	{{ else }}

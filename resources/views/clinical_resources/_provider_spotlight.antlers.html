@@ -27,7 +27,7 @@
 	{{ featured_provider }}
 		{{ portrait }}
 			<figure class="spotlight-portrait">
-				<img src="{{ url }}" alt="{{ spotlight_provider_name | sanitize }}" itemprop="https://schema.org/image">
+				{{ partial:find_a_doc/sized_image :image_alt="spotlight_provider_name" image_sizes="(min-width: 768px) 306px, 100vw" image_itemprop="https://schema.org/image" }}
 			</figure>
 		{{ /portrait }}
 	{{ /featured_provider }}

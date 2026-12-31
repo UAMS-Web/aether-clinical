@@ -377,7 +377,7 @@
 	<section class="location-wayfinding-interior">
 		<h2>Finding Your Way Inside</h2>
 		{{ interior_wayfinding_image }}
-			<img src="{{ url }}" alt="{{ alt }}" class="location-wayfinding-interior-image" loading="lazy">
+			{{ partial:find_a_doc/sized_image :image_alt="alt" image_sizes="(min-width: 1200px) 1140px, 100vw" image_class="location-wayfinding-interior-image" image_lazy="true" }}
 		{{ /interior_wayfinding_image }}
 	</section>
 {{ /if }}
