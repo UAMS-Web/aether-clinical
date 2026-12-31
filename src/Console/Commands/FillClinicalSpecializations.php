@@ -23,7 +23,8 @@ use UAMSWeb\Aether\People\Support\TraineeType;
  * record, and with `--write` fill the empty ones (UAMS-Web/aether-clinical#363).
  *
  * A provider here is a person the Clinical Specialization field applies to and who has a stored
- * `npi`. A field that already holds a value is never changed.
+ * `npi`. A field that already holds a value is never changed, and neither is an entry with unpublished
+ * changes, whose publishing would replace whatever was written to the published entry.
  */
 #[Description("Compare each provider's Clinical Specialization with the primary taxonomy on their NPI record")]
 #[Signature('nppes:fill-specializations {--write : Fill the empty fields}')]
@@ -37,6 +38,8 @@ class FillClinicalSpecializations extends Command
 
     private const string RIGHT = 'already right';
 
+    private const string UNPUBLISHED = 'has unpublished changes';
+
     private const string NO_ANSWER = 'no answer';
 
     private const string FAILED = 'lookup or save failed';
@@ -49,11 +52,17 @@ class FillClinicalSpecializations extends Command
     public function handle(NppesRegistry $registry, IndividualTaxonomyCodes $codes): int
     {
         $write = $this->option('write') === true;
-        $report = [self::FILL => [], self::DIFFERS => [], self::NO_ANSWER => [], self::FAILED => [], self::RIGHT => []];
+        $report = [self::FILL => [], self::UNPUBLISHED => [], self::DIFFERS => [], self::NO_ANSWER => [], self::FAILED => [], self::RIGHT => []];
 
         foreach ($this->providers() as $person) {
             [$heading, $detail] = $this->compare($person, $registry, $codes, $write);
-            $report[$heading][] = sprintf('%s [%s]%s', $this->text($person->get('title')), $this->text($person->id()), $detail === '' ? '' : ': '.$detail);
+            $line = sprintf('%s [%s]%s', $this->text($person->get('title')), $this->text($person->id()), $detail === '' ? '' : ': '.$detail);
+            $report[$heading][] = $line;
+
+            // Say each write as it happens, so a run that stops partway still shows what changed
+            if ($write && $heading === self::FILL) {
+                $this->line('Saved '.$line);
+            }
         }
 
         foreach ($report as $heading => $lines) {
@@ -98,7 +107,8 @@ class FillClinicalSpecializations extends Command
             }];
         }
 
-        $held = array_values(array_filter((array) $person->get(self::FIELD), static fn (mixed $id): bool => is_string($id) && $id !== ''));
+        // Anything stored counts as a value, an entry ID or not
+        $held = array_values(array_filter((array) $person->get(self::FIELD), static fn (mixed $value): bool => $value !== null && $value !== ''));
         $id = $this->text($entry->id());
 
         if ($held === [$id]) {
@@ -107,6 +117,10 @@ class FillClinicalSpecializations extends Command
 
         if ($held !== []) {
             return [self::DIFFERS, sprintf('the primary code is %s', $code)];
+        }
+
+        if ($person->revisionsEnabled() && $person->hasWorkingCopy()) {
+            return [self::UNPUBLISHED, sprintf('publish or discard them, then fill %s', $code)];
         }
 
         if ($write) {

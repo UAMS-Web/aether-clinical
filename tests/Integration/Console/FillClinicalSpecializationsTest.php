@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Http;
 use Statamic\Entries\Entry as EntryInstance;
 use Statamic\Events\EntrySaving;
 use Statamic\Facades\Blink;
+use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use UAMSWeb\Aether\Clinical\Console\Commands\FillClinicalSpecializations;
 
@@ -139,7 +140,10 @@ it('fills only the empty field, and changes nothing the second time', function (
 
     Artisan::call('nppes:fill-specializations', ['--write' => true]);
 
-    expect(reportSection(Artisan::output(), 'Filled'))->toContain('Empty [empty]')
+    $first = Artisan::output();
+
+    expect(reportSection($first, 'Filled'))->toContain('Empty [empty]')
+        ->and($first)->toContain('Saved Empty [empty]: 207R00000X')
         ->and(heldSpecialization('empty'))->toBe(['internal'])
         ->and(heldSpecialization('other'))->toBe(['dentist'])
         ->and(heldSpecialization('grouping'))->toBeNull();
@@ -184,6 +188,33 @@ it('reports a save that fails, and goes on', function (): void {
 
     expect(reportSection($output, 'Lookup or save failed'))->toContain('First [first]: 207R00000X was not saved')
         ->and(reportSection($output, 'Filled'))->toContain('Second [second]');
+});
+
+it('does not fill a person with unpublished changes', function (): void {
+    config()->set('statamic.revisions.enabled', true);
+    config()->set('statamic.editions.pro', true);
+    config()->set('statamic.revisions.path', storage_path('framework/testing/revisions-'.uniqid()));
+    CollectionFacade::make('people')->revisionsEnabled(true)->save();
+    specializationProvider('pending', '1000000001');
+    specializationRegistry(['1000000001' => '207R00000X']);
+    mustBe(EntryInstance::class, Entry::find('pending'), 'the person')->makeWorkingCopy()->save();
+
+    Artisan::call('nppes:fill-specializations', ['--write' => true]);
+    $output = Artisan::output();
+
+    expect(reportSection($output, 'Has unpublished changes'))->toContain('Pending [pending]')
+        ->and($output)->toContain('Filled (0)')
+        ->and(heldSpecialization('pending'))->toBeNull();
+});
+
+it('treats a stored value that is not an entry ID as a value', function (): void {
+    specializationProvider('odd', '1000000001', ['clinical_specializations' => [1234]]);
+    specializationRegistry(['1000000001' => '207R00000X']);
+
+    Artisan::call('nppes:fill-specializations', ['--write' => true]);
+
+    expect(reportSection(Artisan::output(), 'Differs'))->toContain('Odd [odd]')
+        ->and(heldSpecialization('odd'))->toBe([1234]);
 });
 
 it('asks about nobody the field does not apply to', function (array $data): void {
