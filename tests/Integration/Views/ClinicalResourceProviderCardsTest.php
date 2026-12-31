@@ -106,7 +106,7 @@ function providerCardTitles(array $providers): array
     );
 }
 
-it('shows each provider\'s own clinical title, and none for a provider without one', function (): void {
+it("shows each provider's own clinical title, and none for a provider without one", function (): void {
     providerCardPerson('ann', ['clinical_specializations' => ['heart']]);
     providerCardPerson('bo');
 
