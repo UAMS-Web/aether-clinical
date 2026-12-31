@@ -172,13 +172,23 @@
 	Information and Appointments displays; otherwise the separate `phone` and
 	`phone_appointment_new` render as before. (UAMS-Web/uams-statamic-archive#1185)
 
+	A returning-patient number (`phone_appointment_return`) that differs from the new-patient
+	number shows beside it under Appointments, each number naming its patients, as Find-a-Doc
+	shows them. One that is the same number shows nothing more, and a shared number replaces
+	both. Each additional number (`phone_additional`) follows the fax under its own label
+	(UAMS-Web/aether-clinical#484).
+
 	While the location is not open and not accepting appointments there is no Appointments
-	number, shared or not (UAMS-Web/aether-clinical#431). #}}
+	number, shared or not (UAMS-Web/aether-clinical#431). The additional numbers stay. #}}
 {{ $booking_closed = {location_opening:booking_closed} }}
 {{ $shared_number = shared_phone_number ? shared_phone : '' }}
 {{ $display_info_phone = $shared_number ? $shared_number : phone }}
 {{ $display_appointment_phone = $booking_closed ? '' : ($shared_number ? $shared_number : phone_appointment_new) }}
-{{ if $display_info_phone || $display_appointment_phone || fax }}
+{{ $display_return_phone = $booking_closed || $shared_number ? '' : phone_appointment_return }}
+{{ if $display_return_phone && ($display_return_phone | format_phone) == ($display_appointment_phone | format_phone) }}
+	{{ $display_return_phone = '' }}
+{{ /if }}
+{{ if $display_info_phone || $display_appointment_phone || $display_return_phone || fax || (phone_additional | length) }}
 	<section class="location-contact">
 		<h2>Contact</h2>
 		<dl class="location-contact-list">
@@ -191,9 +201,14 @@
 				flows through this same field and formats identically to a local one
 				(`format_phone` renders E.164 as national AP style, e.g. `800-111-1000`
 				or `501-686-8998`). (UAMS-Web/uams-statamic-archive#1167) #}}
-			{{ if $display_appointment_phone }}
+			{{ if $display_appointment_phone || $display_return_phone }}
 				<dt class="location-contact-label">Appointments</dt>
-				<dd><a href="tel:{{ $display_appointment_phone }}">{{ $display_appointment_phone | format_phone }}</a></dd>
+				{{ if $display_appointment_phone }}
+					<dd><a href="tel:{{ $display_appointment_phone }}">{{ $display_appointment_phone | format_phone }}</a>{{ if $display_return_phone }}<br><span class="location-contact-note">New Patients</span>{{ /if }}</dd>
+				{{ /if }}
+				{{ if $display_return_phone }}
+					<dd><a href="tel:{{ $display_return_phone }}">{{ $display_return_phone | format_phone }}</a><br><span class="location-contact-note">Returning Patients</span></dd>
+				{{ /if }}
 			{{ /if }}
 			{{# Fax — the label reflects its purpose: referrals when `takes_referrals`
 				is on, otherwise medical records. The number is unchanged. (UAMS-Web/uams-statamic-archive#1187) #}}
@@ -201,6 +216,14 @@
 				<dt class="location-contact-label">{{ takes_referrals ? 'Referrals Fax' : 'Records Fax' }}</dt>
 				<dd>{{ fax | format_phone }}</dd>
 			{{ /if }}
+			{{# Additional numbers. The rows are scoped, so a row without a number or a note
+				does not read the location's own field of that name. #}}
+			{{ phone_additional scope="row" }}
+				{{ if row:phone }}
+					<dt class="location-contact-label">{{ row:text | sanitize }}</dt>
+					<dd><a href="tel:{{ row:phone }}">{{ row:phone | format_phone }}</a>{{ if row:description }}<br><span class="location-contact-note">{{ row:description | sanitize }}</span>{{ /if }}</dd>
+				{{ /if }}
+			{{ /phone_additional }}
 		</dl>
 	</section>
 {{ /if }}

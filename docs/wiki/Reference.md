@@ -316,7 +316,7 @@ A location's Opening tab announces a location before it opens. With **Is this lo
 
 While the date is ahead and the answer is `not_accepting`, the booking details are hidden until the opening date, so they can be filled in ahead of time:
 
-- The appointment number (`phone_appointment_new`) and the text on setting up an appointment (`setting_up_appointment_info`) do not show.
+- The appointment numbers (`phone_appointment_new`, `phone_appointment_return`) and the text on setting up an appointment (`setting_up_appointment_info`) do not show.
 - The Call button, the location card and a provider's primary location use the general number (`phone`).
 - The location table's appointments column is empty for the location.
 - A shared number shows once, as Information.
