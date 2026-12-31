@@ -36,7 +36,7 @@ beforeEach(function (): void {
     mkdir($this->views);
     file_put_contents(
         $this->views.'/_related_list.antlers.html',
-        '{{ entries }}<a href="{{ url }}">{{ title | sanitize }}</a>{{ /entries }}'
+        '{{ entries }}{{ unless editors_only }}<a href="{{ url }}">{{ title | sanitize }}</a>{{ /unless }}{{ /entries }}'
     );
 
     app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartials');
@@ -56,7 +56,7 @@ it('turns providers into rows named by their display name, leaving out one with 
         'not-an-entry',
     ]);
 
-    expect($rows)->toBe([['title' => 'Leonard McCoy, M.D.', 'url' => '/provider/mccoy']])
+    expect($rows)->toBe([['title' => 'Leonard McCoy, M.D.', 'url' => '/provider/mccoy', 'editors_only' => false]])
         ->and(app(ProviderNameLinks::class)->index(null))->toBe([]);
 });
 
@@ -65,7 +65,8 @@ it('lists the eligible providers by display name on the area and location pages'
     $start = (int) strpos($source, '{{ $provider_links =');
     $call = substr($source, $start, (int) strpos($source, "\n", (int) strpos($source, ':entries="$provider_links"', $start)) - $start);
 
-    $html = (string) Antlers::parse($call, ['eligible_providers' => [listedProvider('Leonard McCoy, M.D.')]], true);
+    // The page's own "Editors Only" switch must not reach the rows
+    $html = (string) Antlers::parse($call, ['editors_only' => true, 'eligible_providers' => [listedProvider('Leonard McCoy, M.D.')]], true);
 
     expect($start)->toBeGreaterThan(0)
         ->and($html)->toContain('<a href="/provider/mccoy">Leonard McCoy, M.D.</a>')
@@ -74,6 +75,16 @@ it('lists the eligible providers by display name on the area and location pages'
     'area of expertise' => ['views/clinical_expertise/_related.antlers.html'],
     'location' => ['views/clinical_locations/show.antlers.html'],
 ]);
+
+it('leaves a provider with no display name out of the providers section', function (): void {
+    $source = (string) file_get_contents(servedResourcePath('views/clinical_expertise/section.antlers.html'));
+    $start = (int) strpos($source, '<ul class="aoe-section-list aoe-section-providers">');
+    $list = substr($source, $start, (int) strpos($source, '</ul>', $start) - $start);
+
+    $html = (string) Antlers::parse($list, ['eligible_providers' => [['title' => LISTED_TITLE, 'url' => '/provider/mccoy']]], true);
+
+    expect($html)->not->toContain('<li')->not->toContain('Bones');
+});
 
 it('names each provider by display name in the providers section of an area', function (): void {
     $source = (string) file_get_contents(servedResourcePath('views/clinical_expertise/section.antlers.html'));

@@ -19,7 +19,7 @@ class ProviderNameLinks extends Modifier
 {
     /**
      * @param  mixed  $value  A list of people entries, as `clinical_provider_eligible` returns it
-     * @return list<array{title: string, url: mixed}>
+     * @return list<array{title: string, url: mixed, editors_only: false}>
      */
     public function index(mixed $value): array
     {
@@ -33,7 +33,9 @@ class ProviderNameLinks extends Modifier
             $name = $this->displayName($entry);
 
             if ($name !== '') {
-                $rows[] = ['title' => $name, 'url' => $entry->url()];
+                // Without its own `editors_only`, a row in Antlers takes the page's, and an
+                // "Editors Only" page would list nobody
+                $rows[] = ['title' => $name, 'url' => $entry->url(), 'editors_only' => false];
             }
         }
 
