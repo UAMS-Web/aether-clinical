@@ -184,17 +184,26 @@ final class ClinicalResourceFacets extends Tags
         $titles = $query->pluck('data->title', 'id');
         /** @var Collection<array-key, mixed> $slugs */
         $slugs = $query->pluck('slug', 'id');
+        // A person's title is a sorting name: it orders the list, and the display name labels it
+        /** @var Collection<array-key, mixed> $names */
+        $names = $collection === PeopleCollection::handle()
+            ? $query->pluck('display_name_full_with_clinical_credentials', 'id')
+            : new Collection;
 
         $options = [];
+        $order = [];
         foreach ($ids as $key => $id) {
             $title = $titles->get($key);
             $slug = $slugs->get($key);
             if (\is_string($id) && \is_string($slug) && \is_string($title) && $title !== '' && (isset($used[$id]) || $slug === $chosen)) {
-                $options[] = ['slug' => $slug, 'title' => $title, 'chosen' => $slug === $chosen];
+                $name = $names->get($key);
+                $name = \is_array($name) ? ($name['text'] ?? null) : null;
+                $order[$slug] = $title;
+                $options[] = ['slug' => $slug, 'title' => \is_string($name) && $name !== '' ? $name : $title, 'chosen' => $slug === $chosen];
             }
         }
 
-        \usort($options, static fn (array $a, array $b): int => \strcasecmp($a['title'], $b['title']));
+        \usort($options, static fn (array $a, array $b): int => \strcasecmp($order[$a['slug']], $order[$b['slug']]));
 
         return $options;
     }

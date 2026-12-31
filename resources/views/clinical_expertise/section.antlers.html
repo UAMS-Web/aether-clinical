@@ -77,16 +77,20 @@
 					}}
 					<ul class="aoe-section-list aoe-section-providers">
 						{{ eligible_providers }}
+							{{# A person with no display name is left out, as in the other lists. #}}
+							{{ if display_name_full_with_clinical_credentials.text }}
+							{{# By display name: the entry title is a sorting name. #}}
 							<li data-fad-card
-								data-name="{{ title | lower | strip_tags | sanitize }}"
+								data-name="{{ display_name_full_with_clinical_credentials.text | lower | strip_tags | sanitize }}"
 								data-specialty="{{ clinical_specializations | pluck:'slug' | join:' ' }}"
 								data-region="{{ regions | pluck:'slug' | join:' ' }}"
 								data-expertise="{{ expertise | pluck:'slug' | join:' ' }}"
 								data-patient_types="{{ patient_types | pluck:'slug' | join:' ' }}"
 								data-gender="{{ gender | lower | sanitize }}"
 								data-language="{{ language | pluck:'value' | join:' ' | sanitize }}">
-								<a href="{{ url }}">{{ title }}</a>
+								<a href="{{ url }}">{{ display_name_full_with_clinical_credentials.text | sanitize }}</a>
 							</li>
+							{{ /if }}
 						{{ /eligible_providers }}
 					</ul>
 					{{ partial:clinical_expertise/section_filter_status filter_noun_plural="{fad_name:provider fallback='providers'}" }}
