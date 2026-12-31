@@ -118,7 +118,7 @@ it('renders a resolved section of a renderable entry, in the section template un
     $view = Mockery::mock(View::class);
     $view->shouldReceive('template')->once()->with('clinical_expertise.section');
     $view->shouldReceive('layout')->once()->with('probe_layout');
-    $view->shouldReceive('with')->once()->with($payload);
+    $view->shouldReceive('with')->once()->with(['permalink' => 'http://localhost/heart/care/providers', 'robots_canonical_meta' => null] + $payload);
     $view->shouldReceive('cascadeContent')->once()->with($load);
     $view->shouldReceive('render')->once()->andReturn('<p>section</p>');
     app()->instance(View::class, $view);
