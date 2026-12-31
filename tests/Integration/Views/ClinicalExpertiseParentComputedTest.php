@@ -134,3 +134,13 @@ it('keeps the last two words of a card description together, escaped (UAMS-Web/a
 
     expect($html)->toContain('&lt;b&gt;Knee&lt;/b&gt; and hip&nbsp;care</div>');
 });
+
+it('cuts a card description over 160 characters to 23 words (UAMS-Web/aether-clinical#460)', function (string $excerpt, string $shown): void {
+    $html = (string) Antlers::parse('{{ partial:clinical_expertise/card }}', ['title' => 'Knees', 'excerpt' => $excerpt], true);
+
+    expect($html)->toContain('itemprop="description">'.$shown.'</div>');
+})->with([
+    'long, over 23 words' => [trim(str_repeat('abcdefg ', 24)), trim(str_repeat('abcdefg ', 23)).'&nbsp;…'],
+    'long, 23 words' => [trim(str_repeat('abcdefg ', 22)).' end', trim(str_repeat('abcdefg ', 22)).'&nbsp;end'],
+    '160 characters, over 23 words' => [str_repeat('abc ', 39).'abcd', str_repeat('abc ', 38).'abc&nbsp;abcd'],
+]);
