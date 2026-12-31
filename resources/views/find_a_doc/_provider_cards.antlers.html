@@ -12,7 +12,9 @@
 	@param providers   The providers, as a plain list.
 	@param more_class  The class of the control that opens the rest.
 	@param fad_facet   `true` inside a `fadFilter` section: the cards carry their filter values, and
-	                   choosing a filter opens the rest, so a match there is not missed.
+	                   choosing a filter opens the rest, so a match there is not missed. The section must
+	                   filter on `specialty` and `region`. The site's Alpine build runs no assignment in
+	                   an attribute, so the state is bound.
 #}}
 {{ $provider_visible = 12 }}
 {{ $provider_overflow = ( providers | length ) > 18 }}
@@ -30,7 +32,7 @@
 </div>
 {{ if $provider_overflow }}
 	{{# A native disclosure, so the rest of the list opens without script. #}}
-	<details class="{{ more_class ?? 'fad-related-more' }}"{{ if fad_facet }} x-effect="if (Object.values(filters).some(Boolean)) { $el.open = true }"{{ /if }}>
+	<details class="{{ more_class ?? 'fad-related-more' }}"{{ if fad_facet }} :open="filters.specialty !== '' || filters.region !== ''"{{ /if }}>
 		<summary class="btn btn-primary">Load all providers</summary>
 		<div class="card-list-container">
 			<div class="card-list card-list-doctors" itemscope itemtype="https://schema.org/ItemList">

@@ -107,7 +107,7 @@ it('opens the rest of a long provider list when a filter is chosen', function ()
     $html = areaFiltersHtml(['clinical_providers' => filteredProviders(19)]);
 
     expect(substr_count($html, 'data-fad-card'))->toBe(19)
-        ->and($html)->toContain('<details class="aoe-related-more" x-effect="if (Object.values(filters).some(Boolean)) { $el.open = true }">')
+        ->and($html)->toContain('<details class="aoe-related-more" :open="filters.specialty !== \'\' || filters.region !== \'\'">')
         ->and(substr_count($html, 'Sorry, there are no providers matching your filter criteria.'))->toBe(1);
 });
 
@@ -151,6 +151,6 @@ it('has no filter on a clinical resource page', function (): void {
         ->toContain('East Clinic')
         ->not->toContain('ajax-filter')
         ->not->toContain('data-fad-card')
-        ->not->toContain('x-effect')
+        ->not->toContain(':open')
         ->not->toContain('no-results');
 });
