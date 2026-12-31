@@ -37,7 +37,7 @@
 {{ $row_treatments = clinical_services | without_editors_only }}
 
 <div class="col-12 item-container mb-5">
-	<div class="item" itemscope itemtype="https://schema.org/CreativeWork">
+	<div class="item card p-3" itemscope itemtype="https://schema.org/CreativeWork">
 		<div class="row">
 			<div class="col-12 col-lg-3 image mb-3">
 				{{# The image shows whether or not the entry's own page shows it as a cover. The title
@@ -70,7 +70,7 @@
 			</div>
 			<div class="col-12 col-lg-9 text">
 				<div class="row">
-					<div class="col-12 primary">
+					<div class="col-12 col-lg primary">
 						<h3 class="h4">
 							<a href="{{ $resource_url }}" itemprop="https://schema.org/url"><span class="name" itemprop="https://schema.org/name">{{ $row_title | sanitize }}</span></a>
 							<span class="subtitle"><span class="sr-only"> (</span>{{ $type_label }}<span class="sr-only">)</span></span>
@@ -81,7 +81,7 @@
 						<a class="btn btn-primary" href="{{ $resource_url }}" aria-label="{{ $button }}: {{ $row_title | striptags | sanitize }}">{{ $button }}</a>
 					</div>
 					{{ if ($row_providers | length) || ($row_locations | length) || ($row_areas | length) || ($row_conditions | length) || ($row_treatments | length) }}
-						<div class="col-12 secondary mt-3">
+						<div class="col-12 col-lg-4 secondary mt-3 mt-lg-0">
 							<h4 class="h5">Related Content</h4>
 							<dl>
 								{{ partial:clinical_resources/row_related :entries="$row_providers" one="{fad_name:provider fallback='Provider' single='true'}" many="{fad_name:provider fallback='Providers'}" lens="provider" }}
