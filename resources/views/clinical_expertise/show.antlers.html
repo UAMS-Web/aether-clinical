@@ -6,12 +6,20 @@
 	@set clinical_expertise.show
 #}}
 {{# The kind of page and the parent area, for the site's page header to print with the title as on
-	Find-a-Doc (UAMS-Web/aether-clinical#490). Plain text: the header escapes it. #}}
-{{ $heading_supertitle = {fad_name:expertise fallback='Area of Expertise' single='true' raw='true'} }}
+	Find-a-Doc (UAMS-Web/aether-clinical#490). Plain text: the header escapes it. A landing or basic
+	page under an area is not an area, so it has neither. #}}
+{{ $heading_supertitle = '' }}
+{{ $heading_parent_name = '' }}
+{{ $heading_parent_url = '' }}
+{{ unless blueprint == 'landing_page' || blueprint == 'basic_page' }}
+	{{ $heading_supertitle = {fad_name:expertise fallback='Area of Expertise' single='true' raw='true'} }}
+	{{ $heading_parent_name = parent_expertise_name }}
+	{{ $heading_parent_url = parent_expertise_url }}
+{{ /unless }}
 {{ partial:layout/article
 	:heading_supertitle="$heading_supertitle"
-	:heading_parent_name="parent_expertise_name"
-	:heading_parent_url="parent_expertise_url"
+	:heading_parent_name="$heading_parent_name"
+	:heading_parent_url="$heading_parent_url"
 }}
 	{{
 		partial:layout/entry-content

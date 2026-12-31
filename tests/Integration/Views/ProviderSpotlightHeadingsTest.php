@@ -7,7 +7,9 @@ use Statamic\Assets\Asset;
 use Statamic\Assets\AssetContainer as AssetContainerInstance;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\AssetContainer;
+use Statamic\Facades\Site;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
+use UAMSWeb\Aether\People\Tags\PeopleLensUrl;
 
 /**
  * The body of a provider spotlight, as Find-a-Doc prints it (UAMS-Web/aether-clinical#390,
@@ -100,6 +102,21 @@ it('words the appointment band for the provider', function (array $context, stri
         'Learn more about Dr. Jane Smith, including background, specialties and locations, on <a href="/provider/jane" data-itemtitle="Learn more about Dr. Jane Smith">Dr. Smith&#039;s provider profile</a>.',
     ],
 ]);
+
+it("links to the provider's clinical profile, not to the page of the person", function (): void {
+    Site::setSites([
+        'default' => ['name' => 'Default', 'locale' => 'en_US', 'url' => '/'],
+        'health' => ['name' => 'Health', 'locale' => 'en_US', 'url' => '/health/'],
+    ]);
+    Site::setCurrent('health');
+    // A host registers the people add-on's tags by discovery
+    PeopleLensUrl::register();
+
+    $html = spotlightBody(['featured_provider' => ['slug' => 'jane', 'url' => '/people/jane']]);
+
+    expect($html)->toMatch('/<a href="[^"]*\/health\/provider\/jane" data-itemtitle="Learn more about Dr. Jane Smith">/')
+        ->not->toContain('/people/jane');
+});
 
 it('prints no appointment band without a featured provider', function (): void {
     expect(spotlightBody(['featured_provider' => null]))->not->toContain('appointment-info');

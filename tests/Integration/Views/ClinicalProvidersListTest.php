@@ -316,6 +316,27 @@ it('prints a row with the name, biography, button and locations', function (): v
         ->and($html)->toContain('2 Providers');
 });
 
+it('prints the list and its rows with the classes the Find-a-Doc list styles select', function (): void {
+    $html = providerListHtml([]);
+    preg_match_all('/class="((?:row list|col-12 item-container|item|col image|col text|col-12 primary|col-12 secondary)[^"]*)"/', $html, $found);
+
+    expect(array_values(array_unique($found[1])))->toBe(['row list', 'col-12 item-container', 'item', 'col image', 'col text', 'col-12 primary', 'col-12 secondary']);
+});
+
+it('ends both columns of a row with a "Full Profile" button, the second after the locations', function (): void {
+    $html = providerListHtml([]);
+    $button = '<a class="btn btn-primary" href="[^"]*" aria-label="Full profile for [^"]*">Full Profile</a>';
+
+    expect(preg_match_all('~'.$button.'~', $html))->toBe(4)
+        ->and(preg_match_all('~</ul>\s*'.$button.'\s*</div>~', $html))->toBe(2);
+});
+
+it('shows the occupational title after the name', function (): void {
+    $html = (string) Antlers::parse('{{ partial:people/provider/row }}', ['title' => 'Ann', 'clinical_title' => 'Cardiologist'], true);
+
+    expect($html)->toMatch('~<span class="name">Ann</span></a>\s*<span class="subtitle">Cardiologist</span>~');
+});
+
 it('pages ten providers at a time with the range in the count', function (): void {
     foreach (range(1, 9) as $number) {
         providerListPerson('extra-'.$number, 'Extra', 'Aaa'.$number);
