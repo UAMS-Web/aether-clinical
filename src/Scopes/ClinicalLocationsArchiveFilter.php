@@ -8,6 +8,7 @@ use Statamic\Query\Builder;
 use Statamic\Query\Scopes\Scope;
 use UAMSWeb\Aether\Clinical\Locations\LocationListFilter;
 use UAMSWeb\Aether\Clinical\Support\Locations\LocationList;
+use UAMSWeb\Aether\Clinical\Support\Providers\ProviderListFilter;
 
 /**
  * Entry query scope narrowing the `clinical_locations` archive by a title search,
@@ -56,7 +57,7 @@ class ClinicalLocationsArchiveFilter extends Scope
         $values
     ): void {
         $filter = LocationListFilter::from(
-            $values['q'] ?? null,
+            ProviderListFilter::decode($values['q'] ?? null),
             $values['type'] ?? null,
             $values['region'] ?? null,
             $values['expertise'] ?? null
