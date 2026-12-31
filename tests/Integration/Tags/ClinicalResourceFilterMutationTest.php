@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
+use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Site;
 use Statamic\Sites\Site as SiteObject;
@@ -62,6 +63,8 @@ it('returns empty for a missing, blank, or non-scalar provider', function (mixed
 it('returns empty when the slug resolves to no entry', function (): void {
     $site = Mockery::mock(SiteObject::class);
     $site->shouldReceive('handle')->once()->andReturn('default');
+    // No people collection, so the lookup keeps to the current site
+    CollectionFacade::shouldReceive('findByHandle')->with('people')->andReturnNull();
     Site::shouldReceive('current')->once()->andReturn($site);
 
     $peopleQuery = Mockery::mock();
@@ -79,6 +82,8 @@ it('returns empty when find yields a non-Entry row', function (): void {
     // InstanceOfToTrue would treat a stdClass as a hit and call displayName().
     $site = Mockery::mock(SiteObject::class);
     $site->shouldReceive('handle')->once()->andReturn('default');
+    // No people collection, so the lookup keeps to the current site
+    CollectionFacade::shouldReceive('findByHandle')->with('people')->andReturnNull();
     Site::shouldReceive('current')->once()->andReturn($site);
 
     $peopleQuery = Mockery::mock();
@@ -95,6 +100,8 @@ it('returns empty when find yields a non-Entry row', function (): void {
 it('returns the display name for a known public provider', function (): void {
     $site = Mockery::mock(SiteObject::class);
     $site->shouldReceive('handle')->once()->andReturn('default');
+    // No people collection, so the lookup keeps to the current site
+    CollectionFacade::shouldReceive('findByHandle')->with('people')->andReturnNull();
     Site::shouldReceive('current')->once()->andReturn($site);
 
     $provider = Mockery::mock(Entry::class);
@@ -121,6 +128,8 @@ it('casts a scalar provider code to string before lookup', function (): void {
     // RemoveStringCast on ``(string) $raw`` would leave an int and fail the slug where.
     $site = Mockery::mock(SiteObject::class);
     $site->shouldReceive('handle')->once()->andReturn('default');
+    // No people collection, so the lookup keeps to the current site
+    CollectionFacade::shouldReceive('findByHandle')->with('people')->andReturnNull();
     Site::shouldReceive('current')->once()->andReturn($site);
 
     $provider = Mockery::mock(Entry::class);

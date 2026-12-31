@@ -14,7 +14,7 @@ beforeEach(function (): void {
     // A stand-in `layout/article` that prints the title it is given, as the site's page header does
     $this->views = sys_get_temp_dir().'/archive-settings-'.uniqid('', true);
     // The listings need a whole site behind them, so each gets an empty stand-in
-    foreach (['layout/_article' => '<h1>{{ title }}</h1>{{ slot }}', 'clinical_locations/_listing' => '', 'people/provider/_listing' => ''] as $partial => $body) {
+    foreach (['layout/_article' => '<h1>{{ title }}</h1>{{ slot }}', 'clinical_locations/_listing' => '', 'people/provider/_listing' => '', 'clinical_resources/_listing' => ''] as $partial => $body) {
         @mkdir(dirname($this->views.'/'.$partial), recursive: true);
         file_put_contents($this->views.'/'.$partial.'.antlers.html', $body);
     }
@@ -44,6 +44,7 @@ function renderArchive(string $partial, array $settings): string
 dataset('archives with a page title', [
     'providers' => ['people/provider/index', 'provider'],
     'locations' => ['clinical_locations/index', 'location'],
+    'resources' => ['clinical_resources/index', 'clinical_resource'],
 ]);
 
 it('prints the headline setting in place of the page title', function (string $partial, string $key): void {

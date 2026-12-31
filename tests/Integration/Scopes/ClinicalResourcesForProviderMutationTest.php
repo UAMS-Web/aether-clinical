@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
+use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Site;
 use Statamic\Query\Builder;
@@ -55,6 +56,8 @@ it('is a no-op for a missing, blank, or non-string provider', function (array $v
 it('leaves the query unfiltered when the slug resolves to no entry', function (): void {
     $site = Mockery::mock(SiteObject::class);
     $site->shouldReceive('handle')->once()->andReturn('default');
+    // No people collection, so the lookup keeps to the current site
+    CollectionFacade::shouldReceive('findByHandle')->with('people')->andReturnNull();
     Site::shouldReceive('current')->once()->andReturn($site);
 
     $peopleQuery = Mockery::mock();
@@ -79,6 +82,8 @@ it('rejects a non-Entry find row rather than filtering on it', function (): void
     // as a hit and call resourceIds() with the wrong type.
     $site = Mockery::mock(SiteObject::class);
     $site->shouldReceive('handle')->once()->andReturn('default');
+    // No people collection, so the lookup keeps to the current site
+    CollectionFacade::shouldReceive('findByHandle')->with('people')->andReturnNull();
     Site::shouldReceive('current')->once()->andReturn($site);
 
     $peopleQuery = Mockery::mock();
@@ -101,6 +106,8 @@ it('rejects a non-Entry find row rather than filtering on it', function (): void
 it('constrains the query to the related resource ids for a known provider', function (): void {
     $site = Mockery::mock(SiteObject::class);
     $site->shouldReceive('handle')->once()->andReturn('default');
+    // No people collection, so the lookup keeps to the current site
+    CollectionFacade::shouldReceive('findByHandle')->with('people')->andReturnNull();
     Site::shouldReceive('current')->once()->andReturn($site);
 
     $provider = Mockery::mock(Entry::class);
@@ -140,6 +147,8 @@ it('constrains to an empty id list when a known provider relates nothing', funct
     // call whereIn so the archive shows empty rather than browse-all.
     $site = Mockery::mock(SiteObject::class);
     $site->shouldReceive('handle')->once()->andReturn('default');
+    // No people collection, so the lookup keeps to the current site
+    CollectionFacade::shouldReceive('findByHandle')->with('people')->andReturnNull();
     Site::shouldReceive('current')->once()->andReturn($site);
 
     $provider = Mockery::mock(Entry::class);

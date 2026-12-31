@@ -1,23 +1,19 @@
 {{#
 	@name Clinical Resources archive header
-	@desc The heading and introduction that open the Clinical Resources archive
-	      (UAMS-Web/uams-statamic#1584), read from the `uams_fad_settings` global as
-	      Find-a-Doc's `archive-clinical-resource.php` reads its options: the
-	      `clinical_resource_archive_headline` text (falling back to "Clinical
-	      Resources" when empty) and the `clinical_resource_archive_intro_text` rich
-	      text, omitted when empty. The headline is editor-controlled plain text, so
-	      it is escaped. The
-	      `clinical_resource_archive_featured_image` follows the heading when set.
+	@desc The image and introduction that open the Clinical Resources archive
+	      (UAMS-Web/uams-statamic#1584), from the `uams_fad_settings` global:
+	      `clinical_resource_archive_featured_image` and the
+	      `clinical_resource_archive_intro_text` rich text. The page holds the heading
+	      (UAMS-Web/aether-clinical#459), and nothing is printed when both are empty.
 #}}
 
-{{ $archive_headline = uams_fad_settings:clinical_resource_archive_headline ?? null }}
+{{ $archive_image = uams_fad_settings:clinical_resource_archive_featured_image ?? null }}
 {{ $archive_intro = uams_fad_settings:clinical_resource_archive_intro_text ?? null }}
-<section class="archive-description">
-	<header class="entry-header">
-		<h1 class="entry-title" itemprop="headline">{{ $archive_headline ? ($archive_headline | sanitize) : '{fad_name:clinical_resource fallback="Clinical Resources"}' }}</h1>
-	</header>
-	{{ partial:find_a_doc/featured_image :image="uams_fad_settings:clinical_resource_archive_featured_image" }}
-	{{ if $archive_intro }}
-		<div class="entry-content clearfix archive-intro" itemprop="text">{{ $archive_intro }}</div>
-	{{ /if }}
-</section>
+{{ if $archive_image || $archive_intro }}
+	<section class="archive-description container-fluid">
+		{{ partial:find_a_doc/featured_image :image="uams_fad_settings:clinical_resource_archive_featured_image" }}
+		{{ if $archive_intro }}
+			<div class="entry-content clearfix archive-intro" itemprop="text">{{ $archive_intro }}</div>
+		{{ /if }}
+	</section>
+{{ /if }}
