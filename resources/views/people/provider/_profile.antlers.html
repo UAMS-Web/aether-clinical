@@ -304,7 +304,7 @@
 				{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='expertise_fpage_intro_provider'}" :fad_image="uams_fad_settings:expertise_fpage_featured_image_provider" }}
 				<div class="col-12">
 					<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-						{{ include:people/provider/cards :cards="$listed_areas" card="clinical_expertise/card" card_heading_level="h3" card_align="left" }}
+						{{ include:people/provider/cards :cards="$listed_areas" card="clinical_expertise/card" card_heading_level="h3" }}
 					</div>
 				</div>
 			{{ /partial:page_builder/components/container_row }}
@@ -362,7 +362,7 @@
 			{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='location_fpage_intro_provider'}" :fad_image="uams_fad_settings:location_fpage_featured_image_provider" }}
 			<div class="col-12">
 				<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-					{{ include:people/provider/cards :cards="$listed_locations" card="clinical_locations/card" card_heading_level="h3" card_align="left" mark_primary="true" }}
+					{{ include:people/provider/cards :cards="$listed_locations" card="clinical_locations/card" card_heading_level="h3" mark_primary="true" }}
 				</div>
 			</div>
 		{{ /partial:page_builder/components/container_row }}

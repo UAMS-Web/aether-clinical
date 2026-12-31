@@ -96,7 +96,9 @@ it('shows areas of expertise and locations as cards, the first location marked p
         ->not->toContain('Person text')
         ->toContain('tel:+15016867000')
         ->and(substr_count($html, 'Primary Location</small>'))->toBe(1)
-        ->and($html)->toMatch('~First Clinic.*Primary Location</small>.*Second Clinic~s');
+        ->and($html)->toMatch('~First Clinic.*Primary Location</small>.*Second Clinic~s')
+        // Both lists are centered, as on the WordPress profile
+        ->not->toContain('card-align-left');
 });
 
 it('marks only the headings of the sections that rendered for "On this page"', function (): void {
