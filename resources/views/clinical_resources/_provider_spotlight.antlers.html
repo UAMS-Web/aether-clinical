@@ -37,7 +37,8 @@
 
 {{# One appointment band for this provider, in place of the general one. #}}
 {{ if featured_provider }}
-	{{ $profile_url = {featured_provider:url} }}
+	{{# The clinical profile, or the person's own page where the site has no provider lens. #}}
+	{{ $profile_url = {people_lens_url lens='provider' :slug='featured_provider:slug'} ?: featured_provider:url }}
 	<section class="uams-module cta-bar cta-bar-1 bg-auto extra-padding cta-bar-lg" id="appointment-info" aria-labelledby="spotlight-cta-title">
 		<div class="container-fluid">
 			<div class="row">

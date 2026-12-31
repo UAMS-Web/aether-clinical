@@ -68,6 +68,15 @@ it('hands over no parent for an area without one', function (): void {
     ]))->toBe('[title=Cancer Care][type=Area of Expertise][parent=][url=]');
 });
 
+it('names neither for a content page under an area', function (string $blueprint): void {
+    expect(handedToArticle('clinical_expertise/show', [
+        'title' => 'Our Team',
+        'blueprint' => $blueprint,
+        'parent_expertise_name' => 'Cancer Care',
+        'parent_expertise_url' => '/expertise/cancer',
+    ]))->toBe('[title=Our Team][type=][parent=][url=]');
+})->with(['landing_page', 'basic_page']);
+
 it('uses the names of the Find-a-Doc settings, unescaped', function (string $view, string $setting): void {
     expect(handedToArticle($view, [
         'title' => 'Page',
