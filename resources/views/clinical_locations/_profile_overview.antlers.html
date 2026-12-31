@@ -19,7 +19,7 @@
 	<section class="location-gallery" aria-label="Photos of {{ title | striptags | sanitize }}">
 		<ul class="location-gallery-list">
 			{{ resolved_gallery_image }}
-				<li class="location-gallery-item"><img src="{{ url | sanitize_url }}" alt="{{ alt | strip_tags | sanitize }}" loading="lazy"></li>
+				<li class="location-gallery-item">{{ $photo_alt = alt | strip_tags }}{{ partial:find_a_doc/sized_image :image_alt="$photo_alt" image_sizes="(min-width: 768px) 630px, 100vw" image_lazy="true" }}</li>
 			{{ /resolved_gallery_image }}
 		</ul>
 	</section>

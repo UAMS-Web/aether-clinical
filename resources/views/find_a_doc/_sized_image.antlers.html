@@ -1,0 +1,22 @@
+{{#
+	@name Sized Image
+	@desc An asset's `img`, offering resized copies no wider than the stored file, so a browser
+	      downloads about what it shows (UAMS-Web/aether-clinical#423). Called inside the asset's
+	      tag pair. The `width` attribute is the stored width, so the image takes the room the
+	      stored file took, and `fit="max"` never enlarges or crops. An SVG, a GIF, or an asset
+	      of unknown width is printed as stored.
+	@param image_alt       Alternative text, unescaped.
+	@param image_sizes     The `sizes` attribute: how wide the image is shown.
+	@param image_class     Optional class.
+	@param image_itemprop  Optional `itemprop`.
+	@param image_lazy      Optional. Truthy loads the image lazily.
+#}}
+{{ $kind = extension | lower }}
+{{ if width && $kind != 'svg' && $kind != 'gif' }}
+	{{ $widest = width > 2400 ? 2400 : width }}
+	{{ $steps = [306, 455, 612, 910, 1440] }}
+	{{ $fallback = $widest > 910 ? 910 : $widest }}
+	<img src="{{ glide :src="id" :width="$fallback" fit="max" }}" srcset="{{ $steps }}{{ if value < $widest }}{{ glide :src="id" :width="value" fit="max" }} {{ value }}w, {{ /if }}{{ /$steps }}{{ glide :src="id" :width="$widest" fit="max" }} {{ $widest }}w" sizes="{{ image_sizes }}" width="{{ width }}" alt="{{ image_alt | sanitize }}"{{ if image_class }} class="{{ image_class }}"{{ /if }}{{ if image_itemprop }} itemprop="{{ image_itemprop }}"{{ /if }}{{ if image_lazy }} loading="lazy"{{ /if }}>
+{{ else }}
+	<img src="{{ url | sanitize_url }}" alt="{{ image_alt | sanitize }}"{{ if image_class }} class="{{ image_class }}"{{ /if }}{{ if image_itemprop }} itemprop="{{ image_itemprop }}"{{ /if }}{{ if image_lazy }} loading="lazy"{{ /if }}>
+{{ /if }}

@@ -57,7 +57,8 @@
 					    reachable from any page that renders this card, which now includes the
 					    clinical provider profile (UAMS-Web/uams-statamic-archive#1676). The asset `url` is app-generated but
 					    is escaped on the same footing as every other href in the lenses. #}}
-					<picture><img src="{{ url | sanitize_url }}" alt="{{ alt | strip_tags | sanitize }}" itemprop="https://schema.org/image" loading="lazy"></picture>
+					{{ $card_alt = alt | strip_tags }}
+					<picture>{{ partial:find_a_doc/sized_image :image_alt="$card_alt" image_sizes="(min-width: 768px) 455px, 100vw" image_itemprop="https://schema.org/image" image_lazy="true" }}</picture>
 				</div>
 			{{ /featured_image }}
 		{{ else }}
