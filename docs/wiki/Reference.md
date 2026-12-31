@@ -203,6 +203,12 @@ The resources list shows its filters beside the results, as the locations list d
 
 The `related_locations` field on a location, on the Related Items tab, holds other `clinical_locations` entries an editor chose, such as a nearby sister clinic. The profile lists them under "Related Locations" in title order, leaves out any marked "Editors Only", and shows no heading when none is left. The relation runs in one direction: choosing a location does not change that location's own entry. The picker leaves out the location being edited when the site registers an `exclude_self` query scope.
 
+## XML sitemap
+
+The add-on registers a sitemap inclusion rule with `uams-web/aether-seo` for `clinical_locations` and for `clinical_resources`. Both leave out an entry that is "Editors Only" or password-protected, or whose "Include in XML sitemap" switch is off. The `clinical_resources` rule also leaves out a Provider Spotlight whose featured provider has no public profile page.
+
+The rules do not list either collection by themselves: a site adds the two handles to its own sitemap list.
+
 ## Canonical URL of a syndicated resource
 
 A `clinical_resources` entry with the syndication toggle (`syndication_query`) on and a `syndication_url` set gives that URL as its canonical URL to `uams-web/aether-seo`, which the add-on requires. The rule applies when a site renders the canonical link through `{{ partial:aether-seo::canonical }}`. A stored `robots_canonical_meta` override still wins over it, and with the toggle off or the URL empty the resource falls through to the next source, ending at its own page address.

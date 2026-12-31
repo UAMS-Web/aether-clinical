@@ -222,6 +222,17 @@ class ServiceProvider extends AddonServiceProvider
     }
 
     /**
+     * List a location in the sitemap only when visitors can open it and its toggle is on.
+     */
+    private function gateLocationsInSitemap(): void
+    {
+        $this->app->make(SitemapInclusionRules::class)->register(
+            'clinical_locations',
+            static fn (Entry $entry): bool => SitemapInclusion::statusGate($entry),
+        );
+    }
+
+    /**
      * Register the CMS Specialty Code and Health Care Provider Taxonomy Code mergers with `aether-schema`.
      *
      * The schema add-on does not require this one, so a node carries these identifiers only when this
@@ -447,6 +458,9 @@ class ServiceProvider extends AddonServiceProvider
 
         // And leave them out of the sitemap
         $this->hideSpotlightsFromSitemap();
+
+        // Keep the locations a visitor cannot open out of it too
+        $this->gateLocationsInSitemap();
 
         // Offer the Find-a-Doc blocks in the page builder, which reads its registry when a field loads
         $this->registerPageBuilderBlocks();
