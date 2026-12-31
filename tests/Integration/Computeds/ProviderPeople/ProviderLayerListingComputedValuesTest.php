@@ -4,16 +4,21 @@ declare(strict_types=1);
 
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
+use Spatie\Blink\Blink as SpatieBlink;
 use Statamic\Entries\Entry;
 use Statamic\Entries\EntryCollection;
+use Statamic\Facades\Blink;
+use Statamic\Facades\Collection;
+use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Stache\Repositories\EntryRepository as StacheEntryRepository;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\ProviderLayerListingComputedValues;
+use UAMSWeb\Aether\Clinical\Listeners\ForgetLocationRegions;
 use UAMSWeb\Aether\Clinical\Locations\LocationInheritedAddressService;
 use UAMSWeb\Aether\Clinical\Support\ClinicalProviderProfileEligibility;
 
 uses(MockeryPHPUnitIntegration::class);
 
-covers(ProviderLayerListingComputedValues::class);
+covers(ProviderLayerListingComputedValues::class, ForgetLocationRegions::class);
 
 /**
  * Coverage for the listing computeds a provider's linked locations and taxonomy
@@ -114,6 +119,37 @@ it('collects each distinct region the linked locations resolve to, skipping a no
     $person = listingEntry('person', ['clinical_locations' => ['loc-a', 'loc-b', 'loc-c', 'loc-d']]);
 
     expect(listingValues($entries)->computeRegions($person))->toBe(['central', 'northwest']);
+});
+
+it('works out a location once for all the providers there', function (): void {
+    $entries = Mockery::mock(StacheEntryRepository::class);
+    $entries->shouldReceive('whereInId')->once()->with(['loc-a'])
+        ->andReturn(EntryCollection::make([listingEntry('loc-a', ['regions' => 'central'])]));
+    $entries->shouldReceive('whereInId')->once()->with(['loc-b'])
+        ->andReturn(EntryCollection::make([listingEntry('loc-b', ['regions' => 'northwest'])]));
+    $values = listingValues($entries);
+
+    expect($values->computeRegions(listingEntry('one', ['clinical_locations' => ['loc-a']])))->toBe(['central'])
+        ->and($values->computeRegions(listingEntry('two', ['clinical_locations' => ['loc-b', 'loc-a']])))->toBe(['northwest', 'central']);
+});
+
+it('forgets the kept regions when an entry is saved or deleted', function (): void {
+    isolateStacheAndBlueprintsIn('location-regions');
+    Collection::make('clinical_locations')->save();
+    $entry = mustBe(Entry::class, EntryFacade::make(), 'an entry');
+    $entry->collection('clinical_locations');
+    $entry->slug('a');
+    /** @var SpatieBlink $known */
+    $known = Blink::store(ProviderLayerListingComputedValues::LOCATION_REGIONS);
+
+    $known->put('loc-a', 'central');
+
+    $entry->save();
+    expect($known->has('loc-a'))->toBeFalse();
+
+    $known->put('loc-a', 'central');
+    $entry->delete();
+    expect($known->has('loc-a'))->toBeFalse();
 });
 
 it('returns no portal and looks up no location when none is linked', function (array $data): void {
