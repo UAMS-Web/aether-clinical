@@ -1,0 +1,232 @@
+<?php
+
+declare(strict_types=1);
+
+// cspell:ignore isnt
+
+use Illuminate\Support\Carbon;
+use Statamic\Entries\Entry as EntryInstance;
+use Statamic\Facades\Antlers;
+use Statamic\Facades\Collection;
+use Statamic\Facades\Entry;
+use Statamic\Facades\Stache;
+use Statamic\Facades\Taxonomy;
+use Statamic\Facades\Term;
+use Statamic\Taxonomies\Taxonomy as TaxonomyInstance;
+use Statamic\Taxonomies\Term as TermInstance;
+use UAMSWeb\Aether\Clinical\Modifiers\WithoutEditorsOnly;
+use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\FormatCivilDateStandIn;
+use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\FormatPhoneStandIn;
+use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
+
+/**
+ * The filters, result line and card of the locations list (UAMS-Web/aether-clinical#457).
+ */
+beforeEach(function (): void {
+    isolateStacheAndBlueprintsIn('location-list');
+    app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartialsRendered');
+    app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartials');
+    app('statamic.modifiers')->put('sanitize', SanitizeStandIn::class);
+    app('statamic.modifiers')->put('format_phone', FormatPhoneStandIn::class);
+    app('statamic.modifiers')->put('without_editors_only', WithoutEditorsOnly::class);
+    app('statamic.modifiers')->put('format_civil_date', FormatCivilDateStandIn::class);
+    Carbon::setTestNow(Carbon::parse('2026-06-15 12:00:00'));
+
+    foreach (['clinical_locations', 'clinical_expertise'] as $handle) {
+        Collection::make($handle)->save();
+    }
+    foreach (['regions' => ['central', 'northwest'], 'location_types' => ['clinic', 'hospital', 'pharmacy']] as $taxonomy => $slugs) {
+        mustBe(TaxonomyInstance::class, Taxonomy::make($taxonomy), 'a taxonomy')->save();
+        foreach ($slugs as $slug) {
+            $term = mustBe(TermInstance::class, Term::make(), 'a term');
+            $term->taxonomy($taxonomy);
+            $term->slug($slug);
+            $term->dataForLocale('default', ['title' => ucfirst($slug)]);
+            $term->save();
+        }
+    }
+
+    locationListEntry('clinical_locations', 'ash', ['location_types' => ['clinic'], 'regions' => 'central', 'expertise' => ['heart-id']]);
+    locationListEntry('clinical_locations', 'birch', ['location_types' => ['hospital'], 'regions' => 'central']);
+    locationListEntry('clinical_locations', 'cedar', ['location_types' => ['clinic'], 'regions' => 'northwest']);
+    locationListEntry('clinical_locations', 'hidden', ['location_types' => ['pharmacy'], 'regions' => 'central', 'editors_only' => true]);
+    // One area is named by the location, the other names the location
+    locationListEntry('clinical_expertise', 'heart', [], 'heart-id');
+    locationListEntry('clinical_expertise', 'skin', ['clinical_locations' => ['cedar-id']]);
+    locationListEntry('clinical_expertise', 'empty', []);
+    Stache::refresh();
+});
+
+afterEach(function (): void {
+    Carbon::setTestNow();
+});
+
+/**
+ * @param  array<string, mixed>  $data
+ */
+function locationListEntry(string $collection, string $slug, array $data, ?string $id = null): void
+{
+    $entry = mustBe(EntryInstance::class, Entry::make(), 'an entry');
+    $entry->collection($collection);
+    $entry->blueprint($collection === 'clinical_locations' ? 'location' : $collection);
+    $entry->id($id ?? $slug.'-id');
+    $entry->slug($slug);
+    $entry->data(['title' => ucfirst($slug), ...$data]);
+    $entry->save();
+}
+
+/**
+ * The facet tag's output for a query string.
+ *
+ * @param  array<string, mixed>  $query
+ */
+function locationListFacets(array $query): string
+{
+    request()->query->replace($query);
+
+    return (string) Antlers::parse(
+        '{{ clinical_location_facets url="/location" }}'
+        .'types:{{ type_counts.clinic ?? 0 }},{{ type_counts.hospital ?? 0 }},{{ type_counts.pharmacy ?? 0 }};'
+        .'regions:{{ region_counts.central ?? 0 }},{{ region_counts.northwest ?? 0 }};'
+        .'areas:{{ areas }}{{ slug }}{{ if chosen }}*{{ /if }} {{ /areas }};'
+        .'checked:{{ if checked_types.clinic }}clinic {{ /if }}{{ if checked_regions.central }}central{{ /if }};'
+        .'selections:{{ selections }}[{{ kind }}={{ value }} {{ remove_url }}]{{ /selections }};'
+        .'{{ /clinical_location_facets }}',
+        [],
+        true
+    );
+}
+
+it('counts the listed locations per type and region, with no filter chosen', function (): void {
+    expect(locationListFacets([]))
+        ->toContain('types:2,1,0;')
+        ->toContain('regions:2,1;')
+        ->toContain('areas:heart skin ;')
+        ->toContain('checked:;')
+        ->toContain('selections:;');
+});
+
+it('counts a facet against the other filters and not against itself', function (): void {
+    $html = locationListFacets(['type' => ['clinic'], 'region' => ['central']]);
+
+    // Types within central; regions among clinics
+    expect($html)->toContain('types:1,1,0;')
+        ->toContain('regions:1,1;')
+        ->toContain('checked:clinic central;');
+});
+
+it('gives each chosen filter an address that removes it alone', function (): void {
+    $html = locationListFacets(['q' => 'a', 'type' => ['clinic', 'hospital'], 'region' => 'central', 'expertise' => 'heart', 'page' => '2']);
+
+    expect($html)
+        ->toContain('[search=a /location?type%5B0%5D=clinic&type%5B1%5D=hospital&region=central&expertise=heart]')
+        ->toContain('[type=clinic /location?q=a&type%5B0%5D=hospital&region=central&expertise=heart]')
+        ->toContain('[region=central /location?q=a&type%5B0%5D=clinic&type%5B1%5D=hospital&expertise=heart]')
+        ->toContain('[expertise=Heart /location?q=a&type%5B0%5D=clinic&type%5B1%5D=hospital&region=central]')
+        ->toContain('areas:heart* skin ;');
+});
+
+it('leaves the bare address when the only filter is removed', function (): void {
+    expect(locationListFacets(['expertise' => 'skin']))->toContain('[expertise=Skin /location]');
+});
+
+/**
+ * The slugs the list's query returns for some parameters.
+ */
+function locationListSlugs(string $parameters): string
+{
+    return trim((string) Antlers::parse(
+        '{{ collection:clinical_locations query_scope="clinical_locations_archive_filter" '.$parameters.' sort="title:asc" }}{{ slug }} {{ /collection:clinical_locations }}',
+        ['types' => ['clinic', 'hospital'], 'regions' => ['northwest', 'central']],
+        true
+    ));
+}
+
+it('takes several types and regions and an area of expertise from either side', function (): void {
+    expect(locationListSlugs(':type="types" editors_only:isnt="true"'))->toBe('ash birch cedar')
+        ->and(locationListSlugs(':region="regions" type="hospital"'))->toBe('birch')
+        ->and(locationListSlugs('expertise="heart"'))->toBe('ash')
+        ->and(locationListSlugs('expertise="skin"'))->toBe('cedar')
+        ->and(locationListSlugs('expertise="empty"'))->toBe('')
+        ->and(locationListSlugs('expertise="no-such-area"'))->toBe('');
+});
+
+/**
+ * The card rendered for a location with the given data.
+ *
+ * @param  array<array-key, mixed>  $data
+ */
+function locationListCard(array $data): string
+{
+    return (string) Antlers::parse(
+        '{{ partial:clinical_locations/card }}',
+        ['title' => 'Ash Clinic', 'url' => '/location/ash', ...$data],
+        true
+    );
+}
+
+it('links the name to the location', function (): void {
+    expect(locationListCard([]))->toMatch('#<h2 class="card-title h5"><a href="/location/ash"[^>]*>Ash Clinic</a></h2>#');
+});
+
+it('shows the second address line under the street', function (): void {
+    $html = locationListCard(['resolved_street_address' => '1 Main St', 'resolved_address_line_2' => 'West Building', 'resolved_city' => 'Little Rock']);
+
+    expect($html)->toMatch('#1 Main St</span><br>\s*<span class="card-address-line-2">West Building</span><br>#');
+});
+
+it('labels an appointment number and a general one', function (): void {
+    expect(locationListCard(['phone_appointment_new' => '+15015550100', 'phone' => '+15015550199']))
+        ->toContain('<dt>Appointment Phone Number</dt>')
+        ->toContain('New and Returning Patients')
+        ->toContain('tel:+15015550100')
+        ->and(locationListCard(['phone' => '+15015550199']))
+        ->toContain('<dt>General Information</dt>')
+        ->not->toContain('New and Returning Patients');
+});
+
+dataset('card alerts', [
+    'closed for good' => [['closing_query' => true, 'closing_permanent_query' => true], 'This location is permanently closed.'],
+    'closed for now' => [['closing_query' => true], 'This location is temporarily closed.'],
+    'closing later' => [['closing_query' => true, 'closing_date' => new DateTimeImmutable('2026-07-01')], 'This location will be closing temporarily beginning on July 1, 2026.'],
+    'closing for good later' => [['closing_query' => true, 'closing_permanent_query' => true, 'closing_date' => new DateTimeImmutable('2026-07-01')], 'This location will be closing permanently on July 1, 2026.'],
+    'changed hours now' => [['special_hours' => [['type' => 'temporary_change', 'valid_from' => '2026-06-01']]], "This location's hours have been temporarily modified."],
+    'changed hours in 30 days' => [['special_hours' => [['type' => 'temporary_change', 'valid_from' => '2026-07-15'], ['type' => 'temporary_change', 'valid_from' => '2026-07-01']]], 'hours will be temporarily modified beginning on July 1, 2026.'],
+]);
+
+it('alerts for a closure or a temporary change of hours', function (array $data, string $sentence): void {
+    $html = locationListCard($data);
+
+    expect($html)->toContain('<div class="alert alert-warning" role="note">')
+        ->toContain($sentence)
+        ->toContain('class="alert-link" aria-label="Learn more about Ash Clinic">Learn more</a>');
+})->with('card alerts');
+
+dataset('no card alert', [
+    'nothing' => [[]],
+    'reopened' => [['closing_query' => true, 'reopening_date_query' => true, 'reopening_date' => new DateTimeImmutable('2026-06-15')]],
+    'hours too far ahead' => [['special_hours' => [['type' => 'temporary_change', 'valid_from' => '2026-07-16']]]],
+    'hours over' => [['special_hours' => [['type' => 'temporary_change', 'valid_from' => '2026-06-01', 'valid_through' => '2026-06-14']]]],
+    'no start date' => [['special_hours' => [['type' => 'temporary_change']]]],
+    'a holiday' => [['special_hours' => [['type' => 'holiday', 'valid_from' => '2026-06-16']]]],
+]);
+
+it('shows no alert otherwise', function (array $data): void {
+    expect(locationListCard($data))->not->toContain('alert-warning');
+})->with('no card alert');
+
+it('puts the filters beside the results, opened by a button on a phone', function (): void {
+    $html = (string) Antlers::parse(
+        '{{ partial:find_a_doc/list_layout list_class="location-list" filters_heading="Search Locations" results_heading="List of Locations" }}'
+        .'{{ slot:filters }}FILTERS{{ /slot:filters }}{{ slot:results }}RESULTS{{ /slot:results }}'
+        .'{{ /partial:find_a_doc/list_layout }}',
+        [],
+        true
+    );
+
+    expect($html)->toContain('class="container-fluid location-list"')
+        ->toContain('aria-controls="list-filters"')
+        ->toMatch('#filter-col" id="list-filters".*Search Locations</h2>\s*FILTERS.*list-col">\s*<h2 class="sr-only">List of Locations</h2>\s*RESULTS#s')
+        // Closed by script only, so the filters stay open without it
+        ->not->toContain('filter-col collapse');
+});

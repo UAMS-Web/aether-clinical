@@ -95,6 +95,44 @@ class LocationModifiedHoursNotice extends Tags
     }
 
     /**
+     * The sentence a location card shows for the location's own temporary change of hours that
+     * has started, or starts within 30 days, and has not ended; otherwise an empty string
+     * (UAMS-Web/aether-clinical#457). Holidays are not temporary changes.
+     *
+     * ```
+     * {{ location_modified_hours_notice:card :special_hours="special_hours" }}
+     * ```
+     */
+    public function card(): string
+    {
+        $today = Carbon::now()->startOfDay();
+        $starts = null;
+        foreach ($this->rows($this->params->get('special_hours')) as $entry) {
+            if ($this->setType($entry) !== 'temporary_change') {
+                continue;
+            }
+
+            $from = $this->dateValue($this->rowField($entry, 'valid_from'));
+            if ($from === null || $this->isEntirelyPast($this->dateValue($this->rowField($entry, 'valid_through')))) {
+                continue;
+            }
+
+            $start = Carbon::parse($from)->startOfDay();
+            if ($start->lte($today->copy()->addDays(30)) && ($starts === null || $start->lt($starts))) {
+                $starts = $start;
+            }
+        }
+
+        if ($starts === null) {
+            return '';
+        }
+
+        return $starts->lte($today)
+            ? "This location's hours have been temporarily modified."
+            : "This location's hours will be temporarily modified beginning on ".$starts->format('F j, Y').'.';
+    }
+
+    /**
      * The location's `special_hours` merged with the in-scope org-wide holiday
      * closures (UAMS-Web/uams-statamic-archive#1327), so the notice surfaces both the location's own overrides
      * and the system-wide broadcast (local rules win per date).

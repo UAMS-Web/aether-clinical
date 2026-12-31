@@ -113,7 +113,7 @@ it('leaves the query unfiltered with no parameters', function (): void {
 });
 
 it('treats blank, whitespace and non-string parameters as no constraint', function (): void {
-    expect(clinicalLocationsArchiveFilterSlugs(['q' => '   ', 'region' => true, 'type' => ['clinic']]))
+    expect(clinicalLocationsArchiveFilterSlugs(['q' => '   ', 'region' => true, 'type' => [' ', 7]]))
         ->toBe(['downtown-clinic', 'ozark-hospital', 'river-clinic', 'untitled']);
 });
 

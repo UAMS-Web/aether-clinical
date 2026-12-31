@@ -13,9 +13,11 @@
 {{ if no_results }}
 	<p class="locations-empty">No locations found.</p>
 {{ else }}
+	{{# Left unless the caller asks otherwise (UAMS-Web/uams-statamic#1604). #}}
+	{{ $align = card_align ? card_align : 'left' }}
 	<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
 		{{ locations }}
-			{{ partial:clinical_locations/card :fad_facet="fad_facet" :fad_filterable="fad_filterable" card_align="left" }}
+			{{ partial:clinical_locations/card :fad_facet="fad_facet" :fad_filterable="fad_filterable" :card_align="$align" }}
 		{{ /locations }}
 	</div>
 
