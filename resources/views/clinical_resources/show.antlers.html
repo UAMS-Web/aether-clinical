@@ -11,8 +11,8 @@
 
 {{# The kind of page, for the site's page header to print above the title as on Find-a-Doc
 	(UAMS-Web/aether-clinical#490). Plain text: the header escapes it. A provider spotlight
-	prints "Provider Spotlight" itself. #}}
-{{ $heading_supertitle = null }}
+	names its type there (UAMS-Web/aether-clinical#531). #}}
+{{ $heading_supertitle = 'Provider Spotlight' }}
 {{ if blueprint != 'provider_spotlight' }}
 	{{ $heading_supertitle = {fad_name:clinical_resource fallback='Clinical Resource' single='true' raw='true'} }}
 {{ /if }}

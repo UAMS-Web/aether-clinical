@@ -299,7 +299,7 @@ The sections after an area's own content come in the order uamshealth.com has th
 
 ## Page headings
 
-The heading of an area of expertise page has the kind of page above the title and, for an area with a parent, "Part of" with a link to the parent below it. A clinical resource page other than a provider spotlight has the kind of page above the title. The words come from `expertise_single_name` and `clinical_resource_single_name`; empty, they are "Area of Expertise" and "Clinical Resource".
+The heading of an area of expertise page has the kind of page above the title and, for an area with a parent, "Part of" with a link to the parent below it. A clinical resource page has the kind of page above the title; for a provider spotlight that is "Provider Spotlight". The words come from `expertise_single_name` and `clinical_resource_single_name`; empty, they are "Area of Expertise" and "Clinical Resource".
 
 The site's page header prints the heading. The page templates hand the site's `layout/article` partial `heading_supertitle`, `heading_parent_name` and `heading_parent_url` as plain text, for the header to escape. A header that does not read them shows the title alone.
 

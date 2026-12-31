@@ -79,7 +79,7 @@ it('uses the names of the Find-a-Doc settings, unescaped', function (string $vie
     'clinical resource' => ['clinical_resources/show', 'clinical_resource_single_name'],
 ]);
 
-it('names a clinical resource of every type but a provider spotlight', function (string $blueprint, string $type): void {
+it('names the kind of page of every type of clinical resource', function (string $blueprint, string $type): void {
     expect(handedToArticle('clinical_resources/show', ['title' => 'Page', 'blueprint' => $blueprint]))
         ->toBe("[title=Page][type={$type}][parent=][url=]");
 })->with([
@@ -88,5 +88,5 @@ it('names a clinical resource of every type but a provider spotlight', function 
     ['video', 'Clinical Resource'],
     ['infographic', 'Clinical Resource'],
     ['document', 'Clinical Resource'],
-    ['provider_spotlight', ''],
+    ['provider_spotlight', 'Provider Spotlight'],
 ]);
