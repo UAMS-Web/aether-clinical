@@ -68,7 +68,7 @@ function locationProfile(array $context, string $partial = 'show'): string
  */
 function profileProviders(int $count): array
 {
-    $make = static function (string $collection, string $id, array $data): Entry {
+    $make = static function (string $collection, string $id, array $data): string {
         $entry = mustBe(Entry::class, EntryFacade::make(), 'an entry');
         $entry->collection($collection);
         $entry->id($id);
@@ -76,12 +76,12 @@ function profileProviders(int $count): array
         $entry->data($data);
         $entry->save();
 
-        return $entry;
+        return $id;
     };
     $make('clinical_locations', 'clinic', ['title' => 'Clinic']);
     $make('clinical_specializations', 'surgeon', ['title' => 'Surgeon <i>']);
 
-    return array_map(static fn (int $i): string => (string) $make('people', "p{$i}", [
+    return array_map(static fn (int $i): string => $make('people', "p{$i}", [
         'title' => sprintf('Person %02d', $i),
         'uams_worker_query' => true,
         'uams_worker_subtype' => 'employee',
@@ -95,7 +95,7 @@ function profileProviders(int $count): array
         'searchable' => true,
         'clinical_specializations' => ['surgeon'],
         'display_name_full_with_clinical_credentials' => ['text' => "Name {$i}, M.D."],
-    ])->slug(), range(1, $count));
+    ]), range(1, $count));
 }
 
 it('puts the address, contact information and hours before the photos and About, and the rest after', function (): void {

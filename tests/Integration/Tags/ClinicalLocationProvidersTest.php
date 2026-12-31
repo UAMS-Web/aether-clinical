@@ -205,6 +205,7 @@ it('reads the stored ids of a field value', function (): void {
 it('builds only the people on the page, from indexes a warm builds', function (array $get, array $listed): void {
     $ids = locationProviders(14);
     /** @var array<string, mixed> $get */
+    /** @var list<string> $listed */
     // Build the indexes, which reads every person once
     locationProvidersPage($ids, $get);
 
