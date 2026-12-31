@@ -8,6 +8,8 @@ use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Stache\Query\EntryQueryBuilder;
+use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
+use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeUrlStandIn;
 
 /**
  * Each related card of a clinical resource page shows its own values and none of the page's.
@@ -16,6 +18,8 @@ use Statamic\Stache\Query\EntryQueryBuilder;
  */
 beforeEach(function (): void {
     isolateStacheAndBlueprintsIn('clinical');
+    app('statamic.modifiers')->put('sanitize', SanitizeStandIn::class);
+    app('statamic.modifiers')->put('sanitize_url', SanitizeUrlStandIn::class);
     app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartialsRendered');
     app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartials');
 
@@ -66,6 +70,27 @@ function relatedCardsHtml(string $collection): string
         'generic_name' => 'Page text',
     ], true));
 }
+
+it("shows each card its own image and none of the page's", function (string $collection, string $field): void {
+    $image = static fn (string $name): array => ['id' => "images::{$name}", 'url' => "/images/{$name}", 'extension' => 'svg'];
+
+    $html = (string) Antlers::parse('{{ partial:clinical_resources/related }}', [
+        $collection => [
+            ['title' => 'Title first', 'url' => '/first', $field => $image('own.svg'), 'cover_image_query' => true],
+            ['title' => 'Title second', 'url' => '/second'],
+        ],
+        $field => $image('page.svg'),
+        'cover_image_query' => true,
+    ], true);
+
+    expect($html)->toContain('Title second')
+        ->not->toContain('page.svg')
+        ->and(substr_count($html, 'src="/images/own.svg"'))->toBe(1);
+})->with([
+    'areas of expertise' => ['clinical_expertise', 'featured_image_16_9'],
+    'related resources' => ['clinical_resources', 'featured_image_16_9'],
+    'locations' => ['clinical_locations', 'featured_image'],
+]);
 
 it("shows each card its own values and none of the page's", function (string $collection, string $field): void {
     relatedCardsEntry($collection, 'first', [$field => 'Own text']);
