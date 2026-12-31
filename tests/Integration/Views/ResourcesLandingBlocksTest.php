@@ -67,6 +67,7 @@ it('leaves the blocks out of a filtered or later page', function (array $get): v
         ->toContain('[list]');
 })->with([
     'text' => [['q' => 'heart']],
+    'the text 0' => [['q' => '0']],
     'provider' => [['provider' => 'ann']],
     'location' => [['location' => 'downtown']],
     'area of expertise' => [['expertise' => 'heart']],
