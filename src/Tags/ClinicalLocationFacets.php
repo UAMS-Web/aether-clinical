@@ -34,9 +34,10 @@ final class ClinicalLocationFacets extends Tags
      */
     public function index(): array
     {
-        // The query string, as the list's own tag reads it.
+        // The query string, from the `get` variable the list's own tag is handed.
+        $get = $this->context->raw('get');
         /** @var array<string, mixed> $query */
-        $query = request()->query();
+        $query = \is_array($get) ? $get : [];
         $filter = LocationListFilter::from($query['q'] ?? null, $query['type'] ?? null, $query['region'] ?? null, $query['expertise'] ?? null);
 
         $addresses = app(LocationInheritedAddressService::class);

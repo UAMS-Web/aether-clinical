@@ -82,8 +82,6 @@ function locationListEntry(string $collection, string $slug, array $data, ?strin
  */
 function locationListFacets(array $query): string
 {
-    request()->query->replace($query);
-
     return (string) Antlers::parse(
         '{{ clinical_location_facets url="/location" }}'
         .'types:{{ type_counts.clinic ?? 0 }},{{ type_counts.hospital ?? 0 }},{{ type_counts.pharmacy ?? 0 }};'
@@ -92,7 +90,7 @@ function locationListFacets(array $query): string
         .'checked:{{ if checked_types.clinic }}clinic {{ /if }}{{ if checked_regions.central }}central{{ /if }};'
         .'selections:{{ selections }}[{{ kind }}={{ value }} {{ remove_url }}]{{ /selections }};'
         .'{{ /clinical_location_facets }}',
-        [],
+        ['get' => $query],
         true
     );
 }
