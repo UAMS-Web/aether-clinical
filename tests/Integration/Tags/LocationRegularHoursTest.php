@@ -102,10 +102,9 @@ it('groups consecutive days sharing the same range into a single row', function 
     ]);
 
     expect($html)
-        ->toContain('location-hours')
         ->toContain('Hours')
-        ->toContain('Monday &ndash; Friday')
-        ->toContain(apTime('8', 'a.m.').' to '.apTime('5', 'p.m.'));
+        ->toContain('Mon - Fri')
+        ->toContain(apTime('8', 'a.m.').' – '.apTime('5', 'p.m.'));
 
     // The grouped row replaces the per-day rows rather than joining them
     expect(substr_count($html, '<dt'))->toBe(1);
@@ -173,7 +172,7 @@ it('states a closed day rather than omitting it', function (): void {
     ]);
 
     expect($html)
-        ->toContain('Monday &ndash; Friday')
+        ->toContain('Mon - Fri')
         ->toContain('Saturday and Sunday')
         ->toContain('Closed');
 });
@@ -189,8 +188,7 @@ it('renders a round-the-clock rule without times', function (): void {
     ]);
 
     expect($html)
-        ->toContain('Monday &ndash; Sunday')
-        ->toContain('Open 24 hours');
+        ->toBe('<h2>Hours</h2><strong>Open 24/7</strong>');
 });
 
 it('joins multiple spans on one day, such as a midday closure', function (): void {
@@ -208,7 +206,7 @@ it('joins multiple spans on one day, such as a midday closure', function (): voi
     ]);
 
     expect($html)->toContain(
-        apTime('8', 'a.m.').' to noon, '.apTime('1', 'p.m.').' to '.apTime('5', 'p.m.')
+        '<dd>'.apTime('8', 'a.m.').' – noon</dd><dd>1 – '.apTime('5', 'p.m.').'</dd>'
     );
 });
 
@@ -228,7 +226,7 @@ it('shows an hours comment on the day and shift it belongs to', function (): voi
     ]);
 
     expect($html)
-        ->toContain(apTime('8', 'a.m.').' to noon (Appointments only &amp; use entrance B), '.apTime('1', 'p.m.').' to '.apTime('5', 'p.m.'))
+        ->toContain('<dd>'.apTime('8', 'a.m.').' – noon <br><span class="subtitle">Appointments only &amp; use entrance B</span></dd><dd>1 – '.apTime('5', 'p.m.').'</dd>')
         ->toContain('>Tuesday</dt>')
         ->not->toContain('<em>Appointments');
     expect(substr_count($html, 'Appointments only'))->toBe(1);
@@ -243,20 +241,12 @@ it('shows an hours comment on the day and shift it belongs to', function (): voi
  * it left was a stored, editor-entered value with no reader at all, which is
  * the whole of `UAMS-Web/uams-statamic-archive#2405`.
  */
-it('renders a telemedicine-only location as a labeled section', function (): void {
+it('renders a telemedicine-only location under a mode label', function (): void {
     $html = renderLocationRegularHours([telemedicineRule(['monday'])]);
 
     expect($html)->toBe(
-        '<section class="location-hours" aria-label="Hours">'
-        .'<h2>Hours</h2>'
-        .'<div class="location-hours-group location-hours-group-telemedicine">'
-        .'<h3 class="location-hours-mode">Telemedicine</h3>'
-        .'<dl class="location-hours-list">'
-        .'<dt class="location-hours-days">Monday</dt>'
-        .'<dd class="location-hours-times">'.apTime('8', 'p.m.').' to '.apTime('10', 'p.m.').'</dd>'
-        .'</dl>'
-        .'</div>'
-        .'</section>'
+        '<h2>Hours</h2><h3 class="h4">Telemedicine</h3>'
+        .'<dl class="hours"><dt>Monday</dt> <dd>8 – '.apTime('10', 'p.m.').'</dd></dl>'
     );
 });
 
@@ -272,23 +262,10 @@ it('renders both modes as separately labeled groups, premises first', function (
     ]);
 
     expect($html)->toBe(
-        '<section class="location-hours" aria-label="Hours">'
-        .'<h2>Hours</h2>'
-        .'<div class="location-hours-group location-hours-group-in-person">'
-        .'<h3 class="location-hours-mode">In-Person</h3>'
-        .'<dl class="location-hours-list">'
-        .'<dt class="location-hours-days">Monday &ndash; Friday</dt>'
-        .'<dd class="location-hours-times">'.apTime('8', 'a.m.').' to '.apTime('5', 'p.m.').'</dd>'
-        .'</dl>'
-        .'</div>'
-        .'<div class="location-hours-group location-hours-group-telemedicine">'
-        .'<h3 class="location-hours-mode">Telemedicine</h3>'
-        .'<dl class="location-hours-list">'
-        .'<dt class="location-hours-days">Saturday</dt>'
-        .'<dd class="location-hours-times">'.apTime('8', 'p.m.').' to '.apTime('10', 'p.m.').'</dd>'
-        .'</dl>'
-        .'</div>'
-        .'</section>'
+        '<h2>Hours</h2><h3 class="h4">In-Person</h3>'
+        .'<dl class="hours"><dt>Mon - Fri</dt> <dd>'.apTime('8', 'a.m.').' – '.apTime('5', 'p.m.').'</dd></dl>'
+        .'<h3 class="h4">Telemedicine</h3>'
+        .'<dl class="hours"><dt>Saturday</dt> <dd>8 – '.apTime('10', 'p.m.').'</dd></dl>'
     );
 });
 
@@ -303,8 +280,8 @@ it('expands the two modes independently, so one day can carry both', function ()
     ]);
 
     expect($html)
-        ->toContain('<dd class="location-hours-times">'.apTime('8', 'a.m.').' to '.apTime('5', 'p.m.').'</dd>')
-        ->toContain('<dd class="location-hours-times">'.apTime('8', 'p.m.').' to '.apTime('10', 'p.m.').'</dd>');
+        ->toContain('<dd>'.apTime('8', 'a.m.').' – '.apTime('5', 'p.m.').'</dd>')
+        ->toContain('<dd>8 – '.apTime('10', 'p.m.').'</dd>');
 
     // Monday is named once per mode, and in no other row
     expect(substr_count($html, 'Monday'))->toBe(2);
@@ -315,7 +292,7 @@ it('groups telemedicine days into ranges exactly as it does in-person days', fun
         telemedicineRule(['monday', 'tuesday', 'wednesday', 'thursday', 'friday']),
     ]);
 
-    expect($html)->toContain('<dt class="location-hours-days">Monday &ndash; Friday</dt>');
+    expect($html)->toContain('<dt>Mon - Fri</dt>');
 });
 
 it('states a closed telemedicine day rather than omitting it', function (): void {
@@ -330,8 +307,8 @@ it('states a closed telemedicine day rather than omitting it', function (): void
     ]);
 
     expect($html)
-        ->toContain('<dt class="location-hours-days">Tuesday</dt>')
-        ->toContain('<dd class="location-hours-times">Closed</dd>');
+        ->toContain('<dt>Tuesday</dt>')
+        ->toContain('<dd>Closed</dd>');
 });
 
 it('omits the mode labels when a location has in-person hours alone', function (): void {
@@ -342,8 +319,7 @@ it('omits the mode labels when a location has in-person hours alone', function (
     $html = renderLocationRegularHours([openRule(['monday'])]);
 
     expect($html)
-        ->not->toContain('location-hours-group')
-        ->not->toContain('location-hours-mode')
+        ->not->toContain('<h3')
         ->not->toContain('In-Person');
 });
 
@@ -362,9 +338,9 @@ it('renders a telemedicine rule whose in-person counterpart resolves to nothing'
     ]);
 
     expect($html)
-        ->toContain('location-hours-group-telemedicine')
-        ->not->toContain('location-hours-group-in-person')
-        ->not->toContain('<dl class="location-hours-list"></dl>');
+        ->toContain('Telemedicine')
+        ->not->toContain('In-Person')
+        ->not->toContain('<dl class="hours"></dl>');
 });
 
 it('treats an absent service mode as in-person', function (): void {
@@ -383,8 +359,8 @@ it('treats an absent service mode as in-person', function (): void {
     ]);
 
     expect($html)
-        ->toContain('<dt class="location-hours-days">Monday</dt>')
-        ->not->toContain('location-hours-group');
+        ->toContain('<dt>Monday</dt>')
+        ->not->toContain('<h3');
 });
 
 it('treats an unrecognized service mode as in-person rather than dropping it', function (): void {
@@ -399,8 +375,8 @@ it('treats an unrecognized service mode as in-person rather than dropping it', f
     ]);
 
     expect($html)
-        ->toContain('<dt class="location-hours-days">Monday</dt>')
-        ->not->toContain('location-hours-group');
+        ->toContain('<dt>Monday</dt>')
+        ->not->toContain('<h3');
 });
 
 it('lets a later rule win for a day an earlier rule already set', function (): void {
@@ -473,26 +449,21 @@ it('renders the closure and the telemedicine rule that the JSON-LD omits', funct
     // site's JSON-LD (the `schema_location_hours` tag) deliberately omits
     expect(renderLocationRegularHours($rules))
         ->toContain('Closed')
-        ->toContain('<h3 class="location-hours-mode">Telemedicine</h3>')
-        ->toContain('<dd class="location-hours-times">'.apTime('8', 'p.m.').' to '.apTime('10', 'p.m.').'</dd>');
+        ->toContain('<h3 class="h4">Telemedicine</h3>')
+        ->toContain('<dd>8 – '.apTime('10', 'p.m.').'</dd>');
 });
 
 /**
  * The cases below close mutation-testing survivors: each pins behavior that the
  * rest of the file left unasserted, so a mutant that changes it now fails.
  */
-it('renders a stable section structure', function (): void {
+it('renders the hours in the markup of the WordPress page', function (): void {
     // Pins the markup itself, so reordering or dropping a concatenated fragment fails
     $html = renderLocationRegularHours([openRule(['monday', 'tuesday', 'wednesday', 'thursday', 'friday'])]);
 
     expect($html)->toBe(
-        '<section class="location-hours" aria-label="Hours">'
-        .'<h2>Hours</h2>'
-        .'<dl class="location-hours-list">'
-        .'<dt class="location-hours-days">Monday &ndash; Friday</dt>'
-        .'<dd class="location-hours-times">'.apTime('8', 'a.m.').' to '.apTime('5', 'p.m.').'</dd>'
-        .'</dl>'
-        .'</section>'
+        '<h2>Hours</h2>'
+        .'<dl class="hours"><dt>Mon - Fri</dt> <dd>'.apTime('8', 'a.m.').' – '.apTime('5', 'p.m.').'</dd></dl>'
     );
 });
 
@@ -543,7 +514,7 @@ it('keeps reading spans after one that is missing a time', function (): void {
         ],
     ]);
 
-    expect($html)->toContain(apTime('1', 'p.m.').' to '.apTime('5', 'p.m.'));
+    expect($html)->toContain('<dd>1 – '.apTime('5', 'p.m.').'</dd>');
 });
 
 it('reads days from an augmented field value', function (): void {
@@ -686,3 +657,36 @@ it('skips a day option that is not a string, and keeps the other days', function
     'an option row with a numeric key' => [['key' => 5]],
     'a field value holding an integer' => [new Value(3)],
 ]);
+
+it('keeps the a.m. or p.m. of the first time only when the two differ', function (string $open, string $close, string $copy): void {
+    expect(renderLocationRegularHours([openRule(['monday'], $open, $close)]))->toContain('<dd>'.$copy.'</dd>');
+})->with([
+    'both in the morning' => ['08:00', '11:30', "8 – 11:30\u{00A0}a.m."],
+    'both in the afternoon' => ['13:15', '17:00', "1:15 – 5\u{00A0}p.m."],
+    'across noon' => ['08:00', '17:00', "8\u{00A0}a.m. – 5\u{00A0}p.m."],
+    'from noon' => ['12:00', '17:00', "noon – 5\u{00A0}p.m."],
+]);
+
+it('calls the hours typical when modified hours come before them', function (): void {
+    $html = (string) Antlers::parse('{{ location_regular_hours :regular_hours="regular_hours" typical="true" }}', ['regular_hours' => [openRule(['monday'])]]);
+
+    expect($html)->toStartWith('<h2>Typical Hours</h2>');
+});
+
+it('says a location is always open only when every day is open around the clock', function (array $rules, string $expected): void {
+    $html = (string) Antlers::parse('{{ location_regular_hours:always_open :regular_hours="regular_hours" }}', ['regular_hours' => $rules]);
+
+    expect($html)->toBe($expected);
+})->with(function (): array {
+    $week = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+    $allDay = ['days' => $week, 'service_mode' => 'in_person', 'status' => 'open_24h'];
+
+    return [
+        'every day' => [[$allDay], '1'],
+        'all but one day' => [[[...$allDay, 'days' => array_slice($week, 0, 6)]], ''],
+        'one day differs' => [[$allDay, openRule(['sunday'])], ''],
+        'set hours every day' => [[openRule($week)], ''],
+        'telemedicine alone' => [[[...$allDay, 'service_mode' => 'telemedicine']], ''],
+        'no hours' => [[], ''],
+    ];
+});

@@ -39,7 +39,7 @@
 	{{ $reopened = $reopening_known && (reopening_date | format_civil_date('Ymd')) <= $today }}
 	{{ if ! $reopened }}
 		{{ $closed_now = closing_date ? ((closing_date | format_civil_date('Ymd')) <= $today) : true }}
-		<div class="location-closure-banner{{ $closing_temporary ? ' location-closure-banner-temporary' : ' location-closure-banner-permanent' }}" role="alert">
+		<div class="alert alert-warning" role="alert">
 			<p>
 				{{ if $closed_now }}
 					This location is {{ $closing_temporary ? 'temporarily' : 'permanently' }} closed.
@@ -54,18 +54,18 @@
 					{{ /if }}
 				{{ /if }}
 				{{ if closing_info }}
-					<a href="#closing-info" class="location-closure-banner-link">Learn more about the closure</a>.
+					<a href="#closing-info" class="alert-link no-break" aria-label="Learn more information about the closure of this location">Learn more</a>.
 				{{ /if }}
 			</p>
 			{{ if $closing_temporary && telemed_query && closing_telemed_available_query }}
-				<p class="location-closure-banner-telemedicine">Telemedicine will still be available. <a href="#telemedicine-info" class="location-closure-banner-link">Learn more about telemedicine</a>.</p>
+				<p>Telemedicine will still be available. <a href="#telemedicine-info" class="alert-link no-break" aria-label="Learn more information about telemedicine at this location">Learn more</a>.</p>
 			{{ /if }}
 		</div>
 	{{ /if }}
 {{ /if }}
 
 {{ if {location_opening:ahead} }}
-	<div class="location-opening-banner" role="note" aria-label="Opening date">
+	<div class="alert alert-warning" role="note" aria-label="Opening date">
 		<p>
 			This location is not open yet. It is scheduled to open on {{ opening_date | format_civil_date('F j, Y') }}.
 			{{ if opening_appointments == 'not_accepting' }}
@@ -74,7 +74,7 @@
 				Appointments can be made now for visits on or after that date.
 			{{ /if }}
 			{{ if opening_info }}
-				<a href="#opening-info" class="location-opening-banner-link">Learn more about the opening</a>.
+				<a href="#opening-info" class="alert-link no-break" aria-label="Learn more information about the opening of this location">Learn more</a>.
 			{{ /if }}
 		</p>
 	</div>

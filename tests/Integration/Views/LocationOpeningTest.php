@@ -8,6 +8,7 @@ use Statamic\Facades\Stache;
 use Statamic\Fields\LabeledValue;
 use Symfony\Component\Yaml\Yaml;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\FormatCivilDateStandIn;
+use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\FormatPhoneStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
 
 /**
@@ -22,6 +23,7 @@ beforeEach(function (): void {
     app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartials');
     app('statamic.modifiers')->put('sanitize', SanitizeStandIn::class);
     app('statamic.modifiers')->put('format_civil_date', FormatCivilDateStandIn::class);
+    app('statamic.modifiers')->put('format_phone', FormatPhoneStandIn::class);
     config([
         'app.timezone' => 'UTC',
         'statamic.system.display_timezone' => 'America/Chicago',
@@ -56,7 +58,7 @@ it('announces a future opening with its date and its information', function (): 
     expect($html)->toContain('This location is not open yet. It is scheduled to open on September 1, 2026.')
         ->toContain('href="#opening-info"')
         ->toContain('id="opening-info"')
-        ->toContain('<h2 data-jump-link="">Opening Information</h2>')
+        ->toContain('<h2 class="module-title" data-jump-link=""><span class="title">Opening Information</span></h2>')
         ->toContain('Two floors of exam rooms.')
         ->not->toContain('not accepting')
         ->not->toContain('Appointments can be made');

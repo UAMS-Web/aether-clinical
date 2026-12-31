@@ -64,34 +64,22 @@ class LocationModifiedHoursNotice extends Tags
             return '';
         }
 
-        // Build one list item per active entry
         $items = '';
 
-        // Walk each resolved notice
         foreach ($notices as $notice) {
-            // Label a remote-service exception, and only that one. An in-person
-            // row stays exactly as it rendered before, because labeling the
-            // ordinary case invents a distinction the stored data does not make
-            // -- the same reading UAMS-Web/uams-statamic-archive#2405 applied to the hours section.
+            // Label a remote-service exception, and only that one: labeling the ordinary case
+            // invents a distinction the stored data does not make, the same reading
+            // UAMS-Web/uams-statamic-archive#2405 applied to the hours section.
             $mode = $notice['mode'] === self::MODE_TELEMEDICINE
-                ? ' <span class="location-hours-notice-mode">'.e($this->serviceModeLabel(self::MODE_TELEMEDICINE)).'</span>'
+                ? ' ('.$this->serviceModeLabel(self::MODE_TELEMEDICINE).')'
                 : '';
 
-            // Compose the label, dates, and status summary
-            $items .= '<li class="location-hours-notice-item">'
-                .'<strong class="location-hours-notice-title">'.e($notice['title']).'</strong>'
-                .$mode
-                .(isset($notice['status']) ? ' <span class="location-hours-notice-status">'.e($notice['status']).'</span>' : '')
-                .' <span class="location-hours-notice-dates">'.e($notice['dates']).'</span>'
-                .(isset($notice['description']) ? '<p class="location-hours-notice-description">'.e($notice['description']).'</p>' : '')
-                .'</li>';
+            $items .= '<h3 class="h4">'.e($notice['title'].$mode).'</h3>'
+                .'<p>'.(isset($notice['status']) ? e($notice['status']).' ' : '').e($notice['dates']).'</p>'
+                .(isset($notice['description']) ? '<p>'.e($notice['description']).'</p>' : '');
         }
 
-        // Wrap the items in the notice section
-        return '<section class="location-hours-notice" aria-label="Modified hours">'
-            .'<h2>Modified Hours</h2>'
-            .'<ul class="location-hours-notice-list">'.$items.'</ul>'
-            .'</section>';
+        return '<h2>Modified Hours</h2>'.$items;
     }
 
     /**

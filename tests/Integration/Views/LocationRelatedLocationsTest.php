@@ -73,14 +73,14 @@ it('lists the chosen locations in title order', function (): void {
         ['title' => 'Academy Clinic', 'url' => '/locations/academy-clinic'],
     ]);
 
-    expect($html)->toContain('location-related')
-        ->toContain('/locations/vulcan-clinic')
+    expect($html)->toContain('/locations/vulcan-clinic')
         ->toMatch('/Academy Clinic.*Vulcan Clinic/s');
 });
 
 it('shows no related block when no location is chosen, or only an Editors Only one', function (array $related): void {
     /** @var list<array<string, mixed>> $related */
-    expect(renderRelatedLocations($related))->not->toContain('location-related');
+    expect(renderRelatedLocations($related))->not->toContain('/locations/staff-clinic')
+        ->not->toContain('Related Locations');
 })->with([
     'none chosen' => [[]],
     'only an Editors Only location' => [[['title' => 'Staff Clinic', 'url' => '/locations/staff-clinic', 'editors_only' => true]]],

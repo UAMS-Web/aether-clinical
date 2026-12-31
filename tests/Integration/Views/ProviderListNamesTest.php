@@ -9,8 +9,8 @@ use Statamic\Facades\Antlers;
 use UAMSWeb\Aether\Clinical\Modifiers\ProviderNameLinks;
 
 /**
- * The provider lists on area of expertise and location pages name each person by their display
- * name, never by the entry's sorting title (UAMS-Web/aether-clinical#491).
+ * The provider lists on area of expertise pages name each person by their display name, never by
+ * the entry's sorting title (UAMS-Web/aether-clinical#491).
  *
  * @command  vendor/bin/pest tests/Integration/Views/ProviderListNamesTest.php
  */
@@ -60,20 +60,11 @@ it('turns providers into rows named by their display name, leaving out one with 
         ->and(app(ProviderNameLinks::class)->index(null))->toBe([]);
 });
 
-it('lists the eligible providers by display name on the location page', function (string $view): void {
-    $source = (string) file_get_contents(servedResourcePath($view));
-    $start = (int) strpos($source, '{{ $provider_links =');
-    $call = substr($source, $start, (int) strpos($source, "\n", (int) strpos($source, ':entries="$provider_links"', $start)) - $start);
+it('returns the entries of the people it would name, for a list of cards', function (): void {
+    $named = listedProvider('Leonard McCoy, M.D.');
 
-    // The page's own "Editors Only" switch must not reach the rows
-    $html = (string) Antlers::parse($call, ['editors_only' => true, 'eligible_providers' => [listedProvider('Leonard McCoy, M.D.')]], true);
-
-    expect($start)->toBeGreaterThan(0)
-        ->and($html)->toContain('<a href="/provider/mccoy">Leonard McCoy, M.D.</a>')
-        ->not->toContain('Bones');
-})->with([
-    'location' => ['views/clinical_locations/show.antlers.html'],
-]);
+    expect(app(ProviderNameLinks::class)->index([$named, listedProvider(null)], ['entries']))->toBe([$named]);
+});
 
 it('leaves a provider with no display name out of the providers section', function (): void {
     $source = (string) file_get_contents(servedResourcePath('views/clinical_expertise/section.antlers.html'));
