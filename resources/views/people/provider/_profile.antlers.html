@@ -135,7 +135,7 @@
 
 					The affirmative row duplicates nothing and always renders.
 				#}}
-				{{ if accepting_patients_query:value === true }}
+				{{ if accepting_patients_query:value === true && !appointment_context:no_booking }}
 					<dt>New patients</dt>
 					<dd class="provider-accepting-patients">Accepting new patients</dd>
 				{{ /if }}

@@ -150,6 +150,20 @@ A location carrying the `mobile-unit` term of `location_types` is a mobile unit,
 
 The Get Directions link on a location's profile and directory card goes to the location's stored map coordinates when it has them, through the `directions_url` tag of the `aether-map-embeds` add-on, which is a required add-on. The link is Google's universal directions URL, so it works without JavaScript; the add-on's script then opens the native maps app on Android and Apple Maps on iPhone and iPad. A location with no coordinates keeps the link built from its address, and a location with neither coordinates nor address, and a mobile unit, shows no link.
 
+## Appointment mode
+
+**How Patients Get an Appointment** (`appointment_mode`) and **Appointment Note** (`appointment_note`) are on a person's Clinical Role tab, under Clinical Provider Details. The mode is optional, and the note shows in the Control Panel only for the last two modes.
+
+| Mode | Appointment section on the profile |
+| --- | --- |
+| Empty | As the appointment questions decide |
+| `direct_booking` | The wording for a provider who needs no referral |
+| `referral_required` | The wording for a provider who needs a referral |
+| `workflow_referred` | The note only, with no booking link or phone line; no section when the note is empty |
+| `not_bookable` | The note only, with no booking link or phone line; no section when the note is empty |
+
+`direct_booking` and `referral_required` replace the answer to "Is a referral required?" and nothing else: whether the provider accepts new patients still comes from that question. With `workflow_referred` or `not_bookable`, the profile has no Make an Appointment button and no "Accepting new patients" row, a provider spotlight shows Learn More, and the Find a Doc API reports `accepting_new_patients` and `referral_required` as false. The mode does not change who has a provider profile or who is listed.
+
 ## Profile action bar
 
 A provider profile and a location profile each show one row of the main actions near the top, filled from the entry's own fields. An action with no data is left out, and a row with no actions is not rendered at all.
