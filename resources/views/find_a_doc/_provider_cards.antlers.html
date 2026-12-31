@@ -11,6 +11,8 @@
 	      (UAMS-Web/aether-clinical#524).
 	@param providers   The providers, as a plain list.
 	@param more_class  The class of the control that opens the rest.
+	@param fad_facet   `true` inside a `fadFilter` section: the cards carry their filter values, and
+	                   choosing a filter opens the rest, so a match there is not missed.
 #}}
 {{ $provider_visible = 12 }}
 {{ $provider_overflow = ( providers | length ) > 18 }}
@@ -23,11 +25,12 @@
 				{{ partial:page_builder/components/fad_provider_card profile_url="{{ people_lens_url lens='provider' }}" card_class="provider-card" }}
 			{{ /if }}
 		{{ /providers }}
+		{{ if fad_facet }}{{ partial:clinical_expertise/related_filter_status filter_kind="provider" }}{{ /if }}
 	</div>
 </div>
 {{ if $provider_overflow }}
 	{{# A native disclosure, so the rest of the list opens without script. #}}
-	<details class="{{ more_class ?? 'fad-related-more' }}">
+	<details class="{{ more_class ?? 'fad-related-more' }}"{{ if fad_facet }} x-effect="if (Object.values(filters).some(Boolean)) { $el.open = true }"{{ /if }}>
 		<summary class="btn btn-primary">Load all providers</summary>
 		<div class="card-list-container">
 			<div class="card-list card-list-doctors" itemscope itemtype="https://schema.org/ItemList">

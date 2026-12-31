@@ -297,6 +297,10 @@ These settings have no place yet: every `ref_main_*` and `ref_top_*` setting, th
 
 The sections after an area's own content come in the order uamshealth.com has them: podcast, areas within, resources, conditions, treatments and procedures, providers, locations, related areas. Related news comes last, before the appointment section. A section with nothing to list is left out, and the jump links follow the same order.
 
+## Filters on an area of expertise page
+
+The providers of an area of expertise page can be narrowed by clinical title and region, and its locations by region, in the browser and without reloading the page. The clinical titles are those of the listed providers, by their **occupation title**. Every region is offered, and one that no listed entry has cannot be chosen. A chosen filter also opens the providers behind **Load all providers**. Without JavaScript the full lists stay visible. The pages that list all providers or locations of an area have more filters.
+
 ## Page headings
 
 The heading of an area of expertise page has the kind of page above the title and, for an area with a parent, "Part of" with a link to the parent below it. A clinical resource page has the kind of page above the title; for a provider spotlight that is "Provider Spotlight". The words come from `expertise_single_name` and `clinical_resource_single_name`; empty, they are "Area of Expertise" and "Clinical Resource".

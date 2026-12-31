@@ -20,6 +20,9 @@
 	        sorting name, last name first; the card prints the display name.
 	      - Conditions and treatments are lists of links, by title.
 
+	      Providers and locations have that page's filters (UAMS-Web/aether-clinical#538). Each section is
+	      its own `fadFilter`, with its own names in the address.
+
 	      The sections come in that page's order (UAMS-Web/aether-clinical#526): resources, conditions,
 	      treatments, providers, locations, related areas. Related news is not on that page, so it is last.
 #}}
@@ -69,21 +72,33 @@
 		{{ partial:related_list :entries="$listed_services" heading="{fad_name:treatments fallback='Related Treatments and Procedures' format='Related [name]' setting='treatments_fpage_title_expertise'}" jump_link="{fad_name:treatments fallback='Treatments & Procedures' raw='true'}" fad_intro="{fad_name:text setting='treatments_fpage_intro_expertise'}" section_class="aoe-related-section aoe-related-services" heading_class="aoe-related-title" list_class="aoe-related-list" }}
 
 		{{ if eligible_providers }}
-			<section class="aoe-related-section aoe-related-providers" id="related-providers" aria-labelledby="related-providers-title">
+			{{ $provider_regions = '' }}
+			{{ eligible_providers }}
+				{{# A person with no display name has no card. #}}
+				{{ if display_name_full_with_clinical_credentials.text }}{{ $provider_regions = $provider_regions + ' ' + ( regions | pluck('slug') | join(' ') ) }}{{ /if }}
+			{{ /eligible_providers }}
+			<section class="aoe-related-section aoe-related-providers" id="related-providers" aria-labelledby="related-providers-title" x-data="fadFilter(['specialty', 'region'], 'provider', 'providers')" data-fad-namespace="provider" data-fad-shared-region>
 				<h2 class="aoe-related-title" id="related-providers-title" data-jump-link="{{ fad_name:provider fallback='Providers' }}">{{ fad_name:provider fallback='Related Clinical Providers' format='Related [name]' setting='provider_fpage_title_expertise' }}</h2>
 				{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='provider_fpage_intro_expertise'}" :fad_image="uams_fad_settings:provider_fpage_featured_image_expertise" }}
-				{{ include:find_a_doc/provider_cards :providers="eligible_providers" more_class="aoe-related-more" }}
+				{{ partial:clinical_expertise/related_filter filter_kind="provider" filter_plural="{fad_name:provider fallback='Providers'}" :filter_titles="eligible_providers | clinical_titles_carried" :filter_regions="$provider_regions" }}
+				{{ include:find_a_doc/provider_cards :providers="eligible_providers" more_class="aoe-related-more" fad_facet="true" }}
 			</section>
 		{{ /if }}
 
 		{{ if $listed_locations }}
+			{{ $location_regions = '' }}
+			{{ $listed_locations }}
+				{{ $location_regions = $location_regions + ' ' + ( resolved_regions | join(' ') ) }}
+			{{ /$listed_locations }}
 			{{# `id="locations"` is the target of the default appointment band's "contacting a clinic directly" link (UAMS-Web/uams-statamic#1584). #}}
-			<section class="aoe-related-section aoe-related-locations" id="locations" aria-labelledby="related-locations-title">
+			<section class="aoe-related-section aoe-related-locations" id="locations" aria-labelledby="related-locations-title" x-data="fadFilter(['region'], 'location', 'locations')" data-fad-namespace="location" data-fad-shared-region>
 				<h2 class="aoe-related-title" id="related-locations-title" data-jump-link="{{ fad_name:location fallback='Locations' }}">{{ fad_name:location fallback='Related Clinical Locations' format='Related [name]' setting='location_fpage_title_expertise' }}</h2>
 				{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='location_fpage_intro_expertise'}" :fad_image="uams_fad_settings:location_fpage_featured_image_expertise" }}
+				{{ partial:clinical_expertise/related_filter filter_kind="location" filter_plural="{fad_name:location fallback='Locations'}" :filter_regions="$location_regions" }}
 				<div class="card-list-container">
 					<div class="card-list card-list-locations">
-						{{ include:clinical_resources/related_cards :cards="$listed_locations" card="clinical_locations/card" card_heading_level="h3" card_class="location-card" }}
+						{{ include:clinical_resources/related_cards :cards="$listed_locations" card="clinical_locations/card" card_heading_level="h3" card_class="location-card" fad_filterable="true" }}
+						{{ partial:clinical_expertise/related_filter_status filter_kind="location" }}
 					</div>
 				</div>
 			</section>

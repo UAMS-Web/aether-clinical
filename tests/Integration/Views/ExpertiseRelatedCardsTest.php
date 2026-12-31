@@ -77,7 +77,7 @@ it('shows providers as cards, by their sorting name, under a heading the jump li
     $html = areaRelatedHtml(['clinical_providers' => areaProviders(3)]);
 
     expect(providerCardNames($html))->toBe(['Provider 01, M.D.', 'Provider 02, M.D.', 'Provider 03, M.D.'])
-        ->and(substr_count($html, '<div class="card provider-card">'))->toBe(3)
+        ->and(substr_count($html, '<div class="card provider-card"'))->toBe(3)
         ->and($html)->toContain('id="related-providers-title" data-jump-link="Providers">Related Clinical Providers</h2>')
         ->not->toContain('Sorting name')
         ->not->toContain('<details');
@@ -86,7 +86,7 @@ it('shows providers as cards, by their sorting name, under a heading the jump li
 it('shows 18 providers in full, and puts all but 12 of a longer list behind a control', function (string $view, string $class): void {
     $short = areaRelatedHtml(['clinical_providers' => areaProviders(18)], $view);
     $long = areaRelatedHtml(['clinical_providers' => areaProviders(19)], $view);
-    [$shown, $rest] = explode('<details class="'.$class.'">', $long) + [1 => ''];
+    [$shown, $rest] = explode('<details class="'.$class.'"', $long) + [1 => ''];
 
     expect($short)->not->toContain('<details')
         ->and(providerCardNames($short))->toHaveCount(18)
