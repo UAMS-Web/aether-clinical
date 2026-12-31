@@ -9,7 +9,7 @@ use Statamic\Facades\Antlers;
 | A mobile unit shows no address, map pin or Get Directions (UAMS-Web/aether-clinical#231)
 |--------------------------------------------------------------------------
 |
-| A location carrying the `mobile-unit` term has `is_mobile_unit` true, and every surface that
+| A location carrying the `mobile-unit` term has `hides_address` true, and every surface that
 | prints the stored address reads it. The views are rendered through Antlers with the flag set
 | and unset: the flag set must print none of the address, the flag unset must print all of it.
 | Fragments the full partials cannot be rendered without (a loop's captured variables, the map
@@ -26,7 +26,7 @@ use Statamic\Facades\Antlers;
 function mobileUnitAddressData(bool $mobileUnit): array
 {
     return [
-        'is_mobile_unit' => $mobileUnit,
+        'hides_address' => $mobileUnit,
         'title' => 'Mobile Clinic',
         'resolved_street_address' => '4301 Example St.',
         'resolved_city' => 'Little Rock',
@@ -76,7 +76,7 @@ it('offers Get Directions to a location, and not to a mobile unit', function ():
 });
 
 it('prints the address section for a location, and not for a mobile unit', function (): void {
-    $fragment = mobileUnitViewFragment('clinical_locations/_profile_details', '{{ if ! is_mobile_unit && (resolved_street_address', '{{# Serves');
+    $fragment = mobileUnitViewFragment('clinical_locations/_profile_details', '{{ if ! hides_address && (resolved_street_address', '{{# Serves');
 
     expect(renderMobileUnitSource($fragment, mobileUnitAddressData(false)))
         ->toContain('location-address')
@@ -88,11 +88,11 @@ it('draws the map pin for a location, and not for a mobile unit', function (): v
     $source = mobileUnitViewSource('clinical_locations/show');
 
     // The map section is gated on the flag beside the pin
-    expect($source)->toContain('{{ if resolved_map && ! is_mobile_unit }}');
+    expect($source)->toContain('{{ if resolved_map && ! hides_address }}');
 });
 
 it('prints the card address for a location, and not for a mobile unit', function (): void {
-    $fragment = mobileUnitViewFragment('clinical_locations/_card', '{{ if (resolved_city || resolved_street_address) && ! is_mobile_unit }}', '{{ if $card_phone }}');
+    $fragment = mobileUnitViewFragment('clinical_locations/_card', '{{ if (resolved_city || resolved_street_address) && ! hides_address }}', '{{ if $card_phone }}');
 
     expect(renderMobileUnitSource($fragment, mobileUnitAddressData(false) + ['$address_region' => 'AR']))
         ->toContain('card-address')
@@ -103,7 +103,7 @@ it('prints the card address for a location, and not for a mobile unit', function
 it('keeps the profile directions block from counting a mobile unit address', function (): void {
     $source = mobileUnitViewSource('clinical_locations/_action_bar');
 
-    expect($source)->toContain('&& ! is_mobile_unit }}');
+    expect($source)->toContain('&& ! hides_address }}');
 });
 
 it('prints the provider primary-location address for a location, and only the name for a mobile unit', function (): void {
@@ -125,5 +125,5 @@ it('prints the provider primary-location address for a location, and only the na
 it('prints the provider card city for a location, and not for a mobile unit', function (): void {
     $source = mobileUnitViewSource('page_builder/components/_fad_provider_card');
 
-    expect($source)->toContain('{{ if resolved_city && ! is_mobile_unit }}');
+    expect($source)->toContain('{{ if resolved_city && ! hides_address }}');
 });

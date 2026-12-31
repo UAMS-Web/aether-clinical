@@ -344,6 +344,7 @@ tabs:
               display: Address
               if:
                 parent_address_override_query: 'custom parentOverride:street'
+                location_types: 'custom notContainsAny:virtual-care,in-home-care'
               validate:
                 - sometimes
                 - required
@@ -358,6 +359,7 @@ tabs:
                 - sometimes
               if:
                 parent_address_override_query: 'custom parentOverride:map'
+                location_types: 'custom notContainsAny:virtual-care,in-home-care'
           -
             handle: regions
             field: aether-shared::uamsweb_common_address.regions
@@ -366,6 +368,7 @@ tabs:
               max_items: 1
               if:
                 parent_address_override_query: 'custom parentOverride:street'
+                location_types: 'custom notContainsAny:virtual-care,in-home-care'
               validate:
                 - required
                 - sometimes
@@ -374,14 +377,14 @@ tabs:
             field:
               type: clinical_service_areas
               display: 'Service Areas'
-              instructions: 'The places a mobile unit serves, such as a city, a county or a ZIP code, at most 20. They appear on the profile by name, in this order. The Business Profile sync reads `name` and `place_id`, and the structured data reads `name`.'
+              instructions: 'The places a mobile unit or an in-home service serves, such as a city, a county or a ZIP code, at most 20. They appear on the profile by name, in this order. The Business Profile sync reads `name` and `place_id`, and the structured data reads `name`.'
               add_row: 'Add Service Area'
               max_rows: 20
               mode: table
               localizable: false
               replicator_preview: false
               if:
-                location_types: 'contains mobile-unit'
+                location_types: 'contains_any mobile-unit, in-home-care'
               validate:
                 - array
                 - 'max:20'

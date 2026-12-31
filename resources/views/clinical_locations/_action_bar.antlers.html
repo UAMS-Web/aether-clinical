@@ -7,7 +7,7 @@
 	      renders nothing, not even its container.
 
 	      Rendered within a location entry's scope, so `resolved_*`, the phone fields and
-	      `is_mobile_unit` are the location's: a location profile renders it in its own
+	      `hides_address` are the location's: a location profile renders it in its own
 	      scope, and the provider profile renders it inside the loop over the first listed
 	      location that is not Editors Only.
 
@@ -25,7 +25,7 @@
 	      Antlers is raw by default, so every editor-controlled string is `sanitize`d.
 #}}
 {{ $directions_point = map ? {directions_url :gps="map"} : '' }}
-{{ $has_directions = ($directions_point || resolved_street_address || resolved_city || resolved_state || resolved_postal_code) && ! is_mobile_unit }}
+{{ $has_directions = ($directions_point || resolved_street_address || resolved_city || resolved_state || resolved_postal_code) && ! hides_address }}
 {{ $has_parking = show_parking && (resolved_parking_facility_name || resolved_parking_instructions || resolved_directions_from_parking) }}
 {{ $shared_number = shared_phone_number ? shared_phone : '' }}
 {{ $appointment_number = {location_opening:booking_closed} ? '' : phone_appointment_new }}

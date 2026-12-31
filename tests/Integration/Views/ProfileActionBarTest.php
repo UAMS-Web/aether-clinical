@@ -41,7 +41,7 @@ function actionBarData(array $overrides = []): array
         'resolved_state' => 'AR',
         'resolved_postal_code' => '72205',
         'phone' => '5015550100',
-        'is_mobile_unit' => false,
+        'hides_address' => false,
     ];
 }
 
@@ -107,7 +107,7 @@ it('leaves out Call when the location has no number, and Get Directions when it 
 });
 
 it('shows no Get Directions for a mobile unit', function (): void {
-    $html = renderActionBar(actionBarData(['is_mobile_unit' => true]));
+    $html = renderActionBar(actionBarData(['hides_address' => true]));
 
     expect($html)->not->toContain('Get Directions')->toContain('>Call</a>');
 });
@@ -129,7 +129,7 @@ it('shows Make an Appointment only when the profile passes the anchor', function
 });
 
 it('renders no bar and no empty container for an entry with none of the data', function (): void {
-    $html = renderActionBar(['title' => 'Empty', 'is_mobile_unit' => false]);
+    $html = renderActionBar(['title' => 'Empty', 'hides_address' => false]);
 
     expect($html)->toBe('');
 });

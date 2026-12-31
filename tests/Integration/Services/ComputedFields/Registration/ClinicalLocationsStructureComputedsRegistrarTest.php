@@ -67,11 +67,11 @@ function parentLocation(array $values, mixed $url = '/locations/parent'): Entry
  *
  * @command vendor/bin/pest tests/Integration/Services/ComputedFields/Registration/ClinicalLocationsStructureComputedsRegistrarTest.php
  */
-it('registers the parent name and URL computeds and the mobile-unit flag on clinical_locations', function (): void {
+it('registers the parent name and URL computeds and the location type flags on clinical_locations', function (): void {
     $captured = locationsStructureComputeds();
 
-    expect(array_keys($captured))->toBe(['parent_location_name', 'parent_location_url', 'is_mobile_unit'])
-        ->and(array_column($captured, 0))->toBe(['clinical_locations', 'clinical_locations', 'clinical_locations']);
+    expect(array_keys($captured))->toBe(['parent_location_name', 'parent_location_url', 'is_mobile_unit', 'hides_address'])
+        ->and(array_column($captured, 0))->toBe(array_fill(0, 4, 'clinical_locations'));
 });
 
 it('flags a location carrying the mobile-unit term, in either stored form', function (mixed $types, bool $expected): void {
@@ -89,6 +89,21 @@ it('flags a location carrying the mobile-unit term, in either stored form', func
     'empty list' => [[], false],
     'unset' => [null, false],
     'a non-string entry' => [[7, null], false],
+]);
+
+it('hides the address of a mobile unit, a virtual location and an in-home service', function (mixed $types, bool $hidden, bool $mobile): void {
+    $captured = locationsStructureComputeds();
+    $location = Mockery::mock(Entry::class);
+    $location->shouldReceive('get')->with('location_types')->andReturn($types);
+
+    expect(($captured['hides_address'][1])($location, null))->toBe($hidden)
+        ->and(($captured['is_mobile_unit'][1])($location, null))->toBe($mobile);
+})->with([
+    'mobile unit' => [['mobile-unit'], true, true],
+    'virtual care' => [['virtual-care'], true, false],
+    'in-home care' => [['clinic', 'location_types::in-home-care'], true, false],
+    'an ordinary location' => [['clinic'], false, false],
+    'unset' => [null, false, false],
 ]);
 
 it('names the parent by its generic name over its title, and links its URL', function (): void {

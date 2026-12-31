@@ -19,8 +19,9 @@ use Statamic\Structures\Page;
  * top-level location has no tree parent, so both resolve to `null`.
  *
  * It also registers `is_mobile_unit` (UAMS-Web/aether-clinical#231): the one place the
- * `mobile-unit` term of `location_types` is named, so every view that hides a mobile unit's
- * address, map pin and Get Directions button reads the same flag.
+ * `mobile-unit` term of `location_types` is named. `hides_address` (UAMS-Web/aether-clinical#367)
+ * is true for a mobile unit, a virtual location and an in-home service, and every view that hides
+ * an address, map pin and Get Directions button reads it.
  */
 final class ClinicalLocationsStructureComputedsRegistrar
 {
@@ -30,7 +31,17 @@ final class ClinicalLocationsStructureComputedsRegistrar
     public const string MOBILE_UNIT_TERM = 'mobile-unit';
 
     /**
-     * Register the parent-location name and URL computeds and the mobile-unit flag on `clinical_locations`.
+     * The slug of the `location_types` term that marks care given by video or phone only.
+     */
+    public const string VIRTUAL_CARE_TERM = 'virtual-care';
+
+    /**
+     * The slug of the `location_types` term that marks care given in the patient's home.
+     */
+    public const string IN_HOME_CARE_TERM = 'in-home-care';
+
+    /**
+     * Register the parent-location name and URL computeds and the location type flags on `clinical_locations`.
      */
     public function register(): void
     {
@@ -54,22 +65,32 @@ final class ClinicalLocationsStructureComputedsRegistrar
             }
         );
 
-        // Whether the location carries the `mobile-unit` term, which hides its address, map pin and
-        // Get Directions button (UAMS-Web/aether-clinical#231). A terms field stores a slug, or
-        // `location_types::<slug>` on a field spanning taxonomies, so both forms count.
+        // Whether the location carries the `mobile-unit` term (UAMS-Web/aether-clinical#231)
         Collection::computed(
             'clinical_locations',
             'is_mobile_unit',
-            static fn (Entry $entry, mixed $_stored): bool => self::isMobileUnit($entry->get('location_types'))
+            static fn (Entry $entry, mixed $_stored): bool => self::hasType($entry->get('location_types'), [self::MOBILE_UNIT_TERM])
+        );
+
+        // Whether the location has no address for a patient to go to, which hides its address,
+        // map pin and Get Directions button (UAMS-Web/aether-clinical#367)
+        Collection::computed(
+            'clinical_locations',
+            'hides_address',
+            static fn (Entry $entry, mixed $_stored): bool => self::hasType($entry->get('location_types'), [self::MOBILE_UNIT_TERM, self::VIRTUAL_CARE_TERM, self::IN_HOME_CARE_TERM])
         );
     }
 
     /**
-     * Whether a stored `location_types` value includes the mobile-unit term.
+     * Whether a stored `location_types` value includes one of the terms. A terms field stores a
+     * slug, or `location_types::<slug>` on a field spanning taxonomies, so both forms count.
+     *
+     * @param  mixed  $types  The stored value.
+     * @param  list<string>  $terms  The term slugs looked for.
      */
-    private static function isMobileUnit(mixed $types): bool
+    private static function hasType(mixed $types, array $terms): bool
     {
-        return array_any(is_array($types) ? $types : [$types], fn ($type): bool => is_string($type) && in_array($type, [self::MOBILE_UNIT_TERM, 'location_types::'.self::MOBILE_UNIT_TERM], true));
+        return array_any(is_array($types) ? $types : [$types], static fn (mixed $type): bool => is_string($type) && in_array(str_replace('location_types::', '', $type), $terms, true));
     }
 
     /**

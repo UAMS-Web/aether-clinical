@@ -106,7 +106,7 @@
 					<p><a href="{{ $location_url }}" class="alert-link" aria-label="Learn more about {{ $location_name | striptags | sanitize }}">Learn more</a></p>
 				</div>
 			{{ /if }}
-			{{ if (resolved_city || resolved_street_address) && ! is_mobile_unit }}
+			{{ if (resolved_city || resolved_street_address) && ! hides_address }}
 				{{# Compact address for the directory card (UAMS-Web/uams-statamic-archive#63), from the resolved computeds. #}}
 				<p class="card-address" itemprop="https://schema.org/address" itemscope itemtype="https://schema.org/PostalAddress">
 					{{ if resolved_street_address }}<span itemprop="https://schema.org/streetAddress">{{ resolved_street_address | sanitize }}</span><br>{{ /if }}

@@ -76,8 +76,8 @@ it('gives each row a required name, a place ID and the date the ID was checked',
         ->and($columns['place_id_checked'])->toHaveKey('type', 'date')->not->toHaveKey('validate');
 });
 
-it('shows the field only for a location carrying the mobile-unit term', function (): void {
-    expect(locationServiceAreasField()['if'])->toBe(['location_types' => 'contains mobile-unit']);
+it('shows the field only for a mobile unit or an in-home service', function (): void {
+    expect(locationServiceAreasField()['if'])->toBe(['location_types' => 'contains_any mobile-unit, in-home-care']);
 });
 
 it('refuses a twenty-first service area and accepts twenty', function (): void {

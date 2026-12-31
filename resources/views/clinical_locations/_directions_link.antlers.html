@@ -9,7 +9,7 @@
 	      `map` coordinate is populated only for standalone locations, while the
 	      `resolved_*` computeds also answer for a child or a location inside a facility.
 	      Renders nothing when no address part exists, and nothing for a mobile unit
-	      (`is_mobile_unit`, UAMS-Web/aether-clinical#231), whose stored address is not shown.
+	      (`hides_address`, UAMS-Web/aether-clinical#231), whose stored address is not shown.
 
 	      A location with stored GPS coordinates (`map`) sends the link to them instead
 	      (UAMS-Web/aether-clinical#303): `href` comes from the `directions_url` tag of
@@ -27,9 +27,9 @@
 {{ if resolved_state }}{{ $directions_dest += ($directions_dest ? ', ' : '') + resolved_state }}{{ /if }}
 {{ if resolved_postal_code }}{{ $directions_dest += ($directions_dest ? ' ' : '') + resolved_postal_code }}{{ /if }}
 {{ $directions_gps_url = map ? {directions_url :gps="map"} : '' }}
-{{ if $directions_gps_url && ! is_mobile_unit }}
+{{ if $directions_gps_url && ! hides_address }}
 	<a href="{{ $directions_gps_url | entities }}" data-aether-directions class="{{ class ?? 'btn btn-outline-primary' }}" target="_blank" rel="noopener noreferrer" aria-label="Get directions to {{ name | striptags | sanitize }}">Get Directions</a>
 	{{ directions_url:script }}
-{{ elseif $directions_dest && ! is_mobile_unit }}
+{{ elseif $directions_dest && ! hides_address }}
 	<a href="https://www.google.com/maps/dir/?api=1&amp;destination={{ $directions_dest | rawurlencode }}" class="{{ class ?? 'btn btn-outline-primary' }}" target="_blank" rel="noopener noreferrer" aria-label="Get directions to {{ name | striptags | sanitize }}">Get Directions</a>
 {{ /if }}

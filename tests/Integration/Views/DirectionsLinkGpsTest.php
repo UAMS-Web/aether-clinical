@@ -30,7 +30,7 @@ function renderDirectionsLink(array $location): string
 {
     return trim((string) Antlers::parse('{{ partial:clinical_locations/directions_link :name="title" }}', [
         'title' => 'Downtown Clinic',
-        'is_mobile_unit' => false,
+        'hides_address' => false,
         ...$location,
     ], true));
 }
@@ -74,7 +74,7 @@ it('keeps the address link for a location with no coordinates', function (mixed 
 ]);
 
 it('shows no link for a mobile unit, with or without coordinates', function (array $location): void {
-    expect(renderDirectionsLink([...$location, 'is_mobile_unit' => true]))->toBe('');
+    expect(renderDirectionsLink([...$location, 'hides_address' => true]))->toBe('');
 })->with([
     'coordinates' => [['map' => ['lat' => '34.7487', 'lng' => '-92.3197'], 'resolved_city' => 'Little Rock']],
     'address only' => [['resolved_street_address' => '4301 W Markham St']],
@@ -87,7 +87,7 @@ it('shows no link for a location with neither coordinates nor address', function
 it("keeps the profile action bar's Get Directions for coordinates with no address", function (): void {
     $html = trim((string) Antlers::parse('{{ partial:clinical_locations/action_bar :name="title" }}', [
         'title' => 'Downtown Clinic',
-        'is_mobile_unit' => false,
+        'hides_address' => false,
         'map' => ['lat' => 34.7487, 'lng' => -92.3197],
     ], true));
 

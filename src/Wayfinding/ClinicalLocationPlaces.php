@@ -87,8 +87,8 @@ final readonly class ClinicalLocationPlaces
             return null;
         }
 
-        // A mobile unit shows no pin, so it has no point
-        $point = $location->value('is_mobile_unit') === true
+        // A location that shows no address has no point
+        $point = $location->value('hides_address') === true
             ? null
             : $this->point($this->addresses->resolvePlacePoint($location));
 
