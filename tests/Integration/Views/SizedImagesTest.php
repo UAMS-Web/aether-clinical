@@ -113,6 +113,16 @@ it('prints an SVG and a GIF as stored, with escaped alternative text', function 
         ->and($tag)->not->toContain('srcset');
 })->with(['drawing.svg', 'moving.gif', 'LOOP.GIF']);
 
+it('offers a location photo in the shape of each screen width, as on WordPress', function (): void {
+    $html = html_entity_decode((string) Antlers::parse('{{ partial:clinical_locations/photos }}', ['resolved_gallery_image' => [sizedImage('photo.jpg', 1000)]], true));
+
+    preg_match_all('/<source[^>]*>/', $html, $sources);
+    $shapes = array_map(static fn (string $source): string => preg_match('/w=(\d+)&h=(\d+).*min-width: (\d+)px/s', $source, $found) === 1 ? "{$found[1]}x{$found[2]} from {$found[3]}" : $source, $sources[0]);
+
+    expect($shapes)->toBe(['630x473 from 1350', '572x429 from 992', '992x558 from 768', '768x432 from 576', '576x324 from 1'])
+        ->and($html)->toContain('single-image');
+});
+
 it("crops a resource row's image square beside the text and wide above it (UAMS-Web/aether-clinical#529)", function (?string $square, string $beside): void {
     $context = ['blueprint' => 'video', 'featured_image_16_9' => sizedImage('wide.jpg', 1600)];
     if ($square !== null) {
@@ -145,13 +155,3 @@ it("leaves a row's SVG image, and an upright portrait, whole (UAMS-Web/aether-cl
     'SVG' => [fn (): array => ['blueprint' => 'video', 'featured_image_16_9' => ['id' => 'images::a.svg', 'url' => '/a.svg', 'extension' => 'svg']]],
     'portrait' => [fn (): array => ['blueprint' => 'provider_spotlight', 'featured_provider' => ['portrait' => sizedImage('upright.jpg', 600)]]],
 ]);
-
-it('offers a location photo in the shape of each screen width, as on WordPress', function (): void {
-    $html = html_entity_decode((string) Antlers::parse('{{ partial:clinical_locations/photos }}', ['resolved_gallery_image' => [sizedImage('photo.jpg', 1000)]], true));
-
-    preg_match_all('/<source[^>]*>/', $html, $sources);
-    $shapes = array_map(static fn (string $source): string => preg_match('/w=(\d+)&h=(\d+).*min-width: (\d+)px/s', $source, $found) === 1 ? "{$found[1]}x{$found[2]} from {$found[3]}" : $source, $sources[0]);
-
-    expect($shapes)->toBe(['630x473 from 1350', '572x429 from 992', '992x558 from 768', '768x432 from 576', '576x324 from 1'])
-        ->and($html)->toContain('single-image');
-});

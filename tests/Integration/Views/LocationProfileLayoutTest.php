@@ -41,6 +41,7 @@ beforeEach(function (): void {
     $people->routes('people/{slug}');
     $people->save();
     Collection::make('clinical_specializations')->save();
+    Collection::make('clinical_locations')->save();
     foreach (['regions', 'location_types'] as $handle) {
         /** @var Statamic\Taxonomies\Taxonomy $taxonomy */
         $taxonomy = Taxonomy::make($handle);
@@ -61,13 +62,13 @@ function locationProfile(array $context, string $partial = 'show'): string
 }
 
 /**
- * Providers who all carry the `surgeon` title.
+ * The ids of saved, listed providers who all carry the `surgeon` title.
  *
- * @return list<Entry>
+ * @return list<string>
  */
 function profileProviders(int $count): array
 {
-    $make = static function (string $collection, string $id, array $data): Entry {
+    $make = static function (string $collection, string $id, array $data): string {
         $entry = mustBe(Entry::class, EntryFacade::make(), 'an entry');
         $entry->collection($collection);
         $entry->id($id);
@@ -75,12 +76,23 @@ function profileProviders(int $count): array
         $entry->data($data);
         $entry->save();
 
-        return $entry;
+        return $id;
     };
+    $make('clinical_locations', 'clinic', ['title' => 'Clinic']);
     $make('clinical_specializations', 'surgeon', ['title' => 'Surgeon <i>']);
 
-    return array_map(static fn (int $i): Entry => $make('people', "p{$i}", [
+    return array_map(static fn (int $i): string => $make('people', "p{$i}", [
         'title' => sprintf('Person %02d', $i),
+        'uams_worker_query' => true,
+        'uams_worker_subtype' => 'employee',
+        'uams_employee_subtype' => 'regular',
+        'trainee_type' => 'none',
+        'clinical_role_query' => true,
+        'direct_patient_care_query' => true,
+        'clinical_locations' => ['clinic'],
+        'credentials' => ['md'],
+        // aether-people computes this on a site; the test host registers no such computed field
+        'searchable' => true,
         'clinical_specializations' => ['surgeon'],
         'display_name_full_with_clinical_credentials' => ['text' => "Name {$i}, M.D."],
     ]), range(1, $count));
@@ -154,11 +166,12 @@ it('takes nothing from the location for a card whose entry has no value of its o
 it('shows no related block, heading or card without related items', function (): void {
     expect(locationProfile(['expertise' => [], 'clinical_resources' => [], 'physician_locations' => []]))
         ->not->toContain('location-related')
-        ->not->toContain('card-list');
+        ->not->toContain('card-list')
+        ->not->toContain('id="providers"');
 });
 
 it('shows a short provider list as cards with no filter or pager', function (): void {
-    $html = locationProfile(['eligible_providers' => profileProviders(2)], 'providers');
+    $html = locationProfile(['physician_locations' => profileProviders(2)], 'providers');
 
     expect($html)->toContain('<h2 class="module-title" id="location-providers-title" data-jump-link="Providers"><span class="title">Providers at Heart Clinic</span></h2>')
         ->toMatch('/<div class="card provider-card">.*<span class="name">Name 1, M\.D\.<\/span> <span class="subtitle">Surgeon &lt;i&gt;<\/span>.*Name 2, M\.D\./')
@@ -171,8 +184,8 @@ it('shows a short provider list as cards with no filter or pager', function (): 
 
 it('filters and pages a long provider list', function (): void {
     $providers = profileProviders(13);
-    $html = locationProfile(['eligible_providers' => $providers], 'providers');
-    $filtered = locationProfile(['eligible_providers' => $providers, 'get' => ['provider_title' => 'surgeon', 'provider_page' => '2']], 'providers');
+    $html = locationProfile(['physician_locations' => $providers], 'providers');
+    $filtered = locationProfile(['physician_locations' => $providers, 'get' => ['provider_title' => 'surgeon', 'provider_page' => '2']], 'providers');
 
     expect(substr_count($html, '<div class="card provider-card">'))->toBe(12)
         ->and($html)->toContain('<form method="get" action="/location/heart#providers"')
@@ -234,8 +247,37 @@ it('escapes the label of the website button, and names it without one', function
         ->and(locationProfile(['external_website_url' => 'https://example.com']))->toContain('>Visit website <span');
 });
 
-it('escapes the two plain text fields of About', function (): void {
-    expect(locationProfile(['short_desc' => 'Short <i>one</i>', 'intro' => 'Lead <i>two</i>', 'about' => '<p>About us.</p>']))
-        ->toContain('Short &lt;i&gt;one&lt;/i&gt;')
+it('escapes the introduction', function (): void {
+    expect(locationProfile(['intro' => 'Lead <i>two</i>', 'about' => '<p>About us.</p>']))
         ->toContain('Lead &lt;i&gt;two&lt;/i&gt;');
 });
+
+it('does not print the short description, or make an About section for it', function (): void {
+    expect(locationProfile(['short_desc' => 'Short text.', 'about' => '<p>About us.</p>']))
+        ->toContain('About us.')
+        ->not->toContain('Short text.')
+        ->and(locationProfile(['short_desc' => 'Short text.']))
+        ->not->toContain('id="description"');
+});
+
+it('shows no map of the location itself', function (): void {
+    $html = locationProfile(['resolved_map' => ['lat' => 34.7487, 'lng' => -92.3197], 'resolved_street_address' => '1 Main St.']);
+
+    expect($html)->toContain('1 Main St.')
+        ->not->toContain('location-map')
+        ->not->toContain('34.7487');
+});
+
+it('marks Affiliation and Prescription Information to be listed under About', function (bool $affiliated, string $prescription, array $under): void {
+    $sections = $affiliated ? [['type' => 'affiliation', 'body' => 'Teaching network.']] : [];
+    $html = locationProfile(['about' => '<p>About us.</p>', 'description_sections' => $sections, 'prescription_text' => $prescription], 'profile_overview');
+
+    preg_match_all('/<h3 id="([^"]*)" data-jump-link-under="About">/', $html, $found);
+
+    expect($found[1])->toBe($under)
+        ->and($html)->toContain('data-jump-link="About"');
+})->with([
+    'both' => [true, 'Call ahead.', ['affiliation', 'prescription-info']],
+    'an affiliation' => [true, '', ['affiliation']],
+    'neither' => [false, '', []],
+]);

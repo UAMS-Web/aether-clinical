@@ -1,7 +1,7 @@
 {{#
 	@name Clinical Location Show
 	@desc The `clinical_locations` profile: a closure banner (`clinical_locations/status_banner`,
-	      UAMS-Web/uams-statamic#1576), name, lead description, an interactive map,
+	      UAMS-Web/uams-statamic#1576), name,
 	      external website, related Find-a-Doc entities, and — through
 	      `clinical_locations/profile_details` — eligibility messaging, contact and
 	      appointment detail, interior wayfinding and the modified-hours notice.
@@ -11,8 +11,8 @@
 	      stored fields so an inherited value renders like an owned one.
 
 	      UAMS-Web/uams-statamic#1578 added, from Find-a-Doc's `single-locations.php`, the Get
-	      Directions and parking links, the photo gallery, the About section (lead
-	      description, video and description sections) and the list of child locations. The
+	      Directions and parking links, the photo gallery, the About section (video
+	      and description sections) and the list of child locations. The
 	      photos and About render inside the details partial, after the hours.
 #}}
 
@@ -37,10 +37,6 @@
 			Conditions/Services are the D9 transitive sets (`implied_conditions` /
 			`implied_services`), inferred from the location's specialties, not the
 			deprecated direct `conditions` / `treatments` edges. #}}
-		{{# UAMS-Web/uams-statamic-archive#919: filter providers at this location to clinical-provider-eligible, searchable people once, then reuse. #}}
-		{{ eligible_providers = physician_locations | clinical_provider_eligible }}
-		{{# A person with no display name is not listed, so they do not make a list either. #}}
-		{{ $named_providers = eligible_providers | provider_name_links:entries }}
 		{{ $listed_areas = expertise | without_editors_only }}
 		{{# The locations an editor chose on this entry, in title order (UAMS-Web/uams-statamic#94). #}}
 		{{ $listed_locations = related_locations | without_editors_only:title }}
@@ -50,9 +46,7 @@
 		{{ $listed_resources = clinical_resources | without_hidden_spotlights:newest }}
 
 		{{# In the order of the WordPress location page, then the two lists it does not have. #}}
-		{{ if $named_providers | length }}
-			{{ partial:clinical_locations/providers :eligible_providers="$named_providers" }}
-		{{ /if }}
+		{{ partial:clinical_locations/providers }}
 		{{ $conditions_note = {fad_name:text setting='conditions_fpage_intro_location'} }}
 		{{ $conditions_note = $conditions_note ? $conditions_note : 'UAMS Health providers care for a broad range of conditions, some of which may not be listed below.' }}
 		{{ include:find_a_doc/condition_treatment_list :entries="implied_conditions" kind="Condition" section_id="conditions" heading="{fad_name:conditions fallback='Conditions Diagnosed or Treated at [the Location Title]' format='[name] Diagnosed or Treated at [the Location Title]' setting='conditions_fpage_title_location'}" jump_link="{fad_name:conditions fallback='Conditions' raw='true'}" :note="$conditions_note" }}

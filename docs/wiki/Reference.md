@@ -80,7 +80,7 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 | `clinical_resource_filter:provider_name` | tag | Names the provider the clinical resources archive is filtered to, for the notice above the results. Empty when no provider is requested, the slug names nobody, or that person is unpublished. |
 | `clinical_resource_facets` | tag | For the resources list's filter column: each resource type with its count, the providers, locations, areas of expertise, conditions and treatments that a listed resource has, and the chosen filters with the address that removes each. Takes `url`. |
 | `clinical_provider_facets` | tag | For the provider list's filter form: the number beside each checkbox, the options no listed provider has, the letters last names start with, and the chosen filters with the address that removes each. |
-| `clinical_location_providers` | tag | For the provider cards on a location's profile: one page of 12 providers in order of last name, the clinical titles to filter by when there are more, and the addresses of the pages before and after. Takes `providers` and `url`, and reads `provider_title` and `provider_page` from the query string. |
+| `clinical_location_providers` | tag | For the provider cards on a location's profile: one page of 12 providers in order of last name, the clinical titles to filter by when there are more, and the addresses of the pages before and after. Takes the stored `physician_locations` ids as `providers`, and `url`. It leaves out a person who is not on the provider list or has no display name, and `total` is 0 when nobody is left. Reads `provider_title` and `provider_page` from the query string. |
 | `clinical_resource_facets:locations`, `clinical_resource_facets:expertise` | tag | The `slug` and `title` of the published locations or areas of expertise, in title order, for the archive's facets. |
 | `clinical_entry_options` | tag | The `slug`, `title` and `alternate_name` of one collection's entries, for a filter list, without loading them. Takes `from`, `site` and `hide_editors_only`. |
 | `location_opening:ahead`, `location_opening:booking_closed` | tag | Whether the location in scope is announced for a later date, and whether its booking details are hidden until then. |
@@ -89,7 +89,6 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 | `ap_style_time` | modifier | Formats a time in AP style. |
 | `clinical_provider_eligible` | modifier | Filters a list of `people` entries to those eligible for a clinical profile, currently searchable, and not marked "Editors Only". |
 | `without_editors_only` | modifier | Filters a list of related entries to those not marked "Editors Only". |
-| `provider_name_links` | modifier | Turns eligible providers into the rows of a linked name list, named by display name with clinical credentials. A location page counts its providers with it, so the sorting title of a `people` entry is not shown. A person with no display name is left out. `provider_name_links:entries` returns the entries of those people instead. |
 | `without_hidden_spotlights` | modifier | Filters a list of clinical resources to those that are not the Provider Spotlight of a provider without a public profile page. `without_hidden_spotlights:newest` also puts the list newest first. |
 | `hide_editors_only_spotlights` | query scope | Names in a collection tag's `query_scope` to leave those spotlights out of a resource listing. The add-on also appends it to `aether-search.always_scope`, so search results and suggestions leave them out. |
 | `clinical_titles_carried` | modifier | The distinct `clinical_specializations` entry ids a list of providers carries, in first-seen order. |
@@ -165,7 +164,7 @@ A standalone location (`facility_query` is not Yes) that takes up a whole buildi
 
 Where `uams-web/aether-campus-wayfinding` is installed, this add-on registers the published `clinical_locations` of the current site with it as a source of places, named `clinical-locations`. Without that add-on nothing is registered and nothing changes. A location is listed by its name and its page address. An "Editors Only" location and an unpublished one are not listed. Each place carries the point a route leads to: a standalone location's own map pin, or its linked building's main entrance when `coterminous_facility` names one (then the building's own map point, then the location's pin); a location contained within a building has no pin of its own, so it carries that building's main entrance, then the building's map point. A mobile unit, and a location with no building and no pin, are listed with no point. The location that names a building through `coterminous_facility` passes that building's ID, so wayfinding lists the two once; a child location that only inherits the link passes none.
 
-A location carrying the `mobile-unit` term of `location_types` is a mobile unit, and the add-on registers an `is_mobile_unit` computed on `clinical_locations` for it. A mobile unit shows no address, no map pin and no Get Directions button on its profile, on the directory card, in a provider's primary-location block and in a provider card's location line; its name, phone, email, hours and other contact information still show. The address, map pin and region fields stay stored and required, so the region is still filled from the pin.
+A location carrying the `mobile-unit` term of `location_types` is a mobile unit, and the add-on registers an `is_mobile_unit` computed on `clinical_locations` for it. A mobile unit shows no address and no Get Directions button on its profile, on the directory card, in a provider's primary-location block and in a provider card's location line; its name, phone, email, hours and other contact information still show. The address, map pin and region fields stay stored and required, so the region is still filled from the pin.
 
 The Get Directions link on a location's profile and directory card goes to the location's stored map coordinates when it has them, through the `directions_url` tag of the `aether-map-embeds` add-on, which is a required add-on. The link is Google's universal directions URL, so it works without JavaScript; the add-on's script then opens the native maps app on Android and Apple Maps on iPhone and iPad. A location with no coordinates keeps the link built from its address, and a location with neither coordinates nor address, and a mobile unit, shows no link.
 
@@ -194,7 +193,11 @@ A provider profile and a location profile each show one row of the main actions 
 | Get Directions | the location's stored coordinates, or its resolved address when it has none | the same location's |
 | Parking Instructions | when the page has a Parking Information section | not shown |
 
-A mobile unit has no Get Directions action. On a location profile the row replaces the Get Directions and Parking Instructions buttons that sat below the map. On a provider profile it sits above the primary location and the appointment section, neither of which it replaces. Each action's accessible name starts with its visible text and names the provider or the location.
+A mobile unit has no Get Directions action. On a location profile the row replaces the Get Directions and Parking Instructions buttons that sat below the address. On a provider profile it sits above the primary location and the appointment section, neither of which it replaces. Each action's accessible name starts with its visible text and names the provider or the location.
+
+## Provider profile sections
+
+A provider profile shows its areas of expertise and its locations as cards: an area with its image and description, a location with its address and phone number. The first location listed is labeled "Primary Location". Once at least two sections have content, the page lists them under "On this page", as the area of expertise and location pages do. An area of expertise or a location marked Editors Only is not shown.
 
 ## UAMS Health Talk episodes on a provider profile
 
@@ -263,11 +266,11 @@ The page follows the WordPress location page: the same sections, elements and cl
 
 1. The header: the name, the parent location, the closing and opening notices, restricted access, the address, the action buttons, the website link, the places a mobile unit serves, the contact information, the modified hours, the hours and the after-hours text. The photos are beside it.
 2. The jump links and the location alert.
-3. Closing Information, Opening Information, About, Prescription Information, Schedule, the map, Parking Information, Appointment Information, what follows an appointment, Telemedicine Information and interior wayfinding.
+3. Closing Information, Opening Information, About, Prescription Information, Schedule, Parking Information, Appointment Information, what follows an appointment, Telemedicine Information and interior wayfinding.
 4. Providers, conditions, treatments, areas of expertise, the clinics within the location, clinical resources, related locations and related news.
 5. The patient portal.
 
-A section with nothing to show is left out. When the location's `prepend_the` is on, "the" goes before its name in a heading or a sentence, and before a parent's name in "Part of" when the parent's is on.
+A section with nothing to show is left out. The page shows no map of the location's own address and does not print its short description, as on WordPress. When the location's `prepend_the` is on, "the" goes before its name in a heading or a sentence, and before a parent's name in "Part of" when the parent's is on.
 
 The photos are the location's wayfinding photo (`wayfinding_image`) and then its gallery (`gallery_image`). Several photos show as a carousel. A child location shows its parent's, unless it overrides its parent's images and that one field.
 

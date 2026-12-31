@@ -2,10 +2,14 @@
 
 declare(strict_types=1);
 
+use Illuminate\Cache\Events\CacheHit;
+use Illuminate\Support\Facades\Event;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Antlers;
+use Statamic\Facades\Blink;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry as EntryFacade;
+use Statamic\Fields\Value;
 use UAMSWeb\Aether\Clinical\Tags\ClinicalLocationProviders;
 
 /**
@@ -20,6 +24,8 @@ beforeEach(function (): void {
     isolateStacheAndBlueprintsIn('location-providers');
     Collection::make('people')->save();
     Collection::make('clinical_specializations')->save();
+    Collection::make('clinical_locations')->save();
+    locationProviderEntry('clinical_locations', 'clinic', ['title' => 'Clinic'])->save();
 
     foreach (['surgeon' => 'Surgeon', 'nurse' => 'Nurse', 'retired' => 'Retired Title', 'unused' => 'Unused'] as $slug => $title) {
         $entry = locationProviderEntry('clinical_specializations', $slug, ['title' => $title]);
@@ -43,31 +49,51 @@ function locationProviderEntry(string $collection, string $slug, array $data): E
 }
 
 /**
- * Providers 01 to `$count`, handed over last first; every fifth is a nurse, the others surgeons.
+ * Save provider `$i`, who is eligible for a profile, searchable and named.
  *
- * @return list<Entry>
+ * @param  array<string, mixed>  $data
+ */
+function locationProvider(int $i, array $data = []): string
+{
+    $id = sprintf('p%02d', $i);
+    locationProviderEntry('people', $id, [
+        'title' => sprintf('Person %02d', $i),
+        'clinical_specializations' => $i % 5 === 0 ? ['nurse', 'retired'] : ['surgeon'],
+        'display_name_full_with_clinical_credentials' => ['text' => sprintf('Name %02d, M.D.', $i)],
+        'uams_worker_query' => true,
+        'uams_worker_subtype' => 'employee',
+        'uams_employee_subtype' => 'regular',
+        'trainee_type' => 'none',
+        'clinical_role_query' => true,
+        'direct_patient_care_query' => true,
+        'clinical_locations' => ['clinic'],
+        'credentials' => ['md'],
+        // aether-people computes this on a site; the test host registers no such computed field
+        'searchable' => true,
+        ...$data,
+    ])->save();
+
+    return $id;
+}
+
+/**
+ * The ids of providers 01 to `$count`, last first; every fifth is a nurse, the others surgeons.
+ *
+ * @return list<string>
  */
 function locationProviders(int $count): array
 {
-    $providers = [];
-    for ($i = $count; $i >= 1; $i--) {
-        $providers[] = locationProviderEntry('people', sprintf('p%02d', $i), [
-            'title' => sprintf('Person %02d', $i),
-            'clinical_specializations' => $i % 5 === 0 ? ['nurse', 'retired'] : ['surgeon'],
-        ]);
-    }
-
-    return $providers;
+    return array_map(locationProvider(...), range($count, 1));
 }
 
 /**
  * The tag's output for these providers and query string, one part to a line.
  *
- * @param  list<mixed>  $providers
+ * @param  mixed  $providers  The ids, or a field value holding them.
  * @param  array<string, mixed>  $get
  * @return array{slugs: string, titles: string, state: string, links: string}
  */
-function locationProvidersPage(array $providers, array $get = []): array
+function locationProvidersPage(mixed $providers, array $get = []): array
 {
     $html = (string) Antlers::parse(
         '{{ clinical_location_providers :providers="list" url="/location/clinic" }}'
@@ -133,9 +159,72 @@ it('ignores a title that no listed provider has', function (mixed $title): void 
     ]);
 })->with(['unused', 'retired', '"><script>', '', [['x' => ['nurse']]]]);
 
-it('leaves out anything that is not an entry', function (): void {
-    expect(locationProvidersPage(['stray', ...locationProviders(12)]))->toMatchArray([
+it('leaves out an id that names nobody, and a person listed twice', function (): void {
+    expect(locationProvidersPage(['stray', 'p01', ...locationProviders(12)]))->toMatchArray([
         'state' => '1-12 of 12, page 1 of 1',
         'titles' => '',
     ]);
 });
+
+it('leaves out and does not count a person who is not a listed provider', function (array $data): void {
+    /** @var array<string, mixed> $data */
+    expect(locationProvidersPage([...locationProviders(2), locationProvider(3, $data)]))->toMatchArray([
+        'slugs' => 'p01 p02',
+        'state' => '1-2 of 2, page 1 of 1',
+    ]);
+})->with([
+    'hidden' => [['searchable' => false]],
+    'not eligible' => [['direct_patient_care_query' => false, 'clinical_role_query' => false]],
+    'Editors Only' => [['editors_only' => true]],
+    'without a display name' => [['display_name_full_with_clinical_credentials' => null]],
+    'with a blank display name' => [['display_name_full_with_clinical_credentials' => ['text' => ' ']]],
+]);
+
+it('counts nobody when the location has no listed provider', function (mixed $providers): void {
+    locationProvider(1, ['searchable' => false]);
+
+    $html = (string) Antlers::parse('{{ clinical_location_providers :providers="list" }}[{{ total }}]{{ /clinical_location_providers }}', ['list' => $providers], true);
+
+    expect($html)->toBe('[0]');
+})->with(['a hidden one' => [['p01']], 'an empty list' => [[]], 'no value' => [null]]);
+
+it('keeps the linked order of people with one title', function (): void {
+    foreach ([1, 2, 3] as $i) {
+        locationProvider($i, ['title' => 'Same']);
+    }
+
+    expect(locationProvidersPage(['p03', 'p01', 'p02'])['slugs'])->toBe('p03 p01 p02');
+});
+
+it('reads the stored ids of a field value', function (): void {
+    $ids = locationProviders(2);
+
+    expect(locationProvidersPage(new Value($ids, 'physician_locations'))['slugs'])->toBe('p01 p02');
+});
+
+it('builds only the people on the page, from indexes a warm builds', function (array $get, array $listed): void {
+    $ids = locationProviders(14);
+    /** @var array<string, mixed> $get */
+    /** @var list<string> $listed */
+    // Build the indexes, which reads every person once
+    locationProvidersPage($ids, $get);
+
+    // A person is built when the Stache reads their entry from its cache
+    $built = [];
+    Event::listen(CacheHit::class, static function (CacheHit $event) use (&$built): void {
+        if (preg_match('/^stache::items::entries::people::(.+)$/', $event->key, $matches) === 1) {
+            $built[$matches[1]] = true;
+        }
+    });
+    Blink::flush();
+
+    $slugs = locationProvidersPage($ids, $get)['slugs'];
+
+    ksort($built);
+    expect($slugs)->toBe(implode(' ', $listed))
+        ->and(array_keys($built))->toBe($listed)
+        ->and(undeclaredListIndexes())->toBe([]);
+})->with([
+    'the second page' => [['provider_page' => '2'], ['p13', 'p14']],
+    'a title' => [['provider_title' => 'nurse'], ['p05', 'p10']],
+]);

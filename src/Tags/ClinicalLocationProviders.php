@@ -4,26 +4,34 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Tags;
 
+use Illuminate\Support\Collection;
 use Statamic\Entries\Entry;
+use Statamic\Facades\Compare;
 use Statamic\Facades\Entry as EntryFacade;
+use Statamic\Fields\Value;
+use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Tags\Tags;
 use UAMSWeb\Aether\Clinical\Locations\LocationListFilter;
 use UAMSWeb\Aether\Clinical\Modifiers\ClinicalTitlesCarried;
-use UAMSWeb\Aether\Clinical\Modifiers\WithoutEditorsOnly;
+use UAMSWeb\Aether\Clinical\Support\Providers\ProviderList;
+use UAMSWeb\Aether\People\Support\PeopleCollection;
 
 /**
  * One page of the provider cards on a location profile, and the clinical titles to filter them by
  * (UAMS-Web/aether-clinical#486).
  *
- * A location can list hundreds of providers, so the server filters and pages them and only the
- * cards shown are rendered.
+ * A location can list hundreds of providers, and building one person is slow. Who is listed, their
+ * order and their titles are read from the Stache indexes, and only the people on the page shown are
+ * built (UAMS-Web/aether-clinical#533).
  *
  * ```
- * {{ clinical_location_providers :providers="eligible_providers" :url="url" }} ... {{ /clinical_location_providers }}
+ * {{ clinical_location_providers :providers="physician_locations | raw" :url="url" }} ... {{ /clinical_location_providers }}
  * ```
  *
- * `providers` is a list of the `people` entries to show and `url` the profile's address. The chosen
- * title and the page come from the query string, as `provider_title` and `provider_page`.
+ * `providers` is the stored value of the location's provider field, a list of `people` ids, and
+ * `url` the profile's address. The chosen title and the page come from the query string, as
+ * `provider_title` and `provider_page`. A person who is not on the provider list, or has no display
+ * name, is left out; `total` is 0 when nobody is left.
  */
 final class ClinicalLocationProviders extends Tags
 {
@@ -34,6 +42,7 @@ final class ClinicalLocationProviders extends Tags
 
     /**
      * The page's providers in title order, which is by last name, and what the filter and pager show.
+     * A list of nobody has a `total` of 0.
      *
      * @return array<string, mixed>
      */
@@ -53,7 +62,7 @@ final class ClinicalLocationProviders extends Tags
 
         $matching = $titleId === false ? $providers : \array_values(\array_filter(
             $providers,
-            fn (Entry $provider): bool => \in_array((string) $titleId, $this->titleIds([$provider]), true)
+            fn (array $provider): bool => \in_array((string) $titleId, $this->titleIds([$provider]), true)
         ));
 
         // A page past either end is the nearest one
@@ -67,7 +76,7 @@ final class ClinicalLocationProviders extends Tags
         $slug = $titleId === false ? '' : $chosen;
 
         return [
-            'providers' => $shown,
+            'providers' => $this->entries(\array_column($shown, 'id')),
             'clinical_titles' => \array_map(
                 static fn (array $title): array => [...$title, 'chosen' => $title['slug'] === $slug],
                 $titles
@@ -84,22 +93,83 @@ final class ClinicalLocationProviders extends Tags
     }
 
     /**
-     * The providers in title order.
+     * The listed providers in title order, read from the indexes.
      *
-     * @return list<Entry>
+     * @return list<array{id: string, title: string, clinical_specializations: mixed}>
      */
     private function providers(): array
     {
+        $ids = $this->linkedIds();
+        if ($ids === []) {
+            return [];
+        }
+
+        /** @var EntryQueryBuilder $query */
+        $query = EntryFacade::query();
+        $query->where('collection', PeopleCollection::handle());
+        $query->whereIn('id', $ids);
+        ProviderList::listed($query);
+
+        /** @var Collection<array-key, mixed> $titles */
+        $titles = $query->pluck('title', 'id');
+        /** @var Collection<array-key, mixed> $names */
+        $names = $query->pluck('display_name_full_with_clinical_credentials', 'id');
+        /** @var Collection<array-key, mixed> $specializations */
+        $specializations = $query->pluck('data->clinical_specializations', 'id');
+
+        // From the linked ids, so two people with one title keep the order an editor gave them
+        $providers = [];
+        foreach ($ids as $id) {
+            // A person the query left out has no name here either
+            $name = data_get($names->get($id), 'text');
+            if (! \is_string($name) || \trim($name) === '') {
+                continue;
+            }
+
+            $title = $titles->get($id);
+            $providers[] = [
+                'id' => $id,
+                'title' => \is_scalar($title) ? (string) $title : '',
+                'clinical_specializations' => $specializations->get($id),
+            ];
+        }
+
+        \usort($providers, static fn (array $a, array $b): int => Compare::values($a['title'], $b['title']));
+
+        return $providers;
+    }
+
+    /**
+     * The people ids the location's field holds, each once.
+     *
+     * @return list<string>
+     */
+    private function linkedIds(): array
+    {
+        $linked = $this->params->get('providers');
+        $linked = $linked instanceof Value ? $linked->raw() : $linked;
+
+        return \array_values(\array_unique(\array_filter(\is_array($linked) ? $linked : [$linked], \is_string(...))));
+    }
+
+    /**
+     * Build the people with these ids, in this order.
+     *
+     * @param  list<string>  $ids
+     * @return list<Entry>
+     */
+    private function entries(array $ids): array
+    {
         return \array_values(\array_filter(
-            (new WithoutEditorsOnly)->index($this->params->get('providers'), ['title'], []),
-            static fn (mixed $provider): bool => $provider instanceof Entry
+            \array_map(EntryFacade::find(...), $ids),
+            static fn (mixed $entry): bool => $entry instanceof Entry
         ));
     }
 
     /**
      * The published clinical titles the providers carry, in title order.
      *
-     * @param  list<Entry>  $providers
+     * @param  list<array<string, mixed>>  $providers
      * @return list<array{id: string, slug: string, title: string}>
      */
     private function titles(array $providers): array
@@ -126,7 +196,7 @@ final class ClinicalLocationProviders extends Tags
     /**
      * The ids of the clinical titles the providers carry.
      *
-     * @param  list<Entry>  $providers
+     * @param  list<array<string, mixed>>  $providers
      * @return list<string>
      */
     private function titleIds(array $providers): array
