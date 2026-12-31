@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Statamic\Entries\Entry;
 use Statamic\Facades\Antlers;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\AppointmentContextResolver;
-use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\AppointmentMode;
 
 /**
  * How a patient reaches a provider (UAMS-Web/aether-clinical#352).
@@ -45,7 +44,7 @@ it('answers the referral question from the mode, and from the field with no mode
 it('carries the note for a mode with no booking link, whatever the appointment questions say', function (string $mode): void {
     expect(modeContext(['appointment_mode' => $mode, 'appointment_note' => ' Ask anesthesia. ', 'appointments_query' => false]))
         ->toMatchArray(['eligible' => false, 'no_booking' => true, 'note' => 'Ask anesthesia.']);
-})->with([AppointmentMode::WorkflowReferred->value, AppointmentMode::NotBookable->value]);
+})->with(['workflow_referred', 'not_bookable']);
 
 it('carries no note for a bookable provider or a resident', function (array $data): void {
     expect(modeContext($data))->toMatchArray(['note' => '']);
