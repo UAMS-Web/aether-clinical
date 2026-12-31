@@ -198,6 +198,8 @@ All given filters must match. Each location type and region shows how many locat
 
 Each card shows the image, the name (linked), the parent location, an alert for a closure or a temporary change of hours, the address, the appointment number (or the general number where there is none), and the View location and Get Directions links.
 
+A request loads the locations on its page and the parents those cards name. The filters, their numbers and the regions a location takes from its parent or its facility come from the Stache's indexes ([#513](https://github.com/UAMS-Web/aether-clinical/issues/513)), which a warm builds; see [What one request loads](#what-one-request-loads).
+
 ## Resources list
 
 The resources list shows its filters beside the results, as the locations list does, and lists 10 resources to a page. Its heading is read by screen readers and not shown, and the archive headline setting replaces the page's title there.

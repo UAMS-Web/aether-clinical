@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Locations;
 
-use Statamic\Entries\Entry;
+use Illuminate\Support\Collection;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Stache\Query\EntryQueryBuilder;
 
@@ -61,11 +61,14 @@ final class LocationListFilter
             $query->where('collection', 'clinical_expertise');
             $query->where('slug', $expertise);
 
-            /** @var iterable<int, Entry> $areas */
-            $areas = $query->get();
-            foreach ($areas as $area) {
-                $areaIds = [...$areaIds, ...self::strings($area->id())];
-                $areaLocationIds = [...$areaLocationIds, ...self::strings($area->get('clinical_locations'))];
+            // Read from the indexes, so no area is loaded
+            /** @var Collection<array-key, mixed> $ids */
+            $ids = $query->pluck('id');
+            $areaIds = self::strings($ids->all());
+            /** @var Collection<array-key, mixed> $lists */
+            $lists = $query->pluck('data->clinical_locations');
+            foreach ($lists as $locations) {
+                $areaLocationIds = [...$areaLocationIds, ...self::strings($locations)];
             }
         }
 
@@ -90,33 +93,29 @@ final class LocationListFilter
     /**
      * Whether a location matches the filters.
      *
-     * @param  Entry  $location  The location to test.
-     * @param  list<string>  $locationRegions  The location's resolved region slugs.
+     * @param  array{id: string, title: string, types: list<string>, regions: list<string>, expertise: list<string>}  $row  One of `LocationList::rows()`.
      * @param  string  $ignore  A facet to leave out, `type` or `region`, as its own counts do.
      */
     public function matches(
-        Entry $location,
-        array $locationRegions,
+        array $row,
         string $ignore = ''
     ): bool {
-        // The title must contain the search term; a title that is not a string contains nothing.
-        $title = $location->get('title');
-        if ($this->term !== '' && (! \is_string($title) || ! \str_contains(\mb_strtolower($title), $this->term))) {
+        if ($this->term !== '' && ! \str_contains(\mb_strtolower($row['title']), $this->term)) {
             return false;
         }
 
-        if ($ignore !== 'region' && $this->regions !== [] && \array_intersect($this->regions, $locationRegions) === []) {
+        if ($ignore !== 'region' && $this->regions !== [] && \array_intersect($this->regions, $row['regions']) === []) {
             return false;
         }
 
-        if ($ignore !== 'type' && $this->types !== [] && \array_intersect($this->types, self::slugs($location->get('location_types'))) === []) {
+        if ($ignore !== 'type' && $this->types !== [] && \array_intersect($this->types, $row['types']) === []) {
             return false;
         }
 
-        // Either side of the relationship places a location in an area.
+        // Either side of the relationship places a location in an area
         return $this->expertise === ''
-            || \in_array($location->id(), $this->areaLocationIds, true)
-            || \array_intersect($this->areaIds, self::strings($location->get('expertise'))) !== [];
+            || \in_array($row['id'], $this->areaLocationIds, true)
+            || \array_intersect($this->areaIds, $row['expertise']) !== [];
     }
 
     /**
@@ -144,7 +143,7 @@ final class LocationListFilter
      * @param  mixed  $value  The value.
      * @return list<string>
      */
-    private static function strings(mixed $value): array
+    public static function strings(mixed $value): array
     {
         return \array_values(\array_filter(\is_array($value) ? $value : [$value], \is_string(...)));
     }
