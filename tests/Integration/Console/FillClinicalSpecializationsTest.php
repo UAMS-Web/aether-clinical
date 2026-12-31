@@ -195,6 +195,7 @@ it('does not fill a person with unpublished changes', function (): void {
     config()->set('statamic.revisions.enabled', true);
     config()->set('statamic.editions.pro', true);
     config()->set('statamic.revisions.path', storage_path('framework/testing/revisions-'.uniqid()));
+
     $people = CollectionFacade::make('people');
     $people->revisionsEnabled(true);
     $people->save();
