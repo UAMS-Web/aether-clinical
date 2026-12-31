@@ -67,7 +67,7 @@ it('prints the names on a real template', function (): void {
 
     $html = renderFadName('{{ partial:clinical_expertise/archive_header }}', ['expertise_plural_name' => 'Specialties']);
 
-    expect($html)->toContain('>Specialties</h1>');
+    expect($html)->toContain('>Specialties</span></h1>');
 });
 
 it('leaves no placeholder in the fallback of a provider with no short name', function (): void {

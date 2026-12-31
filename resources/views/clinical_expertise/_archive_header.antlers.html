@@ -6,17 +6,26 @@
 	      `expertise_archive_headline` text (falling back to "Areas of Expertise"
 	      when empty) and the `expertise_archive_intro_text` rich text, omitted when
 	      empty. The headline is editor-controlled plain text, so it is escaped. The
-	      `expertise_archive_featured_image` follows the heading when set.
+	      `expertise_archive_featured_image` follows the heading when set. The heading is
+	      printed only when the page has no header of its own (UAMS-Web/aether-clinical#460).
 #}}
 
 {{ $archive_headline = uams_fad_settings:expertise_archive_headline ?? null }}
 {{ $archive_intro = uams_fad_settings:expertise_archive_intro_text ?? null }}
-<section class="archive-description">
-	<header class="entry-header">
-		<h1 class="entry-title" itemprop="headline">{{ $archive_headline ? ($archive_headline | sanitize) : '{fad_name:expertise fallback="Areas of Expertise"}' }}</h1>
-	</header>
-	{{ partial:find_a_doc/featured_image :image="uams_fad_settings:expertise_archive_featured_image" }}
-	{{ if $archive_intro }}
-		<div class="entry-content clearfix archive-intro" itemprop="text">{{ $archive_intro }}</div>
-	{{ /if }}
-</section>
+{{ $print_heading = ! title_options || title_options == 'none' }}
+{{ $archive_image = uams_fad_settings:expertise_archive_featured_image ?? null }}
+{{# No empty section: print it only when it has a heading, an image or an introduction #}}
+{{ if $print_heading || $archive_image || $archive_intro }}
+	<section class="archive-description container-fluid">
+		{{# A page header, when the page has one, already holds the only `h1` #}}
+		{{ if $print_heading }}
+			<header class="entry-header">
+				<h1 class="page-title text-center" itemprop="headline"><span class="title">{{ $archive_headline ? ($archive_headline | sanitize) : '{fad_name:expertise fallback="Areas of Expertise"}' }}</span></h1>
+			</header>
+		{{ /if }}
+		{{ partial:find_a_doc/featured_image :image="uams_fad_settings:expertise_archive_featured_image" }}
+		{{ if $archive_intro }}
+			<div class="entry-content clearfix archive-intro" itemprop="text">{{ $archive_intro }}</div>
+		{{ /if }}
+	</section>
+{{ /if }}

@@ -44,6 +44,8 @@ A rule names a `field` of the `person` blueprint and an `operator`: `equals`, `n
 
 ## Areas of Expertise search
 
+The archive at `clinical_expertise/index` lists the top-level areas, by title, 15 to a page. A card shows a description over 160 characters as its first 23 words. The page keeps its own header, such as the Graphic one, and `expertise_archive_headline` replaces the page's title in it when set; on a page with no header the list prints that heading itself. An area inside another area is not listed until a search finds it, and then its card names the area it is part of. The `top_level_expertise_unless_searched` query scope applies this.
+
 The search box on the Areas of Expertise archive lists an area when the words typed are part of any of these, in any letter case:
 
 - The area's own title or one of its alternate names.

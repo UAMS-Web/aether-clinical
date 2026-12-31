@@ -6,11 +6,12 @@
 	@set clinical_expertise.index
 #}}
 
-{{ partial:layout/article }}
-	{{
-		partial:layout/entry-content
-		content_width="true"
-	}}
+{{# The page keeps its own header, such as the Graphic one; `expertise_archive_headline` replaces
+	the page's title there, and empty keeps it (UAMS-Web/aether-clinical#460). #}}
+{{ $archive_title = uams_fad_settings:expertise_archive_headline ? (uams_fad_settings:expertise_archive_headline | sanitize) : title }}
+
+{{ partial:layout/article :title="$archive_title" }}
+	{{ partial:layout/entry-content }}
 		{{# Archive heading and introduction from the Find-a-Doc settings global (UAMS-Web/uams-statamic#1584). #}}
 		{{ partial:clinical_expertise/archive_header }}
 		{{ partial:clinical_expertise/listing }}
