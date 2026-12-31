@@ -103,11 +103,11 @@ it('gives each provider card the values the filter reads', function (): void {
         ->toContain('data-specialty="surgery cardiology" data-region="central"');
 });
 
-it('opens the rest of a long provider list when a filter is chosen', function (): void {
+it('gives the cards behind the control their filter values too', function (): void {
     $html = areaFiltersHtml(['clinical_providers' => filteredProviders(19)]);
 
     expect(substr_count($html, 'data-fad-card'))->toBe(19)
-        ->and($html)->toContain('<details class="aoe-related-more" :open="filters.specialty !== \'\' || filters.region !== \'\'">')
+        ->and(substr_count(explode('<details class="aoe-related-more">', $html)[1] ?? '', 'data-fad-card'))->toBe(7)
         ->and(substr_count($html, 'Sorry, there are no providers matching your filter criteria.'))->toBe(1);
 });
 
@@ -151,6 +151,5 @@ it('has no filter on a clinical resource page', function (): void {
         ->toContain('East Clinic')
         ->not->toContain('ajax-filter')
         ->not->toContain('data-fad-card')
-        ->not->toContain(':open')
         ->not->toContain('no-results');
 });
