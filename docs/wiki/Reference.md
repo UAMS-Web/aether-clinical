@@ -79,6 +79,7 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 | `clinical_resource_filter:provider_name` | tag | Names the provider the clinical resources archive is filtered to, for the notice above the results. Empty when no provider is requested, the slug names nobody, or that person is unpublished. |
 | `clinical_resource_facets` | tag | For the resources list's filter column: each resource type with its count, the providers, locations, areas of expertise, conditions and treatments that a listed resource has, and the chosen filters with the address that removes each. Takes `url`. |
 | `clinical_provider_facets` | tag | For the provider list's filter form: the number beside each checkbox, the options no listed provider has, the letters last names start with, and the chosen filters with the address that removes each. |
+| `clinical_location_providers` | tag | For the provider cards on a location's profile: one page of 12 providers in order of last name, the clinical titles to filter by when there are more, and the addresses of the pages before and after. Takes `providers` and `url`, and reads `provider_title` and `provider_page` from the query string. |
 | `clinical_resource_facets:locations`, `clinical_resource_facets:expertise` | tag | The `slug` and `title` of the published locations or areas of expertise, in title order, for the archive's facets. |
 | `clinical_entry_options` | tag | The `slug`, `title` and `alternate_name` of one collection's entries, for a filter list, without loading them. Takes `from`, `site` and `hide_editors_only`. |
 | `location_opening:ahead`, `location_opening:booking_closed` | tag | Whether the location in scope is announced for a later date, and whether its booking details are hidden until then. |
@@ -87,7 +88,7 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 | `ap_style_time` | modifier | Formats a time in AP style. |
 | `clinical_provider_eligible` | modifier | Filters a list of `people` entries to those eligible for a clinical profile, currently searchable, and not marked "Editors Only". |
 | `without_editors_only` | modifier | Filters a list of related entries to those not marked "Editors Only". |
-| `provider_name_links` | modifier | Turns eligible providers into the rows of a linked name list, named by display name with clinical credentials. The provider lists on area of expertise and location pages use it, so the sorting title of a `people` entry is not shown. A person with no display name is left out. |
+| `provider_name_links` | modifier | Turns eligible providers into the rows of a linked name list, named by display name with clinical credentials. The provider list on an area of expertise page uses it, and a location page counts its providers with it, so the sorting title of a `people` entry is not shown. A person with no display name is left out. |
 | `without_hidden_spotlights` | modifier | Filters a list of clinical resources to those that are not the Provider Spotlight of a provider without a public profile page. `without_hidden_spotlights:newest` also puts the list newest first. |
 | `hide_editors_only_spotlights` | query scope | Names in a collection tag's `query_scope` to leave those spotlights out of a resource listing. The add-on also appends it to `aether-search.always_scope`, so search results and suggestions leave them out. |
 | `clinical_titles_carried` | modifier | The distinct `clinical_specializations` entry ids a list of providers carries, in first-seen order. |
@@ -223,6 +224,19 @@ The page builder blocks of the page the list is on show between the introduction
 
 A request loads the resources on its page and the entries their rows name. The filters, their numbers and the spotlights hidden because their provider has no public profile come from the Stache's indexes ([#515](https://github.com/UAMS-Web/aether-clinical/issues/515)); see [What one request loads](#what-one-request-loads).
 
+## Location profile layout
+
+A location's profile runs in this order: the notices (restricted access, alert, closing, opening), the address, the website link, the contact information, the hours, the photos, the About section, parking, appointments, prescriptions, telemedicine, interior wayfinding, the clinics within the location, and the related items. A section with nothing to show is left out.
+
+The photos are the location's wayfinding photo (`wayfinding_image`) and then its gallery (`gallery_image`). A child location shows its parent's, unless it overrides its parent's images and that one field.
+
+Providers, areas of expertise and clinical resources show as cards; related locations, conditions, treatments and news are lists of linked names. The provider cards are in order of last name. A location with more than 12 providers shows 12 to a page with a clinical title menu above them. The server answers both, through two query parameters of the profile's address:
+
+| Parameter | Value |
+| --- | --- |
+| `provider_title` | the slug of a clinical title a listed provider has; any other value is ignored |
+| `provider_page` | the page number; a number past the last page shows the last page |
+
 ## Related locations
 
 The `related_locations` field on a location, on the Related Items tab, holds other `clinical_locations` entries an editor chose, such as a nearby sister clinic. The profile lists them under "Related Locations" in title order, leaves out any marked "Editors Only", and shows no heading when none is left. The relation runs in one direction: choosing a location does not change that location's own entry. The picker leaves out the location being edited when the site registers an `exclude_self` query scope.
@@ -263,7 +277,7 @@ A `<kind>_fpage_*` setting of the `uams_fad_settings` global replaces the built-
 
 The "more resources" text, link text and link description come from `clinical_resource_fpage_more_text_*`, `more_link_text_*` and `more_link_descr_*` on the provider profile and the area of expertise page. An area of expertise's own introduction and image win over the settings on its subpages.
 
-On the location page, the lists and the location headings are printed by the site's `related_list` partial, which is handed `fad_intro` (already escaped) and `fad_image`; a site copy that does not print them shows no introduction or image there. The same holds for the provider and location lists of an area of expertise.
+On the location page, the related locations, conditions and treatments lists are printed by the site's `related_list` partial, which is handed `fad_intro` (already escaped) and `fad_image`; a site copy that does not print them shows no introduction or image there. The same holds for the provider and location lists of an area of expertise.
 
 A title or introduction may use `[Provider Short Name]`, `[Provider Short Name's]` (provider profile), `[Area of Expertise Title]`, `[the Location Title]` (the title of an area of expertise or location page, respectively) and `[Providers]` (the providers name). A value with a placeholder the page cannot fill is not shown.
 

@@ -1714,7 +1714,7 @@ tabs:
             config:
               collections:
                 - people
-              instructions: 'The providers will be displayed in alphabetical order. If there is more than one row of providers, the first row will display before prompting the user to load more.'
+              instructions: 'The providers will be displayed in alphabetical order. If there are more than 12, they display 12 to a page and can be filtered by clinical title.'
       -
         display: Locations
         fields:

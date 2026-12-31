@@ -14,6 +14,11 @@
 	      system-wide copy comes from the Find-a-Doc Settings global, `uams_fad_settings`.
 	      UAMS-Web/uams-statamic#1577 added Appointment Information and Prescription
 	      Information from the same template, with their system-wide copy from that global.
+
+	      The sections follow the order of the WordPress location page
+	      (UAMS-Web/aether-clinical#486): the notices, then address, contact and hours, then
+	      the photos and About (`clinical_locations/profile_overview`), then parking,
+	      appointments, prescriptions, telemedicine and interior wayfinding.
 #}}
 
 {{# Eligibility-restricted access notice (UAMS-Web/uams-statamic-archive#1177). Surfaced first so patients see
@@ -140,26 +145,11 @@
 	</section>
 {{ /if }}
 
-{{# Parking and directions (UAMS-Web/uams-statamic-archive#2389). The same rule: read the `resolved_*` computeds UAMS-Web/uams-statamic-archive#976
-	registered on this collection, which already walk a wing to its building and a child
-	location to its parent. The facility's name comes from `resolved_parking_facility_name`,
-	resolved in PHP, because an `entries:find` lookup tag renders nothing here (UAMS-Web/uams-statamic-archive#3172).
-	The instructions and directions computeds return the stored value, which the Control Panel
-	saves as Bard (ProseMirror) content, so `bard_html` renders it; a value stored as a string
-	passes through unchanged (UAMS-Web/uams-statamic#1599). #}}
-{{ if resolved_parking_facility_name || resolved_parking_instructions || resolved_directions_from_parking }}
-	<section class="location-parking" id="parking-info">
-		<h2 data-jump-link="Parking Information">Parking and Directions</h2>
-		{{ if resolved_parking_facility_name }}
-			<p class="location-parking-facility">{{ resolved_parking_facility_name | sanitize }}</p>
-		{{ /if }}
-		{{ if resolved_parking_instructions }}
-			<div class="location-parking-instructions">{{ resolved_parking_instructions | bard_html }}</div>
-		{{ /if }}
-		{{ if resolved_directions_from_parking }}
-			<div class="location-directions-from-parking">{{ resolved_directions_from_parking | bard_html }}</div>
-		{{ /if }}
-	</section>
+{{# External website. #}}
+{{ if external_website_url }}
+	<p class="location-website">
+		<a href="{{ external_website_url }}" rel="noopener noreferrer">{{ external_website_label ? external_website_label : 'Visit website' }}</a>
+	</p>
 {{ /if }}
 
 {{# Contact information — phones and fax. Grows across Waves 100/101: the
@@ -225,6 +215,84 @@
 				{{ /if }}
 			{{ /phone_additional }}
 		</dl>
+	</section>
+{{ /if }}
+
+{{# Regular opening hours (UAMS-Web/uams-statamic-archive#2390). The hours a location keeps week to week.
+	`schema_location_hours` has emitted these same rules as `openingHoursSpecification`
+	all along, so a search engine could read a location's hours while a person reading
+	the page could not; this renders the stored values and changes nothing about the
+	structured-data output.
+
+	Two mutually exclusive shapes, mirroring the blueprint's own `if` conditions: a
+	location whose hours vary or follow an irregular schedule describes them in prose
+	and stores no rules, and every other location stores `regular_hours` rules, which
+	`location_regular_hours` expands per day and regroups into consecutive ranges.
+
+	Telemedicine-mode rules render as their own labeled group inside the same section
+	(UAMS-Web/uams-statamic-archive#2405), so the two are read together rather than in separate places -- the blueprint
+	asks for a telemedicine rule only where those hours DIFFER, which makes the contrast
+	the point of storing one. A location with in-person hours alone is unlabeled and
+	renders exactly as it did before, so nothing here changes for most locations.
+
+	The modified-hours notice below renders IN ADDITION to this, never instead of it,
+	so an exception is read against the regular hours it modifies (UAMS-Web/uams-statamic-archive#1328). #}}
+{{ if hours_variable_query }}
+	{{# A calendar answer of Yes takes the hours to the Schedule section of `clinical_locations/profile_overview` (UAMS-Web/aether-clinical#292), so no Hours section renders for it, whether or not a calendar ID is set. #}}
+	{{ if hours_calendar_query }}
+	{{ elseif variable_hours_description }}
+		<section class="location-hours location-hours-variable" aria-label="Hours">
+			<h2>Hours</h2>
+			<div class="location-hours-variable-description">{{ variable_hours_description }}</div>
+		</section>
+	{{ /if }}
+{{ else }}
+	{{ location_regular_hours :regular_hours="regular_hours" }}
+{{ /if }}
+
+{{# Visitor-facing modified-hours notice (UAMS-Web/uams-statamic-archive#1328). Renders active/upcoming
+	`special_hours` (holidays + temporary changes) as human copy; past entries
+	auto-expire and the section is omitted when none are active. Whole-location
+	closures (Closing tab) and system alerts (Alert tab) are handled elsewhere
+	and are not duplicated here. #}}
+{{ location_modified_hours_notice :special_hours="special_hours" }}
+
+{{# After Hours (UAMS-Web/uams-statamic#1576): what to do when the location is closed. The
+	location's own `after_hours_description` wins; without one, the system-wide copy from the
+	Find-a-Doc Settings global (`location_after_hours_description`) stands in, as Find-a-Doc
+	falls back to its own setting. With neither, no section renders. #}}
+{{ $after_hours = after_hours_description ? after_hours_description : uams_fad_settings:location_after_hours_description }}
+{{ if $after_hours }}
+	<section class="location-after-hours" id="after-hours">
+		<h2>After Hours</h2>
+		<div class="location-after-hours-body">{{ $after_hours }}</div>
+	</section>
+{{ /if }}
+
+{{# The photos, the About section and the calendar (UAMS-Web/aether-clinical#486). Included here,
+	after the hours, because on the WordPress location page the address, contact information
+	and hours come before About, and parking, appointments and telemedicine after it. #}}
+{{ partial:clinical_locations/profile_overview }}
+
+{{# Parking and directions (UAMS-Web/uams-statamic-archive#2389). The same rule: read the `resolved_*` computeds UAMS-Web/uams-statamic-archive#976
+	registered on this collection, which already walk a wing to its building and a child
+	location to its parent. The facility's name comes from `resolved_parking_facility_name`,
+	resolved in PHP, because an `entries:find` lookup tag renders nothing here (UAMS-Web/uams-statamic-archive#3172).
+	The instructions and directions computeds return the stored value, which the Control Panel
+	saves as Bard (ProseMirror) content, so `bard_html` renders it; a value stored as a string
+	passes through unchanged (UAMS-Web/uams-statamic#1599). #}}
+{{ if resolved_parking_facility_name || resolved_parking_instructions || resolved_directions_from_parking }}
+	<section class="location-parking" id="parking-info">
+		<h2 data-jump-link="Parking Information">Parking and Directions</h2>
+		{{ if resolved_parking_facility_name }}
+			<p class="location-parking-facility">{{ resolved_parking_facility_name | sanitize }}</p>
+		{{ /if }}
+		{{ if resolved_parking_instructions }}
+			<div class="location-parking-instructions">{{ resolved_parking_instructions | bard_html }}</div>
+		{{ /if }}
+		{{ if resolved_directions_from_parking }}
+			<div class="location-directions-from-parking">{{ resolved_directions_from_parking | bard_html }}</div>
+		{{ /if }}
 	</section>
 {{ /if }}
 
@@ -304,57 +372,6 @@
 	<section class="location-appointment-policy">
 		<h2>No Show, Cancellation and Late Arrival Policy</h2>
 		<div class="location-appointment-policy-body">{{ no_show_cancellation_late_policy }}</div>
-	</section>
-{{ /if }}
-
-{{# Regular opening hours (UAMS-Web/uams-statamic-archive#2390). The hours a location keeps week to week.
-	`schema_location_hours` has emitted these same rules as `openingHoursSpecification`
-	all along, so a search engine could read a location's hours while a person reading
-	the page could not; this renders the stored values and changes nothing about the
-	structured-data output.
-
-	Two mutually exclusive shapes, mirroring the blueprint's own `if` conditions: a
-	location whose hours vary or follow an irregular schedule describes them in prose
-	and stores no rules, and every other location stores `regular_hours` rules, which
-	`location_regular_hours` expands per day and regroups into consecutive ranges.
-
-	Telemedicine-mode rules render as their own labeled group inside the same section
-	(UAMS-Web/uams-statamic-archive#2405), so the two are read together rather than in separate places -- the blueprint
-	asks for a telemedicine rule only where those hours DIFFER, which makes the contrast
-	the point of storing one. A location with in-person hours alone is unlabeled and
-	renders exactly as it did before, so nothing here changes for most locations.
-
-	The modified-hours notice below renders IN ADDITION to this, never instead of it,
-	so an exception is read against the regular hours it modifies (UAMS-Web/uams-statamic-archive#1328). #}}
-{{ if hours_variable_query }}
-	{{# A calendar answer of Yes takes the hours to the Schedule section of `clinical_locations/profile_overview` (UAMS-Web/aether-clinical#292), so no Hours section renders for it, whether or not a calendar ID is set. #}}
-	{{ if hours_calendar_query }}
-	{{ elseif variable_hours_description }}
-		<section class="location-hours location-hours-variable" aria-label="Hours">
-			<h2>Hours</h2>
-			<div class="location-hours-variable-description">{{ variable_hours_description }}</div>
-		</section>
-	{{ /if }}
-{{ else }}
-	{{ location_regular_hours :regular_hours="regular_hours" }}
-{{ /if }}
-
-{{# Visitor-facing modified-hours notice (UAMS-Web/uams-statamic-archive#1328). Renders active/upcoming
-	`special_hours` (holidays + temporary changes) as human copy; past entries
-	auto-expire and the section is omitted when none are active. Whole-location
-	closures (Closing tab) and system alerts (Alert tab) are handled elsewhere
-	and are not duplicated here. #}}
-{{ location_modified_hours_notice :special_hours="special_hours" }}
-
-{{# After Hours (UAMS-Web/uams-statamic#1576): what to do when the location is closed. The
-	location's own `after_hours_description` wins; without one, the system-wide copy from the
-	Find-a-Doc Settings global (`location_after_hours_description`) stands in, as Find-a-Doc
-	falls back to its own setting. With neither, no section renders. #}}
-{{ $after_hours = after_hours_description ? after_hours_description : uams_fad_settings:location_after_hours_description }}
-{{ if $after_hours }}
-	<section class="location-after-hours" id="after-hours">
-		<h2>After Hours</h2>
-		<div class="location-after-hours-body">{{ $after_hours }}</div>
 	</section>
 {{ /if }}
 
