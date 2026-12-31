@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Statamic\Auth\File\User as FileUser;
 use Statamic\Entries\Collection as CollectionInstance;
@@ -207,7 +208,8 @@ it('hides a spotlight whose provider is gone, and leaves one that names nobody',
     hiddenSpotlightEntry('clinical_resources', 'orphan', ['featured_provider' => 'nobody'], 'provider_spotlight');
     hiddenSpotlightEntry('clinical_resources', 'unset', [], 'provider_spotlight');
 
-    expect((new HiddenSpotlights)->isHidden(hiddenSpotlight('orphan')))->toBeTrue()
+    expect((new HiddenSpotlights)->ids())->toBe(['hidden', 'orphan'])
+        ->and((new HiddenSpotlights)->isHidden(hiddenSpotlight('orphan')))->toBeTrue()
         ->and((new HiddenSpotlights)->isHidden(hiddenSpotlight('unset')))->toBeFalse()
         ->and((new HiddenSpotlights)->hidingProvider(hiddenSpotlight('orphan')))->toBeNull();
 });
@@ -332,12 +334,18 @@ it('drops the hidden spotlight from a related list and sorts newest first when a
 });
 
 it('says on the edit screen why the spotlight is hidden', function (): void {
+    app()->instance('request', Request::create('/cp/collections/clinical_resources/entries/hidden'));
+
     $blueprint = mustBe(Blueprint::class, hiddenSpotlight('hidden')->blueprint(), 'the blueprint');
     $field = mustBe(Field::class, $blueprint->field(ShowHiddenSpotlightNotice::FIELD), 'the notice field');
 
     expect($field->get('html'))->toContain('mccoy', 'no public provider profile page');
 
     expect(mustBe(Blueprint::class, hiddenSpotlight('shown')->blueprint(), 'the blueprint')->hasField(ShowHiddenSpotlightNotice::FIELD))->toBeFalse();
+});
+
+it('adds no notice to a spotlight outside the Control Panel', function (): void {
+    expect(mustBe(Blueprint::class, hiddenSpotlight('hidden')->blueprint(), 'the blueprint')->hasField(ShowHiddenSpotlightNotice::FIELD))->toBeFalse();
 });
 
 it("clears a saved provider's spotlights from the static cache", function (): void {
