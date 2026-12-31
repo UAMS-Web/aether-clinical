@@ -31,7 +31,7 @@ beforeEach(function (): void {
  */
 function sizedImage(string $name, int $width): Asset
 {
-    $asset = mustBe(Asset::class, AssetContainer::findByHandle('images')?->makeAsset($name), 'an asset');
+    $asset = mustBe(Asset::class, mustBe(AssetContainerInstance::class, AssetContainer::findByHandle('images'), 'the asset container')->makeAsset($name), 'an asset');
     $asset->upload(UploadedFile::fake()->image($name, $width, (int) ($width / 2)));
     $asset->set('alt', 'A "clinic" photo');
     $asset->save();
@@ -98,7 +98,7 @@ it('offers nothing wider than 2400, nor than a small image', function (): void {
 });
 
 it('prints an SVG and a GIF as stored, with escaped alternative text', function (string $name): void {
-    $asset = mustBe(Asset::class, AssetContainer::findByHandle('images')?->makeAsset($name), 'an asset');
+    $asset = mustBe(Asset::class, mustBe(AssetContainerInstance::class, AssetContainer::findByHandle('images'), 'the asset container')->makeAsset($name), 'an asset');
     $asset->disk()->put($name, '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>');
     $asset->set('alt', 'A "clinic" drawing');
     $asset->save();
