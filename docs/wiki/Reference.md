@@ -85,6 +85,7 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 | `ap_style_time` | modifier | Formats a time in AP style. |
 | `clinical_provider_eligible` | modifier | Filters a list of `people` entries to those eligible for a clinical profile, currently searchable, and not marked "Editors Only". |
 | `without_editors_only` | modifier | Filters a list of related entries to those not marked "Editors Only". |
+| `provider_name_links` | modifier | Turns eligible providers into the rows of a linked name list, named by display name with clinical credentials. The provider lists on area of expertise and location pages use it, so the sorting title of a `people` entry is not shown. A person with no display name is left out. |
 | `without_hidden_spotlights` | modifier | Filters a list of clinical resources to those that are not the Provider Spotlight of a provider without a public profile page. `without_hidden_spotlights:newest` also puts the list newest first. |
 | `hide_editors_only_spotlights` | query scope | Names in a collection tag's `query_scope` to leave those spotlights out of a resource listing. The add-on also appends it to `aether-search.always_scope`, so search results and suggestions leave them out. |
 | `clinical_titles_carried` | modifier | The distinct `clinical_specializations` entry ids a list of providers carries, in first-seen order. |
@@ -99,6 +100,10 @@ A Provider Spotlight is public only while its featured provider has a public pro
 | `/{entry}/{section}` | One relationship-derived section of an area of expertise: `providers`, `locations`, `specialties`, `related` or `resources`. |
 | `GET /api/v1/find-a-doc/providers` | The eligible providers. |
 | `GET /api/v1/find-a-doc/providers/{provider}` | One provider. `{provider}` is the `people` entry's ID, not its slug. |
+
+## Areas within an area of expertise
+
+An area of expertise with child areas lists every published one as a card under an "Areas Within" heading on its page, and on its Sub-specialties section page.
 
 ## Provider list
 
@@ -189,6 +194,8 @@ Each card shows the image, the name (linked), the parent location, an alert for 
 
 The resources list shows its filters beside the results, as the locations list does, and lists 10 resources to a page. Its heading is read by screen readers and not shown, and the archive headline setting replaces the page's title there.
 
+The page builder blocks of the page the list is on show between the introduction and the list. They show on the first page only, and not once any of the query parameters below other than `sort` is set.
+
 | Query parameter | Narrows the list to resources |
 | --- | --- |
 | `q` | whose title contains the text |
@@ -201,6 +208,12 @@ The resources list shows its filters beside the results, as the locations list d
 ## Related locations
 
 The `related_locations` field on a location, on the Related Items tab, holds other `clinical_locations` entries an editor chose, such as a nearby sister clinic. The profile lists them under "Related Locations" in title order, leaves out any marked "Editors Only", and shows no heading when none is left. The relation runs in one direction: choosing a location does not change that location's own entry. The picker leaves out the location being edited when the site registers an `exclude_self` query scope.
+
+## XML sitemap
+
+The add-on registers a sitemap inclusion rule with `uams-web/aether-seo` for `clinical_locations` and for `clinical_resources`. Both leave out an entry that is "Editors Only" or password-protected, or whose "Include in XML sitemap" switch is off. The `clinical_resources` rule also leaves out a Provider Spotlight whose featured provider has no public profile page.
+
+The rules do not list either collection by themselves: a site adds the two handles to its own sitemap list.
 
 ## Canonical URL of a syndicated resource
 

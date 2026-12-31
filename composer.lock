@@ -5668,16 +5668,16 @@
         },
         {
             "name": "spomky-labs/cbor-php",
-            "version": "3.5.1",
+            "version": "3.5.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Spomky-Labs/cbor-php.git",
-                "reference": "0fe47ba58ebba10c7748cdcca0ec69650dc669db"
+                "reference": "803cc0592deae69340e0f1834fc60a5b1252ddc0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Spomky-Labs/cbor-php/zipball/0fe47ba58ebba10c7748cdcca0ec69650dc669db",
-                "reference": "0fe47ba58ebba10c7748cdcca0ec69650dc669db",
+                "url": "https://api.github.com/repos/Spomky-Labs/cbor-php/zipball/803cc0592deae69340e0f1834fc60a5b1252ddc0",
+                "reference": "803cc0592deae69340e0f1834fc60a5b1252ddc0",
                 "shasum": ""
             },
             "require": {
@@ -5723,7 +5723,7 @@
             ],
             "support": {
                 "issues": "https://github.com/Spomky-Labs/cbor-php/issues",
-                "source": "https://github.com/Spomky-Labs/cbor-php/tree/3.5.1"
+                "source": "https://github.com/Spomky-Labs/cbor-php/tree/3.5.2"
             },
             "funding": [
                 {
@@ -5735,7 +5735,8 @@
                     "type": "patreon"
                 }
             ],
-            "time": "2026-12-23T15:14:15+00:00"
+            "time": "2026-12-31T16:23:27+00:00",
+            "published-time": "2026-12-31T16:27:47+00:00"
         },
         {
             "name": "spomky-labs/pki-framework",
@@ -10234,16 +10235,16 @@
         },
         {
             "name": "uams-web/aether-schema",
-            "version": "v0.4.0",
+            "version": "v0.5.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-schema.git",
-                "reference": "8cc320b96091282a1035404b22ea47c7aee7f0af"
+                "reference": "c1e5a29e2c83b83c790fdc0473843b8defd0aeea"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-schema/zipball/8cc320b96091282a1035404b22ea47c7aee7f0af",
-                "reference": "8cc320b96091282a1035404b22ea47c7aee7f0af",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-schema/zipball/c1e5a29e2c83b83c790fdc0473843b8defd0aeea",
+                "reference": "c1e5a29e2c83b83c790fdc0473843b8defd0aeea",
                 "shasum": ""
             },
             "require": {
@@ -10251,7 +10252,7 @@
                 "spatie/schema-org": "^5.0",
                 "statamic/cms": "^6.43.2",
                 "uams-web/aether-enums": ">=0.3.0 <1.0",
-                "uams-web/aether-fieldtypes": ">=0.6.0 <1.0",
+                "uams-web/aether-fieldtypes": ">=0.9.1 <1.0",
                 "uams-web/aether-shared": ">=0.13 <1.0"
             },
             "require-dev": {
@@ -10265,7 +10266,7 @@
                 "pestphp/pest-plugin-phpstan": "^5.2",
                 "rector/rector": "^2.7",
                 "uams-web/patches-orchestra-testbench-core": "^1.3.0",
-                "uams-web/patches-pest-plugin-mutate": "^1.4.0",
+                "uams-web/patches-pest-plugin-mutate": "^1.7.0",
                 "uams-web/patches-statamic-cms": "^1.5"
             },
             "type": "statamic-addon",
@@ -10309,7 +10310,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-schema/issues",
                 "source": "https://github.com/UAMS-Web/aether-schema"
             },
-            "time": "2026-12-17T15:44:59+00:00"
+            "time": "2026-12-31T11:45:58+00:00",
+            "published-time": "2026-12-31T11:50:15+00:00"
         },
         {
             "name": "uams-web/aether-scss-importer",

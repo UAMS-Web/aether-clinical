@@ -9,6 +9,7 @@ use Statamic\Contracts\Entries\EntryRepository;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Blueprint;
+use Statamic\Fields\Value;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseSectionResolver;
 
@@ -64,6 +65,8 @@ function fakeExpertiseEntry(string $blueprintHandle, array $values, ?string $id 
     $entry->allows('blueprint')->andReturn($blueprint);
     $entry->allows('id')->andReturn($id);
     $entry->allows('value')->andReturnUsing(fn (string $handle): mixed => $values[$handle] ?? null);
+    // The augmented image is empty when the stored path names an asset that is gone
+    $entry->allows('augmentedValue')->andReturnUsing(fn (string $handle): Value => new Value(($values[$handle] ?? null) === 'gone.jpg' ? null : 'augmented '.$handle));
 
     return $entry;
 }
@@ -322,4 +325,42 @@ it('keeps a section that still has one listed entry', function (): void {
     $entry = fakeExpertiseEntry('clinical_expertise', ['clinical_locations' => ['staff-1', 'open-1']]);
 
     expect(resolverWithChildren(false, ['staff-1'])->populatedSections($entry))->toContain('locations');
+});
+
+it('gives a section its own document title, naming the area and the section', function (mixed $title, string $expected): void {
+    $entry = fakeExpertiseEntry('clinical_expertise', ['title' => $title, 'clinical_providers' => ['p1']]);
+    $payload = requireSectionPayload((new ClinicalExpertiseSectionResolver)->resolve($entry, 'providers'), 'providers payload');
+
+    expect($payload['document_title'])->toBe($expected)
+        ->and($payload)->not->toHaveKeys(['title', 'excerpt', 'featured_image_16_9']);
+})->with([
+    'a titled area' => ['Heart Care', 'Heart Care: Related Clinical Providers'],
+    'no title' => [null, 'Related Clinical Providers'],
+    'an empty title' => ['', 'Related Clinical Providers'],
+]);
+
+it('takes the short description from the field the toggle names', function (array $values, ?string $expected): void {
+    $entry = fakeExpertiseEntry('clinical_expertise', ['clinical_providers' => ['p1']] + $values);
+    $payload = requireSectionPayload((new ClinicalExpertiseSectionResolver)->resolve($entry, 'providers'), 'providers payload');
+
+    expect($payload['excerpt'] ?? null)->toBe($expected);
+})->with([
+    'the short description' => [['clinical_providers_fpage_excerpt' => 'Short.', 'clinical_providers_fpage_intro' => 'Intro.'], 'Short.'],
+    'the intro, when the toggle is on' => [['clinical_providers_fpage_excerpt_query' => true, 'clinical_providers_fpage_excerpt' => 'Short.', 'clinical_providers_fpage_intro' => 'Intro.'], 'Intro.'],
+    'a toggle on with no intro, leaving the area description' => [['clinical_providers_fpage_excerpt_query' => true, 'clinical_providers_fpage_excerpt' => 'Short.'], null],
+    'only spaces, leaving the area description' => [['clinical_providers_fpage_excerpt' => '  '], null],
+]);
+
+it('gives a section with its own image that image for the social tags', function (): void {
+    $entry = fakeExpertiseEntry('clinical_expertise', ['clinical_providers' => ['p1'], 'clinical_providers_fpage_featured_image' => 'own.jpg']);
+    $payload = requireSectionPayload((new ClinicalExpertiseSectionResolver)->resolve($entry, 'providers'), 'providers payload');
+
+    expect(mustBe(Value::class, $payload['featured_image_16_9'] ?? null, 'the image')->value())->toBe('augmented clinical_providers_fpage_featured_image');
+});
+
+it('leaves the area image in place when the section image is gone', function (): void {
+    $entry = fakeExpertiseEntry('clinical_expertise', ['clinical_providers' => ['p1'], 'clinical_providers_fpage_featured_image' => 'gone.jpg']);
+    $payload = requireSectionPayload((new ClinicalExpertiseSectionResolver)->resolve($entry, 'providers'), 'providers payload');
+
+    expect($payload)->not->toHaveKey('featured_image_16_9');
 });
