@@ -120,6 +120,7 @@ final class ClinicalProviderFacets extends Tags
 
         $url = $this->params->get('url');
         $url = \is_string($url) ? $url : '';
+
         $string = \http_build_query($query);
 
         return $string === '' ? $url : $url.'?'.$string;

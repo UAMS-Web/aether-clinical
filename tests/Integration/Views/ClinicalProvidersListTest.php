@@ -326,14 +326,16 @@ it('pages ten providers at a time with the range in the count', function (): voi
 });
 
 it('finds a name whose characters the query variable encodes', function (): void {
-    providerListPerson('obrien', 'Dee', "O'Brien");
+    providerListPerson('apostrophe', 'Dee', "O'Day");
     /** @var array<string, mixed> $get */
-    $get = Arr::sanitize(['q' => "O'Brien", 'gender' => ['female']]);
+    $get = Arr::sanitize(['q' => "O'Day", 'gender' => ['female']]);
+    /** @var array<string, mixed> $partial */
+    $partial = Arr::sanitize(['q' => "o'd"]);
 
-    expect(providerListNames(providerListHtml(Arr::sanitize(['q' => "o'br"]))))->toBe(["Dee O'Brien"])
-        ->and(providerListHtml($get))->toContain('value="O&#039;Brien"')
-        ->and(providerListFacets($get)['selections'][0]['value'])->toBe("O'Brien")
-        ->and(providerListFacets($get)['selections'][1]['remove_url'])->toBe('/providers?q=O%27Brien');
+    expect(providerListNames(providerListHtml($partial)))->toBe(["Dee O'Day"])
+        ->and(providerListHtml($get))->toContain('value="O&#039;Day"')
+        ->and(providerListFacets($get)['selections'][0]['value'])->toBe("O'Day")
+        ->and(providerListFacets($get)['selections'][1]['remove_url'])->toBe('/providers?q=O%27Day');
 });
 
 it('ignores a search sent as a list', function (): void {
