@@ -101,6 +101,10 @@ A Provider Spotlight is public only while its featured provider has a public pro
 | `GET /api/v1/find-a-doc/providers` | The eligible providers. |
 | `GET /api/v1/find-a-doc/providers/{provider}` | One provider. `{provider}` is the `people` entry's ID, not its slug. |
 
+## Areas within an area of expertise
+
+An area of expertise with child areas lists them as cards under an "Areas Within" heading on its page, and on its Sub-specialties section page. **Hide this area from its parent's list** (`hide_from_parent_list`, off by default) leaves one child out of both. The child keeps its own page, and its breadcrumb still links to the parent. A parent whose children are all hidden has no "Areas Within" list and no Sub-specialties section. **Hide the Areas Within list on this page**, set on the parent, hides the cards only.
+
 ## Provider list
 
 The provider list (`/providers`) shows its filters beside the results, ten providers to a page, one row each: the portrait, the name, the clinical title, the short biography (or the first 30 words of the full one), a **Full Profile** button and the provider's locations. It filters on the server, and its address holds the choices, so a filtered list can be saved or shared.

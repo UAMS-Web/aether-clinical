@@ -241,6 +241,7 @@ function expectPublishedChildrenQuery(string $parentId, int $count): void
     $query->expects('where')->with('collection', 'clinical_expertise')->andReturnSelf();
     $query->expects('where')->with('parent', $parentId)->andReturnSelf();
     $query->expects('where')->with('blueprint', 'clinical_expertise')->andReturnSelf();
+    $query->expects('where')->with('hide_from_parent_list', '!=', true)->andReturnSelf();
     $query->expects('whereStatus')->with('published')->andReturnSelf();
     $query->expects('count')->andReturn($count);
 
