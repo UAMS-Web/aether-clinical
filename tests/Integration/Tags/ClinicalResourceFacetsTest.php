@@ -122,10 +122,7 @@ it('names a provider choice by display name, in the order of the sorting titles'
     CollectionFacade::computed(
         'people',
         'display_name_full_with_clinical_credentials',
-        fn (EntryObject $entry): array => ['text' => [
-            'people-zed' => 'Zed Adams, M.D.',
-            'people-amy' => 'Amy Baker, M.D.',
-        ][$entry->id()] ?? '']
+        fn (EntryObject $entry): array => ['text' => $entry->slug() === 'zed' ? 'Zed Adams, M.D.' : 'Amy Baker, M.D.']
     );
     facetEntry('people', 'person', 'zed', ['title' => 'Adams, Zed (Ziggy)']);
     facetEntry('people', 'person', 'amy', ['title' => 'Baker, Amy']);

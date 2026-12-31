@@ -84,7 +84,7 @@ it('fills the short name from a group value, as a provider page holds it', funct
         true
     );
 
-    expect(trim($out))->toBe("Where Dr. Kirk practices, Dr. Kirk&#039;s places");
+    expect(trim($out))->toBe('Where Dr. Kirk practices, Dr. Kirk&#039;s places');
 })->with([
     'group values' => [new Values(['text' => 'Dr. Kirk'])],
     'array' => [['text' => 'Dr. Kirk']],
