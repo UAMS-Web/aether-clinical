@@ -1,0 +1,36 @@
+{{#
+	@name Find-a-Doc Clinical Resources List
+	@desc The Clinical Resources block's heading, wrapper, type filter and cards for the resources in
+	      `fad_resources`, or a message when there are none. The block calls it once it knows what it
+	      lists. `fad_namespace` keeps the filters of two blocks on one page apart.
+#}}
+
+{{ partial:page_builder/uamsweb_block_fad
+	fad_block_class="clinical-resource-list"
+	fad_block_title_plural="{fad_name:clinical_resource fallback='Clinical Resources'}"
+}}
+	<div x-data="fadFilter(['type'], 'resource', 'resources')" data-fad-namespace="{{ fad_namespace }}">
+		{{ partial:page_builder/components/block_fad_filter
+			fad_filter_collection="clinical_resources"
+			fad_filter_title_plural="{fad_name:clinical_resource fallback='Clinical Resources'}"
+			:fad_filter_namespace="fad_namespace"
+		}}
+		{{ if fad_resources }}
+			<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
+				{{ fad_resources }}
+					{{ partial:clinical_resources/card fad_facet="true" card_align="left" }}
+				{{ /fad_resources }}
+			</div>
+		{{ else }}
+			<p class="resources-empty">No clinical resources found.</p>
+		{{ /if }}
+		{{# Empty state shown by the engine when no card matches the active facet.
+		    Inline `display: none` (not x-cloak) hides it until Alpine takes over. #}}
+		<p class="ajax-filter-message" role="status" x-show="visibleCount === 0" style="display: none;">
+			No clinical resources match the selected filters.
+			<button type="button" class="btn btn-link p-0 align-baseline" @click="reset()">Reset the filters</button>
+		</p>
+		{{# Polite live region announcing the visible count on each change. #}}
+		<div class="sr-only" aria-live="polite" x-text="announcement"></div>
+	</div>
+{{ /partial:page_builder/uamsweb_block_fad }}

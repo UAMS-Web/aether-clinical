@@ -1,0 +1,20 @@
+{{#
+	@name Find-a-Doc Areas of Expertise List
+	@desc The Areas of Expertise block's heading, wrapper and cards for the areas in `fad_areas`, or a
+	      message when there are none. The block calls it once it knows what it lists.
+#}}
+
+{{ partial:page_builder/uamsweb_block_fad
+	fad_block_class="expertise-list"
+	fad_block_title_plural="{fad_name:expertise fallback='Areas of Expertise'}"
+}}
+	{{ if fad_areas }}
+		<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
+			{{ fad_areas }}
+				{{ partial:clinical_expertise/card card_align="left" }}
+			{{ /fad_areas }}
+		</div>
+	{{ else }}
+		<p class="expertise-empty">No areas of expertise found.</p>
+	{{ /if }}
+{{ /partial:page_builder/uamsweb_block_fad }}
