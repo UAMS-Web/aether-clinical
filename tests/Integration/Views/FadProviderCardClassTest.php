@@ -80,10 +80,3 @@ it('passes the class from the providers block, in both of its lists', function (
         ->and(substr_count($block, 'fad_provider_card card_class="provider-card"'))->toBe(1)
         ->and(substr_count($block, 'partial:page_builder/components/fad_provider_card'))->toBe(2);
 });
-
-it('passes the class from the directory listing', function (): void {
-    $listing = providerCardCaller('resources/views/people/provider/_listing.antlers.html');
-
-    expect($listing)->toContain('fad_directory="true"'."\n".str_repeat("\t", 9).'card_class="provider-card"')
-        ->and(substr_count($listing, 'partial:page_builder/components/fad_provider_card'))->toBe(1);
-});

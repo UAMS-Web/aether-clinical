@@ -1,0 +1,71 @@
+{{#
+	@name Clinical Provider Row
+	@desc One provider as a row of the list page, as Find-a-Doc's provider list draws it
+	      (UAMS-Web/aether-clinical#458): portrait, name, clinical title, the start of the
+	      biography, a "Full Profile" button and the provider's locations. Expects one `people`
+	      entry in scope. Patient ratings are not shown until UAMS-Web/aether-clinical#133.
+#}}
+
+{{# The clinical lens (`/provider/{slug}`), or the person's own page where the lens is not active. #}}
+{{ $profile_url = {people_lens_url lens='provider'} ?: url }}
+{{ $name = (display_name_full_with_clinical_credentials.text ?: title) | strip_tags | sanitize }}
+{{ $subtitle = trainee_type:value === 'resident' ? 'Resident Physician' : (clinical_title | sanitize) }}
+
+{{# The short biography, else the first 30 words of the full one. #}}
+{{ $summary = bio_clinical_short | strip_tags | decode | collapse_whitespace }}
+{{ unless $summary }}
+	{{ $summary = bio_clinical | strip_tags | decode | collapse_whitespace }}
+	{{ $words = $summary | explode:' ' }}
+	{{ if ($words | count) > 30 }}
+		{{ $summary = ($words | limit:30 | join:' ') + ' …' }}
+	{{ /if }}
+{{ /unless }}
+
+<div class="col-12 item-container mb-5">
+	<div class="item card p-3">
+		<div class="row">
+			<div class="col-4 col-lg-2 image mb-3">
+				{{# The name and the button name the link, so this one is left out of the tab order. #}}
+				<a href="{{ $profile_url }}" tabindex="-1" aria-hidden="true">
+					{{ if portrait:url }}
+						<picture>
+							<img class="img-fluid"
+								src="{{ glide :src="portrait:url" w="184" h="245" fit="crop_focal" }}"
+								srcset="{{ glide :src="portrait:url" w="184" h="245" fit="crop_focal" }} 1x, {{ glide :src="portrait:url" w="368" h="490" fit="crop_focal" }} 2x"
+								width="184" height="245" alt="" loading="lazy" decoding="async">
+						</picture>
+					{{ else }}
+						{{ partial:components/no-image-available_3-4 }}
+					{{ /if }}
+				</a>
+			</div>
+			<div class="col-12 col-lg-10 text">
+				<div class="row">
+					<div class="col-12 col-lg primary">
+						<h3 class="h4">
+							<a href="{{ $profile_url }}" aria-label="Full profile for {{ $name }}"><span class="name">{{ $name }}</span></a>
+							{{ if $subtitle }}
+								<span class="subtitle">{{ $subtitle }}</span>
+							{{ /if }}
+						</h3>
+						{{ if $summary }}
+							<p>{{ $summary | sanitize }}</p>
+						{{ /if }}
+						<a class="btn btn-primary" href="{{ $profile_url }}" aria-label="Full profile for {{ $name }}">Full Profile</a>
+					</div>
+					{{ $row_locations = clinical_locations | without_editors_only }}
+					{{ if $row_locations | length }}
+						<div class="col-12 col-lg-4 secondary mt-3 mt-lg-0">
+							<h4 class="h5">{{ fad_name:location fallback='Locations' }}</h4>
+							<ul>
+								{{ $row_locations }}
+									<li><a href="{{ url }}">{{ title | sanitize }}</a></li>
+								{{ /$row_locations }}
+							</ul>
+						</div>
+					{{ /if }}
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
