@@ -366,6 +366,9 @@ it('keeps resources and related entries to the current site', function (): void 
     resourceListEntry('clinical_resources', 'here', ['title' => 'Here', 'clinical_locations' => ['near', 'far']], 'article', site: 'health');
     resourceListEntry('clinical_resources', 'there', ['title' => 'There'], 'video', site: 'default');
     Site::setCurrent('health');
+    // A related collection a site does not have is skipped, not an error
+    CollectionFacade::findByHandle('clinical_services')?->delete();
+    expect(CollectionFacade::findByHandle('clinical_services'))->toBeNull();
 
     $facets = resourceListFacets([]);
 
