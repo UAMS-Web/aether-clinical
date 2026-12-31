@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use Illuminate\Cache\Events\CacheHit;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Event;
 use Statamic\Assets\AssetContainer as AssetContainerInstance;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\AssetContainer;
+use Statamic\Facades\Blink;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Taxonomy;
@@ -323,6 +326,43 @@ it('pages ten providers at a time with the range in the count', function (): voi
     expect(providerListNames($html))->toHaveCount(10)
         ->and($html)->toContain('1-10 of 11 Providers')
         ->and($html)->toContain('Page 1 of 2');
+});
+
+it('builds only the people on the page', function (array $get, array $listed): void {
+    foreach (range(1, 9) as $number) {
+        providerListPerson('extra-'.$number, 'Extra', 'Aaa'.$number, ['gender' => 'Male']);
+    }
+
+    /** @var array<string, mixed> $get */
+    // Build the indexes, which reads every person once
+    providerListHtml($get);
+
+    // A person is built when the Stache reads their entry from its cache
+    $built = [];
+    Event::listen(CacheHit::class, static function (CacheHit $event) use (&$built): void {
+        if (preg_match('/^stache::items::entries::people::(.+)$/', $event->key, $matches) === 1) {
+            $built[$matches[1]] = true;
+        }
+    });
+    Blink::flush();
+
+    $html = providerListHtml($get);
+
+    ksort($built);
+    expect(providerListNames($html))->toHaveCount(count($listed))
+        ->and(array_map(strval(...), array_keys($built)))->toBe($listed);
+})->with([
+    'the first of two pages' => [[], ['bob', 'extra-1', 'extra-2', 'extra-3', 'extra-4', 'extra-5', 'extra-6', 'extra-7', 'extra-8', 'extra-9']],
+    'the other order' => [['sort' => 'name-desc'], ['ann', 'bob', 'extra-2', 'extra-3', 'extra-4', 'extra-5', 'extra-6', 'extra-7', 'extra-8', 'extra-9']],
+    'a filter' => [['gender' => 'female'], ['ann']],
+    'a search' => [['q' => 'zimmer'], ['ann']],
+]);
+
+it('reads no index that a warm would leave to the first visitor', function (): void {
+    providerListHtml(['q' => 'a', 'alpha' => 'z', 'primary_care' => 'yes', 'accepting_patients' => 'yes', 'expertise' => 'cardiology', 'conditions' => 'asthma', 'treatments' => 'knee', 'patient_types' => 'adults', 'gender' => 'female', 'language' => 'es', 'location' => 'downtown', 'region' => 'north', 'sort' => 'name-desc']);
+    providerListHtml([]);
+
+    expect(undeclaredListIndexes())->toBe([]);
 });
 
 it('finds a name whose characters the query variable encodes', function (): void {

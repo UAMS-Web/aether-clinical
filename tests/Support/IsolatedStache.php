@@ -2,11 +2,15 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Collection as IlluminateCollection;
 use Illuminate\Support\Facades\File;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Stache;
 use Statamic\Fields\FieldsetRepository;
+use Statamic\Stache\Stores\CollectionEntriesStore;
+use Statamic\Stache\Stores\EntriesStore;
+use UAMSWeb\Aether\Clinical\Support\ListIndexes;
 
 if (! function_exists('isolateStacheIn')) {
     /**
@@ -60,5 +64,35 @@ if (! function_exists('isolateStacheAndBlueprintsIn')) {
         }
 
         return $directory;
+    }
+}
+
+if (! function_exists('undeclaredListIndexes')) {
+    /**
+     * The indexes a query has used in the clinical and people collections that neither Statamic
+     * builds by itself nor {@see ListIndexes} names, as `<collection>/<index>`.
+     *
+     * @return list<string>
+     */
+    function undeclaredListIndexes(): array
+    {
+        /** @var EntriesStore $entries */
+        $entries = Stache::store('entries');
+        $undeclared = [];
+
+        foreach (ListIndexes::names() as $handle => $names) {
+            /** @var CollectionEntriesStore $store */
+            $store = $entries->store($handle);
+            /** @var IlluminateCollection<int, string> $used */
+            $used = $store->indexUsage();
+            /** @var IlluminateCollection<string, class-string> $own */
+            $own = $store->indexes(false);
+
+            foreach (array_diff($used->all(), $names, $own->keys()->all(), ['path']) as $name) {
+                $undeclared[] = $handle.'/'.$name;
+            }
+        }
+
+        return $undeclared;
     }
 }

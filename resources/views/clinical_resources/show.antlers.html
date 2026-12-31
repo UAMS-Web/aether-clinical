@@ -46,7 +46,10 @@
 		{{ else }}
 			{{# Native, type-specific body. #}}
 			{{ if blueprint == 'article' }}
-				{{ if article }}<div class="clinical-resource-body">{{ article }}</div>{{ /if }}
+				{{# The field offers the picture set, so it augments to a list of text and picture
+					parts; a value stored as a string stays a string. A picture whose file is gone
+					prints nothing. #}}
+				{{ if article }}<div class="clinical-resource-body">{{ if article | is_array }}{{ article }}{{ if type == 'text' }}{{ text }}{{ elseif type == 'image' && image }}{{ partial:aether-page-builder::sets/image }}{{ /if }}{{ /article }}{{ else }}{{ article }}{{ /if }}</div>{{ /if }}
 
 			{{ elseif blueprint == 'infographic' }}
 				{{ if infographic }}
