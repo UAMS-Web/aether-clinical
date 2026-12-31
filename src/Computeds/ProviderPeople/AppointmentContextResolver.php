@@ -89,7 +89,8 @@ final readonly class AppointmentContextResolver
      *     phone_display: string,
      *     phone_name: string,
      *     no_booking: bool,
-     *     note: string
+     *     note: string,
+     *     referral_field: array{value: bool}|null
      * }
      */
     public function resolve(Entry $entry): array
@@ -148,6 +149,11 @@ final readonly class AppointmentContextResolver
             // A mode with no booking link shows the editor's note instead (UAMS-Web/aether-clinical#352)
             'no_booking' => AppointmentMode::hasNoBooking($entry),
             'note' => $this->note($entry),
+
+            // What the referral disclaimer reads in place of the person's field: null with no mode
+            'referral_field' => AppointmentMode::of($entry) instanceof AppointmentMode
+                ? ['value' => AppointmentMode::of($entry) !== AppointmentMode::DirectBooking]
+                : null,
         ];
     }
 

@@ -66,3 +66,13 @@ it('shows the note as text, with no booking link, and nothing without one', func
         ->not->toContain('Make an Appointment')
         ->and($render(''))->toBe('');
 });
+
+it('gives the referral disclaimer the answer the mode gives', function (string $mode, mixed $field): void {
+    expect(modeContext(['appointment_mode' => $mode, 'referral_required' => true]))->toMatchArray(['referral_field' => $field]);
+})->with([
+    'no mode' => ['', null],
+    'direct booking' => ['direct_booking', ['value' => false]],
+    'referral' => ['referral_required', ['value' => true]],
+    'arranged elsewhere' => ['workflow_referred', ['value' => true]],
+    'not bookable' => ['not_bookable', ['value' => true]],
+]);

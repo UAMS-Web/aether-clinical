@@ -466,4 +466,10 @@
 {{ /if }}
 
 {{# Referral-requirement disclaimer (UAMS-Web/uams-statamic-archive#1190) - shared component, shown only when set. #}}
-{{ partial:people/components/referral_disclaimer }}
+{{# An appointment mode answers in place of the field, so the disclaimer cannot contradict it
+	(UAMS-Web/aether-clinical#352). #}}
+{{ if appointment_context:referral_field }}
+	{{ partial:people/components/referral_disclaimer :referral_required="appointment_context:referral_field" }}
+{{ else }}
+	{{ partial:people/components/referral_disclaimer }}
+{{ /if }}
