@@ -10,27 +10,27 @@
 	        show and the rest sit behind a "Load all providers" control.
 	      - Related resources render as cards when there are four or fewer, and as
 	        a link list above that.
-	      - Conditions and treatments render as link lists, as on Find-a-Doc.
+	      - Conditions and treatments render as a centered row of names
+	        (UAMS-Web/aether-clinical#534).
 
 	      Expects the clinical resource entry in scope. (UAMS-Web/uams-statamic-archive#577)
 #}}
 
 {{# UAMS-Web/uams-statamic-archive#919: filter related providers to clinical-provider-eligible, searchable people once, then reuse. #}}
 {{ eligible_providers = clinical_providers | clinical_provider_eligible }}
-{{# Every relation but `eligible_providers` is a RAW augmented `entries` value:
-	a `StatusQueryBuilder`, truthy even when empty. Gate on `| count`, which
-	counts the published entries the list below emits, so an aside is never
-	opened over six empty lists (UAMS-Web/uams-statamic-archive#1693, UAMS-Web/uams-statamic-archive#2422).
-	`eligible_providers` is already a plain array (`clinical_provider_eligible`
-	returns one), so `| length` there counts what renders. #}}
+{{# Each relation goes through a modifier that returns a plain list, so `| length` counts what
+	renders, and the aside is never opened over empty lists (UAMS-Web/uams-statamic-archive#1693,
+	UAMS-Web/uams-statamic-archive#2422). #}}
 {{ $provider_total = eligible_providers | length }}
 {{ $listed_locations = clinical_locations | without_editors_only }}
 {{ $listed_areas = clinical_expertise | without_editors_only }}
+{{ $listed_conditions = clinical_conditions | without_editors_only:title }}
+{{ $listed_services = clinical_services | without_editors_only:title }}
 {{ $location_total = $listed_locations | length }}
 {{ $expertise_total = $listed_areas | length }}
 {{ $listed_resources = clinical_resources | without_hidden_spotlights }}
 {{ $resource_total = $listed_resources | length }}
-{{ $has_related = $provider_total || $location_total || $expertise_total || ( clinical_conditions | count ) || ( clinical_services | count ) || $resource_total }}
+{{ $has_related = $provider_total || $location_total || $expertise_total || ( $listed_conditions | length ) || ( $listed_services | length ) || $resource_total }}
 
 {{ if $has_related }}
 	{{# The cards are rendered by an isolated `include` (`_related_cards`), so none takes a value
@@ -51,8 +51,8 @@
 			</section>
 		{{ /if }}
 
-		{{ partial:clinical_resources/related_list :entries="clinical_conditions" heading="{fad_name:conditions fallback='Conditions' setting='conditions_fpage_title_clinical_resource'}" jump_link="{fad_name:conditions fallback='Conditions' raw='true'}" fad_intro="{fad_name:text setting='conditions_fpage_intro_clinical_resource'}" }}
-		{{ partial:clinical_resources/related_list :entries="clinical_services" heading="{fad_name:treatments fallback='Treatments' setting='treatments_fpage_title_clinical_resource'}" jump_link="{fad_name:treatments fallback='Treatments & Procedures' raw='true'}" fad_intro="{fad_name:text setting='treatments_fpage_intro_clinical_resource'}" }}
+		{{ include:find_a_doc/condition_treatment_list :entries="$listed_conditions" kind="Condition" section_id="conditions" heading="{fad_name:conditions fallback='Related Conditions' format='Related [name]' setting='conditions_fpage_title_clinical_resource'}" jump_link="{fad_name:conditions fallback='Conditions' raw='true'}" note="{fad_name:text setting='conditions_fpage_intro_clinical_resource'}" }}
+		{{ include:find_a_doc/condition_treatment_list :entries="$listed_services" kind="Treatment" section_id="treatments" heading="{fad_name:treatments fallback='Related Medical Treatments and Procedures' format='Related [name]' setting='treatments_fpage_title_clinical_resource'}" jump_link="{fad_name:treatments fallback='Treatments & Procedures' raw='true'}" note="{fad_name:text setting='treatments_fpage_intro_clinical_resource'}" }}
 
 		{{ if $provider_total }}
 			<section class="clinical-resource-related-group clinical-resource-related-providers" aria-labelledby="related-providers-title">

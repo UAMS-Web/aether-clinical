@@ -126,7 +126,9 @@ it('lists conditions and treatments by title', function (string $field): void {
         ['title' => 'Bruit', 'url' => '/bruit'],
     ]]);
 
-    expect(strip_tags(str_replace('</a>', '|', $html)))->toContain('Angina|Bruit|stroke|');
+    preg_match_all('/<li>(.*?)<\/li>/s', $html, $names);
+
+    expect(array_map(strip_tags(...), $names[1]))->toBe(['Angina', 'Bruit', 'stroke']);
 })->with(['clinical_conditions', 'clinical_services']);
 
 it('does not fill a card with the values of the area page', function (): void {
@@ -202,3 +204,33 @@ it('puts the sections of a clinical resource page in the order of the WordPress 
         'Vein Facts', 'Angina', 'Dialysis', 'Provider 01, M.D.', 'East Clinic', 'Vein Care',
     ]);
 })->with(['resource cards' => 1, 'a list of resources' => 5]);
+
+it('lists conditions and treatments in the markup of the WordPress loops', function (string $view, string $conditionsNote, string $treatmentsNote): void {
+    $html = areaRelatedHtml([
+        'clinical_conditions' => [['title' => 'Vertigo <b>'], ['title' => 'Asthma', 'url' => '/condition/asthma'], ['title' => 'Drafted', 'editors_only' => true]],
+        'clinical_services' => [['title' => 'Dialysis']],
+        // The page's own values, which no name may take
+        'url' => '/the-page',
+    ], $view);
+    $section = static fn (string $id, string $heading, string $jump, string $note, string $names): string => '<section class="uams-module conditions-treatments bg-auto" id="'.$id.'"><div class="container-fluid"><div class="row"><div class="col-xs-12">'
+        .'<h2 class="module-title" data-jump-link="'.$jump.'"><span class="title">'.$heading.'</span></h2>'.$note
+        .'<div class="list-container list-container-rows"><ul class="list">'.$names.'</ul></div></div></div></div></section>';
+
+    expect((string) preg_replace(['/\s+/', '/> </'], [' ', '><'], $html))
+        ->toContain($section('conditions', 'Related Conditions', 'Conditions', $conditionsNote, '<li><a href="/condition/asthma" aria-label="Go to Condition page for Asthma" class="btn btn-outline-primary">Asthma</a></li><li>Vertigo &lt;b&gt;</li>'))
+        ->toContain($section('treatments', 'Related Medical Treatments and Procedures', 'Treatments &amp; Procedures', $treatmentsNote, '<li>Dialysis</li>'))
+        ->not->toContain('Drafted');
+})->with([
+    'area of expertise' => [
+        'clinical_expertise/related',
+        '<p class="note">UAMS Health providers care for a broad range of conditions, some of which may not be listed below.</p>',
+        '<p class="note">UAMS Health providers perform and prescribe a broad range of treatments and procedures, some of which may not be listed below.</p>',
+    ],
+    'clinical resource' => ['clinical_resources/related', '', ''],
+]);
+
+it('has no section for conditions and treatments that only editors may see', function (string $view): void {
+    $hidden = [['title' => 'Drafted', 'editors_only' => true]];
+
+    expect(trim(areaRelatedHtml(['clinical_conditions' => $hidden, 'clinical_services' => $hidden], $view)))->toBe('');
+})->with(['clinical_expertise/related', 'clinical_resources/related']);

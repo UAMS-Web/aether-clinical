@@ -67,9 +67,13 @@
 			</section>
 		{{ /if }}
 
-		{{ partial:related_list :entries="$listed_conditions" heading="{fad_name:conditions fallback='Related Clinical Conditions' format='Related [name]' setting='conditions_fpage_title_expertise'}" jump_link="{fad_name:conditions fallback='Conditions' raw='true'}" fad_intro="{fad_name:text setting='conditions_fpage_intro_expertise'}" section_class="aoe-related-section aoe-related-conditions" heading_class="aoe-related-title" list_class="aoe-related-list" }}
+		{{ $conditions_note = {fad_name:text setting='conditions_fpage_intro_expertise'} }}
+		{{ $conditions_note = $conditions_note ? $conditions_note : 'UAMS Health providers care for a broad range of conditions, some of which may not be listed below.' }}
+		{{ include:find_a_doc/condition_treatment_list :entries="$listed_conditions" kind="Condition" section_id="conditions" heading="{fad_name:conditions fallback='Related Conditions' format='Related [name]' setting='conditions_fpage_title_expertise'}" jump_link="{fad_name:conditions fallback='Conditions' raw='true'}" :note="$conditions_note" }}
 
-		{{ partial:related_list :entries="$listed_services" heading="{fad_name:treatments fallback='Related Treatments and Procedures' format='Related [name]' setting='treatments_fpage_title_expertise'}" jump_link="{fad_name:treatments fallback='Treatments & Procedures' raw='true'}" fad_intro="{fad_name:text setting='treatments_fpage_intro_expertise'}" section_class="aoe-related-section aoe-related-services" heading_class="aoe-related-title" list_class="aoe-related-list" }}
+		{{ $treatments_note = {fad_name:text setting='treatments_fpage_intro_expertise'} }}
+		{{ $treatments_note = $treatments_note ? $treatments_note : 'UAMS Health providers perform and prescribe a broad range of treatments and procedures, some of which may not be listed below.' }}
+		{{ include:find_a_doc/condition_treatment_list :entries="$listed_services" kind="Treatment" section_id="treatments" heading="{fad_name:treatments fallback='Related Medical Treatments and Procedures' format='Related [name]' setting='treatments_fpage_title_expertise'}" jump_link="{fad_name:treatments fallback='Treatments & Procedures' raw='true'}" :note="$treatments_note" }}
 
 		{{ if eligible_providers }}
 			{{ $provider_regions = '' }}
