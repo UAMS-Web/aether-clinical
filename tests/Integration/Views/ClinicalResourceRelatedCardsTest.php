@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types=1);
+
+use Statamic\Assets\AssetContainer as AssetContainerInstance;
+use Statamic\Facades\Antlers;
+use Statamic\Facades\AssetContainer;
+use Statamic\Facades\Collection as CollectionFacade;
+use Statamic\Facades\Entry;
+use Statamic\Stache\Query\EntryQueryBuilder;
+
+/**
+ * Each related card of a clinical resource page shows its own values and none of the page's.
+ *
+ * @command  vendor/bin/pest tests/Integration/Views/ClinicalResourceRelatedCardsTest.php
+ */
+beforeEach(function (): void {
+    isolateStacheAndBlueprintsIn('clinical');
+    app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartialsRendered');
+    app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartials');
+
+    // The host's asset container, which the location blueprint's image fields name
+    config()->set('filesystems.disks.images', ['driver' => 'local', 'root' => sys_get_temp_dir().'/related-cards-'.uniqid('', true), 'url' => '/images']);
+    $container = mustBe(AssetContainerInstance::class, AssetContainer::make('images'), 'the asset container');
+    $container->disk('images');
+    $container->save();
+
+    foreach (['clinical_expertise', 'clinical_locations', 'clinical_resources'] as $handle) {
+        $collection = CollectionFacade::make($handle);
+        $collection->title($handle);
+        $collection->routes('/'.$handle.'/{slug}');
+        $collection->save();
+    }
+});
+
+/**
+ * Save one entry whose id is its slug.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function relatedCardsEntry(string $collection, string $slug, array $data): void
+{
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = Entry::make();
+    $entry->collection($collection);
+    $entry->id($slug);
+    $entry->slug($slug);
+    $entry->published(true);
+    $entry->data(['title' => 'Title '.$slug, ...$data]);
+    $entry->saveQuietly();
+}
+
+/**
+ * The related section of a resource page listing a collection, with "Page text" as the page's own values.
+ */
+function relatedCardsHtml(string $collection): string
+{
+    /** @var EntryQueryBuilder $query */
+    $query = Entry::query();
+    $query->where('collection', $collection);
+
+    return str_replace('&nbsp;', ' ', (string) Antlers::parse('{{ partial:clinical_resources/related }}', [
+        $collection => $query,
+        'excerpt' => 'Page text',
+        'intro' => 'Page text',
+        'generic_name' => 'Page text',
+    ], true));
+}
+
+it("shows each card its own values and none of the page's", function (string $collection, string $field): void {
+    relatedCardsEntry($collection, 'first', [$field => 'Own text']);
+    relatedCardsEntry($collection, 'second', []);
+
+    $html = relatedCardsHtml($collection);
+
+    expect($html)->toContain('Title second')
+        ->not->toContain('Page text')
+        ->and(substr_count($html, 'Own text'))->toBeGreaterThan(0);
+})->with([
+    'areas of expertise' => ['clinical_expertise', 'excerpt'],
+    'related resources' => ['clinical_resources', 'intro'],
+    'locations' => ['clinical_locations', 'generic_name'],
+]);

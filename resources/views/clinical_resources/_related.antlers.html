@@ -37,33 +37,13 @@
 {{ $provider_cutoff = 18 }}
 {{ $provider_visible = 12 }}
 {{ $provider_overflow = $provider_total > $provider_cutoff }}
+{{ $shown_providers = $provider_overflow ? (eligible_providers | limit($provider_visible)) : eligible_providers }}
+{{ $more_providers = eligible_providers | offset($provider_visible) }}
 
 {{ if $has_related }}
-	{{# The cards below render inside this page's scope, and Antlers resolves a
-		field a related entry does not carry from the enclosing scope: a related
-		document has no `intro`, so its card would show this page's introduction.
-		Blank every page field a card reads, so a card shows only its own entry's
-		values. #}}
-	{{ intro = null }}
-	{{ title_short = null }}
-	{{ excerpt = null }}
-	{{ short_desc = null }}
-	{{ generic_name = null }}
-	{{ documents_description = null }}
-	{{ infographic_description = null }}
-	{{ cover_image_query = null }}
-	{{ cover_image_alt_text_override = null }}
-	{{ featured_image = null }}
-	{{ featured_image_16_9 = null }}
-	{{ featured_image_credit_query = null }}
-	{{ featured_provider = null }}
-	{{ spotlight_auto_excerpt = null }}
-	{{ spotlight_image_wide = null }}
-	{{ spotlight_provider_name = null }}
-	{{ portrait = null }}
-	{{ portrait_wide = null }}
-	{{ clinical_title = null }}
-	{{ fad_facet = null }}
+	{{# The cards are rendered by an isolated `include` (`_related_cards`), so none takes a value
+		from this page for a field its entry does not carry, and nothing has to be blanked here,
+		which would hide the entry's own value too (UAMS-Web/aether-clinical#524). #}}
 
 	<aside class="clinical-resource-related" aria-label="Related">
 		{{ if $provider_total }}
@@ -74,11 +54,7 @@
 					its own; the ItemList scope keeps it off the resource article's item. #}}
 				<div class="card-list-container">
 					<div class="card-list card-list-doctors" itemscope itemtype="https://schema.org/ItemList">
-						{{ eligible_providers }}
-							{{ if ! $provider_overflow || index < $provider_visible }}
-								{{ partial:page_builder/components/fad_provider_card profile_url="{{ people_lens_url lens='provider' }}" card_class="provider-card" }}
-							{{ /if }}
-						{{ /eligible_providers }}
+						{{ include:clinical_resources/related_cards :cards="$shown_providers" card="page_builder/components/fad_provider_card" card_class="provider-card" }}
 					</div>
 				</div>
 				{{ if $provider_overflow }}
@@ -87,11 +63,7 @@
 						<summary class="btn btn-primary">Load all providers</summary>
 						<div class="card-list-container">
 							<div class="card-list card-list-doctors" itemscope itemtype="https://schema.org/ItemList">
-								{{ eligible_providers }}
-									{{ if index >= $provider_visible }}
-										{{ partial:page_builder/components/fad_provider_card profile_url="{{ people_lens_url lens='provider' }}" card_class="provider-card" }}
-									{{ /if }}
-								{{ /eligible_providers }}
+								{{ include:clinical_resources/related_cards :cards="$more_providers" card="page_builder/components/fad_provider_card" card_class="provider-card" }}
 							</div>
 						</div>
 					</details>
@@ -105,9 +77,7 @@
 				{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='location_fpage_intro_clinical_resource'}" :fad_image="uams_fad_settings:location_fpage_featured_image_clinical_resource" }}
 				<div class="card-list-container">
 					<div class="card-list">
-						{{ $listed_locations }}
-							{{ partial:clinical_locations/card card_heading_level="h3" card_class="location-card" }}
-						{{ /$listed_locations }}
+						{{ include:clinical_resources/related_cards :cards="$listed_locations" card="clinical_locations/card" card_heading_level="h3" card_class="location-card" }}
 					</div>
 				</div>
 			</section>
@@ -119,9 +89,7 @@
 				{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='expertise_fpage_intro_clinical_resource'}" :fad_image="uams_fad_settings:expertise_fpage_featured_image_clinical_resource" }}
 				{{# The expertise card is an `itemListElement`, so its list is the ItemList. #}}
 				<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-					{{ $listed_areas }}
-						{{ partial:clinical_expertise/card card_heading_level="h3" }}
-					{{ /$listed_areas }}
+					{{ include:clinical_resources/related_cards :cards="$listed_areas" card="clinical_expertise/card" card_heading_level="h3" }}
 				</div>
 			</section>
 		{{ /if }}
@@ -136,9 +104,7 @@
 				<h2 class="h5" id="related-resources-title" data-jump-link="{{ fad_name:clinical_resource fallback='Resources' }}">{{ fad_name:clinical_resource fallback='Related Resources' format='Related [name]' setting='clinical_resource_fpage_title_clinical_resource' }}</h2>
 				{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='clinical_resource_fpage_intro_clinical_resource'}" :fad_image="uams_fad_settings:clinical_resource_fpage_featured_image_clinical_resource" }}
 				<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-					{{ $listed_resources }}
-						{{ partial:clinical_resources/card card_heading_level="h3" card_align="left" }}
-					{{ /$listed_resources }}
+					{{ include:clinical_resources/related_cards :cards="$listed_resources" card="clinical_resources/card" card_heading_level="h3" card_align="left" }}
 				</div>
 			</section>
 		{{ /if }}
