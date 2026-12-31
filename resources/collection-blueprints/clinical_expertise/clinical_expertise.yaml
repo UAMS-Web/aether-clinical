@@ -380,20 +380,6 @@ tabs:
       -
         fields:
           -
-            handle: child_expertise_hidden
-            field: aether-shared::uamsweb_common.true_false
-            config:
-              display: 'Hide the Areas Within list on this page'
-              instructions: 'By default, an area of expertise with child areas lists them as cards under an "Areas Within" heading on its page. Enable this to hide that list. The Sub-specialties section page is unaffected.'
-              clearable: true
-          -
-            handle: hide_from_parent_list
-            field: aether-shared::uamsweb_common.true_false
-            config:
-              display: 'Hide this area from its parent''s list'
-              instructions: 'Leaves this area out of the lists of areas within its parent area. The area keeps its own page.'
-              clearable: true
-          -
             handle: clinical_expertise_descendant_fpage_intro
             field: aether-clinical::uamsweb_common_fad.ontology_fpage_intro
             config:

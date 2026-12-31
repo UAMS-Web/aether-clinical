@@ -333,8 +333,6 @@ class ClinicalExpertiseSectionResolver implements SectionStrategy
         $query->where('collection', 'clinical_expertise');
         $query->where('parent', $id);
         $query->where('blueprint', self::BLUEPRINT);
-        // A child hidden from this list does not make the section
-        $query->where('hide_from_parent_list', '!=', true);
         $query->whereStatus('published');
 
         return $query->count() > 0;

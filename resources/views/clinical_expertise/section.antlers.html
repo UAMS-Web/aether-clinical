@@ -174,7 +174,7 @@
 		{{ elseif section == 'specialties' }}
 			{{# Immediate structure children on the clinical_expertise blueprint,
 				mirroring the knowledge_bases _topic_list child query. #}}
-			{{ collection:clinical_expertise blueprint:is="clinical_expertise" :parent:is="load" hide_from_parent_list:isnt="true" as="specialties" }}
+			{{ collection:clinical_expertise blueprint:is="clinical_expertise" :parent:is="load" as="specialties" }}
 				{{ if no_results }}
 					<p class="aoe-section-empty">No sub-specialties are available.</p>
 				{{ else }}

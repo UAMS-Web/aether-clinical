@@ -12,21 +12,22 @@ use Statamic\Structures\CollectionTree;
 use UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseSectionResolver;
 
 /**
- * An area of expertise with `hide_from_parent_list` on is left out of its parent's lists of
- * areas within it (UAMS-Web/aether-clinical#494).
+ * No stored setting leaves a child area out of its parent's lists, or hides a parent's list of
+ * areas within it (UAMS-Web/aether-clinical#505).
  *
- * @command  vendor/bin/pest tests/Integration/ClinicalExpertise/HiddenFromParentListTest.php
+ * @command  vendor/bin/pest tests/Integration/ClinicalExpertise/AreasWithinListTest.php
  */
 beforeEach(function (): void {
     isolateStacheAndBlueprintsIn('clinical');
 });
 
 /**
- * A parent area with a child for each given `hide_from_parent_list` value, named after its key.
+ * A parent area with two children, each entry holding the given data besides its title.
  *
- * @param  array<string, bool|null>  $children
+ * @param  array<string, bool>  $parent
+ * @param  array<string, bool>  $alpha
  */
-function areaWithChildren(array $children): void
+function areaWithChildren(array $parent, array $alpha): void
 {
     /** @var Collection $collection */
     $collection = CollectionFacade::make('clinical_expertise');
@@ -34,23 +35,20 @@ function areaWithChildren(array $children): void
     $collection->structureContents(['root' => false]);
     $collection->save();
 
-    foreach (['parent' => null, ...$children] as $slug => $hidden) {
+    foreach (['parent' => $parent, 'alpha' => $alpha, 'beta' => []] as $slug => $data) {
         /** @var EntryObject $entry */
         $entry = Entry::make();
         $entry->collection('clinical_expertise');
         $entry->blueprint('clinical_expertise');
         $entry->id($slug);
         $entry->slug($slug);
-        $entry->data(['title' => ucfirst($slug)] + ($hidden === null ? [] : ['hide_from_parent_list' => $hidden]));
+        $entry->data(['title' => ucfirst($slug)] + $data);
         $entry->save();
     }
 
     $structure = mustBe(CollectionStructure::class, $collection->structure(), 'the structure');
     $tree = mustBe(CollectionTree::class, $structure->in('default'), 'the tree');
-    $tree->tree([[
-        'entry' => 'parent',
-        'children' => array_map(fn (string $slug): array => ['entry' => $slug], array_keys($children)),
-    ]]);
+    $tree->tree([['entry' => 'parent', 'children' => [['entry' => 'alpha'], ['entry' => 'beta']]]]);
     $tree->save();
 }
 
@@ -85,15 +83,19 @@ function hasAreasWithinSection(): bool
     return (bool) $method->invoke($resolver, Entry::find('parent'));
 }
 
-it('lists the children that are not hidden', function (array $children, string $listed, bool $section): void {
-    /** @var array<string, bool|null> $children */
-    areaWithChildren($children);
+it('lists every child whatever the entries hold', function (array $parent, array $alpha): void {
+    /** @var array<string, bool> $parent */
+    /** @var array<string, bool> $alpha */
+    areaWithChildren($parent, $alpha);
 
-    expect(listedChildren('views/clinical_expertise/_areas_within.antlers.html'))->toBe($listed)
-        ->and(listedChildren('views/clinical_expertise/section.antlers.html'))->toBe($listed)
-        ->and(hasAreasWithinSection())->toBe($section);
+    $source = (string) file_get_contents(servedResourcePath('views/clinical_expertise/_areas_within.antlers.html'));
+
+    expect(listedChildren('views/clinical_expertise/_areas_within.antlers.html'))->toBe('[alpha][beta]')
+        ->and(listedChildren('views/clinical_expertise/section.antlers.html'))->toBe('[alpha][beta]')
+        ->and(hasAreasWithinSection())->toBeTrue()
+        ->and($source)->not->toContain('child_expertise_hidden')->not->toContain('hide_from_parent_list');
 })->with([
-    'none hidden' => [['alpha' => null, 'beta' => false], '[alpha][beta]', true],
-    'some hidden' => [['alpha' => true, 'beta' => null], '[beta]', true],
-    'all hidden' => [['alpha' => true, 'beta' => true], '', false],
+    'nothing stored' => [[], []],
+    'a child stored as hidden' => [[], ['hide_from_parent_list' => true]],
+    'the parent stored as hiding its list' => [['child_expertise_hidden' => true], []],
 ]);
