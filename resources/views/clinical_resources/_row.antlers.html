@@ -46,20 +46,20 @@
 					{{ $shown = false }}
 					{{ if blueprint == 'provider_spotlight' }}
 						{{ if spotlight_image_wide }}
-							{{ spotlight_image_wide }}<picture>{{ partial:find_a_doc/sized_image image_sizes="(min-width: 992px) 270px, 100vw" image_lazy="true" }}</picture>{{ $shown = true }}{{ /spotlight_image_wide }}
+							{{ spotlight_image_wide }}<picture>{{ partial:find_a_doc/sized_image image_sizes="(min-width: 1200px) 18vw, (min-width: 768px) 64vw, 100vw" image_lazy="true" }}</picture>{{ $shown = true }}{{ /spotlight_image_wide }}
 						{{ else }}
 							{{ featured_provider }}
 								{{ if portrait_wide }}
-									{{ portrait_wide }}<picture>{{ partial:find_a_doc/sized_image image_sizes="(min-width: 992px) 270px, 100vw" image_lazy="true" }}</picture>{{ $shown = true }}{{ /portrait_wide }}
+									{{ portrait_wide }}<picture>{{ partial:find_a_doc/sized_image image_sizes="(min-width: 1200px) 18vw, (min-width: 768px) 64vw, 100vw" image_lazy="true" }}</picture>{{ $shown = true }}{{ /portrait_wide }}
 								{{ elseif portrait }}
-									{{ portrait }}<picture>{{ partial:find_a_doc/sized_image image_sizes="(min-width: 992px) 270px, 100vw" image_lazy="true" }}</picture>{{ $shown = true }}{{ /portrait }}
+									{{ portrait }}<picture>{{ partial:find_a_doc/sized_image image_sizes="(min-width: 1200px) 18vw, (min-width: 768px) 64vw, 100vw" image_lazy="true" }}</picture>{{ $shown = true }}{{ /portrait }}
 								{{ /if }}
 							{{ /featured_provider }}
 						{{ /if }}
 					{{ elseif featured_image_1_1 }}
-						{{ featured_image_1_1 }}<picture>{{ partial:find_a_doc/sized_image image_sizes="(min-width: 992px) 270px, 100vw" image_lazy="true" }}</picture>{{ $shown = true }}{{ /featured_image_1_1 }}
+						{{ featured_image_1_1 }}<picture>{{ partial:find_a_doc/sized_image image_sizes="(min-width: 1200px) 18vw, (min-width: 768px) 64vw, 100vw" image_lazy="true" }}</picture>{{ $shown = true }}{{ /featured_image_1_1 }}
 					{{ elseif featured_image_16_9 }}
-						{{ featured_image_16_9 }}<picture>{{ partial:find_a_doc/sized_image image_sizes="(min-width: 992px) 270px, 100vw" image_lazy="true" }}</picture>{{ $shown = true }}{{ /featured_image_16_9 }}
+						{{ featured_image_16_9 }}<picture>{{ partial:find_a_doc/sized_image image_sizes="(min-width: 1200px) 18vw, (min-width: 768px) 64vw, 100vw" image_lazy="true" }}</picture>{{ $shown = true }}{{ /featured_image_16_9 }}
 					{{ /if }}
 					{{ if ! $shown }}
 						{{ partial:components/no-image-available_16-9 }}
