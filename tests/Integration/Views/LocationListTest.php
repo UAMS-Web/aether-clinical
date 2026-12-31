@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 // cspell:ignore isnt
 
+use Illuminate\Cache\Events\CacheHit;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Event;
 use Statamic\Assets\AssetContainer as AssetContainerInstance;
+use Statamic\Entries\Collection as CollectionInstance;
 use Statamic\Entries\Entry as EntryInstance;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\AssetContainer;
+use Statamic\Facades\Blink;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Stache;
 use Statamic\Facades\Taxonomy;
 use Statamic\Facades\Term;
+use Statamic\Structures\CollectionStructure;
+use Statamic\Structures\CollectionTree;
 use Statamic\Taxonomies\Taxonomy as TaxonomyInstance;
 use Statamic\Taxonomies\Term as TermInstance;
 use UAMSWeb\Aether\Clinical\Modifiers\WithoutEditorsOnly;
@@ -138,6 +144,51 @@ it('reads no index that a warm would leave to the first visitor', function (): v
 
     expect(undeclaredListIndexes())->toBe([]);
 });
+
+it('loads only the locations on the page, and the parents they name', function (array $get, array $shown, array $loaded): void {
+    /** @var array<string, mixed> $get */
+    $collection = mustBe(CollectionInstance::class, Collection::findByHandle('clinical_locations'), 'the locations');
+    $collection->structureContents(['root' => false]);
+    $collection->save();
+    foreach (range(10, 21) as $number) {
+        locationListEntry('clinical_locations', 'mid-'.$number, ['location_types' => ['hospital'], 'regions' => 'northwest']);
+    }
+    // The parent gives its child a name and an address, and sorts onto the second page
+    locationListEntry('clinical_locations', 'zulu', ['location_types' => ['hospital'], 'regions' => 'central']);
+    $tree = mustBe(CollectionTree::class, mustBe(CollectionStructure::class, $collection->structure(), 'the structure')->in('default'), 'the tree');
+    $tree->tree([['entry' => 'zulu-id', 'children' => [['entry' => 'ash-id']]]]);
+    $tree->save();
+    Stache::refresh();
+
+    $list = static fn (): string => (string) Antlers::parse('{{ partial:clinical_locations/listing }}', ['get' => $get, 'url' => '/location'], true);
+    // Build the indexes, which reads every entry once
+    $list();
+
+    // An entry is loaded when the Stache reads it from its cache
+    $seen = [];
+    Event::listen(CacheHit::class, static function (CacheHit $event) use (&$seen): void {
+        if (preg_match('/^stache::items::entries::(?!people::)[^:]+::(.+)$/', $event->key, $matches) === 1) {
+            $seen[$matches[1]] = true;
+        }
+    });
+    Blink::flush();
+
+    $html = $list();
+    preg_match_all('#<a href="[^"]*" itemprop="https://schema.org/name">([^<]+)</a>#', $html, $names);
+
+    $seen = array_keys($seen);
+    sort($seen);
+    expect($names[1])->toBe($shown)
+        ->and($seen)->toBe($loaded);
+})->with([
+    'the first of two pages' => [
+        [],
+        ['Ash', 'Birch', 'Cedar', 'Mid-10', 'Mid-11', 'Mid-12', 'Mid-13', 'Mid-14', 'Mid-15', 'Mid-16', 'Mid-17', 'Mid-18'],
+        ['ash-id', 'birch-id', 'cedar-id', 'mid-10-id', 'mid-11-id', 'mid-12-id', 'mid-13-id', 'mid-14-id', 'mid-15-id', 'mid-16-id', 'mid-17-id', 'mid-18-id', 'zulu-id'],
+    ],
+    'filters' => [['type' => ['clinic'], 'region' => 'central', 'expertise' => 'heart'], ['Ash'], ['ash-id', 'zulu-id']],
+    'a search' => [['q' => 'BIRCH'], ['Birch'], ['birch-id']],
+]);
 
 it('leaves the bare address when the only filter is removed', function (): void {
     expect(locationListFacets(['expertise' => 'skin']))->toContain('[expertise=Skin /location]');

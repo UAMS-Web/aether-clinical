@@ -56,8 +56,9 @@ if (! function_exists('isolateStacheAndBlueprintsIn')) {
         // Resolve the host's own fieldsets, which the clinical blueprints import, from their stand-ins
         app(FieldsetRepository::class)->setDirectory(__DIR__.'/../Fixtures/HostFieldsets');
 
-        // Stand in for the host's collections: `people` belongs to aether-people, the rest are the clinical ones
-        foreach (['people', 'clinical_conditions', 'clinical_expertise', 'clinical_locations', 'clinical_resources', 'clinical_services', 'clinical_specializations', 'patient_types'] as $handle) {
+        // Stand in for the host's collections: `people` belongs to aether-people, `points_of_interest` to
+        // aether-campus, the rest are the clinical ones
+        foreach (['people', 'clinical_conditions', 'clinical_expertise', 'clinical_locations', 'clinical_resources', 'clinical_services', 'clinical_specializations', 'patient_types', 'points_of_interest'] as $handle) {
             if (Collection::findByHandle($handle) === null) {
                 Collection::make($handle)->save();
             }

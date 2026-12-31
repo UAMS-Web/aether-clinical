@@ -33,12 +33,15 @@ final class ListIndexes
         'clinical_expertise' => [
             'alternate_name', 'blueprint', 'clinical_conditions',
             'clinical_expertise_related', 'clinical_locations', 'clinical_services',
-            'data->alternate_name', 'data->searchable', 'data->title', 'editors_only',
-            'published', 'redirect', 'title',
+            'data->alternate_name', 'data->clinical_locations', 'data->searchable', 'data->title',
+            'editors_only', 'published', 'redirect', 'title',
         ],
         'clinical_locations' => [
-            'alternate_name', 'data->title', 'date', 'editors_only', 'published', 'redirect',
-            'title',
+            'alternate_name', 'blueprint', 'data->expertise', 'data->facility',
+            'data->facility_query', 'data->location_types',
+            'data->parent_address_override_facility_query', 'data->parent_address_override_query',
+            'data->parent_address_override_street_query', 'data->regions', 'data->title', 'date',
+            'editors_only', 'published', 'redirect', 'title',
         ],
         'clinical_resources' => [
             'blueprint', 'data->clinical_conditions', 'data->clinical_expertise',
@@ -50,6 +53,7 @@ final class ListIndexes
             'editors_only', 'published', 'redirect', 'title',
         ],
         'patient_types' => ['alternate_name', 'published', 'redirect', 'title'],
+        'points_of_interest' => ['data->regions'],
     ];
 
     /**
