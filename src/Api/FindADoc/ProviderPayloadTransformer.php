@@ -6,6 +6,7 @@ namespace UAMSWeb\Aether\Clinical\Api\FindADoc;
 
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
+use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\AppointmentMode;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\ClinicalTitleResolver;
 use UAMSWeb\Aether\People\ComputedFields\ProviderPeople\ProviderPeoplePersonNameComputedValues;
 use UAMSWeb\Aether\People\Support\TraineeType;
@@ -52,8 +53,8 @@ final class ProviderPayloadTransformer
             'service_line' => $this->stringList($person->get('service_line')),
             'pronouns' => $this->str($person->get('pronouns')),
             'appointments' => [
-                'accepting_new_patients' => $this->truthy($person->get('accepting_patients_query')),
-                'referral_required' => $this->truthy($person->get('referral_required')),
+                'accepting_new_patients' => ! AppointmentMode::hasNoBooking($person) && $this->truthy($person->get('accepting_patients_query')),
+                'referral_required' => AppointmentMode::referral($person, $this->truthy($person->get('referral_required'))),
             ],
             'is_resident' => TraineeType::isResident($person->get(TraineeType::FIELD)),
             'portrait' => [

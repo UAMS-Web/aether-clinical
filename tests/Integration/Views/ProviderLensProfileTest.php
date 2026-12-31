@@ -187,6 +187,30 @@ it('states that a provider is accepting new patients', function (): void {
 // WordPress renders its Accepting-New-Patients row only for an appointment-eligible
 // provider anyway. `ProviderLensAppointmentCtaTest` owns the assertions on that
 // sentence; this pins that the facts list no longer duplicates it.
+it('leaves out the new-patients row, and a block holding nothing else, when there is no booking', function (): void {
+    $html = renderProviderLensBody(providerIdentityScope() + [
+        'accepting_patients_query' => new LabeledValue(true, 'Yes'),
+        'appointment_context' => ['no_booking' => true, 'eligible' => false, 'note' => ''],
+    ]);
+
+    expect($html)->not->toContain('Accepting new patients')
+        ->not->toContain('At a Glance');
+});
+
+it('prints the referral disclaimer from the mode where there is one, and from the field where not', function (bool $stored, mixed $mode, bool $shown): void {
+    $html = renderProviderLensBody(providerIdentityScope() + [
+        'referral_required' => new LabeledValue($stored, $stored ? 'Yes' : 'No'),
+        'appointment_context' => ['referral_field' => $mode],
+    ]);
+
+    expect(str_contains($html, 'does not require a referral'))->toBe($shown);
+})->with([
+    'no mode, no referral' => [false, null, true],
+    'no mode, referral' => [true, null, false],
+    'mode says referral or no booking' => [false, ['value' => true], false],
+    'mode says direct' => [true, ['value' => false], true],
+]);
+
 it('leaves the not-accepting statement to the appointment CTA', function (): void {
     $html = renderProviderLensBody(providerIdentityScope() + [
         'accepting_patients_query' => new LabeledValue(false, 'No'),
