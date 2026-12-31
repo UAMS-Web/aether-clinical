@@ -189,6 +189,8 @@ Each card shows the image, the name (linked), the parent location, an alert for 
 
 The resources list shows its filters beside the results, as the locations list does, and lists 10 resources to a page. Its heading is read by screen readers and not shown, and the archive headline setting replaces the page's title there.
 
+The page builder blocks of the page the list is on show between the introduction and the list. They show on the first page only, and not once any of the query parameters below other than `sort` is set.
+
 | Query parameter | Narrows the list to resources |
 | --- | --- |
 | `q` | whose title contains the text |
