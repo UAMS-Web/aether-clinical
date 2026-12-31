@@ -5,7 +5,8 @@
 	      immediate structure children on the `clinical_expertise` blueprint,
 	      alphabetical by title, each as an Area of Expertise card without the
 	      "Part of {parent}" subtitle. Nothing renders when the entry has no such
-	      children, or when its `child_expertise_hidden` toggle is on.
+	      children, or when its `child_expertise_hidden` toggle is on. A child with
+	      `hide_from_parent_list` on is left out (UAMS-Web/aether-clinical#494).
 
 	      Expects the Area of Expertise entry in scope. Its `id` and `title` are
 	      captured before the collection tag, whose loop rebinds both.
@@ -14,7 +15,7 @@
 {{ if ! child_expertise_hidden }}
 	{{ $areas_within_parent_id = id }}
 	{{ $areas_within_title = title }}
-	{{ collection:clinical_expertise blueprint:is="clinical_expertise" :parent:is="$areas_within_parent_id" sort="title:asc" as="areas_within" }}
+	{{ collection:clinical_expertise blueprint:is="clinical_expertise" :parent:is="$areas_within_parent_id" hide_from_parent_list:isnt="true" sort="title:asc" as="areas_within" }}
 		{{ unless no_results }}
 			<section class="uams-module expertise-list bg-auto aoe-areas-within" id="sub-expertise" aria-labelledby="sub-expertise-title">
 				<div class="container-fluid">
