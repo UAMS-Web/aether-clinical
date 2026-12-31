@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Support\Spotlights;
 
+use Illuminate\Support\Collection;
 use Statamic\Contracts\Auth\User;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
@@ -13,7 +14,10 @@ use Statamic\Sites\Site;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderSpotlight\ProviderSpotlightComputedValues;
 use UAMSWeb\Aether\Clinical\Lenses\Gates\ClinicalProviderLensGate;
+use UAMSWeb\Aether\Clinical\Support\ProviderEligibilityIndexRefresher;
 use UAMSWeb\Aether\People\Http\Controllers\PeopleLensController;
+use UAMSWeb\Aether\People\Support\PeopleCollection;
+use UAMSWeb\Aether\People\Support\PersonVisibility;
 
 /**
  * The Provider Spotlights hidden from the public: those whose featured provider has no public
@@ -100,6 +104,10 @@ final readonly class HiddenSpotlights
     /**
      * The ids of every hidden spotlight, localizations included.
      *
+     * Read from the Stache's indexes, so no spotlight and no provider is loaded
+     * (UAMS-Web/aether-clinical#515). The checks are the ones {@see self::isHidden()} makes, so a
+     * change to either belongs in both.
+     *
      * @return list<string>
      */
     public function ids(): array
@@ -109,14 +117,62 @@ final readonly class HiddenSpotlights
         $query->where('collection', self::COLLECTION);
         $query->where('blueprint', ProviderSpotlightComputedValues::BLUEPRINT);
 
+        $spotlights = $this->column($query, 'id');
+        $featured = $this->column($query, 'featured_provider')->map(
+            static fn (mixed $id): mixed => \is_array($id) ? ($id[0] ?? null) : $id
+        )->filter(static fn (mixed $id): bool => \is_string($id) && $id !== '');
+        $public = $this->publicProviders(\array_values($featured->unique()->all()));
+
         $ids = [];
-        foreach ($this->entries($query) as $spotlight) {
-            if (\is_string($id = $spotlight->id()) && $this->isHidden($spotlight)) {
+        foreach ($featured as $key => $provider) {
+            $id = $spotlights->get($key);
+            if (\is_string($id) && ! \in_array($provider, $public, true)) {
                 $ids[] = $id;
             }
         }
 
         return $ids;
+    }
+
+    /**
+     * Those of the given people who have a public clinical profile page.
+     *
+     * @param  list<mixed>  $ids  People entry ids.
+     * @return list<mixed>
+     */
+    private function publicProviders(array $ids): array
+    {
+        /** @var EntryQueryBuilder $query */
+        $query = EntryFacade::query();
+        $query->where('collection', PeopleCollection::handle());
+        $query->whereIn('id', $ids);
+        $query->whereStatus('published');
+        $query->where(ProviderEligibilityIndexRefresher::ELIGIBILITY_INDEX, true);
+
+        $editorsOnly = $this->column($query, 'editors_only');
+        $protected = $this->column($query, 'password_protected');
+        $levels = $this->column($query, 'data->'.PersonVisibility::FIELD);
+
+        return \array_values($this->column($query, 'id')->filter(
+            static fn (mixed $id, int|string $key): bool => ! $editorsOnly->get($key)
+                && $protected->get($key) !== true
+                && PersonVisibility::fromStored($levels->get($key))->hasProfilePage()
+        )->all());
+    }
+
+    /**
+     * One column of a query's entries, read from its index and keyed by entry id.
+     *
+     * @return Collection<array-key, mixed>
+     */
+    private function column(
+        EntryQueryBuilder $query,
+        string $column
+    ): Collection {
+        /** @var Collection<array-key, mixed> $values */
+        $values = $query->pluck($column, 'id');
+
+        return $values;
     }
 
     /**
