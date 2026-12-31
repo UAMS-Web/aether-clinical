@@ -73,6 +73,11 @@
 			{{# A caller that nests the card under its own h2 passes `card_heading_level="h3"`. #}}
 			{{ $card_heading = card_heading_level == 'h3' ? 'h3' : 'h2' }}
 			<{{ $card_heading }} class="card-title h5"><a href="{{ $location_url }}" itemprop="https://schema.org/name">{{ $location_name | sanitize }}</a></{{ $card_heading }}>
+			{{# A list that passes `mark_primary` labels its first card, as Find-a-Doc's provider
+				profile does (UAMS-Web/aether-clinical#489). #}}
+			{{ if mark_primary && first }}
+				<p class="card-parent card-primary-location"><small>Primary Location</small></p>
+			{{ /if }}
 			{{# "Part of {parent}" subtitle for a child location. The parent name / URL come
 			    from the structure-tree computeds (the parent is a tree relationship, not a
 			    plain field, so it is not exposed in the listing augmentation); both are
