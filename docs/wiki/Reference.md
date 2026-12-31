@@ -196,6 +196,10 @@ A provider profile and a location profile each show one row of the main actions 
 
 A mobile unit has no Get Directions action. On a location profile the row replaces the Get Directions and Parking Instructions buttons that sat below the address. On a provider profile it sits above the primary location and the appointment section, neither of which it replaces. Each action's accessible name starts with its visible text and names the provider or the location.
 
+## Provider profile sections
+
+A provider profile shows its areas of expertise and its locations as cards: an area with its image and description, a location with its address and phone number. The first location listed is labeled "Primary Location". Once at least two sections have content, the page lists them under "On this page", as the area of expertise and location pages do. An area of expertise or a location marked Editors Only is not shown.
+
 ## UAMS Health Talk episodes on a provider profile
 
 The add-on registers a `health_talk_episodes` computed on `people`: the UAMS Health Talk episodes the person is credited on, newest first. A provider profile lists them in its "UAMS Health Talk Podcast" section, each with its title, a link to its page and its date. Nothing in the section loads from another site.
