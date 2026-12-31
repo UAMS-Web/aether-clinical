@@ -293,6 +293,12 @@ A title or introduction may use `[Provider Short Name]`, `[Provider Short Name's
 
 These settings have no place yet: every `ref_main_*` and `ref_top_*` setting, the `*_general` settings other than the related locations list, the `condition_treatment` settings, the `provider` images on sections that do not exist here, and the settings a page above does not list.
 
+## Page headings
+
+The heading of an area of expertise page has the kind of page above the title and, for an area with a parent, "Part of" with a link to the parent below it. A clinical resource page other than a provider spotlight has the kind of page above the title. The words come from `expertise_single_name` and `clinical_resource_single_name`; empty, they are "Area of Expertise" and "Clinical Resource".
+
+The site's page header prints the heading. The page templates hand the site's `layout/article` partial `heading_supertitle`, `heading_parent_name` and `heading_parent_url` as plain text, for the header to escape. A header that does not read them shows the title alone.
+
 ## Item names
 
 The name settings of the `uams_fad_settings` global rename a kind of item where the clinical templates name it: headings, jump links, filter labels and counts. One item takes `<kind>_single_name`, otherwise `<kind>_plural_name`. An empty setting keeps the built-in words.

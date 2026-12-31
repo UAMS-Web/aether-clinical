@@ -5,7 +5,14 @@
 	      related-entity blocks (UAMS-Web/uams-statamic-archive#573) layer onto this same overview.
 	@set clinical_expertise.show
 #}}
-{{ partial:layout/article }}
+{{# The kind of page and the parent area, for the site's page header to print with the title as on
+	Find-a-Doc (UAMS-Web/aether-clinical#490). Plain text: the header escapes it. #}}
+{{ $heading_supertitle = {fad_name:expertise fallback='Area of Expertise' single='true' raw='true'} }}
+{{ partial:layout/article
+	:heading_supertitle="$heading_supertitle"
+	:heading_parent_name="parent_expertise_name"
+	:heading_parent_url="parent_expertise_url"
+}}
 	{{
 		partial:layout/entry-content
 		content_width="false"
