@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Computeds\ProviderPeople;
 
+use Spatie\Blink\Blink as SpatieBlink;
 use Statamic\Entries\Entry;
 use Statamic\Entries\EntryCollection;
+use Statamic\Facades\Blink;
 use Statamic\Stache\Repositories\EntryRepository as StacheEntryRepository;
 use UAMSWeb\Aether\Clinical\Locations\LocationInheritedAddressService;
 use UAMSWeb\Aether\Clinical\Support\ClinicalProviderProfileEligibility;
@@ -18,6 +20,11 @@ use UAMSWeb\Aether\Clinical\Support\ClinicalProviderProfileEligibility;
  */
 class ProviderLayerListingComputedValues
 {
+    /**
+     * The `Blink` store of each location's regions, forgotten when an entry is saved or deleted.
+     */
+    public const string LOCATION_REGIONS = 'aether-clinical:location-regions';
+
     /**
      * @param  ClinicalProviderProfileEligibility  $clinicalProviderProfileEligibility  Eligibility evaluator for clinical profile computeds
      * @param  StacheEntryRepository  $entries  Statamic Stache entry repository (`whereInId`, `find`, etc.)
@@ -71,29 +78,32 @@ class ProviderLayerListingComputedValues
     public function computeRegions(
         Entry $entry
     ): array {
-        // Get the location IDs from the entry
-        $locationIds = $entry->get(
-            'clinical_locations',
-            []
-        );
+        // Get the location IDs from the entry, a single stored one included
+        $locationIds = array_filter((array) $entry->get('clinical_locations'), is_string(...));
 
-        // Return early if the location IDs are empty
-        if (empty($locationIds)) {
-            return [];
+        // Keep each location's answer, so providers who share one do not work it out again
+        /** @var SpatieBlink $known */
+        $known = Blink::store(self::LOCATION_REGIONS);
+
+        // Load only the locations not yet answered
+        $unknown = array_filter($locationIds, static fn (string $id): bool => ! $known->has($id));
+        if ($unknown !== []) {
+            $locations = $this->entries->whereInId($unknown);
+
+            // A child location that inherits its street group takes its parent's region
+            // (UAMS-Web/uams-statamic-archive#2608)
+            foreach ($locations as $location) {
+                $id = $location instanceof Entry ? $location->id() : null;
+                if (is_string($id)) {
+                    $known->put($id, $this->locationAddress->resolveRegions($location));
+                }
+            }
         }
 
-        // Get the locations from the location IDs
-        /** @var EntryCollection<int, Entry> $locations */
-        $locations = $this->entries->whereInId($locationIds);
+        // Return each region once, in the order of the linked locations
+        $regions = array_map(static fn (string $id): mixed => $known->get($id), $locationIds);
 
-        // Return the region values the locations resolve to: a child location that
-        // inherits its street group takes its parent's region (UAMS-Web/uams-statamic-archive#2608)
-        return $locations
-            ->map(fn (mixed $location): mixed => $location instanceof Entry ? $this->locationAddress->resolveRegions($location) : null)
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
+        return array_values(array_unique(array_filter($regions), SORT_REGULAR));
     }
 
     /**
