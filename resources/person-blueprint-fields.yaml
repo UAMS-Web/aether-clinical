@@ -60,6 +60,54 @@ fields:
         - 'required_unless:clinical_separated_query,true'
         - sometimes
   -
+    handle: appointment_mode
+    field:
+      type: select
+      display: 'How Patients Get an Appointment'
+      instructions: |-
+        Leave this empty unless the other appointment questions do not describe this provider. "Direct booking" and "Referral required" replace the answer to whether a referral is required. The last two remove the booking link and phone line, and show the note below instead.
+      options:
+        -
+          key: direct_booking
+          value: 'Patients book directly'
+        -
+          key: referral_required
+          value: 'Patients need a referral'
+        -
+          key: workflow_referred
+          value: 'Another clinic arranges the appointment'
+        -
+          key: not_bookable
+          value: 'Appointments cannot be booked'
+      clearable: true
+    tab: clinical_role
+    section: 'Clinical Provider Details'
+    after: service_line
+    config:
+      localizable: false
+      if:
+        clinical_role_query: 'equals true'
+        direct_patient_care_query: 'equals true'
+        trainee_type:
+          - 'not resident'
+      validate:
+        - sometimes
+  -
+    handle: appointment_note
+    field:
+      type: text
+      display: 'Appointment Note'
+      instructions: 'Say who arranges the appointment. It is shown on the profile in place of the booking link. With no note, the profile has no appointment section.'
+    tab: clinical_role
+    section: 'Clinical Provider Details'
+    after: appointment_mode
+    config:
+      localizable: false
+      if:
+        appointment_mode: 'contains_any workflow_referred, not_bookable'
+      validate:
+        - sometimes
+  -
     handle: clinical_locations
     field: 'aether-shared::uamsweb_common_fad.clinical_locations'
     tab: clinical_role

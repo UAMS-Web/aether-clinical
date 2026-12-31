@@ -249,6 +249,8 @@
                 "epic_ser_id",
                 "clinical_specializations",
                 "service_line",
+                "appointment_mode",
+                "appointment_note",
                 "clinical_focus"
             ]
         },
