@@ -189,3 +189,9 @@ tabs:
             field: aether-shared::uamsweb_common_status.date
             config:
               localizable: false
+      -
+        display: 'Sitemap'
+        collapsible: true
+        fields:
+          -
+            import: aether-seo::uamsweb_entry_sitemap
