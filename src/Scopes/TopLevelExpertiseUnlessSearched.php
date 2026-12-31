@@ -16,10 +16,10 @@ use Statamic\Stache\Query\EntryQueryBuilder;
  * {@see ExpertiseByAssociatedOntologySearch} applies, also finds areas inside another area.
  *
  * ```
- * {{ collection:clinical_expertise query_scope="unsearched_top_level_expertise" q="{get:q}" }}
+ * {{ collection:clinical_expertise query_scope="top_level_expertise_unless_searched" q="{get:q}" }}
  * ```
  */
-class UnsearchedTopLevelExpertise extends Scope
+class TopLevelExpertiseUnlessSearched extends Scope
 {
     /**
      * Leave out the areas inside another area, unless a search is active.
