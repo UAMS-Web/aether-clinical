@@ -20,6 +20,10 @@
 		partial:layout/entry-content
 		content_width="false"
 	}}
+		{{# The "On this page" nav (UAMS-Web/aether-clinical#489): the sections that rendered and
+			are marked with `jump_heading`, once there are at least two. #}}
+		{{ jump_links }}
 		{{ partial:people/provider/profile }}
+		{{ /jump_links }}
 	{{ /partial:layout/entry-content }}
 {{ /partial:layout/article }}
