@@ -12,6 +12,7 @@ use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Tags\Tags;
 use UAMSWeb\Aether\Clinical\Locations\LocationListFilter;
 use UAMSWeb\Aether\Clinical\Support\Locations\LocationList;
+use UAMSWeb\Aether\Clinical\Support\Providers\ProviderListFilter;
 
 /**
  * What the filter column of the locations list shows (UAMS-Web/aether-clinical#457).
@@ -37,6 +38,12 @@ final class ClinicalLocationFacets extends Tags
         $get = $this->context->raw('get');
         /** @var array<string, mixed> $query */
         $query = \is_array($get) ? $get : [];
+        // `get` arrives HTML-encoded; the filters and the removal addresses need what was typed
+        \array_walk_recursive($query, static function (mixed &$value): void {
+            if (\is_string($value)) {
+                $value = ProviderListFilter::decode($value);
+            }
+        });
         $filter = LocationListFilter::from($query['q'] ?? null, $query['type'] ?? null, $query['region'] ?? null, $query['expertise'] ?? null);
 
         $typeCounts = [];

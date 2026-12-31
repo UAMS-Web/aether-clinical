@@ -303,3 +303,9 @@ it('gates per condition, not per Area of Expertise, on mixed searchable states',
     expect(expertiseSearchSlugs('lupus'))->toEqual([]);
     expect(expertiseSearchSlugs('arthritis'))->toEqual(['rheumatology']);
 });
+
+it('matches a title typed with an apostrophe, which arrives encoded', function (): void {
+    makeOntologyEntry('clinical_expertise', 'women-health', true, ['title' => "Women's Health"]);
+
+    expect(expertiseSearchSlugs(htmlspecialchars("women's", ENT_QUOTES)))->toEqual(['women-health']);
+});
