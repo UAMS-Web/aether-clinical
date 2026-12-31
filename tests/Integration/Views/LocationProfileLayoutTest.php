@@ -118,6 +118,22 @@ it('shows areas of expertise and clinical resources as cards under their heading
         ->toMatch('/<section [^>]*id="related-resources"[^>]*> <h2 [^>]*data-jump-link="Resources">Clinical Resources<\/h2>.*?<div class="card-list">.*?Heart Tips/');
 });
 
+it('takes nothing from the location for a card whose entry has no value of its own', function (): void {
+    $html = locationProfile([
+        'excerpt' => 'The excerpt of the location',
+        'intro' => 'The introduction of the location',
+        'expertise' => [['title' => 'Cardiology']],
+        'clinical_resources' => [['title' => 'Heart Tips']],
+    ]);
+
+    expect($html)->toContain('Cardiology')
+        ->toContain('Heart Tips')
+        ->not->toContain('href="/location/heart"')
+        ->not->toContain('The excerpt of the location')
+        // Once, as the page's own introduction
+        ->and(substr_count($html, 'The introduction of the location'))->toBe(1);
+});
+
 it('shows no related block, heading or card without related items', function (): void {
     expect(locationProfile(['expertise' => [], 'clinical_resources' => [], 'physician_locations' => []]))
         ->not->toContain('location-related')

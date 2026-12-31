@@ -36,9 +36,7 @@
 		{{ /if }}
 		<div class="card-list-container">
 			<div class="card-list card-list-doctors">
-				{{ providers }}
-					{{ partial:page_builder/components/fad_provider_card card_class="provider-card" profile_url="{{ people_lens_url lens='provider' }}" }}
-				{{ /providers }}
+				{{ include:clinical_resources/related_cards :cards="providers" card="page_builder/components/fad_provider_card" card_class="provider-card" }}
 			</div>
 		</div>
 		{{ if total_pages > 1 }}

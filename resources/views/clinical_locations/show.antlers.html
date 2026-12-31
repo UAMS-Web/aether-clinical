@@ -63,7 +63,8 @@
 		{{ partial:clinical_locations/child_locations }}
 
 		{{# Related Find-a-Doc entities. Providers, areas of expertise and clinical resources
-			are cards, as on the WordPress location page (UAMS-Web/aether-clinical#486); the
+			are cards, as on the WordPress location page (UAMS-Web/aether-clinical#486), rendered
+			by an isolated `include` so no card takes a value from the location; the
 			others are linked names through `clinical_resources/related_list`. Related
 			Conditions/Services are the D9 transitive sets (`implied_conditions` /
 			`implied_services`), inferred from the location's specialties, not the
@@ -90,9 +91,7 @@
 						<h2 id="location-expertise-title" data-jump-link="{{ fad_name:expertise fallback='Areas of Expertise' }}">{{ fad_name:expertise fallback='Areas of Expertise' setting='expertise_fpage_title_location' }}</h2>
 						{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='expertise_fpage_intro_location'}" :fad_image="uams_fad_settings:expertise_fpage_featured_image_location" }}
 						<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-							{{ $listed_areas }}
-								{{ partial:clinical_expertise/card card_heading_level="h3" }}
-							{{ /$listed_areas }}
+							{{ include:clinical_resources/related_cards :cards="$listed_areas" card="clinical_expertise/card" card_heading_level="h3" }}
 						</div>
 					</section>
 				{{ /if }}
@@ -103,9 +102,7 @@
 						<h2 id="location-resources-title" data-jump-link="{{ fad_name:clinical_resource fallback='Resources' }}">{{ fad_name:clinical_resource fallback='Clinical Resources' setting='clinical_resource_fpage_title_location' }}</h2>
 						{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='clinical_resource_fpage_intro_location'}" :fad_image="uams_fad_settings:clinical_resource_fpage_featured_image_location" }}
 						<div class="card-list">
-							{{ $listed_resources }}
-								{{ partial:clinical_resources/card card_align="left" card_heading_level="h3" }}
-							{{ /$listed_resources }}
+							{{ include:clinical_resources/related_cards :cards="$listed_resources" card="clinical_resources/card" card_heading_level="h3" card_align="left" }}
 						</div>
 					</section>
 				{{ /if }}
