@@ -384,7 +384,7 @@ tabs:
               localizable: false
               replicator_preview: false
               if:
-                location_types: 'contains_any mobile-unit, in-home-care'
+                location_types: 'contains_any mobile-unit, in-home-care, location_types::mobile-unit, location_types::in-home-care'
               validate:
                 - array
                 - 'max:20'

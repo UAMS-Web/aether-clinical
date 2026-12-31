@@ -77,7 +77,8 @@ it('gives each row a required name, a place ID and the date the ID was checked',
 });
 
 it('shows the field only for a mobile unit or an in-home service', function (): void {
-    expect(locationServiceAreasField()['if'])->toBe(['location_types' => 'contains_any mobile-unit, in-home-care']);
+    // The editor holds each term with its taxonomy prefix, and the stored value is the slug alone
+    expect(locationServiceAreasField()['if'])->toBe(['location_types' => 'contains_any mobile-unit, in-home-care, location_types::mobile-unit, location_types::in-home-care']);
 });
 
 it('refuses a twenty-first service area and accepts twenty', function (): void {

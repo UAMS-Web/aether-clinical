@@ -26,7 +26,7 @@
 #}}
 {{ $directions_point = map ? {directions_url :gps="map"} : '' }}
 {{ $has_directions = ($directions_point || resolved_street_address || resolved_city || resolved_state || resolved_postal_code) && ! hides_address }}
-{{ $has_parking = show_parking && (resolved_parking_facility_name || resolved_parking_instructions || resolved_directions_from_parking) }}
+{{ $has_parking = show_parking && (! hides_address || is_mobile_unit) && (resolved_parking_facility_name || resolved_parking_instructions || resolved_directions_from_parking) }}
 {{ $shared_number = shared_phone_number ? shared_phone : '' }}
 {{ $appointment_number = {location_opening:booking_closed} ? '' : phone_appointment_new }}
 {{ $call_number = $shared_number ? $shared_number : ( $appointment_number ? $appointment_number : phone ) }}

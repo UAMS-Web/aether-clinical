@@ -200,3 +200,12 @@ it('gives an eligible provider with no usable location the appointment action al
         ->and(renderProviderActionBar(false, $onlyStaff))->toBe('')
         ->and(renderProviderActionBar(false, []))->toBe('');
 });
+
+it('offers no parking for a virtual or in-home location, and keeps it for a mobile unit', function (bool $mobile, bool $offered): void {
+    $data = actionBarData(['resolved_parking_facility_name' => 'Garage B', 'hides_address' => true, 'is_mobile_unit' => $mobile]);
+
+    expect(str_contains(renderActionBar($data, ['show_parking' => 'true']), 'href="#parking-info"'))->toBe($offered);
+})->with([
+    'virtual or in-home' => [false, false],
+    'mobile unit' => [true, true],
+]);

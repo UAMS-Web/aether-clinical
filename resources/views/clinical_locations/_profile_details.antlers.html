@@ -147,7 +147,7 @@
 	The instructions and directions computeds return the stored value, which the Control Panel
 	saves as Bard (ProseMirror) content, so `bard_html` renders it; a value stored as a string
 	passes through unchanged (UAMS-Web/uams-statamic#1599). #}}
-{{ if resolved_parking_facility_name || resolved_parking_instructions || resolved_directions_from_parking }}
+{{ if (! hides_address || is_mobile_unit) && (resolved_parking_facility_name || resolved_parking_instructions || resolved_directions_from_parking) }}
 	<section class="location-parking" id="parking-info">
 		<h2 data-jump-link="Parking Information">Parking and Directions</h2>
 		{{ if resolved_parking_facility_name }}
