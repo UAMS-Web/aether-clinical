@@ -43,10 +43,7 @@ final class IndividualTaxonomyCodes
             return PrimaryTaxonomyStatus::Student;
         }
 
-        $query = $this->codeSet();
-        $query->where('code', $primary->code);
-
-        $entry = $query->first();
+        $entry = $this->entry($primary->code);
 
         if (! $entry instanceof Entry) {
             return PrimaryTaxonomyStatus::NotIndividual;
@@ -55,6 +52,19 @@ final class IndividualTaxonomyCodes
         return $entry->get('code_valid') === true
             ? PrimaryTaxonomyStatus::Individual
             : PrimaryTaxonomyStatus::Grouping;
+    }
+
+    /**
+     * The entry of the national code set that holds a code, or null when there is none.
+     */
+    public function entry(string $code): ?Entry
+    {
+        $query = $this->codeSet();
+        $query->where('code', $code);
+
+        $entry = $query->first();
+
+        return $entry instanceof Entry ? $entry : null;
     }
 
     /**
