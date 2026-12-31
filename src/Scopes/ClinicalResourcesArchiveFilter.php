@@ -112,12 +112,7 @@ class ClinicalResourcesArchiveFilter extends Scope
                 continue;
             }
 
-            $id = $found->get($key);
-            if (\is_string($id) || \is_int($id)) {
-                // A Stache entry id is a string, so the cast changes nothing a test can observe
-                // @pest-mutate-ignore: RemoveStringCast
-                $ids[] = (string) $id;
-            }
+            $ids[] = $found->get($key);
         }
 
         // Constrain to the matches, or to no entry when nothing matched.
