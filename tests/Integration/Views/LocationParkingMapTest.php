@@ -43,6 +43,22 @@ function parkingSection(array $context): string
 }
 
 /**
+ * The pins the map is given, each as its label, its point and whether it has a directions link.
+ *
+ * @return list<string>
+ */
+function parkingPins(string $section): array
+{
+    preg_match('~ data-markers="([^"]*)"~', $section, $found);
+    $pins = json_decode(html_entity_decode($found[1] ?? '[]', ENT_QUOTES), true);
+
+    return array_map(
+        fn (mixed $pin): string => is_array($pin) ? implode(' ', array_map(json_encode(...), [$pin['label'] ?? null, $pin['lat'] ?? null, $pin['lng'] ?? null, $pin['url'] ?? null])) : '',
+        is_array($pins) ? array_values($pins) : []
+    );
+}
+
+/**
  * The legend's lines.
  *
  * @return list<string>
@@ -63,9 +79,16 @@ it('prints the text, the button, the map and the legend as WordPress does', func
 
     expect($section)
         ->toContain('<div class="col-xs-12 col-md-6"><div class="module-body"><h2 data-jump-link="Parking Information">Parking Information</h2><p>Park here.</p><a class="btn btn-primary" '.$parking.'<h3>Directions From the Parking Area</h3><p>Walk in.</p></div></div><div class="col-xs-12 col-md-6 parking-map-container">')
+        ->toContain('id="map"')
+        ->toContain('embed-responsive embed-responsive-16by9')
         ->toContain('data-lat="34.5"')
+        ->toContain('data-zoom="16"')
         ->not->toContain('module-title')
-        ->and(parkingLegend($section))->toBe(["Clinic ({$clinic})", "Parking (<a {$parking})"]);
+        ->and(parkingLegend($section))->toBe(["Clinic ({$clinic})", "Parking (<a {$parking})"])
+        ->and(parkingPins($section))->toBe([
+            '"Clinic" 34.75 -92.5 "https:\/\/www.google.com\/maps\/dir\/Current+Location\/34.75,-92.5"',
+            '"Parking" 34.5 -92.25 "https:\/\/www.google.com\/maps\/dir\/Current+Location\/34.5,-92.25"',
+        ]);
 });
 
 it('shows a map alone under the directions heading', function (): void {
