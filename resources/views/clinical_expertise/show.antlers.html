@@ -37,6 +37,9 @@
 	{{ /partial:layout/entry-content }}
 {{ /partial:layout/article }}
 
+{{# The area's own call to action bars, before the nav as on Find-a-Doc (UAMS-Web/aether-clinical#544). #}}
+{{ partial:clinical_expertise/cta }}
+
 {{# The "On this page" nav (UAMS-Web/uams-statamic#1575) and the sections, after the
 	article as on Find-a-Doc, so they run the full width (UAMS-Web/aether-clinical#543): the
 	tag lists the sections below whose heading carries `data-jump-link`, once at least two
@@ -52,14 +55,7 @@
 	clinical resources) surfaced on the AoE overview (UAMS-Web/uams-statamic-archive#573). #}}
 {{ partial:clinical_expertise/related }}
 
-{{# Appointment CTA (UAMS-Web/uams-statamic-archive#1059, UAMS-Web/uams-statamic#1584): the entry's own
-	authored CTA bar(s), else the default "Make an Appointment" band, unless
-	`cta_inherit_disabled` is on. `{{ cta }}` is the entry's own augmented
-	field, so its nested Bard/action fields render correctly.
-
-	The INHERITED effective CTA (nearest ancestor's, unless opted out) ships as
-	the tested `aoe_effective_cta` computed; rendering it needs cross-entry
-	augmentation of the ancestor's replicator and is a follow-up (a computed's
-	raw value does not augment). #}}
+{{# The "Make an Appointment" band (UAMS-Web/uams-statamic#1584), unless
+	`cta_inherit_disabled` is on. #}}
 {{ partial:clinical_expertise/appointment }}
 {{ /jump_links }}

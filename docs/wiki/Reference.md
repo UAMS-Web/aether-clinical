@@ -328,6 +328,8 @@ These settings have no place yet: every `ref_main_*` and `ref_top_*` setting, th
 
 The sections after an area's own content run the full width of the page, in the markup of uamshealth.com, and come in the order uamshealth.com has them: podcast, areas within, resources, conditions, treatments and procedures, providers, locations, related areas. Related news comes last, before the appointment section. A section with nothing to list is left out, and the jump links follow the same order.
 
+An area's own call to action bars (its `cta` field) come right after its text, before the "On this page" links. The "Make an Appointment" band closes every area of expertise page, with or without bars; `cta_inherit_disabled` turns that band off and leaves the bars.
+
 ## Section order of a clinical resource page
 
 The related sections run the full width of the page, in the markup of uamshealth.com. More than four related resources are a list with each one's type and description; up to four are cards. The sections come in the order uamshealth.com has them: resources, conditions, treatments and procedures, providers, locations, areas of expertise. A section with nothing to list is left out, and the jump links follow the same order.
