@@ -64,9 +64,9 @@ function providerHeadings(string $shortName): array
 }
 
 it('names the provider in the profile headings', function (): void {
-    expect(providerHeadings('Dr. Kirk'))->toBe(['Locations Where Dr. Kirk Practices', 'Resources Related to Dr. Kirk']);
+    expect(providerHeadings('Dr. Kirk'))->toBe(['Resources Related to Dr. Kirk', 'Locations Where Dr. Kirk Practices']);
 });
 
 it('leaves no doubled or trailing space for a provider with no short name', function (): void {
-    expect(providerHeadings(''))->toBe(['Locations Where Practices', 'Resources Related to']);
+    expect(providerHeadings(''))->toBe(['Resources Related to', 'Locations Where Practices']);
 });
