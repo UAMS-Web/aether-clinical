@@ -116,7 +116,7 @@
 				<p class="card-address" itemprop="https://schema.org/address" itemscope itemtype="https://schema.org/PostalAddress">
 					{{ if resolved_street_address }}<span itemprop="https://schema.org/streetAddress">{{ resolved_street_address | sanitize }}</span><br>{{ /if }}
 					{{ if resolved_address_line_2 }}<span class="card-address-line-2">{{ resolved_address_line_2 | sanitize }}</span><br>{{ /if }}
-					{{ if resolved_city }}<span itemprop="https://schema.org/addressLocality">{{ resolved_city | sanitize }}</span>{{ /if }}
+					{{ if resolved_city }}<span itemprop="https://schema.org/addressLocality">{{ resolved_city | sanitize }}</span>{{ if $address_region }},{{ /if }}{{ /if }}
 					{{ if $address_region }}<span itemprop="https://schema.org/addressRegion">{{ $address_region | sanitize }}</span>{{ /if }}
 					{{ if resolved_postal_code }}<span itemprop="https://schema.org/postalCode">{{ resolved_postal_code | sanitize }}</span>{{ /if }}
 				</p>
