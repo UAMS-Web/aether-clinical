@@ -85,6 +85,7 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 | `ap_style_time` | modifier | Formats a time in AP style. |
 | `clinical_provider_eligible` | modifier | Filters a list of `people` entries to those eligible for a clinical profile, currently searchable, and not marked "Editors Only". |
 | `without_editors_only` | modifier | Filters a list of related entries to those not marked "Editors Only". |
+| `provider_name_links` | modifier | Turns eligible providers into the rows of a linked name list, named by display name with clinical credentials. The provider lists on area of expertise and location pages use it, so the sorting title of a `people` entry is not shown. A person with no display name is left out. |
 | `without_hidden_spotlights` | modifier | Filters a list of clinical resources to those that are not the Provider Spotlight of a provider without a public profile page. `without_hidden_spotlights:newest` also puts the list newest first. |
 | `hide_editors_only_spotlights` | query scope | Names in a collection tag's `query_scope` to leave those spotlights out of a resource listing. The add-on also appends it to `aether-search.always_scope`, so search results and suggestions leave them out. |
 | `clinical_titles_carried` | modifier | The distinct `clinical_specializations` entry ids a list of providers carries, in first-seen order. |
@@ -99,6 +100,10 @@ A Provider Spotlight is public only while its featured provider has a public pro
 | `/{entry}/{section}` | One relationship-derived section of an area of expertise: `providers`, `locations`, `specialties`, `related` or `resources`. |
 | `GET /api/v1/find-a-doc/providers` | The eligible providers. |
 | `GET /api/v1/find-a-doc/providers/{provider}` | One provider. `{provider}` is the `people` entry's ID, not its slug. |
+
+## Areas within an area of expertise
+
+An area of expertise with child areas lists every published one as a card under an "Areas Within" heading on its page, and on its Sub-specialties section page.
 
 ## Provider list
 
@@ -117,6 +122,14 @@ The provider list (`/providers`) shows its filters beside the results, ten provi
 Each checkbox shows how many providers it would list with the other filters as they are. An option that no listed provider has is left out of the lists. **Accepting new patients** lists only the providers whose **Is the person accepting new patients?** answer is Yes. Patient ratings are not shown.
 
 The list sends none of the site's provider directory analytics events, which come from a script that filtered the old list in the browser.
+
+### What one request loads
+
+A request to the provider list loads the people on its page and nobody else. The filters, their numbers and the order come from the Stache's indexes ([#498](https://github.com/UAMS-Web/aether-clinical/issues/498)).
+
+Statamic builds an index from every person the first time a query needs it, which takes minutes with thousands of people. When `statamic:stache:warm` or `statamic:stache:refresh` starts, the add-on names the indexes that the provider, location, area of expertise and clinical resource lists read, so the command builds them. **Run one of the two after each deployment and on a new server, before the first visitor.** After `statamic:stache:clear` alone, the first visitor to a list waits for the build.
+
+The names are in [`src/Support/ListIndexes.php`](https://github.com/UAMS-Web/aether-clinical/blob/main/src/Support/ListIndexes.php). A list that starts to read another index needs it added there, and a test fails until it is.
 
 ## Page builder blocks
 
@@ -199,9 +212,15 @@ All given filters must match. Each location type and region shows how many locat
 
 Each card shows the image, the name (linked), the parent location, an alert for a closure or a temporary change of hours, the address, the appointment number (or the general number where there is none), and the View location and Get Directions links.
 
+## Pictures in a resource article
+
+The **Article Content** field of an article resource accepts pictures: the page builder's image set, with alignment, crop, caption, media credit and alternative text. It offers no other set. A picture whose file is missing is left out of the page. The picture is printed by the page builder's image template, which uses the site's `picture_with_alt` tag. Audio and video resources, and location descriptions, take no pictures.
+
 ## Resources list
 
 The resources list shows its filters beside the results, as the locations list does, and lists 10 resources to a page. Its heading is read by screen readers and not shown, and the archive headline setting replaces the page's title there.
+
+The page builder blocks of the page the list is on show between the introduction and the list. They show on the first page only, and not once any of the query parameters below other than `sort` is set.
 
 | Query parameter | Narrows the list to resources |
 | --- | --- |
@@ -215,6 +234,12 @@ The resources list shows its filters beside the results, as the locations list d
 ## Related locations
 
 The `related_locations` field on a location, on the Related Items tab, holds other `clinical_locations` entries an editor chose, such as a nearby sister clinic. The profile lists them under "Related Locations" in title order, leaves out any marked "Editors Only", and shows no heading when none is left. The relation runs in one direction: choosing a location does not change that location's own entry. The picker leaves out the location being edited when the site registers an `exclude_self` query scope.
+
+## XML sitemap
+
+The add-on registers a sitemap inclusion rule with `uams-web/aether-seo` for `clinical_locations` and for `clinical_resources`. Both leave out an entry that is "Editors Only" or password-protected, or whose "Include in XML sitemap" switch is off. The `clinical_resources` rule also leaves out a Provider Spotlight whose featured provider has no public profile page.
+
+The rules do not list either collection by themselves: a site adds the two handles to its own sitemap list.
 
 ## Canonical URL of a syndicated resource
 
@@ -359,3 +384,12 @@ php artisan press-ganey:map-identifiers --list=25
 ```
 
 A read-only report of how the identifiers Press Ganey holds for providers and locations match `people` and `clinical_locations` entries: counts, then named lists of entries Press Ganey does not hold, identifiers shared by more than one entry, malformed NPIs, identifiers Press Ganey holds more than once, and Press Ganey identifiers no entry holds. A provider matches on the `npi` field. A location matches on its `press_ganey_id` list (a repeater of IDs, like the Epic DEP IDs) against the `id` of the Press Ganey record, a record matching when it equals any value in the list, because Press Ganey holds no NPI for a location and only some records carry a `code`; a location with no `press_ganey_id` is not reported as unmatched, and a Press Ganey record with no `id` is counted. The command still tallies the `codeType` values Press Ganey holds. `--list` sets how many names each list shows (`0` shows none, `-1` shows all). It writes nothing to either side and prints no credential, token or request address. Run it where the `press_ganey` credential is set and the full `people` set is imported.
+
+```bash
+php artisan nppes:fill-specializations
+php artisan nppes:fill-specializations --write
+```
+
+Compares each provider's Clinical Specialization with the primary taxonomy code on their National Provider Identifier record in NPPES, the public registry. A provider here is a person with a stored `npi` to whom the field applies: clinical role and direct patient care are on, and they are not a resident or a fellow. The NPI is sent to the registry and nothing else is. Without `--write` nothing changes. With it, only an empty field is filled, with the entry for the primary code; a field that holds a value is never changed. A person with unpublished changes is not filled, because publishing those changes would replace what was written; publish or discard them and run the command again. Each save is printed as it happens.
+
+The report lists each provider under one heading: would fill (or filled), has unpublished changes, differs, no answer (no record, no primary code, the student code, a code that only groups others, or a code with no entry), lookup or save failed, and already right. The exit status is a failure when any provider could not be looked up or saved, and the run goes on to the rest.

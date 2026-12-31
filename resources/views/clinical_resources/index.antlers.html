@@ -12,6 +12,16 @@
 {{ partial:layout/article :title="$archive_title" title_options="hidden" }}
 	{{ partial:layout/entry-content }}
 		{{ partial:clinical_resources/archive_header }}
+
+		{{# The landing entry's own blocks, such as category tiles (UAMS-Web/aether-clinical#353),
+			on the unfiltered first page only, so a reader who has filtered or turned the page
+			sees the results first. #}}
+		{{ if (get:q ?? '') === '' && !get:provider && !get:location && !get:expertise && !get:type && !get:condition && !get:treatment && (!get:page || get:page == '1') && !(current_url | contains:'/page/') }}
+			{{ page_builder scope="block" }}
+				{{ partial src="page_builder/{type}" }}
+			{{ /page_builder }}
+		{{ /if }}
+
 		{{ partial:clinical_resources/listing }}
 	{{ /partial:layout/entry-content }}
 {{ /partial:layout/article }}

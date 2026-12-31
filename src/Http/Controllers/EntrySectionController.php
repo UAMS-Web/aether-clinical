@@ -53,7 +53,11 @@ class EntrySectionController extends Controller
                 $payload = $this->payload($strategy, $entry, $section, $siteHandle);
 
                 if ($payload !== null) {
-                    return $this->renderSection($strategy->template(), $payload);
+                    // The section is its own page, so the head names this address and not the entry's
+                    return $this->renderSection($strategy->template(), [
+                        'permalink' => $request->url(),
+                        'robots_canonical_meta' => null,
+                    ] + $payload);
                 }
             }
         }

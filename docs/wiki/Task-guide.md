@@ -20,3 +20,11 @@ A location should show on the map at its building's main entrance, and does not.
 2. Choose the building in **Coterminous Building**, which lists `building` entries only. Use it only when the location takes up the whole building.
 3. Save. The profile map moves to the building's main entrance, or to the building's own map point when no entrance is flagged main; with neither, the location's own pin stays.
 
+## Make a tile that links to a filtered resources list
+
+The resources list should open with a tile that leads to one category, and has none.
+
+1. Open the list in the browser, choose the filter, and copy the address. Each filtered view has its own, such as one ending in `?type=video`.
+2. Edit the page the `clinical_resources` collection is on, and confirm it uses the `clinical_resources/index` template.
+3. Add a "Stacked Image and Text" block for a card with an image, or a "Link List" block for links without one, and give each item the copied address.
+4. Save. The tiles show above the list on its unfiltered first page.
