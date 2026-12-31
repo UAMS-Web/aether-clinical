@@ -19,12 +19,14 @@ class PictureWithAltStandIn extends Tags
     {
         $image = $this->params->get('image');
         $alt = $this->params->get('alt') ?: ($image instanceof Asset ? $image->get('alt') : '');
+        $crop = $this->params->get('aspect_ratio');
+        $path = $image instanceof Asset ? $image->path() : null;
 
         return sprintf(
             '<img src="%s" alt="%s" data-crop="%s">',
-            e($image instanceof Asset ? $image->path() : ''),
-            e(is_scalar($alt) ? (string) $alt : ''),
-            e(is_scalar($this->params->get('aspect_ratio')) ? (string) $this->params->get('aspect_ratio') : ''),
+            e(is_string($path) ? $path : ''),
+            e(is_string($alt) ? $alt : ''),
+            e(is_string($crop) ? $crop : ''),
         );
     }
 }

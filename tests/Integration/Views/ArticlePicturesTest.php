@@ -8,6 +8,8 @@ use Statamic\Facades\Antlers;
 use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Blueprint;
 use Statamic\Fields\Blueprint as BlueprintInstance;
+use Statamic\Fields\Field;
+use Statamic\Fieldtypes\Bard;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\JumpLinksStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\PictureWithAltStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
@@ -69,11 +71,20 @@ function articlePicture(string $image): array
 }
 
 /**
+ * The article field of the article blueprint.
+ */
+function articleField(): Field
+{
+    return mustBe(Field::class, articleBlueprint()->field('article'), 'the article field');
+}
+
+/**
  * The article body the resource page prints for a stored value.
  */
 function articleBody(mixed $stored): string
 {
-    $article = mustBe(Statamic\Fields\Field::class, articleBlueprint()->field('article'), 'the article field')->setValue($stored)->augment()->value();
+    $augmented = mustBe(Field::class, articleField()->setValue($stored), 'the article field')->augment();
+    $article = mustBe(Field::class, $augmented, 'the augmented field')->value();
     $html = (string) Antlers::parse('{{ partial:clinical_resources/show }}', ['blueprint' => 'article', 'article' => $article], true);
     preg_match('/<div class="clinical-resource-body">(.*?)<\/div>/s', $html, $body);
 
@@ -81,11 +92,11 @@ function articleBody(mixed $stored): string
 }
 
 it('offers the picture set and no other', function (): void {
-    $field = mustBe(Statamic\Fields\Field::class, articleBlueprint()->field('article'), 'the article field');
+    $field = articleField();
     $sets = collect((array) ($field->config()['sets'] ?? []))->flatMap(fn (mixed $group): array => (array) data_get($group, 'sets'));
 
     expect($sets->keys()->all())->toBe(['image'])
-        ->and(collect((array) data_get($field->fieldtype()->flattenedSetsConfig(), 'image.fields'))->all())->not->toBeEmpty();
+        ->and((array) data_get(mustBe(Bard::class, $field->fieldtype(), 'a Bard field')->flattenedSetsConfig(), 'image.fields'))->not->toBeEmpty();
 });
 
 it('prints the picture in its place, with its alignment, caption and alternative text', function (): void {
@@ -110,7 +121,7 @@ it('prints nothing for a picture whose file is missing', function (): void {
 
 it('leaves the location description fields without a set', function (): void {
     $blueprint = mustBe(BlueprintInstance::class, Blueprint::in('collections/clinical_locations')->get('location'), 'the location blueprint');
-    $about = mustBe(Statamic\Fields\Field::class, $blueprint->field('about'), 'the about field');
+    $about = mustBe(Field::class, $blueprint->field('about'), 'the about field');
 
     expect($about->type())->toBe('bard')
         ->and($about->config()['sets'] ?? null)->toBeNull();
