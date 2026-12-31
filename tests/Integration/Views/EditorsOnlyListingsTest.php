@@ -169,8 +169,8 @@ it('leaves a picked Editors Only page out of the Areas of Expertise block, whate
         'more_button_url' => '/all',
         'editors_only' => $hostIsEditorsOnly,
         'expertise' => [
-            ['title' => 'Open Page'],
-            ['title' => 'Staff Page', 'editors_only' => true],
+            ['id' => 'open', 'title' => 'Open Page'],
+            ['id' => 'staff', 'title' => 'Staff Page', 'editors_only' => true],
         ],
     ]);
 
