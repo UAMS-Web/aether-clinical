@@ -12,7 +12,7 @@ use Statamic\Sites\Site;
 use UAMSWeb\Aether\Clinical\Support\Spotlights\HiddenSpotlights;
 
 /**
- * Sends a reader who may not open an "Editors Only" provider's spotlight to the collection's
+ * Sends a reader who may not open a hidden provider spotlight to the collection's
  * landing page, else the site root, and keeps the page an editor opens out of the static cache.
  */
 final readonly class RedirectEditorsOnlySpotlight
