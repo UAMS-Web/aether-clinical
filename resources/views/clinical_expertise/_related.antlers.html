@@ -73,9 +73,9 @@
 
 		{{ if eligible_providers }}
 			{{ $provider_regions = '' }}
-			{{ eligible_providers }}
+			{{ eligible_providers scope="person" }}
 				{{# A person with no display name has no card. #}}
-				{{ if display_name_full_with_clinical_credentials.text }}{{ $provider_regions = $provider_regions + ' ' + ( regions | pluck('slug') | join(' ') ) }}{{ /if }}
+				{{ if person:display_name_full_with_clinical_credentials.text }}{{ $provider_regions = $provider_regions + ' ' + ( person:regions | pluck('slug') | join(' ') ) }}{{ /if }}
 			{{ /eligible_providers }}
 			<section class="aoe-related-section aoe-related-providers" id="related-providers" aria-labelledby="related-providers-title" x-data="fadFilter(['specialty', 'region'], 'provider', 'providers')" data-fad-namespace="provider" data-fad-shared-region>
 				<h2 class="aoe-related-title" id="related-providers-title" data-jump-link="{{ fad_name:provider fallback='Providers' }}">{{ fad_name:provider fallback='Related Clinical Providers' format='Related [name]' setting='provider_fpage_title_expertise' }}</h2>
@@ -87,8 +87,8 @@
 
 		{{ if $listed_locations }}
 			{{ $location_regions = '' }}
-			{{ $listed_locations }}
-				{{ $location_regions = $location_regions + ' ' + ( resolved_regions | join(' ') ) }}
+			{{ $listed_locations scope="place" }}
+				{{ $location_regions = $location_regions + ' ' + ( place:resolved_regions | join(' ') ) }}
 			{{ /$listed_locations }}
 			{{# `id="locations"` is the target of the default appointment band's "contacting a clinic directly" link (UAMS-Web/uams-statamic#1584). #}}
 			<section class="aoe-related-section aoe-related-locations" id="locations" aria-labelledby="related-locations-title" x-data="fadFilter(['region'], 'location', 'locations')" data-fad-namespace="location" data-fad-shared-region>

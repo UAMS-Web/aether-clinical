@@ -128,6 +128,19 @@ it('prints the location filter of Find-a-Doc, with no clinical titles', function
         ->and(substr_count($html, 'data-fad-card'))->toBe(2);
 });
 
+it('does not offer a region that only the area itself has', function (): void {
+    $provider = filteredProviders(1)[0];
+    unset($provider['regions']);
+    $html = areaFiltersHtml([
+        'regions' => [['slug' => 'central']],
+        'resolved_regions' => ['central'],
+        'clinical_providers' => [$provider],
+        'clinical_locations' => [['title' => 'East Clinic', 'url' => '/location/east']],
+    ]);
+
+    expect(substr_count($html, '<option value="central" disabled>'))->toBe(2);
+});
+
 it('has no filter on a clinical resource page', function (): void {
     $html = areaFiltersHtml([
         'clinical_providers' => filteredProviders(19),
