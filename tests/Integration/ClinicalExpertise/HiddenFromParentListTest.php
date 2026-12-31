@@ -60,9 +60,11 @@ function areaWithChildren(array $children): void
 function listedChildren(string $view): string
 {
     $source = (string) file_get_contents(servedResourcePath($view));
-    preg_match('/collection:clinical_expertise blueprint:is="clinical_expertise" :parent:is="[^"]+" (.*?) ?as="(\w+)"/', $source, $match);
-    $params = $match[1] ?? throw new RuntimeException('The template has no child query.');
-    $alias = $match[2] ?? throw new RuntimeException('The template has no child query.');
+    if (preg_match('/collection:clinical_expertise blueprint:is="clinical_expertise" :parent:is="[^"]+" (.*?) ?as="(\w+)"/', $source, $match) !== 1) {
+        throw new RuntimeException('The template has no child query.');
+    }
+
+    [, $params, $alias] = $match;
 
     return trim((string) Antlers::parse(
         '{{ collection:clinical_expertise blueprint:is="clinical_expertise" :parent:is="parent_id" '.$params.' sort="title:asc" as="'.$alias.'" }}'
