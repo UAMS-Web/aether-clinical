@@ -90,6 +90,10 @@ jobs:
       # Raises statamic/cms to the newest release the constraint allows, in the runner only, then runs stan and the tests (UAMS-Web/aether-clinical#312)
       compatibility-highest: true
       mutate-timeout-minutes: 210
+      # Runs the mutants concurrently; a serial pass of `ServiceProvider` takes 100 minutes or more
+      mutate-parallel: true
+      # A mutant that loops without end then fails on its own instead of filling the runner's memory
+      mutate-php-ini-values: memory_limit=3G
       changed-tests-paths: tests/Unit tests/Integration
       mutate-paths: >-
         src/Computeds/Ontology/ImpliedOntologyComputedValues.php
