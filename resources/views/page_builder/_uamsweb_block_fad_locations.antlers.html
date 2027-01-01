@@ -20,30 +20,41 @@
 {{# Render the Block #}}
 
 {{ if $block_valid }}
-	{{ partial:page_builder/uamsweb_block_fad
-		fad_block_class="location-list"
-		fad_block_title_plural="{fad_name:location fallback='Locations'}"
+	{{ $fad_namespace = {page_builder_block_auto_id} }}
+	{{# The stored choices, whether or not an entry they name can be shown (UAMS-Web/aether-clinical#548) #}}
+	{{ $picked = {fad_chosen:clinical_locations} }}
+	{{ $types = {fad_chosen:location_types} }}
+	{{ $regions = {fad_chosen:regions} }}
+	{{ $expertise = {fad_chosen:expertise} }}
+	{{ $conditions = {fad_chosen:special_interest_clinical_conditions} }}
+	{{ $services = {fad_chosen:special_interest_clinical_services} }}
+	{{ $chosen = $picked || $types || $regions || $expertise || $conditions || $services }}
+	{{# Only the cards with reader filtering off are paged, twelve a page. The reader filter can only
+	    narrow what is in the page, and the table has its own paging, so both list every location. #}}
+	{{ $per_page = (enable_filtering || layout == 'table') ? null : 12 }}
+
+	{{ collection:clinical_locations editors_only:isnt="true" sort="title:asc" :paginate="$per_page" as="locations"
+		query_scope="fad_block_choices"
+		fad_collection="clinical_locations"
+		:fad_ids="$picked"
+		:fad_types="$types"
+		:fad_regions="$regions"
+		:fad_expertise="$expertise"
+		:fad_conditions="$conditions"
+		:fad_services="$services"
 	}}
-		{{ if enable_filtering }}
-			{{# Reader filtering on (UAMS-Web/uams-statamic#140): the `fadFilter` root wraps the facet
-			    controls and the cards, and narrows the cards in the browser. It can only narrow what is in
-			    the page, so every location the block selects is listed, with no twelve-a-page paging. A
-			    block with filtering on always shows cards, as the Providers block does. The block's
-			    `module-<id>` namespace keeps two filtering blocks on one page apart. #}}
-			{{ $fad_namespace = {page_builder_block_auto_id} }}
-			{{ collection:clinical_locations editors_only:isnt="true" sort="title:asc" as="locations"
-				query_scope="fad_block_choices"
-				fad_collection="clinical_locations"
-				fad_ids="{{ clinical_locations | pluck:'id' | implode:',' }}"
-				fad_types="{{ location_types | pluck:'id' | implode:',' }}"
-				fad_regions="{{ regions | pluck:'id' | implode:',' }}"
-				fad_expertise="{{ expertise | pluck:'id' | implode:',' }}"
-				fad_conditions="{{ special_interest_clinical_conditions | pluck:'id' | implode:',' }}"
-				fad_services="{{ special_interest_clinical_services | pluck:'id' | implode:',' }}"
+		{{ if no_results && $chosen && !(paginate:total_items > 0) }}
+			{{# None of the choices can be shown: print no heading and no wrapper, as WordPress does #}}
+		{{ else }}
+			{{ partial:page_builder/uamsweb_block_fad
+				fad_block_class="location-list"
+				fad_block_title_plural="{fad_name:location fallback='Locations'}"
 			}}
-				{{ if no_results }}
-					{{ partial:clinical_locations/list_body }}
-				{{ else }}
+				{{ if enable_filtering && !no_results }}
+					{{# Reader filtering on (UAMS-Web/uams-statamic#140): the `fadFilter` root wraps the facet
+					    controls and the cards, and narrows the cards in the browser. A block with filtering on
+					    always shows cards, as the Providers block does. The block's `module-<id>` namespace
+					    keeps two filtering blocks on one page apart. #}}
 					<div x-data="fadFilter(['location_type', 'region'], 'location', 'locations')" data-fad-namespace="{{ $fad_namespace }}">
 						{{ partial:page_builder/components/block_fad_filter
 							fad_filter_collection="clinical_locations"
@@ -60,43 +71,18 @@
 						{{# Polite live region announcing the visible count on each change. #}}
 						<div class="sr-only" aria-live="polite" x-text="announcement"></div>
 					</div>
+				{{ elseif layout == 'table' && !enable_filtering }}
+					{{# Layout Table (UAMS-Web/aether-clinical#239): the same locations in the same order, as a
+					    table. The editor's `table_paginate` decides whether the rows are paged, and every row
+					    is in the HTML either way. #}}
+					{{ if no_results }}{{ else }}
+						{{ partial:page_builder/components/fad_location_table :fad_table_items="locations" :fad_table_caption="block_heading" :fad_table_columns="table_columns"
+							:fad_table_paginate="table_paginate" :fad_table_per_page="table_per_page" :fad_table_namespace="$fad_namespace" }}
+					{{ /if }}
+				{{ else }}
+					{{ partial:clinical_locations/list_body fad_facet="true" }}
 				{{ /if }}
-			{{ /collection:clinical_locations }}
-		{{ elseif layout == 'table' }}
-			{{# Layout Table (UAMS-Web/aether-clinical#239): the same locations, published and not Editors Only,
-			    in the same order, as a table, narrowed by the same choices (UAMS-Web/aether-clinical#276). The cards' own
-			    twelve-a-page paging is not applied: the editor's `table_paginate` decides whether the
-			    rows are paged, and every row is in the HTML either way. #}}
-			{{ $fad_namespace = {page_builder_block_auto_id} }}
-			{{ collection:clinical_locations editors_only:isnt="true" sort="title:asc" as="locations"
-				query_scope="fad_block_choices"
-				fad_collection="clinical_locations"
-				fad_ids="{{ clinical_locations | pluck:'id' | implode:',' }}"
-				fad_types="{{ location_types | pluck:'id' | implode:',' }}"
-				fad_regions="{{ regions | pluck:'id' | implode:',' }}"
-				fad_expertise="{{ expertise | pluck:'id' | implode:',' }}"
-				fad_conditions="{{ special_interest_clinical_conditions | pluck:'id' | implode:',' }}"
-				fad_services="{{ special_interest_clinical_services | pluck:'id' | implode:',' }}"
-			}}
-				{{ if no_results }}{{ else }}
-					{{ partial:page_builder/components/fad_location_table :fad_table_items="locations" :fad_table_caption="block_heading" :fad_table_columns="table_columns"
-						:fad_table_paginate="table_paginate" :fad_table_per_page="table_per_page" :fad_table_namespace="$fad_namespace" }}
-				{{ /if }}
-			{{ /collection:clinical_locations }}
-		{{ else }}
-			{{# The card directory with reader filtering off: no filter controls, twelve cards a page. #}}
-			{{ collection:clinical_locations editors_only:isnt="true" sort="title:asc" paginate="12" as="locations"
-				query_scope="fad_block_choices"
-				fad_collection="clinical_locations"
-				fad_ids="{{ clinical_locations | pluck:'id' | implode:',' }}"
-				fad_types="{{ location_types | pluck:'id' | implode:',' }}"
-				fad_regions="{{ regions | pluck:'id' | implode:',' }}"
-				fad_expertise="{{ expertise | pluck:'id' | implode:',' }}"
-				fad_conditions="{{ special_interest_clinical_conditions | pluck:'id' | implode:',' }}"
-				fad_services="{{ special_interest_clinical_services | pluck:'id' | implode:',' }}"
-			}}
-				{{ partial:clinical_locations/list_body fad_facet="true" }}
-			{{ /collection:clinical_locations }}
+			{{ /partial:page_builder/uamsweb_block_fad }}
 		{{ /if }}
-	{{ /partial:page_builder/uamsweb_block_fad }}
+	{{ /collection:clinical_locations }}
 {{ /if }}
