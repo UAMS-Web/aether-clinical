@@ -27,6 +27,7 @@ it('publishes its config file under the tag the README names', function (): void
 });
 
 it('publishes each front-end script under the add-on tag', function (string $tag): void {
+    /** @var class-string<ListUpdates|LocationsDistance> $tag */
     // Read the paths published under the add-on's tag
     $paths = ServiceProvider::pathsToPublish(ServiceProvider::class, 'aether-clinical');
 
