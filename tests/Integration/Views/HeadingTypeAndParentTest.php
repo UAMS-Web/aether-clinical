@@ -49,7 +49,8 @@ function handedToArticle(string $view, array $page): string
 {
     $source = (string) file_get_contents(servedResourcePath("views/{$view}.antlers.html"));
 
-    return trim((string) Antlers::parse($source, $page, true));
+    // The sections follow the article, so only the first line is the article's
+    return explode("\n", trim((string) Antlers::parse($source, $page, true)))[0];
 }
 
 it('names an area and its parent', function (): void {

@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\File;
 use Illuminate\View\FileViewFinder;
 use Statamic\Facades\Antlers;
+use Statamic\Facades\Taxonomy;
+use Statamic\Taxonomies\Taxonomy as TaxonomyInstance;
 
 /**
  * The section title, introduction and image settings of the `uams_fad_settings` global
@@ -23,6 +25,8 @@ beforeEach(function (): void {
     $finder = mustBe(FileViewFinder::class, app('view')->getFinder(), 'the view finder');
     $finder->prependLocation(dirname(__DIR__, 2).'/Fixtures/HostPartialsRendered');
     $finder->prependLocation($this->views);
+    // The region filter of an area of expertise page lists the regions
+    mustBe(TaxonomyInstance::class, Taxonomy::make('regions'), 'the taxonomy')->save();
 });
 
 afterEach(function (): void {
@@ -67,7 +71,7 @@ it('prints the title, introduction and image of a section', function (string $pa
         "{$kind}_fpage_featured_image_{$page}" => ['url' => '/assets/s.jpg'],
     ], $context);
 
-    expect($html)->toContain('Ours &lt;b&gt;</h2>')
+    expect($html)->toMatch('~Ours &lt;b&gt;(</span>)?</h2>~')
         ->toContain('Read &lt;this&gt;</p>')
         ->toContain('src="/assets/s.jpg"');
 })->with('sections');
@@ -79,7 +83,8 @@ it('keeps the built-in heading when the title is empty', function (string $parti
 
     expect($html)->toContain('</h2>')
         ->not->toContain('fad-section-lede')
-        ->not->toContain('[');
+        // No placeholder such as `[Area of Expertise Title]` or `[the Location Title]` is left
+        ->not->toMatch('/\[(the )?[A-Z]/');
 })->with('sections');
 
 /**

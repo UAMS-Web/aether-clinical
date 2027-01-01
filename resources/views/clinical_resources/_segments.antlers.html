@@ -7,6 +7,10 @@
 	                   carries a set `type` is dispatched on that instead, because an
 	                   audio episode's `segments` may also hold its video rendition
 	                   (UAMS-Web/uams-statamic-archive#1807, #187); `media_type` decides only for a row with no set type.
+
+	      A transcript is open, under Find-a-Doc's heading (UAMS-Web/aether-clinical#542). Where
+	      there are several segments, the heading sits below each segment's title and names it to a
+	      screen reader.
 #}}
 
 {{# A segment with no title of its own is named after the resource (UAMS-Web/aether-clinical#493). #}}
@@ -64,10 +68,12 @@
 						}}
 					{{ /if }}
 					{{ if transcript }}
-						<details class="entry-segment-transcript">
-							<summary class="entry-segment-transcript-trigger" aria-label="View Transcript for {{ $segment_name | sanitize }}">View Transcript</summary>
-							<div class="entry-segment-transcript-content">{{ transcript }}</div>
-						</details>
+						{{ if $segment_count == 1 }}
+							<h2>Transcript</h2>
+						{{ else }}
+							<h4>Transcript<span class="sr-only"> of {{ $segment_name | strip_tags | sanitize }}</span></h4>
+						{{ /if }}
+						{{ transcript }}
 					{{ /if }}
 				</article>
 			{{ /segments }}

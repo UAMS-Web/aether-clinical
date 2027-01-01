@@ -115,7 +115,7 @@ it("shows each provider's own clinical title, and none for a provider without on
     expect(providerCardTitles(['ann', 'bo']))->toBe(['Cardiologist', '']);
 });
 
-it('shows the clinical title on the cards behind "Load all providers"', function (): void {
+it('shows the clinical title on every card of a long list', function (): void {
     $slugs = array_map(static fn (int $number): string => 'p'.$number, range(1, 19));
     foreach ($slugs as $slug) {
         providerCardPerson($slug, ['clinical_specializations' => ['heart']]);

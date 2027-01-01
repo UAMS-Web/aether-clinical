@@ -1,0 +1,10 @@
+{{#
+	@name Area of Expertise main page filter status
+	@desc Find-a-Doc's words when no card matches the filter above, and the number of matches for
+	      screen readers (UAMS-Web/aether-clinical#538). The inline `display: none` keeps the words
+	      hidden until the site's `fadFilter` script takes over. Inside the `card-list`, where the
+	      styles expect it.
+	@param filter_kind  `provider` or `location`.
+#}}
+<span class="no-results" x-show="visibleCount === 0" style="display: none;">Sorry, there are no {{ filter_kind }}s matching your filter criteria. Please adjust your filter options or reset the filters.</span>
+<div class="sr-only" aria-live="polite" x-text="announcement"></div>

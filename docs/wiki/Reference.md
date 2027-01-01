@@ -110,7 +110,7 @@ A Provider Spotlight is public only while its featured provider has a public pro
 
 An area of expertise with child areas lists every published one as a card under an "Areas Within" heading on its page, and on its Sub-specialties section page.
 
-Its related providers and locations are cards, in order of the entry's title, which for a provider is the last name first. More than 18 providers show as the first 12 with a **Load all providers** button for the rest, as on a clinical resource page. A provider with no display name has no card on either page. Related conditions and treatments are lists of links in title order.
+Its related providers and locations are cards, in order of the entry's title, which for a provider is the last name first. Every provider is on the page; with the site's script, a list longer than one row shows its first row and a **Load All** button, as on a clinical resource page. A provider with no display name has no card on either page. Related conditions and treatments are a centered row of names in title order, on both pages, each a button when the entry has a page of its own. An area of expertise page has a note under each heading, and a clinical resource page has one only when Find-a-Doc Settings gives it.
 
 ## Provider list
 
@@ -237,6 +237,14 @@ A request loads the locations on its page and the parents those cards name. The 
 
 The **Article Content** field of an article resource accepts pictures: the page builder's image set, with alignment, crop, caption, media credit and alternative text. It offers no other set. A picture whose file is missing is left out of the page. The picture is printed by the page builder's image template, which uses the site's `picture_with_alt` tag. Audio and video resources, and location descriptions, take no pictures.
 
+## Body of a clinical resource page
+
+The page prints its body as the WordPress page does:
+
+- An infographic shows its description, the picture, then its transcript.
+- A transcript is open, under a "Transcript" heading. With several video or audio segments, each transcript follows its own segment.
+- A document resource lists its files under "Attachments", with an icon for each file's type. A file without a title shows its file name, and a file opens in a new tab.
+
 ## Resources list
 
 The resources list shows its filters beside the results, as the locations list does, and lists 10 resources to a page. Its heading is read by screen readers and not shown, and the archive headline setting replaces the page's title there.
@@ -317,7 +325,7 @@ A `<kind>_fpage_*` setting of the `uams_fad_settings` global replaces the built-
 
 The "more resources" text, link text and link description come from `clinical_resource_fpage_more_text_*`, `more_link_text_*` and `more_link_descr_*` on the provider profile and the area of expertise page. An area of expertise's own introduction and image win over the settings on its subpages.
 
-On the location page, the related locations, conditions and treatments lists are printed by the site's `related_list` partial, which is handed `fad_intro` (already escaped) and `fad_image`; a site copy that does not print them shows no introduction or image there. The same holds for the condition and treatment lists of an area of expertise.
+On the location page, the related locations list is printed by the site's `related_list` partial, which is handed `fad_intro` (already escaped) and `fad_image`; a site copy that does not print them shows no introduction or image there. On the area of expertise and clinical resource pages every section prints its own.
 
 A title or introduction may use `[Provider Short Name]`, `[Provider Short Name's]` (provider profile), `[Area of Expertise Title]`, `[the Location Title]` (the title of an area of expertise or location page, respectively) and `[Providers]` (the providers name). A value with a placeholder the page cannot fill is not shown.
 
@@ -325,7 +333,17 @@ These settings have no place yet: every `ref_main_*` and `ref_top_*` setting, th
 
 ## Section order of an area of expertise page
 
-The sections after an area's own content come in the order uamshealth.com has them: podcast, areas within, resources, conditions, treatments and procedures, providers, locations, related areas. Related news comes last, before the appointment section. A section with nothing to list is left out, and the jump links follow the same order.
+The sections after an area's own content run the full width of the page, in the markup of uamshealth.com, and come in the order uamshealth.com has them: podcast, areas within, resources, conditions, treatments and procedures, providers, locations, related areas. Related news comes last, before the appointment section. A section with nothing to list is left out, and the jump links follow the same order.
+
+An area's own call to action bars (its `cta` field) come right after its text, before the "On this page" links. The "Make an Appointment" band closes every area of expertise page, with or without bars; `cta_inherit_disabled` turns that band off and leaves the bars.
+
+## Section order of a clinical resource page
+
+The related sections run the full width of the page, in the markup of uamshealth.com. More than four related resources are a list with each one's type and description; up to four are cards. The sections come in the order uamshealth.com has them: resources, conditions, treatments and procedures, providers, locations, areas of expertise. A section with nothing to list is left out, and the jump links follow the same order.
+
+## Filters on an area of expertise page
+
+The providers of an area of expertise page can be narrowed by clinical title and region, and its locations by region, in the browser and without reloading the page. The clinical titles are those of the listed providers, by their **occupation title**. Every region is offered, and one that no listed entry has cannot be chosen. Without JavaScript the full lists stay visible. The pages that list all providers or locations of an area have more filters.
 
 ## Page headings
 

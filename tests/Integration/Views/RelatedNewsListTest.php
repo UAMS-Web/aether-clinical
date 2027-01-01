@@ -7,14 +7,12 @@ use Statamic\Facades\Stache;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
 
 /**
- * The "Related News" list on an area of expertise page (UAMS-Web/uams-statamic#57), over a stand-in
- * for the host's `related_list` partial that prints the heading and link text it is given.
+ * The "Related News" list on an area of expertise page (UAMS-Web/uams-statamic#57).
  *
  * @command  vendor/bin/pest tests/Integration/Views/RelatedNewsListTest.php
  */
 beforeEach(function (): void {
     Stache::clear();
-    app('view')->addLocation(dirname(__DIR__, 2).'/Fixtures/HostPartialsLabeled');
     app('statamic.modifiers')->put('sanitize', SanitizeStandIn::class);
 });
 
@@ -34,7 +32,8 @@ it('lists the news in the order given, with its heading and jump link, when noth
         ['title' => 'First Story', 'url' => '/first'],
     ]]);
 
-    expect($html)->toContain('[Related News|News|<a href="/second">Second Story</a><a href="/first">First Story</a>]');
+    expect($html)->toContain('data-jump-link="News"><span class="title">Related News</span></h2>')
+        ->toMatch('~<a href="/second">Second Story</a>.*<a href="/first">First Story</a>~s');
 });
 
 it('renders nothing when there is no news and nothing else is related', function (array $context): void {

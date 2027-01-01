@@ -1,0 +1,53 @@
+{{#
+	@name Area of Expertise main page filter
+	@desc The filter above the provider or location cards of an area of expertise page, with the
+	      elements, classes, ids and words of Find-a-Doc's `uamswp_provider_ajax_filter_shortcode()`
+	      and `uamswp_location_ajax_filter_shortcode()` (UAMS-Web/aether-clinical#538).
+
+	      The site's `fadFilter` script runs it: the section around it is the `x-data` root, and each
+	      list names the `data-<facet>` value of the cards it reads. Without script the lists do
+	      nothing and every card stays visible.
+
+	      Every region is printed, and one that no card carries is disabled. The clinical titles are
+	      those of the providers in the section, by the name of the occupation as in Find-a-Doc.
+	@param filter_kind     `provider` or `location`; the start of the ids.
+	@param filter_plural   The plural name in the hidden heading.
+	@param filter_titles   The clinical specialization ids to offer. Leave out for no title list.
+	@param filter_regions  The region slugs the cards carry, with spaces between them.
+#}}
+<div class="ajax-filter" id="{{ filter_kind }}-ajax-filter">
+	<h3 class="sr-only">Filter the {{ filter_plural }}</h3>
+	<form action="" method="get" @submit.prevent>
+		<div class="form-row align-items-center justify-content-center">
+			{{ if filter_kind == 'provider' }}
+				<div class="col-12 mb-4 col-sm-auto mb-sm-0">
+					<label class="sr-only" for="provider_title">Clinical Title</label>
+					<select name="provider_title" id="provider_title" class="form-control" data-fad-facet="specialty" x-model="filters.specialty">
+						<option value="">Any Clinical Title</option>
+						{{ if filter_titles }}
+							{{ collection:clinical_specializations site="default" sort="title_occupation:asc|title:asc" :id:in="filter_titles" scope="specialization" }}
+								<option value="{{ specialization:slug }}">{{ specialization:title_occupation ? (specialization:title_occupation | sanitize) : (specialization:title | sanitize) }}</option>
+							{{ /collection:clinical_specializations }}
+						{{ /if }}
+					</select>
+				</div>
+			{{ /if }}
+			<div class="col-12 mb-4 col-sm-auto mb-sm-0">
+				<label class="sr-only" for="{{ filter_kind }}_region">Region</label>
+				<select name="{{ filter_kind }}_region" id="{{ filter_kind }}_region" class="form-control" data-fad-facet="region" x-model="filters.region">
+					<option value="">Any Region</option>
+					{{ $carried_regions = filter_regions | explode(' ') }}
+					{{ taxonomy:regions sort="title:asc" scope="region" }}
+						<option value="{{ region:slug }}"{{ unless $carried_regions | in_array(region:slug) }} disabled{{ /unless }}>{{ region:title | sanitize }}</option>
+					{{ /taxonomy:regions }}
+				</select>
+			</div>
+			<div class="col-auto">
+				<input type="button" id="{{ filter_kind }}_clear" name="{{ filter_kind }}_clear" value="Reset" class="btn btn-outline-primary" @click="reset()">
+			</div>
+		</div>
+	</form>
+	{{# Shown by the site's script when it opens the page with a remembered region (UAMS-Web/uams-statamic#2830). #}}
+	<p class="ajax-filter-message" id="{{ filter_kind }}-ajax-filter-message" data-fad-remembered-message hidden>The results below are filtered by region based on your previous selections. Use the "Reset" button above to view UAMS&nbsp;Health {{ filter_kind }}s in all areas of&nbsp;the&nbsp;state.</p>
+</div>
+<hr>

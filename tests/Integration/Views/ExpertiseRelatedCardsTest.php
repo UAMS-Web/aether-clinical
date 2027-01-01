@@ -7,6 +7,7 @@ use Statamic\Facades\Antlers;
 use Statamic\Facades\Stache;
 use Statamic\Facades\Taxonomy;
 use Statamic\Taxonomies\Taxonomy as TaxonomyInstance;
+use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\JumpLinksStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\PassThroughStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeUrlStandIn;
@@ -77,27 +78,21 @@ it('shows providers as cards, by their sorting name, under a heading the jump li
     $html = areaRelatedHtml(['clinical_providers' => areaProviders(3)]);
 
     expect(providerCardNames($html))->toBe(['Provider 01, M.D.', 'Provider 02, M.D.', 'Provider 03, M.D.'])
-        ->and(substr_count($html, '<div class="card provider-card">'))->toBe(3)
-        ->and($html)->toContain('id="related-providers-title" data-jump-link="Providers">Related Clinical Providers</h2>')
+        ->and(substr_count($html, '<div class="card provider-card"'))->toBe(3)
+        ->and($html)->toContain('id="related-providers-title" data-jump-link="Providers"><span class="title">Providers</span></h2>')
         ->not->toContain('Sorting name')
         ->not->toContain('<details');
 });
 
-it('shows 18 providers in full, and puts all but 12 of a longer list behind a control', function (string $view, string $class): void {
-    $short = areaRelatedHtml(['clinical_providers' => areaProviders(18)], $view);
-    $long = areaRelatedHtml(['clinical_providers' => areaProviders(19)], $view);
-    [$shown, $rest] = explode('<details class="'.$class.'">', $long) + [1 => ''];
+it('prints every provider once in one list, then the button the site shows for a long list', function (string $view, int $count): void {
+    $html = (string) preg_replace('/>\s+</', '><', areaRelatedHtml(['clinical_providers' => areaProviders($count)], $view));
 
-    expect($short)->not->toContain('<details')
-        ->and(providerCardNames($short))->toHaveCount(18)
-        ->and(providerCardNames($shown))->toHaveCount(12)
-        ->and($rest)->toContain('<summary class="btn btn-primary">Load all providers</summary>')
-        ->and(providerCardNames($rest))->toHaveCount(7)
-        ->and(array_unique(providerCardNames($long)))->toHaveCount(19);
-})->with([
-    'area of expertise' => ['clinical_expertise/related', 'aoe-related-more'],
-    'clinical resource' => ['clinical_resources/related', 'clinical-resource-related-more'],
-]);
+    expect(providerCardNames($html))->toHaveCount($count)
+        ->and(array_unique(providerCardNames($html)))->toHaveCount($count)
+        ->and(substr_count($html, 'card-list-doctors'))->toBe(1)
+        ->and($html)->toContain('</div></div><div class="ajax-filter-load-more"><button class="btn btn-lg btn-primary" aria-label="Load all providers">Load All</button></div></div></div></div></section>')
+        ->not->toContain('<details');
+})->with(['clinical_expertise/related', 'clinical_resources/related'])->with([1, 19]);
 
 it('has no card for a provider with no display name', function (): void {
     $nameless = ['title' => 'McCoy, Leonard', 'slug' => 'mccoy', 'url' => '/people/mccoy', 'clinical_locations' => []];
@@ -115,7 +110,7 @@ it('shows locations as cards, by title, where the appointment band links to', fu
 
     expect(substr_count($html, 'class="card h-100 location-card"'))->toBe(2)
         ->and((int) strpos($html, 'East Clinic'))->toBeLessThan((int) strpos($html, 'West Clinic'))
-        ->and($html)->toMatch('/<section [^>]*id="locations"[^>]*>\s*<h2 [^>]*data-jump-link="Locations">Related Clinical Locations<\/h2>/')
+        ->and($html)->toMatch('/<section class="uams-module location-list bg-auto" id="locations"[^>]*>(\s*<div class="[^"]+">){3}\s*<h2 class="module-title" id="related-locations-title" data-jump-link="Locations"><span class="title">Locations<\/span><\/h2>/')
         ->toContain('<h3 class="card-title h5"><a href="/location/east"');
 });
 
@@ -126,7 +121,9 @@ it('lists conditions and treatments by title', function (string $field): void {
         ['title' => 'Bruit', 'url' => '/bruit'],
     ]]);
 
-    expect(strip_tags(str_replace('</a>', '|', $html)))->toContain('Angina|Bruit|stroke|');
+    preg_match_all('/<li>(.*?)<\/li>/s', $html, $names);
+
+    expect(array_map(strip_tags(...), $names[1]))->toBe(['Angina', 'Bruit', 'stroke']);
 })->with(['clinical_conditions', 'clinical_services']);
 
 it('does not fill a card with the values of the area page', function (): void {
@@ -184,3 +181,101 @@ it('puts the sections in the order of the WordPress page, with news last', funct
         'Vein Facts', 'Angina', 'Dialysis', 'Provider 01, M.D.', 'East Clinic', 'Vein Care', 'A new clinic',
     ]);
 });
+
+it('puts the sections of a clinical resource page in the order of the WordPress page', function (int $resources): void {
+    $entry = static fn (string $title): array => [['title' => $title, 'url' => '/'.$title]];
+    $html = areaRelatedHtml([
+        'clinical_providers' => areaProviders(1),
+        'clinical_locations' => $entry('East Clinic'),
+        'clinical_expertise' => $entry('Vein Care'),
+        'clinical_conditions' => $entry('Angina'),
+        'clinical_services' => $entry('Dialysis'),
+        'clinical_resources' => array_fill(0, $resources, $entry('Vein Facts')[0]),
+    ], 'clinical_resources/related');
+
+    preg_match_all('/Vein Facts(?=<)|Angina(?=<)|Dialysis(?=<)|Provider 01, M\.D\.(?=<)|East Clinic(?=<)|Vein Care(?=<)/', $html, $names);
+
+    expect(array_values(array_unique($names[0])))->toBe([
+        'Vein Facts', 'Angina', 'Dialysis', 'Provider 01, M.D.', 'East Clinic', 'Vein Care',
+    ]);
+})->with(['resource cards' => 1, 'a list of resources' => 5]);
+
+it('lists conditions and treatments in the markup of the WordPress loops', function (string $view, string $conditionsNote, string $treatmentsNote): void {
+    $html = areaRelatedHtml([
+        'clinical_conditions' => [['title' => 'Vertigo <b>'], ['title' => 'Asthma', 'url' => '/condition/asthma'], ['title' => 'Drafted', 'editors_only' => true]],
+        'clinical_services' => [['title' => 'Dialysis']],
+        // The page's own values, which no name may take
+        'url' => '/the-page',
+    ], $view);
+    $section = static fn (string $id, string $heading, string $jump, string $note, string $names): string => '<section class="uams-module conditions-treatments bg-auto" id="'.$id.'"><div class="container-fluid"><div class="row"><div class="col-xs-12">'
+        .'<h2 class="module-title" data-jump-link="'.$jump.'"><span class="title">'.$heading.'</span></h2>'.$note
+        .'<div class="list-container list-container-rows"><ul class="list">'.$names.'</ul></div></div></div></div></section>';
+
+    expect((string) preg_replace(['/\s+/', '/> </'], [' ', '><'], $html))
+        ->toContain($section('conditions', 'Related Conditions', 'Conditions', $conditionsNote, '<li><a href="/condition/asthma" aria-label="Go to Condition page for Asthma" class="btn btn-outline-primary">Asthma</a></li><li>Vertigo &lt;b&gt;</li>'))
+        ->toContain($section('treatments', 'Related Medical Treatments and Procedures', 'Treatments &amp; Procedures', $treatmentsNote, '<li>Dialysis</li>'))
+        ->not->toContain('Drafted');
+})->with([
+    'area of expertise' => [
+        'clinical_expertise/related',
+        '<p class="note">UAMS Health providers care for a broad range of conditions, some of which may not be listed below.</p>',
+        '<p class="note">UAMS Health providers perform and prescribe a broad range of treatments and procedures, some of which may not be listed below.</p>',
+    ],
+    'clinical resource' => ['clinical_resources/related', '', ''],
+]);
+
+it('has no section for conditions and treatments that only editors may see', function (string $view): void {
+    $hidden = [['title' => 'Drafted', 'editors_only' => true]];
+
+    expect(trim(areaRelatedHtml(['clinical_conditions' => $hidden, 'clinical_services' => $hidden], $view)))->toBe('');
+})->with(['clinical_expertise/related', 'clinical_resources/related']);
+
+it('prints each section as the full-width section of the WordPress page', function (string $view, string $field, string $section, string $columns): void {
+    $html = (string) preg_replace('/>\s+</', '><', areaRelatedHtml([$field => [['title' => 'Vein Care', 'url' => '/vein', ...areaProviders(1)[0]]]], $view));
+
+    expect(trim($html))->toStartWith('<section class="uams-module '.$section)
+        ->toContain('><div class="container-fluid"><div class="row">'.$columns.'<h2 class="module-title" ')
+        ->and(substr_count($html, '<section'))->toBe(1);
+})->with([
+    'area, resources' => ['clinical_expertise/related', 'clinical_resources', 'stacked-image-text bg-auto" id="related-resources"', '<div class="col-12">'],
+    'area, providers' => ['clinical_expertise/related', 'clinical_providers', 'bg-auto" id="providers"', '<div class="col-12">'],
+    'area, locations' => ['clinical_expertise/related', 'clinical_locations', 'location-list bg-auto" id="locations"', '<div class="col-12">'],
+    'area, related areas' => ['clinical_expertise/related', 'clinical_expertise_related', 'link-list link-list-layout-split bg-auto" id="related-expertise"', '<div class="col-12 col-md-6 heading"><div class="text-container">'],
+    'area, news' => ['clinical_expertise/related', 'related_news', 'link-list link-list-layout-split bg-auto" id="related-news"', '<div class="col-12 col-md-6 heading"><div class="text-container">'],
+    'resource, resources' => ['clinical_resources/related', 'clinical_resources', 'stacked-image-text bg-auto" id="related-resources"', '<div class="col-12">'],
+    'resource, providers' => ['clinical_resources/related', 'clinical_providers', 'bg-auto" id="providers"', '<div class="col-12">'],
+    'resource, locations' => ['clinical_resources/related', 'clinical_locations', 'location-list bg-auto" id="locations"', '<div class="col-12">'],
+    'resource, areas' => ['clinical_resources/related', 'clinical_expertise', 'expertise-list bg-auto" id="expertise"', '<div class="col-12">'],
+]);
+
+it('lists more than four related resources beside the heading, each with its type and description', function (): void {
+    $words = implode(' ', array_map(static fn (int $number): string => 'number'.$number, range(1, 30)));
+    $resource = static fn (string $title, array $values): array => ['title' => $title, 'url' => '/'.$title, 'blueprint' => 'article', ...$values];
+    $html = areaRelatedHtml(['intro' => 'The page intro', 'clinical_resources' => [
+        $resource('one', ['title_short' => 'One & only', 'intro' => '<p>Short &amp; plain.</p>']),
+        $resource('two', ['blueprint' => 'provider_spotlight', 'intro' => "<p>{$words}</p>"]),
+        $resource('three', []), $resource('four', []), $resource('five', []),
+    ]], 'clinical_resources/related');
+    $html = (string) preg_replace('/>\s+</', '><', $html);
+
+    expect($html)->toContain('<section class="uams-module link-list link-list-layout-split bg-auto" id="related-resources"')
+        ->toContain('<div class="col-12 col-md-6 list"><ul><li class="item"><div class="text-container"><h3 class="h5"><a href="/one" aria-label="View Clinical Resource page for One &amp; only">One &amp; only</a><span class="subtitle"><span class="sr-only">(</span>Article<span class="sr-only">)</span></span></h3><p>Short &amp; plain.</p></div></li>')
+        ->toContain('</span>Provider Spotlight<span')
+        ->toContain('number23 …</p>')
+        ->not->toContain('number24')
+        ->not->toContain('The page intro')
+        ->and(substr_count($html, '<li class="item">'))->toBe(5);
+});
+
+it('prints the sections after the article, and none on a provider spotlight', function (string $view, string $blueprint, bool $shown): void {
+    app('statamic.tags')->put('jump_links', JumpLinksStandIn::class);
+    $html = areaRelatedHtml(['blueprint' => $blueprint, 'clinical_locations' => [['title' => 'East Clinic', 'url' => '/location/east']]], $view);
+    [$article, $after] = explode('</article>', $html, 2) + [1 => ''];
+
+    expect(str_contains($after, 'id="locations"'))->toBe($shown)
+        ->and($article)->not->toContain('id="locations"');
+})->with([
+    'area' => ['clinical_expertise/show', 'clinical_expertise', true],
+    'resource' => ['clinical_resources/show', 'article', true],
+    'spotlight' => ['clinical_resources/show', 'provider_spotlight', false],
+]);

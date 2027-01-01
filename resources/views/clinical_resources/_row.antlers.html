@@ -91,7 +91,7 @@
 							{{ partial:clinical_resources/row_related :entries="$row_providers" one="{fad_name:provider fallback='Provider' single='true'}" many="{fad_name:provider fallback='Providers'}" lens="provider" }}
 							{{ partial:clinical_resources/row_related :entries="$row_locations" one="{fad_name:location fallback='Location' single='true'}" many="{fad_name:location fallback='Locations'}" }}
 							{{ partial:clinical_resources/row_related :entries="$row_conditions" one="{fad_name:conditions fallback='Condition' single='true'}" many="{fad_name:conditions fallback='Conditions'}" }}
-							{{ partial:clinical_resources/row_related :entries="$row_treatments" one="{fad_name:treatments fallback='Treatment or Procedure' single='true'}" many="{fad_name:treatments fallback='Treatments and Procedures'}" }}
+							{{ partial:clinical_resources/row_related :entries="$row_treatments" one="{fad_name:treatments fallback='Treatment/Procedure' single='true'}" many="{fad_name:treatments fallback='Treatments and Procedures'}" }}
 							{{ partial:clinical_resources/row_related :entries="$row_areas" one="{fad_name:expertise fallback='Area of Expertise' single='true'}" many="{fad_name:expertise fallback='Areas of Expertise'}" }}
 						</dl>
 						<a class="btn btn-primary" href="{{ $resource_url }}" aria-label="{{ $button }}, {{ $row_title | striptags | sanitize }}">{{ $button }}</a>
