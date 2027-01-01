@@ -172,8 +172,8 @@ it('keeps the table inside the no-results guard, so an empty list renders no sec
 it('leaves the two card lists as they were, so a block with no Layout renders the cards', function (): void {
     $block = tableLayoutSource('resources/views/page_builder/_uamsweb_block_fad_providers.antlers.html');
 
-    expect($block)->toContain('{{ partial:page_builder/components/fad_provider_card fad_facet="true" card_class="provider-card" }}')
-        ->and($block)->toContain('{{ partial:page_builder/components/fad_provider_card card_class="provider-card" }}')
+    expect($block)->toContain('{{ partial:page_builder/components/fad_provider_card fad_facet="true" hide_locations="true" card_class="provider-card" profile_url="{{ people_lens_url lens=\'provider\' }}" }}')
+        ->and($block)->toContain('{{ partial:page_builder/components/fad_provider_card hide_locations="true" card_class="provider-card" profile_url="{{ people_lens_url lens=\'provider\' }}" }}')
         ->and(substr_count($block, 'partial:page_builder/components/fad_provider_card'))->toBe(2)
         ->and($block)->not->toContain("layout == 'cards'");
 });

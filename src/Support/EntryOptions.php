@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\Clinical\Support;
 
 use Illuminate\Support\Collection;
+use Statamic\Facades\Blink;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
 use Statamic\Sites\Site as SiteObject;
@@ -18,6 +19,9 @@ use Statamic\Stache\Query\EntryQueryBuilder;
  * redirects left out, the given site where there is more than one, title order.
  * `published` stands for the tag's status rule, which differs only for a dated
  * collection; a status query also fails on a collection that does not exist.
+ *
+ * A list is read once for a request: every filtered Find-a-Doc block on a page prints the
+ * same one (UAMS-Web/aether-clinical#549).
  */
 final class EntryOptions
 {
@@ -33,6 +37,25 @@ final class EntryOptions
         string $collection,
         ?string $site = null,
         bool $hideEditorsOnly = false
+    ): array {
+        // The current site decides the list where none is named, so it is part of the key
+        /** @var SiteObject $current */
+        $current = Site::current();
+        $key = 'aether-clinical::entry-options::'.\json_encode([$collection, $site, $current->handle(), $hideEditorsOnly]);
+
+        /** @var list<array{slug: string, title: string, alternate_name: mixed}> */
+        return Blink::once($key, fn (): array => self::read($collection, $site, $hideEditorsOnly));
+    }
+
+    /**
+     * The options as the indexes hold them now.
+     *
+     * @return list<array{slug: string, title: string, alternate_name: mixed}>
+     */
+    private static function read(
+        string $collection,
+        ?string $site,
+        bool $hideEditorsOnly
     ): array {
         // The query a collection tag would run for this list.
         /** @var EntryQueryBuilder $query */

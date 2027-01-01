@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
+use Statamic\Entries\Collection;
 use Statamic\Entries\Entry;
+use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Site;
 use Statamic\Fields\Value;
@@ -34,6 +36,8 @@ function clinicalProviderQuery(string $slug, mixed $rows): void
 {
     $site = Mockery::mock(SiteObject::class);
     $site->shouldReceive('handle')->once()->andReturn('default');
+    // No people collection, so the lookup keeps to the current site
+    CollectionFacade::shouldReceive('findByHandle')->with('people')->andReturnNull();
     Site::shouldReceive('current')->once()->andReturn($site);
 
     $query = Mockery::mock();
@@ -72,6 +76,8 @@ function clinicalProviderNamed(mixed $name, mixed $title): Entry&MockInterface
 
 it('finds nothing for a blank slug without querying', function (string $slug): void {
     EntryFacade::shouldReceive('query')->never();
+    // No people collection, so the lookup keeps to the current site
+    CollectionFacade::shouldReceive('findByHandle')->with('people')->andReturnNull();
     Site::shouldReceive('current')->never();
 
     expect((new ClinicalResourceProviderFilter)->find($slug))->toBeNull();
@@ -85,6 +91,25 @@ it('queries people on the current site for the trimmed slug and returns the publ
     clinicalProviderQuery('spock', [$person]);
 
     expect((new ClinicalResourceProviderFilter)->find('  spock  '))->toBe($person);
+});
+
+it('looks past the current site when people are kept on another one', function (): void {
+    $person = clinicalProviderPerson();
+    $site = Mockery::mock(SiteObject::class);
+    $site->shouldReceive('handle')->andReturn('health');
+    Site::shouldReceive('current')->once()->andReturn($site);
+
+    $people = Mockery::mock(Collection::class);
+    $people->shouldReceive('sites')->once()->andReturn(collect(['default']));
+    CollectionFacade::shouldReceive('findByHandle')->with('people')->andReturn($people);
+
+    $query = Mockery::mock();
+    $query->shouldReceive('where')->with('collection', 'people')->once()->andReturnSelf();
+    $query->shouldReceive('where')->with('slug', 'spock')->once()->andReturnSelf();
+    $query->shouldReceive('get')->once()->andReturn([$person]);
+    EntryFacade::shouldReceive('query')->once()->andReturn($query);
+
+    expect((new ClinicalResourceProviderFilter)->find('spock'))->toBe($person);
 });
 
 it('finds nothing when the query returns no iterable rows', function (): void {

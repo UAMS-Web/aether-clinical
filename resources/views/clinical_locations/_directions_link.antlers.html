@@ -28,8 +28,8 @@
 {{ if resolved_postal_code }}{{ $directions_dest += ($directions_dest ? ' ' : '') + resolved_postal_code }}{{ /if }}
 {{ $directions_gps_url = map ? {directions_url :gps="map"} : '' }}
 {{ if $directions_gps_url && ! is_mobile_unit }}
-	<a href="{{ $directions_gps_url | entities }}" data-aether-directions class="{{ class ?? 'btn btn-outline-primary' }}" target="_blank" rel="noopener noreferrer" aria-label="Get directions to {{ name | striptags | sanitize }}">Get Directions</a>
+	<a href="{{ $directions_gps_url | entities }}" data-aether-directions{{ if data_item_title }} data-categorytitle="Get Directions" data-itemtitle="{{ data_item_title }}"{{ /if }} class="{{ class ?? 'btn btn-outline-primary' }}" target="_blank" rel="noopener noreferrer" aria-label="Get directions to {{ name | striptags | sanitize }}">Get Directions</a>
 	{{ directions_url:script }}
 {{ elseif $directions_dest && ! is_mobile_unit }}
-	<a href="https://www.google.com/maps/dir/?api=1&amp;destination={{ $directions_dest | rawurlencode }}" class="{{ class ?? 'btn btn-outline-primary' }}" target="_blank" rel="noopener noreferrer" aria-label="Get directions to {{ name | striptags | sanitize }}">Get Directions</a>
+	<a href="https://www.google.com/maps/dir/?api=1&amp;destination={{ $directions_dest | rawurlencode }}"{{ if data_item_title }} data-categorytitle="Get Directions" data-itemtitle="{{ data_item_title }}"{{ /if }} class="{{ class ?? 'btn btn-outline-primary' }}" target="_blank" rel="noopener noreferrer" aria-label="Get directions to {{ name | striptags | sanitize }}">Get Directions</a>
 {{ /if }}

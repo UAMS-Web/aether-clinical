@@ -28,4 +28,4 @@
 {{ /if }}
 
 {{# The label is editor text, so it is escaped: Antlers output is raw by default. #}}
-<li><a class="attachment-link" href="{{ url }}" download><span class="far {{ $doc_icon }} fa-fw" aria-hidden="true"></span> <span class="attachment-label">{{ label | sanitize }}</span><span class="sr-only"> ({{ $doc_type }})</span></a></li>
+<li><a class="attachment-link" href="{{ url }}" title="{{ label | sanitize }}" target="_blank" rel="noopener"><span class="far {{ $doc_icon }} fa-fw" aria-hidden="true"></span> <span class="attachment-label">{{ label | sanitize }}</span><span class="sr-only"> ({{ $doc_type }})</span></a></li>

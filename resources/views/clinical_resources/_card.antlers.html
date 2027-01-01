@@ -33,7 +33,7 @@
 {{# The card CTA label: spotlights invite the reader into the Q&A. #}}
 {{ $card_cta = blueprint == 'provider_spotlight' ? 'Read the Q&A' : 'View resource' }}
 
-<div class="item" itemscope itemtype="https://schema.org/CreativeWork"{{ if fad_facet }} data-fad-card data-type="{{ blueprint }}"{{ /if }}>
+<div class="item d-flex mw-100" itemscope itemtype="https://schema.org/CreativeWork"{{ if fad_facet }} data-fad-card data-type="{{ blueprint }}"{{ /if }}>
 	<div class="card h-100{{ if card_align == 'left' }} card-align-left{{ /if }}">
 		{{# Spotlight cards resolve their image by precedence: the 16:9 override,
 			then the featured provider's wide portrait, then the 3:4 portrait —
@@ -41,13 +41,13 @@
 			rendered here from the asset fields so it augments cleanly in a listing. #}}
 		{{ if blueprint == 'provider_spotlight' }}
 			{{ if spotlight_image_wide }}
-				{{ spotlight_image_wide }}<div class="card-img-top"><picture><img src="{{ url }}" alt="{{ spotlight_provider_name | sanitize }}" itemprop="https://schema.org/image" loading="lazy"></picture></div>{{ /spotlight_image_wide }}
+				{{ spotlight_image_wide }}<div class="card-img-top"><picture>{{ partial:find_a_doc/sized_image :image_alt="spotlight_provider_name" image_sizes="(min-width: 768px) 455px, 100vw" image_itemprop="https://schema.org/image" image_lazy="true" }}</picture></div>{{ /spotlight_image_wide }}
 			{{ else }}
 				{{ featured_provider }}
 					{{ if portrait_wide }}
-						{{ portrait_wide }}<div class="card-img-top"><picture><img src="{{ url }}" alt="{{ spotlight_provider_name | sanitize }}" itemprop="https://schema.org/image" loading="lazy"></picture></div>{{ /portrait_wide }}
+						{{ portrait_wide }}<div class="card-img-top"><picture>{{ partial:find_a_doc/sized_image :image_alt="spotlight_provider_name" image_sizes="(min-width: 768px) 455px, 100vw" image_itemprop="https://schema.org/image" image_lazy="true" }}</picture></div>{{ /portrait_wide }}
 					{{ elseif portrait }}
-						{{ portrait }}<div class="card-img-top"><picture><img src="{{ url }}" alt="{{ spotlight_provider_name | sanitize }}" itemprop="https://schema.org/image" loading="lazy"></picture></div>{{ /portrait }}
+						{{ portrait }}<div class="card-img-top"><picture>{{ partial:find_a_doc/sized_image :image_alt="spotlight_provider_name" image_sizes="(min-width: 768px) 455px, 100vw" image_itemprop="https://schema.org/image" image_lazy="true" }}</picture></div>{{ /portrait }}
 					{{ /if }}
 				{{ /featured_provider }}
 			{{ /if }}
@@ -57,7 +57,7 @@
 			{{ featured_image_16_9 }}
 				{{ $card_alt = cover_image_alt_text_override ? cover_image_alt_text_override : alt }}
 				<div class="card-img-top">
-					<picture><img src="{{ url }}" alt="{{ $card_alt | sanitize }}" itemprop="https://schema.org/image" loading="lazy"></picture>
+					<picture>{{ partial:find_a_doc/sized_image :image_alt="$card_alt" image_sizes="(min-width: 768px) 455px, 100vw" image_itemprop="https://schema.org/image" image_lazy="true" }}</picture>
 					{{ if featured_image_credit_query && $fi_creator }}{{ partial:typography/media_credit :creator="$fi_creator" :creator_organization="$fi_creator_org" }}{{ /if }}
 				</div>
 			{{ /featured_image_16_9 }}

@@ -7,6 +7,7 @@ namespace UAMSWeb\Aether\Clinical\Listeners;
 use Statamic\Entries\Entry;
 use Statamic\Events\EntryBlueprintFound;
 use Statamic\Fields\Blueprint;
+use Statamic\Statamic;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderSpotlight\ProviderSpotlightComputedValues;
 use UAMSWeb\Aether\Clinical\Support\People\ClinicalResourceProviderFilter;
 use UAMSWeb\Aether\Clinical\Support\Spotlights\HiddenSpotlights;
@@ -43,11 +44,13 @@ final readonly class ShowHiddenSpotlightNotice
 
         $blueprint->removeField(self::FIELD);
 
-        $provider = $entry instanceof Entry ? $this->spotlights->hidingProvider($entry) : null;
-
-        if (! $provider instanceof Entry) {
+        // Only the edit screen shows the notice, and finding out loads the provider
+        if (! Statamic::isCpRoute() || ! $entry instanceof Entry || ! $this->spotlights->isHidden($entry)) {
             return;
         }
+
+        $provider = $this->spotlights->hidingProvider($entry);
+        $name = $provider instanceof Entry ? $this->providers->displayName($provider) : 'who no longer exists';
 
         // Put the notice first in the first tab
         $contents = $blueprint->contents();
@@ -66,8 +69,8 @@ final readonly class ShowHiddenSpotlightNotice
                 'type' => 'html',
                 'display' => 'Hidden from the public',
                 'html' => \sprintf(
-                    '<p><strong>This spotlight is hidden from the public</strong> because its featured provider, %s, is set to Editors Only. Turn that switch off on the provider to show it again.</p>',
-                    e($this->providers->displayName($provider)),
+                    '<p><strong>This spotlight is hidden from the public</strong> because its featured provider, %s, has no public provider profile page. It shows again when that page does.</p>',
+                    e($name),
                 ),
                 'localizable' => false,
             ],

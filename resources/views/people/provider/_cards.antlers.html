@@ -1,0 +1,11 @@
+{{#
+	@name Provider profile cards
+	@desc One card per related entry on the provider profile. Call it with `include`, never
+	      `partial`: an include carries only its parameters, so a card cannot take the person's
+	      value for a field its own entry does not carry (UAMS-Web/aether-clinical#489).
+	@param cards  The entries to show.
+	@param card   The card partial.
+#}}
+{{ cards }}
+	{{ partial src="{card}" }}
+{{ /cards }}

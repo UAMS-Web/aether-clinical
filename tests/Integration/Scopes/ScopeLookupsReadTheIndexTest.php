@@ -9,9 +9,11 @@ use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Query\Scopes\Scope;
 use Statamic\Stache\Query\EntryQueryBuilder;
+use UAMSWeb\Aether\Clinical\Scopes\ClinicalResourcesArchiveFilter;
 use UAMSWeb\Aether\Clinical\Scopes\ExpertiseByAssociatedOntologySearch;
 use UAMSWeb\Aether\Clinical\Scopes\FadBlockChoices;
 use UAMSWeb\Aether\Clinical\Scopes\OntologyOverlapRegions;
+use UAMSWeb\Aether\Clinical\Tags\ClinicalResourceFacets;
 
 /**
  * The id lookups inside the clinical scopes read the Stache indexes, so none of them loads
@@ -22,12 +24,13 @@ use UAMSWeb\Aether\Clinical\Scopes\OntologyOverlapRegions;
 beforeEach(function (): void {
     isolateStacheAndBlueprintsIn('clinical');
 
-    foreach (['clinical_expertise', 'clinical_conditions', 'clinical_services', 'clinical_locations', 'people'] as $handle) {
+    foreach (['clinical_expertise', 'clinical_conditions', 'clinical_services', 'clinical_locations', 'clinical_resources', 'people'] as $handle) {
         /** @var Collection $collection */
         $collection = CollectionFacade::make($handle);
         $collection->save();
     }
 
+    scopeLookupEntry('clinical_resources', 'guide', ['title' => 'Guide', 'clinical_locations' => ['main']]);
     scopeLookupEntry('clinical_conditions', 'asthma', ['title' => 'Asthma']);
     scopeLookupEntry('clinical_services', 'knee', ['title' => 'Knee Replacement']);
     scopeLookupEntry('clinical_locations', 'main', ['title' => 'Main', 'regions' => ['central'], 'location_types' => ['clinic']]);
@@ -92,5 +95,21 @@ it('looks up its ids without loading an entry', function (Scope $scope, string $
     'archive search, conditions' => [new ExpertiseByAssociatedOntologySearch, 'clinical_expertise', ['q' => 'asthma'], 'clinical_conditions'],
     'archive search, services' => [new ExpertiseByAssociatedOntologySearch, 'clinical_expertise', ['q' => 'knee'], 'clinical_services'],
     'block filters' => [new FadBlockChoices, 'clinical_locations', ['fad_collection' => 'clinical_locations', 'fad_types' => 'clinic'], 'clinical_locations'],
+    'resource filters' => [fn () => app(ClinicalResourcesArchiveFilter::class), 'clinical_resources', ['q' => 'guide', 'location' => 'main'], 'clinical_resources'],
     'region filter' => [new OntologyOverlapRegions, 'people', ['regions' => 'central'], 'clinical_locations'],
 ]);
+
+it('builds the resource filter options without loading an entry (UAMS-Web/aether-clinical#383)', function (): void {
+    // The first run builds the indexes, which does read entries
+    new ClinicalResourceFacets()->locations();
+
+    $loaded = 0;
+    Event::listen(RetrievingKey::class, function (RetrievingKey $event) use (&$loaded): void {
+        if (str_starts_with($event->key, 'stache::items::entries::clinical_locations::')) {
+            $loaded++;
+        }
+    });
+
+    expect(new ClinicalResourceFacets()->locations())->toBe([['slug' => 'main', 'title' => 'Main']])
+        ->and($loaded)->toBe(0);
+});

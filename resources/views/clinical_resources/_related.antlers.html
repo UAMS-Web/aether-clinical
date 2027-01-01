@@ -1,142 +1,124 @@
 {{#
 	@name Clinical Resource Related Entities
-	@desc Renders the resource's related Find-a-Doc entities in the layouts the
-	      Find-a-Doc clinical resource page uses (UAMS-Web/uams-statamic#1582, read from
-	      `UAMS-Web/UAMSWP-Find-a-Doc` `templates/single-clinical-resource.php` and
-	      `templates/blocks/clinical-resources.php` at `69435a55`):
+	@desc Renders the resource's related Find-a-Doc entities as the full-width sections of the
+	      Find-a-Doc clinical resource page, with its ids and classes (UAMS-Web/aether-clinical#543,
+	      from `includes/class.fad-single-clinical-resource.php` and
+	      `templates/blocks/clinical-resources.php`). Put it after the article, where nothing
+	      narrows it:
 
 	      - Providers, locations and areas of expertise render as cards.
-	      - Providers show every card up to a cutoff of 18; above it, the first 12
-	        show and the rest sit behind a "Load all providers" control.
 	      - Related resources render as cards when there are four or fewer, and as
-	        a link list above that.
-	      - Conditions and treatments render as link lists, as on Find-a-Doc.
+	        a list beside their heading above that.
+	      - Conditions and treatments render as a centered row of names
+	        (UAMS-Web/aether-clinical#534).
 
 	      Expects the clinical resource entry in scope. (UAMS-Web/uams-statamic-archive#577)
 #}}
 
 {{# UAMS-Web/uams-statamic-archive#919: filter related providers to clinical-provider-eligible, searchable people once, then reuse. #}}
 {{ eligible_providers = clinical_providers | clinical_provider_eligible }}
-{{# Every relation but `eligible_providers` is a RAW augmented `entries` value:
-	a `StatusQueryBuilder`, truthy even when empty. Gate on `| count`, which
-	counts the published entries the list below emits, so an aside is never
-	opened over six empty lists (UAMS-Web/uams-statamic-archive#1693, UAMS-Web/uams-statamic-archive#2422).
-	`eligible_providers` is already a plain array (`clinical_provider_eligible`
-	returns one), so `| length` there counts what renders. #}}
+{{# Each relation goes through a modifier that returns a plain list, so `| length` counts what
+	renders, and no section is opened over an empty list (UAMS-Web/uams-statamic-archive#1693,
+	UAMS-Web/uams-statamic-archive#2422). #}}
 {{ $provider_total = eligible_providers | length }}
 {{ $listed_locations = clinical_locations | without_editors_only }}
 {{ $listed_areas = clinical_expertise | without_editors_only }}
+{{ $listed_conditions = clinical_conditions | without_editors_only:title }}
+{{ $listed_services = clinical_services | without_editors_only:title }}
 {{ $location_total = $listed_locations | length }}
 {{ $expertise_total = $listed_areas | length }}
 {{ $listed_resources = clinical_resources | without_hidden_spotlights }}
 {{ $resource_total = $listed_resources | length }}
-{{ $has_related = $provider_total || $location_total || $expertise_total || ( clinical_conditions | count ) || ( clinical_services | count ) || $resource_total }}
 
-{{# Find-a-Doc's provider cutoff: a list of up to 18 shows in full; a longer
-	one shows its first 12 and offers the rest. #}}
-{{ $provider_cutoff = 18 }}
-{{ $provider_visible = 12 }}
-{{ $provider_overflow = $provider_total > $provider_cutoff }}
-
-{{ if $has_related }}
-	{{# The cards below render inside this page's scope, and Antlers resolves a
-		field a related entry does not carry from the enclosing scope: a related
-		document has no `intro`, so its card would show this page's introduction.
-		Blank every page field a card reads, so a card shows only its own entry's
-		values. #}}
-	{{ intro = null }}
-	{{ title_short = null }}
-	{{ excerpt = null }}
-	{{ short_desc = null }}
-	{{ generic_name = null }}
-	{{ documents_description = null }}
-	{{ infographic_description = null }}
-	{{ cover_image_query = null }}
-	{{ cover_image_alt_text_override = null }}
-	{{ featured_image = null }}
-	{{ featured_image_16_9 = null }}
-	{{ featured_image_credit_query = null }}
-	{{ featured_provider = null }}
-	{{ spotlight_auto_excerpt = null }}
-	{{ spotlight_image_wide = null }}
-	{{ spotlight_provider_name = null }}
-	{{ portrait = null }}
-	{{ portrait_wide = null }}
-	{{ clinical_title = null }}
-	{{ fad_facet = null }}
-
-	<aside class="clinical-resource-related" aria-label="Related">
-		{{ if $provider_total }}
-			<section class="clinical-resource-related-group clinical-resource-related-providers" aria-labelledby="related-providers-title">
-				<h2 class="h5" id="related-providers-title" data-jump-link="Providers">Related Providers</h2>
-				{{# The provider card's portrait is an `image` property with no item scope of
-					its own; the ItemList scope keeps it off the resource article's item. #}}
-				<div class="card-list-container">
-					<div class="card-list card-list-doctors" itemscope itemtype="https://schema.org/ItemList">
-						{{ eligible_providers }}
-							{{ if ! $provider_overflow || index < $provider_visible }}
-								{{ partial:page_builder/components/fad_provider_card profile_url="{{ people_lens_url lens='provider' }}" card_class="provider-card" }}
-							{{ /if }}
-						{{ /eligible_providers }}
+{{# The cards are rendered by an isolated `include` (`_related_cards`), so none takes a value
+	from this page for a field its entry does not carry (UAMS-Web/aether-clinical#524). #}}
+{{# In the order of the WordPress page (UAMS-Web/aether-clinical#530) #}}
+{{ if $resource_total > 4 }}
+	<section class="uams-module link-list link-list-layout-split bg-auto" id="related-resources" aria-labelledby="related-resources-title">
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-12 col-md-6 heading">
+					<div class="text-container">
+						<h2 class="module-title" id="related-resources-title" data-jump-link="{{ fad_name:clinical_resource fallback='Resources' }}"><span class="title">{{ fad_name:clinical_resource fallback='Related Resources' format='Related [name]' setting='clinical_resource_fpage_title_clinical_resource' }}</span></h2>
+						{{ partial:find_a_doc/section_lede lede_inside="true" fad_intro="{fad_name:text setting='clinical_resource_fpage_intro_clinical_resource'}" :fad_image="uams_fad_settings:clinical_resource_fpage_featured_image_clinical_resource" }}
 					</div>
 				</div>
-				{{ if $provider_overflow }}
-					{{# A native disclosure, so the rest of the list opens without script. #}}
-					<details class="clinical-resource-related-more">
-						<summary class="btn btn-primary">Load all providers</summary>
-						<div class="card-list-container">
-							<div class="card-list card-list-doctors" itemscope itemtype="https://schema.org/ItemList">
-								{{ eligible_providers }}
-									{{ if index >= $provider_visible }}
-										{{ partial:page_builder/components/fad_provider_card profile_url="{{ people_lens_url lens='provider' }}" card_class="provider-card" }}
-									{{ /if }}
-								{{ /eligible_providers }}
-							</div>
+				<div class="col-12 col-md-6 list">
+					<ul>
+						{{ include:clinical_resources/related_cards :cards="$listed_resources" card="clinical_resources/list_item" }}
+					</ul>
+				</div>
+			</div>
+		</div>
+	</section>
+{{ elseif $resource_total }}
+	<section class="uams-module stacked-image-text bg-auto" id="related-resources" aria-labelledby="related-resources-title">
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-12">
+					<h2 class="module-title" id="related-resources-title" data-jump-link="{{ fad_name:clinical_resource fallback='Resources' }}"><span class="title">{{ fad_name:clinical_resource fallback='Related Resources' format='Related [name]' setting='clinical_resource_fpage_title_clinical_resource' }}</span></h2>
+				</div>
+				{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='clinical_resource_fpage_intro_clinical_resource'}" :fad_image="uams_fad_settings:clinical_resource_fpage_featured_image_clinical_resource" }}
+				<div class="col-12">
+					<div class="card-list card-list-left" itemscope itemtype="https://schema.org/ItemList">
+						{{ include:clinical_resources/related_cards :cards="$listed_resources" card="clinical_resources/card" card_heading_level="h3" card_align="left" }}
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+{{ /if }}
+
+{{ include:find_a_doc/condition_treatment_list :entries="$listed_conditions" kind="Condition" section_id="conditions" heading="{fad_name:conditions fallback='Related Conditions' format='Related [name]' setting='conditions_fpage_title_clinical_resource'}" jump_link="{fad_name:conditions fallback='Conditions' raw='true'}" note="{fad_name:text setting='conditions_fpage_intro_clinical_resource'}" }}
+{{ include:find_a_doc/condition_treatment_list :entries="$listed_services" kind="Treatment" section_id="treatments" heading="{fad_name:treatments fallback='Related Medical Treatments and Procedures' format='Related [name]' setting='treatments_fpage_title_clinical_resource'}" jump_link="{fad_name:treatments fallback='Treatments & Procedures' raw='true'}" note="{fad_name:text setting='treatments_fpage_intro_clinical_resource'}" }}
+
+{{ if $provider_total }}
+	<section class="uams-module bg-auto" id="providers" aria-labelledby="related-providers-title">
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-12">
+					<h2 class="module-title" id="related-providers-title" data-jump-link="{{ fad_name:provider fallback='Providers' }}"><span class="title">{{ fad_name:provider fallback='Related Providers' format='Related [name]' setting='provider_fpage_title_clinical_resource' }}</span></h2>
+					{{ partial:find_a_doc/section_lede lede_inside="true" fad_intro="{fad_name:text setting='provider_fpage_intro_clinical_resource'}" :fad_image="uams_fad_settings:provider_fpage_featured_image_clinical_resource" }}
+					{{ include:find_a_doc/provider_cards :providers="eligible_providers" }}
+				</div>
+			</div>
+		</div>
+	</section>
+{{ /if }}
+
+{{ if $location_total }}
+	<section class="uams-module location-list bg-auto" id="locations" aria-labelledby="related-locations-title">
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-12">
+					<h2 class="module-title" id="related-locations-title" data-jump-link="{{ fad_name:location fallback='Locations' }}"><span class="title">{{ fad_name:location fallback='Related Locations' format='Related [name]' setting='location_fpage_title_clinical_resource' }}</span></h2>
+					{{ partial:find_a_doc/section_lede lede_inside="true" fad_intro="{fad_name:text setting='location_fpage_intro_clinical_resource'}" :fad_image="uams_fad_settings:location_fpage_featured_image_clinical_resource" }}
+					<div class="card-list-container location-card-list-container">
+						<div class="card-list">
+							{{ include:clinical_resources/related_cards :cards="$listed_locations" card="clinical_locations/card" card_heading_level="h3" card_class="location-card" }}
 						</div>
-					</details>
-				{{ /if }}
-			</section>
-		{{ /if }}
-
-		{{ if $location_total }}
-			<section class="clinical-resource-related-group clinical-resource-related-locations" aria-labelledby="related-locations-title">
-				<h2 class="h5" id="related-locations-title" data-jump-link="Locations">Related Locations</h2>
-				<div class="card-list-container">
-					<div class="card-list">
-						{{ $listed_locations }}
-							{{ partial:clinical_locations/card card_heading_level="h3" card_class="location-card" }}
-						{{ /$listed_locations }}
 					</div>
 				</div>
-			</section>
-		{{ /if }}
+			</div>
+		</div>
+	</section>
+{{ /if }}
 
-		{{ if $expertise_total }}
-			<section class="clinical-resource-related-group clinical-resource-related-expertise" aria-labelledby="related-expertise-title">
-				<h2 class="h5" id="related-expertise-title" data-jump-link="Areas of Expertise">Areas of Expertise</h2>
-				{{# The expertise card is an `itemListElement`, so its list is the ItemList. #}}
-				<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-					{{ $listed_areas }}
-						{{ partial:clinical_expertise/card card_heading_level="h3" }}
-					{{ /$listed_areas }}
+{{ if $expertise_total }}
+	<section class="uams-module expertise-list bg-auto" id="expertise" aria-labelledby="areas-of-expertise-title">
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-12">
+					<h2 class="module-title" id="areas-of-expertise-title" data-jump-link="{{ fad_name:expertise fallback='Areas of Expertise' }}"><span class="title">{{ fad_name:expertise fallback='Related Areas of Expertise' format='Related [name]' setting='expertise_fpage_title_clinical_resource' }}</span></h2>
+					{{ partial:find_a_doc/section_lede lede_inside="true" fad_intro="{fad_name:text setting='expertise_fpage_intro_clinical_resource'}" :fad_image="uams_fad_settings:expertise_fpage_featured_image_clinical_resource" }}
+					<div class="card-list-container">
+						{{# The expertise card is an `itemListElement`, so its list is the ItemList. #}}
+						<div class="card-list card-list-expertise" itemscope itemtype="https://schema.org/ItemList">
+							{{ include:clinical_resources/related_cards :cards="$listed_areas" card="clinical_expertise/card" card_heading_level="h3" }}
+						</div>
+					</div>
 				</div>
-			</section>
-		{{ /if }}
-
-		{{ partial:clinical_resources/related_list :entries="clinical_conditions" heading="Conditions" jump_link="Conditions" }}
-		{{ partial:clinical_resources/related_list :entries="clinical_services" heading="Treatments" jump_link="Treatments & Procedures" }}
-
-		{{ if $resource_total > 4 }}
-			{{ partial:clinical_resources/related_list :entries="$listed_resources" heading="Related Resources" jump_link="Resources" }}
-		{{ elseif $resource_total }}
-			<section class="clinical-resource-related-group clinical-resource-related-resources" aria-labelledby="related-resources-title">
-				<h2 class="h5" id="related-resources-title" data-jump-link="Resources">Related Resources</h2>
-				<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-					{{ $listed_resources }}
-						{{ partial:clinical_resources/card card_heading_level="h3" card_align="left" }}
-					{{ /$listed_resources }}
-				</div>
-			</section>
-		{{ /if }}
-	</aside>
+			</div>
+		</div>
+	</section>
 {{ /if }}

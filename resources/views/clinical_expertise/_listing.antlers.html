@@ -5,9 +5,13 @@
 	      excluded), alphabetical by title, with an empty state. Modeled on the
 	      clinical_resources listing (UAMS-Web/uams-statamic-archive#576). (UAMS-Web/uams-statamic-archive#572)
 
+	      With no search the grid lists the top-level areas, 15 to a page; a search also finds
+	      areas inside another area (UAMS-Web/aether-clinical#460).
+
 	      UAMS-Web/uams-statamic-archive#1440: a faceted search narrows the grid to the Areas of Expertise that
 	      match the visitor's term by their own title or alternate name
-	      (UAMS-Web/aether-clinical#360) or by an associated condition's or treatment's, via the `expertise_by_associated_ontology_search` scope.
+	      (UAMS-Web/aether-clinical#360) or by an associated condition's or treatment's, via the `expertise_by_associated_ontology_search` scope;
+	      `top_level_expertise_unless_searched` narrows the list when no search is made.
 	      The term rides the `q` query param: it is reflected into the input and the
 	      empty state ESCAPED with `sanitize` (Antlers output is raw by default),
 	      and passed raw to the scope, where it is used only for PHP-side matching.
@@ -16,25 +20,35 @@
 {{# `id="expertise-listing"` is where a page change lands (UAMS-Web/uams-statamic#1584): each pager
 	link carries the fragment, so the next page opens at the top of the listing
 	rather than the top of the document, as Find-a-Doc scrolls to its listing. #}}
-<form method="get" role="search" class="expertise-search" id="expertise-listing" aria-label="Search areas of expertise by name, condition or treatment">
-	<label for="expertise-search-q" class="expertise-search-label">Search by name, condition or treatment</label>
-	<input type="search" id="expertise-search-q" name="q" class="expertise-search-input"
-		value="{{ get:q | sanitize }}"
-		placeholder="e.g. neurosurgery, diabetes, knee replacement"
-		autocomplete="off">
-	<button type="submit" class="expertise-search-submit">Search</button>
-	{{ if get:q }}
-		<a href="{{ current_url }}" class="expertise-search-clear">Clear</a>
-	{{ /if }}
-</form>
+<div class="container-fluid pt-4 pt-md-5">
+	<div class="row justify-content-center">
+		<div class="col-12 col-md-8 col-lg-6">
+			<form method="get" role="search" class="expertise-search" id="expertise-listing" aria-label="Search areas of expertise by name, condition or treatment">
+				<div class="input-group mb-4">
+					<label class="sr-only" for="expertise-search-q">Search by name, condition or treatment</label>
+					<input type="search" id="expertise-search-q" name="q" class="form-control"
+						value="{{ get:q | sanitize }}"
+						placeholder="Search by name, condition or treatment"
+						autocomplete="off">
+					<div class="input-group-append">
+						<button type="submit" class="btn btn-primary" aria-label="Search"><span class="fas fa-search" aria-hidden="true"></span></button>
+					</div>
+				</div>
+				{{ if get:q }}
+					<p class="text-center"><a href="{{ current_url }}" class="expertise-search-clear">Clear</a></p>
+				{{ /if }}
+			</form>
+		</div>
+	</div>
+</div>
 
 {{
 	collection:clinical_expertise
 	blueprint:is="clinical_expertise"
-	query_scope="expertise_by_associated_ontology_search"
+	query_scope="top_level_expertise_unless_searched|expertise_by_associated_ontology_search"
 	q="{{ get:q }}"
 	sort="title:asc"
-	paginate="12"
+	paginate="15"
 	as="areas"
 }}
 	{{ partial:page_builder/components/container_row }}
@@ -46,16 +60,18 @@
 					<p class="expertise-empty">No areas of expertise found.</p>
 				{{ /if }}
 			{{ else }}
-				<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
+				<h2 class="sr-only">List of {{ fad_name:expertise fallback='Areas of Expertise' }}</h2>
+				<div class="row justify-content-center" itemscope itemtype="https://schema.org/ItemList">
 					{{ areas }}
-						{{# Image-forward card at WP-archive parity: 16:9 featured image (+ fallback),
-						    "Part of {parent}" subtitle, and a CTA link, all sanitized (UAMS-Web/uams-statamic-archive#1467). #}}
-						{{ partial:clinical_expertise/card card_align="left" }}
+						{{# Three in a row on a desktop and one on a phone, as the Find-a-Doc archive's cards. #}}
+						<div class="col-12 col-md-6 col-lg-4 mb-4 text-center">
+							{{ partial:clinical_expertise/card card_heading_level="h3" }}
+						</div>
 					{{ /areas }}
 				</div>
 
 				{{# The pager shows only when there is more than one page (UAMS-Web/uams-statamic#1584). Find-a-Doc
-					hides it at three or fewer results; at 12 per page that is always one page. #}}
+					hides it at three or fewer results; at 15 per page that is always one page. #}}
 				{{ if paginate:total_pages > 1 }}
 					<nav class="expertise-pagination" aria-label="Areas of expertise pagination">
 						<ul class="pagination">

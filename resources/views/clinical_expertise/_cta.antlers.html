@@ -1,0 +1,16 @@
+{{#
+	@name Area of Expertise calls to action
+	@desc The area's own call to action bars (its `cta` field), in the order given. They stand
+	      after the page's text and before the "On this page" links, where Find-a-Doc's
+	      `uamswp_expertise_cta()` prints them (UAMS-Web/aether-clinical#544). The default
+	      "Make an Appointment" band is separate: see `_appointment`.
+
+	      The `cta_bars` replicator set type is `new_set` (it imports the
+	      `uamsweb_block_cta` fieldset), so the bars render that block partial directly
+	      rather than `page_builder/{type}`.
+#}}
+{{ if cta }}
+	{{ cta }}
+		{{ partial:page_builder/uamsweb_block_cta }}
+	{{ /cta }}
+{{ /if }}

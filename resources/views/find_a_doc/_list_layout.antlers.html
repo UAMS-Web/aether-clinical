@@ -1,0 +1,30 @@
+{{#
+	@name Find-a-Doc List Layout
+	@desc The two columns of a Find-a-Doc list page (UAMS-Web/aether-clinical#457): filters beside
+	      the results, on the site's `.filter-col` / `.list-col` styles. On a phone the filters are
+	      closed until the toggle opens them; without JavaScript they stay open, because the
+	      classes that hide them are added by Alpine. Expressions stay within Alpine's CSP build.
+	      Pass `list_class` (`location-list`, `person-list` or `resource-list`), `filters_heading`,
+	      `results_heading`, and the `filters` and `results` slots.
+#}}
+<div class="container-fluid {{ list_class }}" x-data="{ filtersOpen: false }">
+	<div class="filter-toggle-container d-sm-none text-right py-2">
+		<button type="button" class="btn btn-outline-primary filter-toggle" x-ref="toggle" aria-controls="list-filters"
+			aria-expanded="false" x-bind:aria-expanded="filtersOpen ? 'true' : 'false'" x-on:click="filtersOpen = ! filtersOpen">
+			<span class="fas fa-filter" aria-hidden="true"></span> Filters
+		</button>
+	</div>
+	<div class="row">
+		<div class="col-12 col-sm filter-col" id="list-filters" x-bind:class="{ 'collapse': true, 'show': filtersOpen }">
+			<h2 class="h4">{{ filters_heading }}</h2>
+			<button type="button" class="close d-sm-none" aria-label="Close filters" x-on:click="filtersOpen = false" x-on:click.prevent="$refs.toggle.focus()">
+				<span aria-hidden="true">&times;</span>
+			</button>
+			{{ slot:filters }}
+		</div>
+		<div class="col-12 col-sm list-col">
+			<h2 class="sr-only">{{ results_heading }}</h2>
+			{{ slot:results }}
+		</div>
+	</div>
+</div>

@@ -30,6 +30,7 @@ return [
     |     IDs that resolve to no entry do not count, and a scheduled entry (one
     |     published with a future date in a collection that keeps future
     |     entries private, as `clinical_locations` does) counts from its date.
+    |     An entry marked "Editors Only" does not count.
     |   - has_replicator_row: field value (replicator rows) must hold at least
     |     one enabled row of the set `set` with a value in every sub-field
     |     named in `filled`. A role title has a value when it names a role, or
@@ -37,8 +38,9 @@ return [
     |   - has_qualifying_location: field value (location entry IDs) must name a
     |     published location that waives individual appointments: one set to
     |     every provider, or one set to treatment team members when the person's
-    |     `team_field` switch is on. A draft or future-dated location never
-    |     counts, and a location left on the usual rules qualifies no one.
+    |     `team_field` switch is on. A draft, future-dated or "Editors Only"
+    |     location never counts, and a location left on the usual rules
+    |     qualifies no one.
     |
     | A rule may carry an `unless` rule: when that one passes, the rule it is
     | on passes too.
@@ -107,7 +109,8 @@ return [
             'value' => true,
         ],
         // At least one practice location with a published profile (UAMS-Web/uams-statamic-archive#3123); a scheduled
-        // location counts from its date (UAMS-Web/uams-statamic-archive#3178)
+        // location counts from its date (UAMS-Web/uams-statamic-archive#3178), and one marked "Editors Only" never
+        // does (UAMS-Web/aether-clinical#532)
         [
             'field' => 'clinical_locations',
             'operator' => 'has_published_entry',

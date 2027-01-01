@@ -24,13 +24,33 @@
 		{{# `section_label` is resolved once in ClinicalExpertiseSectionResolver and
 			passed through the controller (shared with the breadcrumb crumb). #}}
 		<header class="aoe-section-header">
+			{{# The `<kind>_fpage_*_expertise` settings (UAMS-Web/aether-clinical#410). The entry's own
+				introduction and image win over them. #}}
+			{{ if section == 'providers' }}{{ $kind = 'provider' }}{{ $entry_image = clinical_providers_fpage_featured_image }}{{ /if }}
+			{{ if section == 'locations' }}{{ $kind = 'location' }}{{ $entry_image = clinical_locations_fpage_featured_image }}{{ /if }}
+			{{ if section == 'related' }}{{ $kind = 'expertise' }}{{ $entry_image = clinical_expertise_related_fpage_featured_image }}{{ /if }}
+			{{ if section == 'specialties' }}{{ $kind = 'expertise_descendant' }}{{ $entry_image = clinical_expertise_descendant_fpage_featured_image }}{{ /if }}
+			{{ if section == 'resources' }}{{ $kind = 'clinical_resource' }}{{ $entry_image = clinical_resources_fpage_featured_image }}{{ /if }}
+			{{ $title_handle = $kind + '_fpage_title_expertise' }}
+			{{ $intro_handle = $kind + '_fpage_intro_expertise' }}
+			{{ $image_handle = $kind + '_fpage_featured_image_expertise' }}
+			{{ $settings_title = {fad_name:text :setting="$title_handle"} }}
+			{{ $settings_intro = {fad_name:text :setting="$intro_handle"} }}
+
 			<h1 class="page-title">
-				<span class="aoe-name">{{ title }}</span><span class="sr-only">: </span>
-				<span class="aoe-section-label">{{ section_label }}</span>
+				{{ if $settings_title }}
+					{{ $settings_title }}
+				{{ else }}
+					<span class="aoe-name">{{ title }}</span><span class="sr-only">: </span>
+					<span class="aoe-section-label">{{ section_label }}</span>
+				{{ /if }}
 			</h1>
 			{{ if section_intro }}
 				<div class="aoe-section-intro">{{ section_intro }}</div>
+			{{ elseif $settings_intro }}
+				<div class="aoe-section-intro"><p>{{ $settings_intro }}</p></div>
 			{{ /if }}
+			{{ partial:find_a_doc/featured_image :image="$entry_image ?? uams_fad_settings[$image_handle]" }}
 		</header>
 
 		{{ if section == 'providers' }}
@@ -53,23 +73,27 @@
 						show_language="true"
 						show_region="true"
 						show_expertise="true"
-						filter_noun_plural="providers"
+						filter_noun_plural="{fad_name:provider fallback='providers'}"
 					}}
 					<ul class="aoe-section-list aoe-section-providers">
 						{{ eligible_providers }}
+							{{# A person with no display name is left out, as in the other lists. #}}
+							{{ if display_name_full_with_clinical_credentials.text }}
+							{{# By display name: the entry title is a sorting name. #}}
 							<li data-fad-card
-								data-name="{{ title | lower | strip_tags | sanitize }}"
+								data-name="{{ display_name_full_with_clinical_credentials.text | lower | strip_tags | sanitize }}"
 								data-specialty="{{ clinical_specializations | pluck:'slug' | join:' ' }}"
 								data-region="{{ regions | pluck:'slug' | join:' ' }}"
 								data-expertise="{{ expertise | pluck:'slug' | join:' ' }}"
 								data-patient_types="{{ patient_types | pluck:'slug' | join:' ' }}"
 								data-gender="{{ gender | lower | sanitize }}"
 								data-language="{{ language | pluck:'value' | join:' ' | sanitize }}">
-								<a href="{{ url }}">{{ title }}</a>
+								<a href="{{ url }}">{{ display_name_full_with_clinical_credentials.text | sanitize }}</a>
 							</li>
+							{{ /if }}
 						{{ /eligible_providers }}
 					</ul>
-					{{ partial:clinical_expertise/section_filter_status filter_noun_plural="providers" }}
+					{{ partial:clinical_expertise/section_filter_status filter_noun_plural="{fad_name:provider fallback='providers'}" }}
 				</div>
 			{{ else }}
 				<p class="aoe-section-empty">No related clinical providers are available.</p>
@@ -88,7 +112,7 @@
 						show_region="true"
 						show_location_type="true"
 						show_expertise="true"
-						filter_noun_plural="locations"
+						filter_noun_plural="{fad_name:location fallback='locations'}"
 					}}
 					<ul class="aoe-section-list aoe-section-locations">
 						{{ $listed_locations }}
@@ -103,7 +127,7 @@
 							</li>
 						{{ /$listed_locations }}
 					</ul>
-					{{ partial:clinical_expertise/section_filter_status filter_noun_plural="locations" }}
+					{{ partial:clinical_expertise/section_filter_status filter_noun_plural="{fad_name:location fallback='locations'}" }}
 				</div>
 			{{ else }}
 				<p class="aoe-section-empty">No related clinical locations are available.</p>
@@ -132,7 +156,7 @@
 					{{ partial:clinical_expertise/section_filter
 						show_search="true"
 						show_type="true"
-						filter_noun_plural="resources"
+						filter_noun_plural="{fad_name:clinical_resource fallback='resources'}"
 					}}
 					<ul class="aoe-section-list aoe-section-resources">
 						{{ $listed_resources }}
@@ -141,7 +165,7 @@
 							</li>
 						{{ /$listed_resources }}
 					</ul>
-					{{ partial:clinical_expertise/section_filter_status filter_noun_plural="resources" }}
+					{{ partial:clinical_expertise/section_filter_status filter_noun_plural="{fad_name:clinical_resource fallback='resources'}" }}
 				</div>
 			{{ else }}
 				<p class="aoe-section-empty">No related clinical resources are available.</p>

@@ -79,20 +79,20 @@ it('names the portal in the link when it has no link text', function (): void {
         'title' => 'Enterprise MyChart',
         'slug' => 'enterprise-mychart',
         'official_website' => 'https://mychart.example.test/',
-    ]))->toContain('>Log in to Enterprise MyChart</a>')->not->toContain('location-portal-body');
+    ]))->toContain('>Log in to Enterprise MyChart</a>')->not->toContain('text-container');
 });
 
 it('shows no link for a portal without an address', function (): void {
     expect(renderLocationWithPortal(['title' => 'Enterprise MyChart', 'slug' => 'enterprise-mychart']))
-        ->toContain('location-portal')
-        ->not->toContain('location-portal-link');
+        ->toContain('id="portal-info"')
+        ->not->toContain('btn-white');
 });
 
 it('shows no portal section without a portal', function (?array $portal): void {
     /** @var array<string, mixed>|null $portal */
     expect(renderLocationWithPortal($portal))
         ->toContain('/expertise/cardiology')
-        ->not->toContain('location-portal')
+        ->not->toContain('portal-info')
         ->not->toContain('Patient Portal');
 })->with([
     'no portal chosen' => [null],

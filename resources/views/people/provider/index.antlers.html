@@ -1,19 +1,16 @@
 {{#
 	@name Clinical Providers Index
-	@desc The clinical-provider directory (UAMS-Web/uams-statamic-archive#1070). Statamic serves this collection
-	      `index` view at the `people` mount (`/providers`): the eligible, searchable
-	      provider subset as a card grid in the standard article shell. The
-	      per-provider routed `/{section}` subpages + subbrand/breadcrumb chrome are a
-	      scoped follow-up (#160), not part of this core.
+	@desc The clinical-provider directory (UAMS-Web/uams-statamic-archive#1070), served at the
+	      `people` mount (`/providers`) at full width, its heading for screen readers only, as
+	      on the Find-a-Doc provider list (UAMS-Web/aether-clinical#458).
 #}}
 
-{{ partial:layout/article }}
-	{{
-		partial:layout/entry-content
-		content_width="true"
-	}}
-		{{# Patient-safety 911 disclaimer above the provider directory listing (UAMS-Web/uams-statamic-archive#1466). #}}
-		{{ partial:components/emergency_disclaimer_911 }}
+{{# The `provider_archive_headline` setting replaces the page's own title; empty keeps it (UAMS-Web/aether-clinical#412). #}}
+{{ $archive_title = uams_fad_settings:provider_archive_headline ? (uams_fad_settings:provider_archive_headline | sanitize) : title }}
+
+{{ partial:layout/article :title="$archive_title" title_options="hidden" }}
+	{{ partial:layout/entry-content }}
+		{{ partial:find_a_doc/featured_image :image="uams_fad_settings:provider_archive_featured_image" }}
 		{{ partial:people/provider/listing }}
 	{{ /partial:layout/entry-content }}
 {{ /partial:layout/article }}

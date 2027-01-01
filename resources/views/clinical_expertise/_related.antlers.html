@@ -1,19 +1,30 @@
 {{#
 	@name Area of Expertise related entities
-	@desc Related-entity blocks on the AoE overview (UAMS-Web/uams-statamic-archive#573): related clinical
-	      providers, locations, conditions, treatments/services, and clinical
-	      resources. Rendered from the augmented `clinical_expertise` entry — each
-	      block appears only when its relationship is populated, and each item links
-	      to its own page. The full, standalone per-section pages live at the routed
-	      `/{entry}/{section}` URLs (UAMS-Web/uams-statamic-archive#1058); the AoE primary nav links to them.
+	@desc Related-entity sections on the area of expertise page (UAMS-Web/uams-statamic-archive#573),
+	      as the full-width sections of the Find-a-Doc page, with its ids and classes
+	      (UAMS-Web/aether-clinical#543, from `includes/class.fad-single-expertise.php`). Each
+	      appears only when its relationship is populated. Put it after the article, where
+	      nothing narrows it. The standalone section pages live at the routed
+	      `/{entry}/{section}` URLs (UAMS-Web/uams-statamic-archive#1058).
 
 	      UAMS-Web/uams-statamic#1581, matching Find-a-Doc's single-expertise page:
-	      - Related Areas of Expertise render as a linked list with each area's short
+	      - Related Areas of Expertise render as a list beside their heading, with each area's short
 	        description, alphabetical by title (`uamswp_expertise_associated()`).
 	      - Related Resources render as cards, the four newest by publish date. When
 	        there are more than four, a "View the Full List" link reaches the routed
 	        `{entry}/resources` section page, which lists them all
 	        (`templates/blocks/clinical-resources.php`).
+
+	      UAMS-Web/aether-clinical#492, also as Find-a-Doc's page:
+	      - Providers and locations render as cards, by title. A provider's entry title is a
+	        sorting name, last name first; the card prints the display name.
+	      - Conditions and treatments are a row of names, by title.
+
+	      Providers and locations have that page's filters (UAMS-Web/aether-clinical#538). Each section is
+	      its own `fadFilter`, with its own names in the address.
+
+	      The sections come in that page's order (UAMS-Web/aether-clinical#526): resources, conditions,
+	      treatments, providers, locations, related areas. Related news is not on that page, so it is last.
 #}}
 
 {{# Capture the entry's own url and title: the relationship loops below rebind both. #}}
@@ -21,61 +32,155 @@
 {{ $aoe_title = title }}
 
 {{# UAMS-Web/uams-statamic-archive#919: narrow the provider relationship to clinical-provider-eligible, searchable people before it drives the gate and the list. #}}
-{{ eligible_providers = clinical_providers | clinical_provider_eligible }}
+{{ eligible_providers = clinical_providers | clinical_provider_eligible | without_editors_only:title }}
 {{# Hand-picked relations, without their "Editors Only" entries. #}}
-{{ $listed_locations = clinical_locations | without_editors_only }}
+{{ $listed_locations = clinical_locations | without_editors_only:title }}
 {{ $listed_areas = clinical_expertise_related | without_editors_only:title }}
+{{ $listed_conditions = clinical_conditions | without_editors_only:title }}
+{{ $listed_services = clinical_services | without_editors_only:title }}
 {{# Without the spotlights of "Editors Only" providers. #}}
 {{ $listed_resources = clinical_resources | without_hidden_spotlights:newest }}
-{{ if eligible_providers || $listed_locations || $listed_areas || clinical_conditions || clinical_services || $listed_resources || ( related_news | length ) }}
-	<div class="aoe-related">
-		{{ partial:related_list :entries="eligible_providers" heading="Related Clinical Providers" jump_link="Providers" section_class="aoe-related-section aoe-related-providers" heading_class="aoe-related-title" list_class="aoe-related-list" }}
-
-		{{# `id="locations"` is the target of the default appointment band's "contacting a clinic directly" link (UAMS-Web/uams-statamic#1584). #}}
-		{{ partial:related_list :entries="$listed_locations" heading="Related Clinical Locations" jump_link="Locations" section_class="aoe-related-section aoe-related-locations" section_id="locations" heading_class="aoe-related-title" list_class="aoe-related-list" }}
-
-		{{ if $listed_areas }}
-			<section class="aoe-related-section aoe-related-expertise" id="related-expertise" aria-labelledby="related-expertise-title">
-				<h2 class="aoe-related-title" id="related-expertise-title" data-jump-link="Related Areas">Related Areas of Expertise</h2>
-				<ul class="aoe-related-list">
-					{{ $listed_areas }}
-						{{# The excerpt is capped at 160 characters by the blueprint, shorter than
-							Find-a-Doc's 30-word trim, so it renders whole. Editor text is escaped. #}}
-						<li class="item">
-							<h3 class="h5"><a href="{{ url }}" aria-label="Go to Area of Expertise page for {{ title | striptags | sanitize }}">{{ title | sanitize }}</a></h3>
-							{{ if excerpt }}<p>{{ excerpt | sanitize }}</p>{{ /if }}
-						</li>
-					{{ /$listed_areas }}
-				</ul>
-			</section>
-		{{ /if }}
-
-		{{ partial:related_list :entries="clinical_conditions" heading="Related Clinical Conditions" jump_link="Conditions" section_class="aoe-related-section aoe-related-conditions" heading_class="aoe-related-title" list_class="aoe-related-list" }}
-
-		{{ partial:related_list :entries="clinical_services" heading="Related Treatments and Procedures" jump_link="Treatments & Procedures" section_class="aoe-related-section aoe-related-services" heading_class="aoe-related-title" list_class="aoe-related-list" }}
-
-		{{ if $listed_resources }}
-			{{ $resource_count = $listed_resources | length }}
-			<section class="aoe-related-section aoe-related-resources" id="related-resources" aria-labelledby="related-resources-title">
-				<h2 class="aoe-related-title" id="related-resources-title" data-jump-link="Resources">Related Resources</h2>
-				<div class="card-list">
-					{{ $listed_resources limit="4" }}
-						{{ partial:clinical_resources/card card_align="left" }}
-					{{ /$listed_resources }}
+{{# The cards are rendered by an isolated `include`, so none takes a value from this page for a
+	field its entry does not carry (UAMS-Web/aether-clinical#524). #}}
+{{ if $listed_resources }}
+	{{ $resource_count = $listed_resources | length }}
+	<section class="uams-module stacked-image-text bg-auto" id="related-resources" aria-labelledby="related-resources-title">
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-12">
+					<h2 class="module-title" id="related-resources-title" data-jump-link="{{ fad_name:clinical_resource fallback='Resources' }}"><span class="title">{{ fad_name:clinical_resource fallback='Related Resources' format='Related [name]' setting='clinical_resource_fpage_title_expertise' }}</span></h2>
+				</div>
+				{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='clinical_resource_fpage_intro_expertise'}" :fad_image="uams_fad_settings:clinical_resource_fpage_featured_image_expertise" }}
+				<div class="col-12">
+					<div class="card-list card-list-left">
+						{{ $shown_resources = $listed_resources | limit(4) }}
+						{{ include:clinical_resources/related_cards :cards="$shown_resources" card="clinical_resources/card" card_heading_level="h3" card_align="left" }}
+					</div>
 				</div>
 				{{ if $resource_count > 4 }}
-					<div class="more">
-						<p class="lead">Want to find more resources related to {{ $aoe_title | sanitize }}?</p>
+					{{ $more_text = {fad_name:text setting='clinical_resource_fpage_more_text_expertise'} }}
+					{{ $more_link = {fad_name:text setting='clinical_resource_fpage_more_link_text_expertise'} }}
+					{{ $more_label = {fad_name:text setting='clinical_resource_fpage_more_link_descr_expertise'} }}
+					<div class="col-12 more">
+						<p class="lead">{{ $more_text ? $more_text : 'Want to find more resources related to ' + ($aoe_title | sanitize) + '?' }}</p>
 						<div class="cta-container">
-							<a href="{{ $aoe_url }}/resources" class="btn btn-outline-primary" aria-label="View the full list of clinical resources related to {{ $aoe_title | striptags | sanitize }}">View the Full List</a>
+							<a href="{{ $aoe_url }}/resources" class="btn btn-outline-primary" aria-label="{{ $more_label ? $more_label : 'View the full list of clinical resources related to ' + ($aoe_title | striptags | sanitize) }}">{{ $more_link ? $more_link : 'View the Full List' }}</a>
 						</div>
 					</div>
 				{{ /if }}
-			</section>
-		{{ /if }}
+			</div>
+		</div>
+	</section>
+{{ /if }}
 
-		{{# The newest posts that name this area (UAMS-Web/uams-statamic#57). `related_news` is a
-			value `aether-posts` adds; without that add-on it is empty and nothing renders. #}}
-		{{ partial:related_list :entries="related_news" heading="Related News" jump_link="News" section_class="aoe-related-section aoe-related-news" heading_class="aoe-related-title" list_class="aoe-related-list" }}
-	</div>
+{{ $conditions_note = {fad_name:text setting='conditions_fpage_intro_expertise'} }}
+{{ $conditions_note = $conditions_note ? $conditions_note : 'UAMS Health providers care for a broad range of conditions, some of which may not be listed below.' }}
+{{ include:find_a_doc/condition_treatment_list :entries="$listed_conditions" kind="Condition" section_id="conditions" heading="{fad_name:conditions fallback='Related Conditions' format='Related [name]' setting='conditions_fpage_title_expertise'}" jump_link="{fad_name:conditions fallback='Conditions' raw='true'}" :note="$conditions_note" }}
+
+{{ $treatments_note = {fad_name:text setting='treatments_fpage_intro_expertise'} }}
+{{ $treatments_note = $treatments_note ? $treatments_note : 'UAMS Health providers perform and prescribe a broad range of treatments and procedures, some of which may not be listed below.' }}
+{{ include:find_a_doc/condition_treatment_list :entries="$listed_services" kind="Treatment" section_id="treatments" heading="{fad_name:treatments fallback='Related Medical Treatments and Procedures' format='Related [name]' setting='treatments_fpage_title_expertise'}" jump_link="{fad_name:treatments fallback='Treatments & Procedures' raw='true'}" :note="$treatments_note" }}
+
+{{ if eligible_providers }}
+	{{ $provider_regions = '' }}
+	{{ eligible_providers scope="person" }}
+		{{# A person with no display name has no card. #}}
+		{{ if person:display_name_full_with_clinical_credentials.text }}{{ $provider_regions = $provider_regions + ' ' + ( person:regions | pluck('slug') | join(' ') ) }}{{ /if }}
+	{{ /eligible_providers }}
+	<section class="uams-module bg-auto" id="providers" aria-labelledby="related-providers-title" x-data="fadFilter(['specialty', 'region'], 'provider', 'providers')" data-fad-namespace="provider" data-fad-shared-region>
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-12">
+					<h2 class="module-title" id="related-providers-title" data-jump-link="{{ fad_name:provider fallback='Providers' }}"><span class="title">{{ fad_name:provider fallback='Providers' setting='provider_fpage_title_expertise' }}</span></h2>
+					{{ partial:find_a_doc/section_lede lede_inside="true" fad_intro="{fad_name:text setting='provider_fpage_intro_expertise'}" :fad_image="uams_fad_settings:provider_fpage_featured_image_expertise" }}
+					{{ partial:clinical_expertise/related_filter filter_kind="provider" filter_plural="{fad_name:provider fallback='Providers'}" :filter_titles="eligible_providers | clinical_titles_carried" :filter_regions="$provider_regions" }}
+					{{ include:find_a_doc/provider_cards :providers="eligible_providers" fad_facet="true" }}
+				</div>
+			</div>
+		</div>
+	</section>
+{{ /if }}
+
+{{ if $listed_locations }}
+	{{ $location_regions = '' }}
+	{{ $listed_locations scope="place" }}
+		{{ $location_regions = $location_regions + ' ' + ( place:resolved_regions | join(' ') ) }}
+	{{ /$listed_locations }}
+	{{# `id="locations"` is the target of the default appointment band's "contacting a clinic directly" link (UAMS-Web/uams-statamic#1584). #}}
+	<section class="uams-module location-list bg-auto" id="locations" aria-labelledby="related-locations-title" x-data="fadFilter(['region'], 'location', 'locations')" data-fad-namespace="location" data-fad-shared-region>
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-12">
+					<h2 class="module-title" id="related-locations-title" data-jump-link="{{ fad_name:location fallback='Locations' }}"><span class="title">{{ fad_name:location fallback='Locations' setting='location_fpage_title_expertise' }}</span></h2>
+					{{ partial:find_a_doc/section_lede lede_inside="true" fad_intro="{fad_name:text setting='location_fpage_intro_expertise'}" :fad_image="uams_fad_settings:location_fpage_featured_image_expertise" }}
+					{{ partial:clinical_expertise/related_filter filter_kind="location" filter_plural="{fad_name:location fallback='Locations'}" :filter_regions="$location_regions" }}
+					<div class="card-list-container location-card-list-container">
+						<div class="card-list card-list-locations">
+							{{ include:clinical_resources/related_cards :cards="$listed_locations" card="clinical_locations/card" card_heading_level="h3" card_class="location-card" fad_filterable="true" }}
+							{{ partial:clinical_expertise/related_filter_status filter_kind="location" }}
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+{{ /if }}
+
+{{ if $listed_areas }}
+	<section class="uams-module link-list link-list-layout-split bg-auto" id="related-expertise" aria-labelledby="related-expertise-title">
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-12 col-md-6 heading">
+					<div class="text-container">
+						<h2 class="module-title" id="related-expertise-title" data-jump-link="{{ fad_name:expertise fallback='Related Areas' format='Related [name]' }}"><span class="title">{{ fad_name:expertise fallback='Related Areas of Expertise' format='Related [name]' setting='expertise_fpage_title_expertise' }}</span></h2>
+						{{ partial:find_a_doc/section_lede lede_inside="true" fad_intro="{fad_name:text setting='expertise_fpage_intro_expertise'}" :fad_image="uams_fad_settings:expertise_fpage_featured_image_expertise" }}
+					</div>
+				</div>
+				<div class="col-12 col-md-6 list">
+					<ul>
+						{{# Scoped, so an area with no excerpt does not take this page's. #}}
+						{{ $listed_areas scope="area" }}
+							{{# The excerpt is capped at 160 characters by the blueprint, shorter than
+								Find-a-Doc's 30-word trim, so it renders whole. Editor text is escaped. #}}
+							<li class="item">
+								<div class="text-container">
+									<h3 class="h5"><a href="{{ area:url }}" aria-label="Go to {{ fad_name:expertise fallback='Area of Expertise' single='true' }} page for {{ area:title | striptags | sanitize }}">{{ area:title | sanitize }}</a></h3>
+									{{ if area:excerpt }}<p>{{ area:excerpt | sanitize }}</p>{{ /if }}
+								</div>
+							</li>
+						{{ /$listed_areas }}
+					</ul>
+				</div>
+			</div>
+		</div>
+	</section>
+{{ /if }}
+
+{{# The newest posts that name this area (UAMS-Web/uams-statamic#57), which is not on the WordPress
+	page and stays (UAMS-Web/uams-operations#458). `related_news` is a value `aether-posts` adds;
+	without that add-on it is empty and nothing renders. #}}
+{{ $listed_news = related_news | without_editors_only }}
+{{ if $listed_news }}
+	<section class="uams-module link-list link-list-layout-split bg-auto" id="related-news" aria-labelledby="related-news-title">
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-12 col-md-6 heading">
+					<div class="text-container">
+						<h2 class="module-title" id="related-news-title" data-jump-link="News"><span class="title">Related News</span></h2>
+					</div>
+				</div>
+				<div class="col-12 col-md-6 list">
+					<ul>
+						{{ $listed_news scope="story" }}
+							<li class="item">
+								<div class="text-container">
+									<h3 class="h5">{{ if story:url }}<a href="{{ story:url }}">{{ story:title | sanitize }}</a>{{ else }}{{ story:title | sanitize }}{{ /if }}</h3>
+								</div>
+							</li>
+						{{ /$listed_news }}
+					</ul>
+				</div>
+			</div>
+		</div>
+	</section>
 {{ /if }}

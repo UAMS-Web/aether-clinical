@@ -59,6 +59,9 @@
     that tells a patient whether it is somewhere they can book (UAMS-Web/uams-statamic-archive#1676). #}}
 {{ partial:people/provider/primary_location }}
 
+{{# The "On this page" nav goes here; the page (`show`) builds it from the headings below. #}}
+<!--jump-links-->
+
 {{#
 	No `clinical_profile_url` link here, deliberately. That field is the bridge FROM the
 	non-clinical lenses TO the clinical profile - `people/show` renders it in an "Other
@@ -102,7 +105,7 @@
 	partial:page_builder/uamsweb_block
 	block_id="provider-at-a-glance"
 	block_class="profile-at-a-glance"
-	:when="accepting_patients_query:value === true || second_opinions_query:value === true || primary_care_query:value === true || ( patient_types | count ) || ( clinical_specializations | count ) || ( ( language | count ) && ( language | pluck:'value' | join:',' ) != 'en' )"
+	:when="( accepting_patients_query:value === true && !appointment_context:no_booking ) || second_opinions_query:value === true || primary_care_query:value === true || ( patient_types | count ) || ( clinical_specializations | count ) || ( ( language | count ) && ( language | pluck:'value' | join:',' ) != 'en' )"
 }}
 	{{ partial:page_builder/components/container_row }}
 		{{
@@ -135,7 +138,7 @@
 
 					The affirmative row duplicates nothing and always renders.
 				#}}
-				{{ if accepting_patients_query:value === true }}
+				{{ if accepting_patients_query:value === true && !appointment_context:no_booking }}
 					<dt>New patients</dt>
 					<dd class="provider-accepting-patients">Accepting new patients</dd>
 				{{ /if }}
@@ -192,156 +195,84 @@
 {{# Appointment CTA, first of two (UAMS-Web/uams-statamic-archive#1676). WordPress renders the block twice - once
     high on the page, once at the foot - and both instances carry an instance number in
     their ids and analytics attributes. #}}
-{{ partial:people/provider/appointment_cta instance="1" }}
+{{ jump_heading label="Make an Appointment" }}
+	{{ partial:people/provider/appointment_cta instance="1" }}
+{{ /jump_heading }}
 
 {{# Clinical biography, falling back to the general bio when no clinical one is written -
     the same fallback the academic lens uses for `bio_academic`. #}}
-{{
-	partial:page_builder/uamsweb_block
-	block_id="provider-bio"
-	block_class="profile-bio"
-	:when="bio_clinical || bio"
-}}
-	{{ partial:page_builder/components/container_row }}
-		{{
-			partial:page_builder/components/block_header
-			{{# `block_header` emits `{{ heading | widont }}` with NO escaping, and the
-			    short-name computed value is a bare `sprintf()` over the stored name, so
-			    the name must be escaped HERE or an editor/importer-supplied
-			    `<svg/onload=…>` renders live on this public page. `widont` only swallows
-			    the last space, so a space-free payload would survive intact. #}}
-			heading="{{ 'About ' + ( display_name_short_with_prefix.text | strip_tags ) }}"
-			block_id="provider-bio"
-		}}
-		<div class="module-body">
-			{{ if bio_clinical }}{{ bio_clinical }}{{ else }}{{ bio }}{{ /if }}
-			{{#
-				The clinical video (UAMS-Web/uams-statamic-archive#1682), rendered exactly as `people/show` renders it
-				so the two profiles cannot drift.
-
-				It lives INSIDE this block on purpose. The block's `:when="bio_clinical
-				|| bio"` gate stands: a provider with a video and no bio renders no About
-				section and therefore no video. That is intended behavior confirmed by
-				the team - read the WordPress source alone and it looks otherwise (the
-				section gate is `$physician_clinical_bio || !empty($video)` and the two
-				renders are independent sibling `if` blocks), so do not "correct" the
-				gate to match that reading. A test pins it.
-			#}}
-			{{ if clinical_video_url }}
-				{{
-					partial:sets/video
-					:video_url="clinical_video_url"
-					:video_link_text="clinical_video_link_text"
-					caption_hide="true"
-					align="alignwide"
-				}}
-			{{ /if }}
-		</div>
-	{{ /partial:page_builder/components/container_row }}
-{{ /partial:page_builder/uamsweb_block }}
-
-{{
-	partial:page_builder/uamsweb_block
-	block_id="provider-clinical-focus"
-	block_class="profile-clinical-focus"
-	:when="clinical_focus"
-}}
-	{{ partial:page_builder/components/container_row }}
-		{{
-			partial:page_builder/components/block_header
-			heading="Clinical Focus"
-			block_id="provider-clinical-focus"
-		}}
-		<div class="module-body">
-			{{ clinical_focus }}
-		</div>
-	{{ /partial:page_builder/components/container_row }}
-{{ /partial:page_builder/uamsweb_block }}
-
-{{# Clinical ontology sections. Each is a list of related entries the CP controls; the
-    titles are still escaped and the hrefs still `sanitize_url`ed, because an entry URL
-    is app-generated but an entry title is editor text.
-
-    Areas of Expertise additionally honors the Find-a-Doc **Remove Medical Ontology**
-    rules (UAMS-Web/uams-statamic-archive#1687) via the `hide_medical_ontology` computed. Only this section does:
-    `clinical_expertise` is the one routable ontology collection, so it is the only one
-    whose suppression removes links rather than plain text. `conditions` and `treatments`
-    render unconditionally, and the flag is honored on this profile render only - a
-    suppressed provider still appears in Find-a-Doc listings and on the Areas of
-    Expertise pages themselves.
-
-    The gate is a wrapper rather than a `:when` on the partial: `uamsweb_block`'s own
-    `:when` already carries the "does this relation resolve to anything" test, and
-    folding a second condition into it would put two unrelated questions in one
-    expression. #}}
-{{# The provider's related areas and locations, without the "Editors Only" entries. #}}
-{{ $listed_areas = expertise | without_editors_only }}
-{{ $listed_locations = clinical_locations | without_editors_only }}
-
-{{ if !hide_medical_ontology }}
+{{ jump_heading label="About" }}
 	{{
-		partial:people/provider/ontology_list
-		heading="Areas of Expertise"
-		block_id="provider-expertise"
-		block_class="profile-expertise"
-		:entries_list="$listed_areas"
+		partial:page_builder/uamsweb_block
+		block_id="provider-bio"
+		block_class="profile-bio"
+		:when="bio_clinical || bio"
 	}}
-{{ /if }}
+		{{ partial:page_builder/components/container_row }}
+			{{
+				partial:page_builder/components/block_header
+				{{# `block_header` emits `{{ heading | widont }}` with NO escaping, and the
+				    short-name computed value is a bare `sprintf()` over the stored name, so
+				    the name must be escaped HERE or an editor/importer-supplied
+				    `<svg/onload=…>` renders live on this public page. `widont` only swallows
+				    the last space, so a space-free payload would survive intact. #}}
+				heading="{{ 'About ' + ( display_name_short_with_prefix.text | strip_tags ) }}"
+				block_id="provider-bio"
+			}}
+			<div class="module-body">
+				{{ if bio_clinical }}{{ bio_clinical }}{{ else }}{{ bio }}{{ /if }}
+				{{#
+					The clinical video (UAMS-Web/uams-statamic-archive#1682), rendered exactly as `people/show` renders it
+					so the two profiles cannot drift.
 
-{{
-	partial:people/provider/ontology_list
-	heading="Conditions Treated"
-	block_id="provider-conditions"
-	block_class="profile-conditions"
-	:entries_list="conditions"
-}}
-
-{{
-	partial:people/provider/ontology_list
-	heading="Treatments and Services"
-	block_id="provider-treatments"
-	block_class="profile-treatments"
-	:entries_list="treatments"
-}}
-
-{{#
-	Locations are REAL location detail, not the generic ontology list (UAMS-Web/uams-statamic-archive#1676): the
-	shared `clinical_locations/card` already carries the address, the parent, the
-	contact-number precedence (UAMS-Web/uams-statamic-archive#1185 / UAMS-Web/uams-statamic-archive#1167), and Get Directions, so a patient sees
-	where and how to reach the clinic rather than a list of names. The relation's own
-	order is the entered order, which puts the primary location first.
-
-	The `#locations` id is the anchor the appointment CTA's "contacting the clinic
-	directly" fragment and the primary-location block's "View All Locations" button
-	both target for a multi-location provider, so it has to exist whenever the section
-	does.
-#}}
-{{
-	partial:page_builder/uamsweb_block
-	block_id="locations"
-	block_class="profile-locations"
-	:when="$listed_locations | length"
-}}
-	{{ partial:page_builder/components/container_row }}
-		{{
-			partial:page_builder/components/block_header
-			heading="{{ 'Locations Where ' + ( display_name_short_with_prefix.text | strip_tags ) + ' Practices' }}"
-			block_id="locations"
-		}}
-		<div class="col-12">
-			<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-				{{ $listed_locations }}
-					{{ partial:clinical_locations/card card_align="left" }}
-				{{ /$listed_locations }}
+					It lives INSIDE this block on purpose. The block's `:when="bio_clinical
+					|| bio"` gate stands: a provider with a video and no bio renders no About
+					section and therefore no video. That is intended behavior confirmed by
+					the team - read the WordPress source alone and it looks otherwise (the
+					section gate is `$physician_clinical_bio || !empty($video)` and the two
+					renders are independent sibling `if` blocks), so do not "correct" the
+					gate to match that reading. A test pins it.
+				#}}
+				{{ if clinical_video_url }}
+					{{
+						partial:sets/video
+						:video_url="clinical_video_url"
+						:video_link_text="clinical_video_link_text"
+						caption_hide="true"
+						align="alignwide"
+					}}
+				{{ /if }}
 			</div>
-		</div>
-	{{ /partial:page_builder/components/container_row }}
-{{ /partial:page_builder/uamsweb_block }}
+		{{ /partial:page_builder/components/container_row }}
+	{{ /partial:page_builder/uamsweb_block }}
+{{ /jump_heading }}
+
+{{ jump_heading label="Clinical Focus" }}
+	{{
+		partial:page_builder/uamsweb_block
+		block_id="provider-clinical-focus"
+		block_class="profile-clinical-focus"
+		:when="clinical_focus"
+	}}
+		{{ partial:page_builder/components/container_row }}
+			{{
+				partial:page_builder/components/block_header
+				heading="Clinical Focus"
+				block_id="provider-clinical-focus"
+			}}
+			<div class="module-body">
+				{{ clinical_focus }}
+			</div>
+		{{ /partial:page_builder/components/container_row }}
+	{{ /partial:page_builder/uamsweb_block }}
+{{ /jump_heading }}
 
 {{# UAMS Health Talk podcast (UAMS-Web/aether-clinical#370) - shown only for a provider credited on
     at least one episode, and only while the Find-a-Doc global's toggle allows it.
     WordPress places it between the locations and the related resources. #}}
-{{ partial:people/provider/podcast }}
+{{ jump_heading label="Podcast" }}
+	{{ partial:people/provider/podcast }}
+{{ /jump_heading }}
 
 {{#
 	Resources related to this provider (UAMS-Web/uams-statamic-archive#1684) - WordPress puts them between the podcast
@@ -367,74 +298,187 @@
 #}}
 {{# Without the spotlights of "Editors Only" providers. #}}
 {{ $listed_resources = clinical_resources | without_hidden_spotlights }}
-{{
-	partial:page_builder/uamsweb_block
-	block_id="provider-resources"
-	block_class="profile-resources"
-	:when="$listed_resources | length"
-}}
-	{{ partial:page_builder/components/container_row }}
-		{{
-			partial:page_builder/components/block_header
-			heading="{{ 'Resources Related to ' + ( display_name_short_with_prefix.text | strip_tags ) }}"
-			block_id="provider-resources"
-		}}
-		<div class="col-12">
-			<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-				{{ $listed_resources }}
-					{{ partial:clinical_resources/card card_align="left" }}
-				{{ /$listed_resources }}
-			</div>
-		</div>
-		{{ if provider_resources_url }}
-			<div class="col-12 more">
-				<div class="cta-container">
-					<a class="btn btn-primary provider-resources-more" href="{{ provider_resources_url | sanitize_url }}">More Resources From {{ display_name_short_with_prefix.text | strip_tags | sanitize }}</a>
+{{ jump_heading label="{fad_name:clinical_resource fallback='Resources' raw='true'}" }}
+	{{
+		partial:page_builder/uamsweb_block
+		block_id="provider-resources"
+		block_class="profile-resources"
+		:when="$listed_resources | length"
+	}}
+		{{ partial:page_builder/components/container_row }}
+			{{
+				partial:page_builder/components/block_header
+				heading="{fad_name:clinical_resource fallback='Resources Related to [Provider Short Name]' format='[name] Related to [Provider Short Name]' setting='clinical_resource_fpage_title_provider' raw='true'}"
+				block_id="provider-resources"
+			}}
+			{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='clinical_resource_fpage_intro_provider'}" :fad_image="uams_fad_settings:clinical_resource_fpage_featured_image_provider" }}
+			<div class="col-12">
+				<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
+					{{ $listed_resources }}
+						{{ partial:clinical_resources/card card_align="left" }}
+					{{ /$listed_resources }}
 				</div>
 			</div>
-		{{ /if }}
-	{{ /partial:page_builder/components/container_row }}
-{{ /partial:page_builder/uamsweb_block }}
+			{{ if provider_resources_url }}
+				{{ $more_text = {fad_name:text setting='clinical_resource_fpage_more_text_provider'} }}
+				{{ $more_link = {fad_name:text setting='clinical_resource_fpage_more_link_text_provider'} }}
+				{{ $more_label = {fad_name:text setting='clinical_resource_fpage_more_link_descr_provider'} }}
+				<div class="col-12 more">
+					{{ if $more_text }}<p class="lead">{{ $more_text }}</p>{{ /if }}
+					<div class="cta-container">
+						<a class="btn btn-primary provider-resources-more" href="{{ provider_resources_url | sanitize_url }}"{{ if $more_label }} aria-label="{{ $more_label }}"{{ /if }}>{{ if $more_link }}{{ $more_link }}{{ else }}More Resources From {{ display_name_short_with_prefix.text | strip_tags | sanitize }}{{ /if }}</a>
+					</div>
+				</div>
+			{{ /if }}
+		{{ /partial:page_builder/components/container_row }}
+	{{ /partial:page_builder/uamsweb_block }}
+{{ /jump_heading }}
 
 {{# Credentials a patient reads as clinical assurance. Education and training are the
     academic lens's business; board certifications and professional memberships are the
     clinical one's, so a fellowship reads here in words rather than as letters after the
     name (UAMS-Web/uams-statamic#304, UAMS-Web/uams-statamic#307). #}}
-{{
-	partial:page_builder/uamsweb_block
-	block_id="provider-credentials"
-	block_class="profile-credentials"
-	:when="certifications || member_of"
-}}
-	{{ partial:page_builder/components/container_row }}
-		{{
-			partial:page_builder/components/block_header
-			heading="Credentials"
-			block_id="provider-credentials"
-		}}
-		<div class="col-12">
-			<div class="grid grid-cols-1 gap-8 sm:gap-9">
-				{{
-					partial:people/components/professional_background_list
-					heading="Certifications"
-					:activities_list="certifications | certifications_by_kind"
-					variant="certifications"
-					:when="certifications"
-				}}
-				{{
-					partial:people/components/professional_background_list
-					heading="Professional Memberships"
-					:activities_list="member_of"
-					variant="member_of"
-					:when="member_of"
-				}}
+{{ jump_heading label="Credentials" }}
+	{{
+		partial:page_builder/uamsweb_block
+		block_id="provider-credentials"
+		block_class="profile-credentials"
+		:when="certifications || member_of"
+	}}
+		{{ partial:page_builder/components/container_row }}
+			{{
+				partial:page_builder/components/block_header
+				heading="Credentials"
+				block_id="provider-credentials"
+			}}
+			<div class="col-12">
+				<div class="grid grid-cols-1 gap-8 sm:gap-9">
+					{{
+						partial:people/components/professional_background_list
+						heading="Certifications"
+						:activities_list="certifications | certifications_by_kind"
+						variant="certifications"
+						:when="certifications"
+					}}
+					{{
+						partial:people/components/professional_background_list
+						heading="Professional Memberships"
+						:activities_list="member_of"
+						variant="member_of"
+						:when="member_of"
+					}}
+				</div>
 			</div>
-		</div>
-	{{ /partial:page_builder/components/container_row }}
-{{ /partial:page_builder/uamsweb_block }}
+		{{ /partial:page_builder/components/container_row }}
+	{{ /partial:page_builder/uamsweb_block }}
+{{ /jump_heading }}
 
 {{# Provider awards (UAMS-Web/uams-statamic-archive#1170) - shared component, absent when the provider has none. #}}
-{{ partial:people/components/awards }}
+{{ jump_heading label="Awards" }}
+	{{ partial:people/components/awards }}
+{{ /jump_heading }}
+
+{{# Clinical ontology sections. Each is a list of related entries the CP controls; the
+    titles are still escaped and the hrefs still `sanitize_url`ed, because an entry URL
+    is app-generated but an entry title is editor text.
+
+    Areas of Expertise additionally honors the Find-a-Doc **Remove Medical Ontology**
+    rules (UAMS-Web/uams-statamic-archive#1687) via the `hide_medical_ontology` computed. Only this section does:
+    `clinical_expertise` is the one routable ontology collection, so it is the only one
+    whose suppression removes links rather than plain text. `conditions` and `treatments`
+    render unconditionally, and the flag is honored on this profile render only - a
+    suppressed provider still appears in Find-a-Doc listings and on the Areas of
+    Expertise pages themselves.
+
+    The gate is a wrapper rather than a `:when` on the partial: `uamsweb_block`'s own
+    `:when` already carries the "does this relation resolve to anything" test, and
+    folding a second condition into it would put two unrelated questions in one
+    expression. #}}
+{{# The provider's related areas and locations, without the "Editors Only" entries. #}}
+{{ $listed_areas = expertise | without_editors_only }}
+{{ $listed_locations = clinical_locations | without_editors_only }}
+
+{{ jump_heading label="{fad_name:conditions fallback='Conditions' raw='true'}" }}
+	{{
+		partial:people/provider/ontology_list
+		heading="{fad_name:conditions fallback='Conditions Treated' format='[name] Treated' setting='conditions_fpage_title_provider'}"
+					fad_intro="{fad_name:text setting='conditions_fpage_intro_provider'}" fad_image=""
+		block_id="provider-conditions"
+		block_class="profile-conditions"
+		:entries_list="conditions"
+	}}
+{{ /jump_heading }}
+
+{{ jump_heading label="{fad_name:treatments fallback='Treatments & Procedures' raw='true'}" }}
+	{{
+		partial:people/provider/ontology_list
+		heading="{fad_name:treatments fallback='Treatments and Services' setting='treatments_fpage_title_provider'}"
+					fad_intro="{fad_name:text setting='treatments_fpage_intro_provider'}" fad_image=""
+		block_id="provider-treatments"
+		block_class="profile-treatments"
+		:entries_list="treatments"
+	}}
+{{ /jump_heading }}
+
+{{ if !hide_medical_ontology }}
+	{{ jump_heading label="{fad_name:expertise fallback='Areas of Expertise' raw='true'}" }}
+		{{
+			partial:page_builder/uamsweb_block
+			block_id="provider-expertise"
+			block_class="profile-expertise"
+			:when="$listed_areas | length"
+		}}
+			{{ partial:page_builder/components/container_row }}
+				{{
+					partial:page_builder/components/block_header
+					heading="{fad_name:expertise fallback='Areas of Expertise' setting='expertise_fpage_title_provider'}"
+					block_id="provider-expertise"
+				}}
+				{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='expertise_fpage_intro_provider'}" :fad_image="uams_fad_settings:expertise_fpage_featured_image_provider" }}
+				<div class="col-12">
+					<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
+						{{ include:people/provider/cards :cards="$listed_areas" card="clinical_expertise/card" card_heading_level="h3" }}
+					</div>
+				</div>
+			{{ /partial:page_builder/components/container_row }}
+		{{ /partial:page_builder/uamsweb_block }}
+	{{ /jump_heading }}
+{{ /if }}
+
+{{#
+	Locations are REAL location detail, not the generic ontology list (UAMS-Web/uams-statamic-archive#1676): the
+	shared `clinical_locations/card` already carries the address, the parent, the
+	contact-number precedence (UAMS-Web/uams-statamic-archive#1185 / UAMS-Web/uams-statamic-archive#1167), and Get Directions, so a patient sees
+	where and how to reach the clinic rather than a list of names. The relation's own
+	order is the entered order, which puts the primary location first.
+
+	The `#locations` id is the anchor the appointment CTA's "contacting the clinic
+	directly" fragment and the primary-location block's "View All Locations" button
+	both target for a multi-location provider, so it has to exist whenever the section
+	does.
+#}}
+{{ jump_heading label="{fad_name:location fallback='Locations' raw='true'}" }}
+	{{
+		partial:page_builder/uamsweb_block
+		block_id="locations"
+		block_class="profile-locations"
+		:when="$listed_locations | length"
+	}}
+		{{ partial:page_builder/components/container_row }}
+			{{
+				partial:page_builder/components/block_header
+				heading="{fad_name:location fallback='Locations Where [Provider Short Name] Practices' format='[name] Where [Provider Short Name] Practices' setting='location_fpage_title_provider' raw='true'}"
+				block_id="locations"
+			}}
+			{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='location_fpage_intro_provider'}" :fad_image="uams_fad_settings:location_fpage_featured_image_provider" }}
+			<div class="col-12">
+				<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
+					{{ include:people/provider/cards :cards="$listed_locations" card="clinical_locations/card" card_heading_level="h3" mark_primary="true" }}
+				</div>
+			</div>
+		{{ /partial:page_builder/components/container_row }}
+	{{ /partial:page_builder/uamsweb_block }}
+{{ /jump_heading }}
 
 {{#
 	Appointment CTA, second of two (UAMS-Web/uams-statamic-archive#1676) - the foot-of-page repeat, so a reader who
@@ -457,4 +501,10 @@
 {{ /if }}
 
 {{# Referral-requirement disclaimer (UAMS-Web/uams-statamic-archive#1190) - shared component, shown only when set. #}}
-{{ partial:people/components/referral_disclaimer }}
+{{# An appointment mode answers in place of the field, so the disclaimer cannot contradict it
+	(UAMS-Web/aether-clinical#352). #}}
+{{ if appointment_context:referral_field }}
+	{{ partial:people/components/referral_disclaimer :referral_required="appointment_context:referral_field" }}
+{{ else }}
+	{{ partial:people/components/referral_disclaimer }}
+{{ /if }}

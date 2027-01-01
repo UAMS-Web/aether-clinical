@@ -1,74 +1,85 @@
 {{#
 	@name Clinical Location Profile Overview
-	@desc The opening blocks of a `clinical_locations` profile after the map
-	      (UAMS-Web/uams-statamic#1578), ported from Find-a-Doc's `single-locations.php`:
-	      the photo gallery, and the About section.
-	      Rendered within the location entry's scope by `clinical_locations/show`. Each
-	      block renders only when it has something to show.
+	@desc The About and Schedule sections of a `clinical_locations` profile
+	      (UAMS-Web/uams-statamic#1578), in the markup of Find-a-Doc's `about-and-parking.php`
+	      (UAMS-Web/aether-clinical#486). Rendered within the location entry's scope by
+	      `clinical_locations/profile_details`.
+	@param name_in_phrase     The location's name, with "the" before it when the location asks for it.
+	@param prescription_text  The prescription text, or an empty value.
 #}}
 
-{{# Get Directions and the parking link moved to the profile action bar
-	(`clinical_locations/action_bar`, UAMS-Web/aether-clinical#344), which `show` renders
-	above the map; the parking link jumps to the Parking and Directions section as before. #}}
-
-{{# Photo gallery (UAMS-Web/uams-statamic#1578). `resolved_gallery_image` is the
-	location's own gallery or, for a child that does not override it, its parent's, as
-	Find-a-Doc resolves it. Each image's alt text comes from the asset, escaped because
-	it is editor text. #}}
-{{ if resolved_gallery_image | length }}
-	<section class="location-gallery" aria-label="Photos of {{ title | striptags | sanitize }}">
-		<ul class="location-gallery-list">
-			{{ resolved_gallery_image }}
-				<li class="location-gallery-item"><img src="{{ url | sanitize_url }}" alt="{{ alt | strip_tags | sanitize }}" loading="lazy"></li>
-			{{ /resolved_gallery_image }}
-		</ul>
-	</section>
-{{ /if }}
-
-{{# About (UAMS-Web/uams-statamic#1578), ported from Find-a-Doc's About section: the
-	lead description (`about`), the featured video, and the additional description
-	sections, each a subheading over its content. A Generic Section takes its own
-	heading; Affiliation, Billing and Medical Records take fixed ones. Billing and
-	Medical Records start from the standard copy in the Find-a-Doc Settings global and
-	keep it, put the location's content before or after it, or replace it, per the set's
-	`modification`. #}}
-{{ if about || video_url || description_sections }}
-	<section class="location-about" id="description">
-		<h2 data-jump-link="About">About {{ title | sanitize }}</h2>
-		{{ if about }}
-			<div class="location-about-body">{{ about }}</div>
-		{{ /if }}
-		{{ if video_url }}
-			{{ partial:sets/video :video_url="video_url" figure_class="location-video" }}
-		{{ /if }}
-		{{ description_sections }}
-			{{ if type == 'section' }}
-				<h3>{{ heading | sanitize }}</h3>
-				<div class="location-description-section">{{ body }}</div>
-			{{ elseif type == 'affiliation' }}
-				<h3 id="affiliation">Affiliation</h3>
-				<div class="location-affiliation">{{ body }}</div>
-			{{ elseif type == 'billing' || type == 'medical_records' }}
-				{{ $standard_body = type == 'billing' ? uams_fad_settings:location_section_billing : uams_fad_settings:location_section_medical_records }}
-				{{ $own_body = modification == 'prepend' || modification == 'append' || modification == 'override' ? body : '' }}
-				{{ if $own_body || ($standard_body && modification != 'override') }}
-					<h3 id="{{ type == 'billing' ? 'billing' : 'medical-records' }}">{{ type == 'billing' ? 'Billing' : 'Medical Records' }}</h3>
-					<div class="location-description-section">
-						{{ if modification == 'prepend' }}{{ $own_body }}{{ /if }}
-						{{ if modification != 'override' }}{{ $standard_body }}{{ /if }}
-						{{ if modification == 'append' || modification == 'override' }}{{ $own_body }}{{ /if }}
+{{# About: the descriptions, the featured video, the additional description sections, each a
+	subheading over its content, and the prescription text (UAMS-Web/uams-statamic#1577).
+	A Generic Section takes its own heading; Affiliation, Billing and Medical Records take fixed
+	ones. Billing and Medical Records start from the standard copy in the Find-a-Doc Settings
+	global and keep it, put the location's content before or after it, or replace it, per the
+	set's `modification`. `data-jump-link-under` puts a subheading's link under that item of the
+	page navigation, as WordPress nests both under About. An affiliation or a prescription text
+	that stands alone names the whole section, as on WordPress. #}}
+{{ $about_copy = intro || about || video_url }}
+{{ $affiliation_sets = 0 }}
+{{ $other_sets = 0 }}
+{{ description_sections }}
+	{{ if type == 'affiliation' }}{{ $affiliation_sets += 1 }}{{ elseif type }}{{ $other_sets += 1 }}{{ /if }}
+{{ /description_sections }}
+{{ $only_affiliation = ! $about_copy && $affiliation_sets > 0 && $other_sets == 0 && ! prescription_text }}
+{{ $only_prescription = ! $about_copy && $affiliation_sets == 0 && $other_sets == 0 && prescription_text }}
+{{ $about_title = $only_affiliation ? 'Affiliation' : ($only_prescription ? 'Prescription Information' : ('About ' + name_in_phrase)) }}
+{{ $about_label = $only_affiliation || $only_prescription ? $about_title : 'About' }}
+{{ if $about_copy || description_sections || prescription_text }}
+	<section class="uams-module bg-auto" id="description">
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-xs-12">
+					<h2 class="module-title" data-jump-link="{{ $about_label }}"><span class="title">{{ $about_title | sanitize }}</span></h2>
+					<div class="module-body">
+						{{ intro | sanitize }}
+						{{ about }}
+						{{ if video_url }}
+							{{ partial:sets/video :video_url="video_url" figure_class="alignwide" }}
+						{{ /if }}
+						{{ description_sections }}
+							{{ if type == 'section' }}
+								<h3>{{ heading | sanitize }}</h3>
+								{{ body }}
+							{{ elseif type == 'affiliation' }}
+								{{ if ! $only_affiliation }}<h3 id="affiliation" data-jump-link-under="About">Affiliation</h3>{{ /if }}
+								{{ body }}
+							{{ elseif type == 'billing' || type == 'medical_records' }}
+								{{ $standard_body = type == 'billing' ? uams_fad_settings:location_section_billing : uams_fad_settings:location_section_medical_records }}
+								{{ $own_body = modification == 'prepend' || modification == 'append' || modification == 'override' ? body : '' }}
+								{{ if $own_body || ($standard_body && modification != 'override') }}
+									<h3 id="{{ type == 'billing' ? 'billing' : 'medical-records' }}">{{ type == 'billing' ? 'Billing' : 'Medical Records' }}</h3>
+									{{ if modification == 'prepend' }}{{ $own_body }}{{ /if }}
+									{{ if modification != 'override' }}{{ $standard_body }}{{ /if }}
+									{{ if modification == 'append' || modification == 'override' }}{{ $own_body }}{{ /if }}
+								{{ /if }}
+							{{ /if }}
+						{{ /description_sections }}
+						{{ if prescription_text }}
+							{{ if ! $only_prescription }}<h3 id="prescription-info" data-jump-link-under="About">Prescription Information</h3>{{ /if }}
+							{{ prescription_text }}
+						{{ /if }}
 					</div>
-				{{ /if }}
-			{{ /if }}
-		{{ /description_sections }}
+				</div>
+			</div>
+		</div>
 	</section>
 {{ /if }}
 
 {{# Schedule (UAMS-Web/aether-clinical#292): a location whose hours vary and are shown on a calendar gets the calendar under its own heading, below About, in place of the Hours section. The calendar loads in the browser, so the only guard is the two Yes answers and a non-empty ID; nothing is fetched at render time. The widget markup is the LiveWhale calendar block's. #}}
 {{ if hours_variable_query && hours_calendar_query && hours_calendar_id }}
-	<section class="location-schedule" id="schedule">
-		<h2 data-jump-link="Schedule">{{ title | sanitize }} Schedule</h2>
-		<div class="lwcw" data-options="id={{ hours_calendar_id }}&format=html"></div>
-		<script type="text/javascript" id="lw_lwcw" src="https://calendar.uams.edu/livewhale/theme/core/scripts/lwcw.js"></script>
+	<section class="uams-module bg-auto" id="schedule">
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-xs-12">
+					<h2 class="module-title" data-jump-link="Schedule"><span class="title">{{ title | sanitize }} Schedule</span></h2>
+					<div class="module-body">
+						<div class="lwcw" data-options="id={{ hours_calendar_id | sanitize }}&amp;format=html"></div>
+						<script type="text/javascript" id="lw_lwcw" src="https://calendar.uams.edu/livewhale/theme/core/scripts/lwcw.js"></script>
+					</div>
+				</div>
+			</div>
+		</div>
 	</section>
 {{ /if }}

@@ -1,0 +1,36 @@
+{{#
+	@name Provider List Selection
+	@desc One chosen filter of the provider list, with a link that removes it. Expects `kind`,
+	      `value` and `remove_url` from `clinical_provider_facets`.
+#}}
+
+{{ $text = value }}
+{{ $chip_label = 'Search' }}
+{{ if kind == 'alpha' }}{{ $chip_label = 'Last name starts with' }}{{ /if }}
+{{ if kind == 'primary_care' }}{{ $chip_label = 'Primary care' }}{{ $text = 'Yes' }}{{ /if }}
+{{ if kind == 'accepting_patients' }}{{ $chip_label = 'New patients' }}{{ $text = 'Accepting' }}{{ /if }}
+{{ if kind == 'gender' }}{{ $chip_label = 'Gender' }}{{ $text = value | ucfirst }}{{ /if }}
+{{ if kind == 'language' }}
+	{{ $chip_label = 'Language' }}
+	{{ $chosen_language = value }}
+	{{ provider_language_facet_options }}{{ if value == $chosen_language }}{{ $text = label }}{{ /if }}{{ /provider_language_facet_options }}
+{{ /if }}
+{{ if kind == 'region' }}
+	{{ $chip_label = 'Region' }}
+	{{ taxonomy:regions slug:is="{value}" }}{{ $text = title }}{{ /taxonomy:regions }}
+{{ /if }}
+{{ $from = '' }}
+{{ $site = '' }}
+{{ if kind == 'expertise' }}{{ $chip_label = {fad_name:expertise fallback='Area of Expertise' single='true'} }}{{ $from = 'clinical_expertise' }}{{ /if }}
+{{ if kind == 'conditions' }}{{ $chip_label = {fad_name:conditions fallback='Condition' single='true'} }}{{ $from = 'clinical_conditions' }}{{ /if }}
+{{ if kind == 'treatments' }}{{ $chip_label = {fad_name:treatments fallback='Treatment/Procedure' single='true'} }}{{ $from = 'clinical_services' }}{{ /if }}
+{{ if kind == 'location' }}{{ $chip_label = {fad_name:location fallback='Location' single='true'} }}{{ $from = 'clinical_locations' }}{{ /if }}
+{{ if kind == 'patient_types' }}{{ $chip_label = 'Patient type' }}{{ $from = 'patient_types' }}{{ $site = 'default' }}{{ /if }}
+{{ if $from }}
+	{{ $chosen_slug = value }}
+	{{ clinical_entry_options :from="$from" :site="$site" }}{{ if slug == $chosen_slug }}{{ $text = title }}{{ /if }}{{ /clinical_entry_options }}
+{{ /if }}
+<li class="list-inline-item providers-selection">
+	<span class="facetwp-selection-label">{{ $chip_label }}:</span> {{ $text | sanitize }}
+	<a href="{{ remove_url | sanitize }}" class="facetwp-selection-value" aria-label="Remove {{ $chip_label | sanitize }}: {{ $text | sanitize }}">&times;</a>
+</li>

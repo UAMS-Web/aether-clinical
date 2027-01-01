@@ -107,7 +107,7 @@
 
 		{{ if show_type }}
 			<div class="aoe-section-filter-control">
-				<label class="sr-only" for="aoe-filter-type">Resource Type</label>
+				<label class="sr-only" for="aoe-filter-type">{{ fad_name:clinical_resource_type fallback='Resource Type' single='true' }}</label>
 				<select id="aoe-filter-type" class="form-control" data-fad-facet="type" x-model="filters.type">
 					<option value="">Any Type</option>
 					<option value="article">Article</option>
@@ -134,9 +134,9 @@
 		{{# UAMS-Web/uams-statamic-archive#1490: optional Location Type facet — the location's `location_types` terms. #}}
 		{{ if show_location_type }}
 			<div class="aoe-section-filter-control">
-				<label class="sr-only" for="aoe-filter-location-type">Location Type</label>
+				<label class="sr-only" for="aoe-filter-location-type">{{ fad_name:location fallback='Location Type' format='[name] Type' single='true' }}</label>
 				<select id="aoe-filter-location-type" class="form-control" data-fad-facet="location_type" x-model="filters.location_type">
-					<option value="">Any Location Type</option>
+					<option value="">Any {{ fad_name:location fallback='Location Type' format='[name] Type' single='true' }}</option>
 					{{ taxonomy:location_types sort="title:asc" }}
 						<option value="{{ slug }}">{{ title | sanitize }}</option>
 					{{ /taxonomy:location_types }}
@@ -151,9 +151,9 @@
 			{{ collection:clinical_expertise blueprint:is="clinical_expertise" :parent:is="load" sort="title:asc" as="descendants" }}
 				{{ unless no_results }}
 					<div class="aoe-section-filter-control">
-						<label class="sr-only" for="aoe-filter-expertise">Area of Expertise</label>
+						<label class="sr-only" for="aoe-filter-expertise">{{ fad_name:expertise fallback='Area of Expertise' single='true' }}</label>
 						<select id="aoe-filter-expertise" class="form-control" data-fad-facet="expertise" x-model="filters.expertise">
-							<option value="">Any Area of Expertise</option>
+							<option value="">Any {{ fad_name:expertise fallback='Area of Expertise' single='true' }}</option>
 							{{ descendants }}
 								<option value="{{ slug }}">{{ title | sanitize }}</option>
 							{{ /descendants }}

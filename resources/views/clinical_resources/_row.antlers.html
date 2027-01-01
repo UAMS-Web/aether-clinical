@@ -1,0 +1,103 @@
+{{#
+	@name Clinical Resource Row
+	@desc One `clinical_resources` entry as a row of the list page, as Find-a-Doc's
+	      `resource-card.php` draws it (UAMS-Web/aether-clinical#459): image, title, type,
+	      description, a button named for the type, and the related entries. The class names are
+	      the ones the site's `.resource-list .list-col .list` styles reach. They show the first
+	      button when the row has three columns and the one after the related entries at other
+	      widths, so the related column is always printed, as Find-a-Doc prints it
+	      (UAMS-Web/aether-clinical#529). Expects one clinical resource entry in scope.
+#}}
+
+{{# Capture the entry's own url first: the image asset pairs rebind `url`. #}}
+{{ $resource_url = url }}
+{{ $row_title = title_short ? title_short : title }}
+{{# Beside the text the image is square: the square one where the entry has it. #}}
+{{ $square = featured_image_16_9:id }}
+{{ if featured_image_1_1 }}{{ $square = featured_image_1_1:id }}{{ /if }}
+
+{{ $type_label = 'Resource' }}
+{{ $button = 'View the Clinical Resource' }}
+{{ if blueprint == 'article' }}{{ $type_label = 'Article' }}{{ $button = 'Read the Article' }}{{ /if }}
+{{ if blueprint == 'audio' }}{{ $type_label = 'Audio' }}{{ /if }}
+{{ if blueprint == 'video' }}{{ $type_label = 'Video' }}{{ $button = 'Watch the Video' }}{{ /if }}
+{{ if blueprint == 'infographic' }}{{ $type_label = 'Infographic' }}{{ $button = 'View the Infographic' }}{{ /if }}
+{{ if blueprint == 'document' }}{{ $type_label = 'Document' }}{{ $button = 'Read the Document' }}{{ /if }}
+{{ if blueprint == 'provider_spotlight' }}{{ $type_label = 'Provider Spotlight' }}{{ $button = 'Read the Q&amp;A' }}{{ /if }}
+
+{{# The description, as text: over 160 characters it shows its first 23 words. #}}
+{{ $excerpt = intro ? intro : ( documents_description ? documents_description : ( infographic_description ? infographic_description : ( spotlight_auto_excerpt ? spotlight_auto_excerpt : '' ) ) ) }}
+{{ $summary = $excerpt | strip_tags | decode | collapse_whitespace }}
+{{ if ($summary | length) > 160 }}
+	{{ $words = $summary | explode:' ' }}
+	{{ if ($words | count) > 23 }}
+		{{ $summary = ($words | limit:23 | join:' ') + ' …' }}
+	{{ /if }}
+{{ /if }}
+
+{{# The related entries a visitor can open. #}}
+{{ $row_providers = clinical_providers | clinical_provider_eligible }}
+{{ $row_locations = clinical_locations | without_editors_only }}
+{{ $row_areas = clinical_expertise | without_editors_only }}
+{{ $row_conditions = clinical_conditions | without_editors_only }}
+{{ $row_treatments = clinical_services | without_editors_only }}
+
+<div class="col item-container">
+	<div class="item" itemscope itemtype="https://schema.org/CreativeWork">
+		<div class="row">
+			<div class="col image">
+				{{# The image shows whether or not the entry's own page shows it as a cover. The title
+					and the button name the link, so this one is left out of the tab order. #}}
+				<a href="{{ $resource_url }}" tabindex="-1" aria-hidden="true">
+					{{ $shown = false }}
+					{{ if blueprint == 'provider_spotlight' }}
+						{{ if spotlight_image_wide }}
+							{{ spotlight_image_wide }}<picture>{{ partial:clinical_resources/row_sources :square="id" }}{{ partial:find_a_doc/sized_image image_sizes="100vw" image_lazy="true" }}</picture>{{ $shown = true }}{{ /spotlight_image_wide }}
+						{{ else }}
+							{{ featured_provider }}
+								{{ if portrait_wide }}
+									{{ portrait_wide }}<picture>{{ partial:clinical_resources/row_sources :square="id" }}{{ partial:find_a_doc/sized_image image_sizes="100vw" image_lazy="true" }}</picture>{{ $shown = true }}{{ /portrait_wide }}
+								{{ elseif portrait }}
+									{{# Whole, since these crops would cut an upright portrait at the forehead. #}}
+									{{ portrait }}<picture>{{ partial:find_a_doc/sized_image image_sizes="(min-width: 930px) 243px, 64vw" image_lazy="true" }}</picture>{{ $shown = true }}{{ /portrait }}
+								{{ /if }}
+							{{ /featured_provider }}
+						{{ /if }}
+					{{ elseif featured_image_16_9 }}
+						{{ featured_image_16_9 }}<picture>{{ partial:clinical_resources/row_sources :square="$square" }}{{ partial:find_a_doc/sized_image image_sizes="100vw" image_lazy="true" }}</picture>{{ $shown = true }}{{ /featured_image_16_9 }}
+					{{ elseif featured_image_1_1 }}
+						{{ featured_image_1_1 }}<picture>{{ partial:clinical_resources/row_sources :square="$square" }}{{ partial:find_a_doc/sized_image image_sizes="100vw" image_lazy="true" }}</picture>{{ $shown = true }}{{ /featured_image_1_1 }}
+					{{ /if }}
+					{{ if ! $shown }}
+						{{ partial:components/no-image-available_16-9 }}
+					{{ /if }}
+				</a>
+			</div>
+			<div class="col text">
+				<div class="row">
+					<div class="col-12 primary">
+						<h3 class="h4">
+							<a href="{{ $resource_url }}" aria-label="{{ $button }}, {{ $row_title | striptags | sanitize }}" itemprop="https://schema.org/url"><span class="name" itemprop="https://schema.org/name">{{ $row_title | sanitize }}</span></a>
+							<span class="subtitle"><span class="sr-only"> (</span>{{ $type_label }}<span class="sr-only">)</span></span>
+						</h3>
+						{{ if $summary }}
+							<p itemprop="https://schema.org/description">{{ $summary | sanitize }}</p>
+						{{ /if }}
+						<a class="btn btn-primary" href="{{ $resource_url }}" aria-label="{{ $button }}, {{ $row_title | striptags | sanitize }}">{{ $button }}</a>
+					</div>
+					<div class="col-12 secondary">
+						<h4 class="h5">Related Content</h4>
+						<dl>
+							{{ partial:clinical_resources/row_related :entries="$row_providers" one="{fad_name:provider fallback='Provider' single='true'}" many="{fad_name:provider fallback='Providers'}" lens="provider" }}
+							{{ partial:clinical_resources/row_related :entries="$row_locations" one="{fad_name:location fallback='Location' single='true'}" many="{fad_name:location fallback='Locations'}" }}
+							{{ partial:clinical_resources/row_related :entries="$row_conditions" one="{fad_name:conditions fallback='Condition' single='true'}" many="{fad_name:conditions fallback='Conditions'}" }}
+							{{ partial:clinical_resources/row_related :entries="$row_treatments" one="{fad_name:treatments fallback='Treatment/Procedure' single='true'}" many="{fad_name:treatments fallback='Treatments and Procedures'}" }}
+							{{ partial:clinical_resources/row_related :entries="$row_areas" one="{fad_name:expertise fallback='Area of Expertise' single='true'}" many="{fad_name:expertise fallback='Areas of Expertise'}" }}
+						</dl>
+						<a class="btn btn-primary" href="{{ $resource_url }}" aria-label="{{ $button }}, {{ $row_title | striptags | sanitize }}">{{ $button }}</a>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>

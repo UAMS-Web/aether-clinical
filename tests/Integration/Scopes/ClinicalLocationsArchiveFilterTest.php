@@ -8,8 +8,8 @@ use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Query\Builder;
 use Statamic\Stache\Query\EntryQueryBuilder;
-use UAMSWeb\Aether\Clinical\Locations\LocationInheritedAddressService;
 use UAMSWeb\Aether\Clinical\Scopes\ClinicalLocationsArchiveFilter;
+use UAMSWeb\Aether\Clinical\Support\Locations\LocationList;
 
 /**
  * Real-entry behavior of `ClinicalLocationsArchiveFilter` against an isolated Stache
@@ -93,7 +93,7 @@ function clinicalLocationsArchiveFilterSlugs(array $values, bool $asBag = false)
     $query = Entry::query();
     $query->where('collection', 'clinical_locations');
 
-    new ClinicalLocationsArchiveFilter(app(LocationInheritedAddressService::class))->apply($query, $asBag ? new ArrayObject($values) : $values);
+    new ClinicalLocationsArchiveFilter(app(LocationList::class))->apply($query, $asBag ? new ArrayObject($values) : $values);
 
     /** @var Collection<int, Statamic\Entries\Entry> $entries */
     $entries = $query->get();
@@ -113,7 +113,7 @@ it('leaves the query unfiltered with no parameters', function (): void {
 });
 
 it('treats blank, whitespace and non-string parameters as no constraint', function (): void {
-    expect(clinicalLocationsArchiveFilterSlugs(['q' => '   ', 'region' => true, 'type' => ['clinic']]))
+    expect(clinicalLocationsArchiveFilterSlugs(['q' => '   ', 'region' => true, 'type' => [' ', 7]]))
         ->toBe(['downtown-clinic', 'ozark-hospital', 'river-clinic', 'untitled']);
 });
 
@@ -184,7 +184,7 @@ function clinicalLocationsArchiveFilterId(string $collection, string $slug): str
  */
 function clinicalLocationsArchiveFilterApply(Builder $query, array $values): void
 {
-    new ClinicalLocationsArchiveFilter(app(LocationInheritedAddressService::class))->apply($query, $values);
+    new ClinicalLocationsArchiveFilter(app(LocationList::class))->apply($query, $values);
 }
 
 it('adds no id constraint at all when no parameter is given', function (): void {

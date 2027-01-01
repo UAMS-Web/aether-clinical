@@ -21,7 +21,7 @@ Undefined array key 0
 
 `provider/{slug}` on `health` does not show the person.
 
-**Cause:** the person does not meet `clinical_provider_profile`: a rule in `base` fails, or neither path passes. A person with no published clinical location never qualifies, and a scheduled location counts only from its date.
+**Cause:** the person does not meet `clinical_provider_profile`: a rule in `base` fails, or neither path passes. A person with no published clinical location never qualifies, a scheduled location counts only from its date, and a location marked "Editors Only" does not count.
 
 **Fix:** work through the steps in the [Task guide](Task-guide.md). A location whose date has just passed takes effect within the `location_date_refresh.cron` interval, fifteen minutes by default.
 

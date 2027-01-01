@@ -1,0 +1,31 @@
+{{#
+	@name Find-a-Doc related provider cards
+	@desc The provider cards of a "related providers" section, shared by the clinical resource and
+	      area of expertise pages, in Find-a-Doc's markup (UAMS-Web/aether-clinical#543). Every
+	      card prints. The site's script shows one row and the "Load All" button when there is
+	      more than one row (UAMS-Web/uams-statamic#2833); without it, every card shows and the
+	      site's styles hide the button.
+
+	      A person with no display name has no card, since the card would have no name.
+
+	      Call it with `include`, never `partial`: an include carries only its parameters, so a
+	      card cannot take the page's value for a field its own entry does not carry
+	      (UAMS-Web/aether-clinical#524).
+	@param providers   The providers, as a plain list.
+	@param fad_facet   `true` inside a `fadFilter` section: the cards carry their filter values.
+#}}
+{{# The provider card's portrait is an `image` property with no item scope of its own; the
+	ItemList scope gives it one. #}}
+<div class="card-list-container">
+	<div class="card-list card-list-doctors" itemscope itemtype="https://schema.org/ItemList">
+		{{ providers }}
+			{{ if display_name_full_with_clinical_credentials.text }}
+				{{ partial:page_builder/components/fad_provider_card profile_url="{{ people_lens_url lens='provider' }}" card_class="provider-card" }}
+			{{ /if }}
+		{{ /providers }}
+		{{ if fad_facet }}{{ partial:clinical_expertise/related_filter_status filter_kind="provider" }}{{ /if }}
+	</div>
+</div>
+<div class="ajax-filter-load-more">
+	<button class="btn btn-lg btn-primary" aria-label="Load all providers">Load All</button>
+</div>

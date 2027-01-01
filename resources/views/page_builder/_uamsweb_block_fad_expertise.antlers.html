@@ -22,53 +22,36 @@
 {{ /if }}
 
 {{ if $block_valid }}
-	{{ partial:page_builder/uamsweb_block_fad
-		fad_block_class="expertise-list"
-		fad_block_title_plural="Areas of Expertise"
-	}}
-		{{ if clinical_locations || regions }}
-			{{# A filter is set (UAMS-Web/aether-clinical#382): the picked Areas, and those with a location
-			    that passes every filter, alphabetical. #}}
-			{{ collection:clinical_expertise blueprint:is="clinical_expertise" editors_only:isnt="true" sort="title:asc" as="areas"
-				query_scope="fad_block_choices"
-				fad_collection="clinical_expertise"
-				fad_ids="{{ expertise | pluck:'id' | implode:',' }}"
-				fad_locations="{{ clinical_locations | pluck:'id' | implode:',' }}"
-				fad_regions="{{ regions | pluck:'id' | implode:',' }}"
-			}}
-				{{ if no_results }}
-					<p class="expertise-empty">No areas of expertise found.</p>
-				{{ else }}
-					<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-						{{ areas }}
-							{{ partial:clinical_expertise/card card_align="left" }}
-						{{ /areas }}
-					</div>
-				{{ /if }}
-			{{ /collection:clinical_expertise }}
-		{{ elseif expertise }}
-			{{# Editor-curated selection - render exactly the picked Areas of Expertise. #}}
-			<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-				{{# The scope reads each picked entry's own switch: a bare name would fall back to the hosting page's. #}}
-				{{ expertise scope="picked" }}
-					{{ unless picked:editors_only }}
-						{{ partial:clinical_expertise/card card_align="left" }}
-					{{ /unless }}
-				{{ /expertise }}
-			</div>
-		{{ else }}
-			{{# No curation → every Area of Expertise, alphabetical. #}}
-			{{ collection:clinical_expertise blueprint:is="clinical_expertise" sort="title:asc" as="areas" }}
-				{{ if no_results }}
-					<p class="expertise-empty">No areas of expertise found.</p>
-				{{ else }}
-					<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-						{{ areas }}
-							{{ partial:clinical_expertise/card card_align="left" }}
-						{{ /areas }}
-					</div>
-				{{ /if }}
-			{{ /collection:clinical_expertise }}
+	{{# The stored choices, whether or not an entry they name can be shown. A block with a choice that
+	    shows no area prints nothing (UAMS-Web/aether-clinical#548). #}}
+	{{ $picked = {fad_chosen:expertise} }}
+	{{ $locations = {fad_chosen:clinical_locations} }}
+	{{ $regions = {fad_chosen:regions} }}
+
+	{{ if $locations || $regions }}
+		{{# A filter is set (UAMS-Web/aether-clinical#382): the picked Areas, and those with a location
+		    that passes every filter, alphabetical. #}}
+		{{ collection:clinical_expertise blueprint:is="clinical_expertise" editors_only:isnt="true" sort="title:asc" as="areas"
+			query_scope="fad_block_choices"
+			fad_collection="clinical_expertise"
+			:fad_ids="$picked"
+			:fad_locations="$locations"
+			:fad_regions="$regions"
+		}}
+			{{ if no_results }}{{ else }}
+				{{ partial:page_builder/components/fad_expertise_list :fad_areas="areas" }}
+			{{ /if }}
+		{{ /collection:clinical_expertise }}
+	{{ elseif $picked }}
+		{{# Editor-curated selection - render exactly the picked Areas of Expertise. #}}
+		{{ $listed_areas = expertise | without_editors_only }}
+		{{ if $listed_areas }}
+			{{ partial:page_builder/components/fad_expertise_list :fad_areas="$listed_areas" }}
 		{{ /if }}
-	{{ /partial:page_builder/uamsweb_block_fad }}
+	{{ else }}
+		{{# No curation → every Area of Expertise, alphabetical. #}}
+		{{ collection:clinical_expertise blueprint:is="clinical_expertise" sort="title:asc" as="areas" }}
+			{{ partial:page_builder/components/fad_expertise_list :fad_areas="areas" }}
+		{{ /collection:clinical_expertise }}
+	{{ /if }}
 {{ /if }}

@@ -4,15 +4,13 @@
 
 	Pass `fad_facet="true"` (the Providers block sets it when reader filtering is enabled, UAMS-Web/uams-statamic-archive#1242) to emit the card's facet anchor: `data-fad-card` plus space-delimited term/entry slugs in `data-expertise` / `data-specialty` / `data-region`, the contract the `fadFilter` Alpine engine reads. The slugs come from the provider's `expertise` (entries → `clinical_expertise`), `clinical_specializations` (terms), and computed `regions` (terms, aggregated from the provider's locations). Unlike the free-text values below, these need no `sanitize`: Statamic slugs are URL-safe (`[a-z0-9-]`), so they cannot carry HTML special characters or break out of the attribute.
 
-	Pass `profile_url="…"` to point the "View Profile" CTA somewhere other than the provider's own permalink - the `/providers` directory passes the clinical lens URL (`/provider/{slug}`, UAMS-Web/uams-statamic-archive#571) so a card leads to the clinical profile rather than the base people page. Falls back to `{{ url }}` when absent or empty, which is what the Find-a-Doc Providers block (UAMS-Web/uams-statamic-archive#64) still relies on.
+	Pass `profile_url="…"` to point the "View Profile" CTA somewhere other than the provider's own permalink, such as the clinical lens URL (`/provider/{slug}`, UAMS-Web/uams-statamic-archive#571). Falls back to `{{ url }}` when absent or empty, which is what the Find-a-Doc Providers block (UAMS-Web/uams-statamic-archive#64) still relies on.
 
-	Pass `fad_directory="true"` as well (the UAMS-Web/uams-statamic-archive#570 `/providers` directory sets both) to emit the wider WP-parity facet set the `fadProviderDirectory` engine reads: `data-conditions` / `data-treatments` / `data-patient_types` / `data-location` (entry/taxonomy slugs - URL-safe like the three above), `data-gender` / `data-primary_care` / `data-accepting_patients` (controlled `radio`/`toggle` values), and `data-language` (the BCP-47 codes - the `language` select augments to `{value,label}` rows, so we `pluck:'value'` the codes; a bare `join` over the rows would emit `Array`). The `select`/`radio`-derived values are `sanitize`d for defense-in-depth. Then `data-alpha` (last-name initial, the A–Z bar), `data-sort-name` (last-then-first name sort key), and `data-name` (the searchable display name). The last three carry editor-entered name text, so - like the visible name below - they are `strip_tags`/`sanitize`d so they cannot break out of the attribute.
-
-	Pass `card_class="…"` to add a class to the card's `div.card`, after `card`, so the card's layout can be styled from the card instead of from the list that holds it (UAMS-Web/aether-people#179). The two `card-list-doctors` lists pass `provider-card`. Absent or empty, the card renders exactly as before. The value is caller-supplied, not editor text, and is `sanitize`d anyway.
+	Pass `card_class="…"` to add a class to the card's `div.card`, after `card`, so the card's layout can be styled from the card instead of from the list that holds it (UAMS-Web/aether-people#179). The Providers block passes `provider-card`. Absent or empty, the card renders exactly as before. The value is caller-supplied, not editor text, and is `sanitize`d anyway.
 	@set page.page_builder.uamsweb_block_fad_providers
 #}}
 
-<div class="card{{ if card_class }} {{ card_class | sanitize }}{{ /if }}"{{ if fad_facet }} data-fad-card data-expertise="{{ expertise | pluck:'slug' | join:' ' }}" data-specialty="{{ clinical_specializations | pluck:'slug' | join:' ' }}" data-region="{{ regions | pluck:'slug' | join:' ' }}"{{ if fad_directory }} data-conditions="{{ conditions | pluck:'slug' | join:' ' }}" data-treatments="{{ treatments | pluck:'slug' | join:' ' }}" data-patient_types="{{ patient_types | pluck:'slug' | join:' ' }}" data-location="{{ clinical_locations | pluck:'slug' | join:' ' }}" data-gender="{{ gender | lower | sanitize }}" data-language="{{ language | pluck:'value' | join:' ' | sanitize }}" data-primary_care="{{ if primary_care_query }}yes{{ /if }}" data-accepting_patients="{{ if accepting_patients_query }}yes{{ /if }}" data-alpha="{{ person_name:last_name:text | substr:0:1 | upper | sanitize }}" data-sort-name="{{ person_name:last_name:text | lower | sanitize }} {{ person_name:first_name:text | lower | sanitize }}" data-name="{{ display_name_full_with_clinical_credentials:text | lower | strip_tags | sanitize }}"{{ /if }}{{ /if }}>
+<div class="card{{ if card_class }} {{ card_class | sanitize }}{{ /if }}"{{ if fad_facet }} data-fad-card data-expertise="{{ fad_slugs:expertise }}" data-specialty="{{ fad_slugs:clinical_specializations }}" data-region="{{ regions | pluck:'slug' | join:' ' }}"{{ /if }}>
 	{{ if portrait:url }}
 		{{# Provider portrait: 3:4 crop_focal renditions with a 2x density source, a
 		    larger crop on wide viewports, and the smaller crop as the default. #}}
@@ -52,8 +50,11 @@
 		    that is truthy even when empty, and `| count` counts the published entries
 		    the loop emits (UAMS-Web/uams-statamic-archive#1693, UAMS-Web/uams-statamic-archive#2422).
 
+		    Pass `hide_locations="true"` to list none, as the Providers block does (UAMS-Web/aether-clinical#559).
+
 		    The separator sits inside the city conditional so a location with no resolvable
 		    city renders its name alone, with nothing trailing it. #}}
+		{{ if ! hide_locations }}
 		{{ $card_locations = clinical_locations | without_editors_only }}
 		{{ if $card_locations }}
 			<ul class="card-locations">
@@ -63,6 +64,7 @@
 					</li>
 				{{ /$card_locations }}
 			</ul>
+		{{ /if }}
 		{{ /if }}
 	</div>
 	<div class="btn-container">

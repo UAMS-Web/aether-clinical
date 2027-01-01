@@ -103,8 +103,8 @@ function expertiseOptionLabels(string $template, array $context = []): array
     $html = (string) Antlers::parse($template, $context, true);
 
     // The expertise select is the one bound to the expertise facet
-    preg_match('/data-fad-facet="expertise".*?<\/select>/s', $html, $select);
-    preg_match_all('/<option value="([^"]+)">(.*?)<\/option>/s', $select[0] ?? '', $matches);
+    preg_match('/(?:data-fad-facet="expertise"|id="provider_directory_expertise").*?<\/select>/s', $html, $select);
+    preg_match_all('/<option value="([^"]+)"(?: selected)?>(.*?)<\/option>/s', $select[0] ?? '', $matches);
 
     return array_combine($matches[1], $matches[2]);
 }

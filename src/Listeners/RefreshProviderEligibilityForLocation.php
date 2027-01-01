@@ -14,9 +14,10 @@ use UAMSWeb\Aether\Clinical\Support\ProviderEligibilityIndexRefresher;
  * Re-indexes the eligibility of every person linked to a practice location when that location changes.
  *
  * Clinical provider profile eligibility requires a published entry in `clinical_locations` (UAMS-Web/uams-statamic-archive#3123), so
- * a person's `clinical_provider_profile_eligible_query` computed value depends on another entry's status.
+ * a person's `clinical_provider_profile_eligible_query` computed value depends on another entry's status
+ * and on its "Editors Only" switch (UAMS-Web/aether-clinical#532).
  * The Stache refreshes a computed value index only when the indexed entry itself is saved, so without
- * this listener publishing, unpublishing or deleting a location would leave the provider listings that
+ * this listener publishing, unpublishing, hiding or deleting a location would leave the provider listings that
  * filter on that index (`clinical_provider_profile_eligible_query:is="true"`) stale until each person
  * was re-saved or the Stache rebuilt. A location whose date passes without a save is caught by
  * {@see RefreshProviderEligibilityForDatedLocations} instead (UAMS-Web/uams-statamic-archive#3178).

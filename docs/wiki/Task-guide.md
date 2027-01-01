@@ -4,7 +4,7 @@ A provider should appear on the `health` site with a clinical profile and in the
 
 1. Open the person in the `people` collection and confirm the base rules hold: `uams_worker_query` is on, `uams_worker_subtype` is `employee`, `uams_employee_subtype` is `regular`, `trainee_type` is none of `resident`, `intern`, `student` or `fellow` (a fellow with a faculty appointment, a role title with a title and a department, passes), `clinical_role_query` and `direct_patient_care_query` are on, and `clinical_profile_disable_query` is not on.
 2. Add at least one entry to `clinical_locations` on the person, and publish that location. A scheduled location counts from its date.
-3. Satisfy one of the three paths: `appointments_query` and `appointments_individual_query` are both on; a linked published location is set, by a Super Admin, to every provider (or to treatment team members, for a person marked as on a treatment team); or `credentials` holds a clinical credential (`md`, `do`, `dpm`, `od`, `dds`, `dmd` or `cnm`, in either slug form listed in the file).
+3. Satisfy one of the three paths: `appointments_query` and `appointments_individual_query` are both on; a linked published location that is not marked "Editors Only" is set, by a Super Admin, to every provider (or to treatment team members, for a person marked as on a treatment team); or `credentials` holds a clinical credential (`md`, `do`, `dpm`, `od`, `dds`, `dmd` or `cnm`, in either slug form listed in the file).
 4. Save the person. The profile shows at `provider/{slug}` on `health`.
 5. Request `/api/v1/find-a-doc/providers` and confirm the provider is listed. The list is cached, so a change appears after at most `find_a_doc_api.index_cache_ttl` seconds.
 
@@ -24,8 +24,27 @@ A location should show on the map at its building's main entrance, and does not.
 
 A visitor wants the locations nearest to them first.
 
-1. On the locations archive, narrow the list with the search, **Region** or **Location type** fields if wanted, and select **Apply**.
+1. On the locations archive, narrow the list with the search or the filters if wanted, and select **Apply**.
 2. Select **Sort by distance**, and allow the browser's location prompt.
-3. The matching locations are listed nearest first, 12 to a page, with **Previous** and **Next**. Selecting **Apply** again, or reloading, returns to the order by name.
+3. The matching locations are listed nearest first, 12 to a page, with **Previous** and **Next**. Selecting **Apply** or **Sort** again, or reloading, returns to the order by name.
 
 With no position (the prompt is declined, or the browser cannot find one), the list keeps its order by name and says so. The button is not shown in a browser that has no location support, or with JavaScript off.
+
+## Make a tile that links to a filtered resources list
+
+The resources list should open with a tile that leads to one category, and has none.
+
+1. Open the list in the browser, choose the filter, and copy the address. Each filtered view has its own, such as one ending in `?type=video`.
+2. Edit the page the `clinical_resources` collection is on, and confirm it uses the `clinical_resources/index` template.
+3. Add a "Stacked Image and Text" block for a card with an image, or a "Link List" block for links without one, and give each item the copied address.
+4. Save. The tiles show above the list on its unfiltered first page.
+
+## Write the text of an area of expertise
+
+An area of expertise needs the text at the top of its page.
+
+1. Open the area in `clinical_expertise`.
+2. Write the text in **Content**. Start its headings at Heading 2.
+3. Save. The text shows at the top of the area's page, below "Also called".
+
+**Page Builder**, below it, is for the area's later main page. Blocks added there are not shown yet. A landing page or basic page under an area is not affected.

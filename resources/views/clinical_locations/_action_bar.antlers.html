@@ -26,23 +26,25 @@
 #}}
 {{ $directions_point = map ? {directions_url :gps="map"} : '' }}
 {{ $has_directions = ($directions_point || resolved_street_address || resolved_city || resolved_state || resolved_postal_code) && ! is_mobile_unit }}
-{{ $has_parking = show_parking && (resolved_parking_facility_name || resolved_parking_instructions || resolved_directions_from_parking) }}
+{{ $has_parking = show_parking && (resolved_parking_facility_name || resolved_parking_instructions || resolved_directions_from_parking || {location_parking_points | length}) }}
 {{ $shared_number = shared_phone_number ? shared_phone : '' }}
 {{ $appointment_number = {location_opening:booking_closed} ? '' : phone_appointment_new }}
 {{ $call_number = $shared_number ? $shared_number : ( $appointment_number ? $appointment_number : phone ) }}
 {{ if appointment_href || $call_number || $has_directions || $has_parking }}
 	<div class="profile-action-bar btn-container">
-		{{ if appointment_href }}
-			<a class="btn btn-primary" href="{{ appointment_href | sanitize }}" aria-label="Make an Appointment with {{ appointment_name | striptags | sanitize }}">Make an Appointment</a>
-		{{ /if }}
-		{{ if $call_number }}
-			<a class="btn btn-primary" href="tel:{{ $call_number | sanitize }}" aria-label="Call {{ name | striptags | sanitize }} at {{ $call_number | format_phone | sanitize }}">Call</a>
-		{{ /if }}
-		{{ if $has_directions }}
-			{{ partial:clinical_locations/directions_link :name="name" class="btn btn-outline-primary" }}
-		{{ /if }}
-		{{ if $has_parking }}
-			<a class="btn btn-outline-primary" href="#parking-info" aria-label="Parking instructions for {{ name | striptags | sanitize }}">Parking Instructions</a>
-		{{ /if }}
+		<div class="inner-container">
+			{{ if appointment_href }}
+				<a class="btn btn-primary" href="{{ appointment_href | sanitize }}" aria-label="Make an Appointment with {{ appointment_name | striptags | sanitize }}">Make an Appointment</a>
+			{{ /if }}
+			{{ if $call_number }}
+				<a class="btn btn-primary" href="tel:{{ $call_number | sanitize }}" aria-label="Call {{ name | striptags | sanitize }} at {{ $call_number | format_phone | sanitize }}">Call</a>
+			{{ /if }}
+			{{ if $has_directions }}
+				{{ partial:clinical_locations/directions_link :name="name" class="btn btn-outline-primary" }}
+			{{ /if }}
+			{{ if $has_parking }}
+				<a class="btn btn-outline-primary" href="#parking-info" aria-label="Parking instructions for {{ name | striptags | sanitize }}">Parking Instructions</a>
+			{{ /if }}
+		</div>
 	</div>
 {{ /if }}

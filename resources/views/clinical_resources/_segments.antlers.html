@@ -7,7 +7,14 @@
 	                   carries a set `type` is dispatched on that instead, because an
 	                   audio episode's `segments` may also hold its video rendition
 	                   (UAMS-Web/uams-statamic-archive#1807, #187); `media_type` decides only for a row with no set type.
+
+	      A transcript is open, under Find-a-Doc's heading (UAMS-Web/aether-clinical#542). Where
+	      there are several segments, the heading sits below each segment's title and names it to a
+	      screen reader.
 #}}
+
+{{# A segment with no title of its own is named after the resource (UAMS-Web/aether-clinical#493). #}}
+{{ $resource_title = title }}
 
 {{ segments as="segments" }}
 	{{ $segment_count = segments | count }}
@@ -28,8 +35,11 @@
 					{{ excerpt = excerpt_override ?? file:excerpt }}
 					{{ transcript = file:transcript }}
 				{{ /if }}
+				{{ $segment_name = title ? title : $resource_title }}
 				<article class="entry-segment">
-					<h3 {{ [ 'entry-segment-title' => true, 'sr-only' => ( $segment_count == 1 ) ] | classes | collapse_whitespace | attribute:class }}>{{ title | strip_tags | widont }}</h3>
+					{{ if title }}
+						<h3 {{ [ 'entry-segment-title' => true, 'sr-only' => ( $segment_count == 1 ) ] | classes | collapse_whitespace | attribute:class }}>{{ title | strip_tags | widont }}</h3>
+					{{ /if }}
 					{{ if excerpt }}<p class="entry-segment-summary">{{ excerpt | strip_tags | widont }}</p>{{ /if }}
 					{{ if ! segment_is_audio }}
 						{{
@@ -39,7 +49,7 @@
 							:caption_track_url="caption_track_url"
 							figure_class="entry-segment-media entry-segment-video"
 							media_player_class="entry-segment-media-player"
-							caption="Video: {{ title | strip_tags }}"
+							caption="Video: {{ $segment_name | strip_tags }}"
 							caption_hide="true"
 						}}
 					{{ else }}
@@ -50,18 +60,20 @@
 							:file_alternate="file_alternate"
 							:preload="preload"
 							:loop="loop"
-							:title="title"
+							:title="$segment_name"
 							figure_class="entry-segment-media entry-segment-audio"
 							media_player_class="entry-segment-media-player"
-							caption="Audio: {{ title | strip_tags }}"
+							caption="Audio: {{ $segment_name | strip_tags }}"
 							caption_hide="true"
 						}}
 					{{ /if }}
 					{{ if transcript }}
-						<details class="entry-segment-transcript">
-							<summary class="entry-segment-transcript-trigger" aria-label="View Transcript for {{ title | sanitize }}">View Transcript</summary>
-							<div class="entry-segment-transcript-content">{{ transcript }}</div>
-						</details>
+						{{ if $segment_count == 1 }}
+							<h2>Transcript</h2>
+						{{ else }}
+							<h4>Transcript<span class="sr-only"> of {{ $segment_name | strip_tags | sanitize }}</span></h4>
+						{{ /if }}
+						{{ transcript }}
 					{{ /if }}
 				</article>
 			{{ /segments }}

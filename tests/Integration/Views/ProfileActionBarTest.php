@@ -141,7 +141,7 @@ it('escapes an editor-entered name in an accessible name', function (): void {
 });
 
 it('renders the bar from the location profile, and from the provider profile above the primary location', function (): void {
-    $location = (string) file_get_contents(servedResourcePath('views/clinical_locations/show.antlers.html'));
+    $location = (string) file_get_contents(servedResourcePath('views/clinical_locations/_profile_details.antlers.html'));
     $provider = (string) file_get_contents(servedResourcePath('views/people/provider/_profile.antlers.html'));
     $overview = (string) file_get_contents(servedResourcePath('views/clinical_locations/_profile_overview.antlers.html'));
 

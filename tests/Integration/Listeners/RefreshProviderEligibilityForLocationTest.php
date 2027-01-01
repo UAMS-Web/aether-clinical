@@ -8,12 +8,15 @@ use Statamic\Events\EntrySaved;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Path;
+use Statamic\Facades\Site;
 use Statamic\Facades\Stache;
 use Statamic\Fields\FieldsetRepository;
+use Statamic\Sites\Site as SiteInstance;
 use Statamic\Stache\Indexes\Index;
 use Statamic\Stache\Stores\AggregateStore;
 use Statamic\Stache\Stores\Store;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\ProviderLayerListingComputedValues;
+use UAMSWeb\Aether\Clinical\Lenses\Gates\ClinicalProviderLensGate;
 use UAMSWeb\Aether\Clinical\Listeners\RefreshProviderEligibilityForLocation;
 use UAMSWeb\Aether\Clinical\Support\ProviderEligibilityIndexRefresher;
 
@@ -216,4 +219,37 @@ it('makes a person eligible when the saved location is set to every provider, an
     $location->save();
 
     expect(listenerEligibilityIndex()->get($rand->id()))->toBeFalse();
+});
+
+it('takes the profile of a person whose only location becomes Editors Only, and gives it back', function (): void {
+    $location = listenerEntry('clinical_locations', 'sickbay-annex');
+    $chapel = listenerLinkedPerson('christine-chapel', ['clinical_locations' => [$location->id()]]);
+    $gate = app(ClinicalProviderLensGate::class);
+    $site = mustBe(SiteInstance::class, Site::default(), 'the default site');
+    listenerPlantEligibility($chapel, true);
+
+    $location->set('editors_only', true);
+    $location->save();
+
+    // The index decides the provider list, and the gate the profile page
+    expect(listenerEligibilityIndex()->get($chapel->id()))->toBeFalse()
+        ->and($gate->passes($chapel, $site))->toBeFalse();
+
+    $location->set('editors_only', false);
+    $location->save();
+
+    expect(listenerEligibilityIndex()->get($chapel->id()))->toBeTrue()
+        ->and($gate->passes($chapel, $site))->toBeTrue();
+});
+
+it('keeps the profile of a person with another published location', function (): void {
+    $hidden = listenerEntry('clinical_locations', 'sickbay-annex');
+    $shown = listenerEntry('clinical_locations', 'sickbay');
+    $mitchell = listenerLinkedPerson('gary-mitchell', ['clinical_locations' => [$hidden->id(), $shown->id()]]);
+    listenerPlantEligibility($mitchell, false);
+
+    $hidden->set('editors_only', true);
+    $hidden->save();
+
+    expect(listenerEligibilityIndex()->get($mitchell->id()))->toBeTrue();
 });

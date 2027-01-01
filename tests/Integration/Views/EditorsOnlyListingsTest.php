@@ -169,8 +169,8 @@ it('leaves a picked Editors Only page out of the Areas of Expertise block, whate
         'more_button_url' => '/all',
         'editors_only' => $hostIsEditorsOnly,
         'expertise' => [
-            ['title' => 'Open Page'],
-            ['title' => 'Staff Page', 'editors_only' => true],
+            ['id' => 'open', 'title' => 'Open Page'],
+            ['id' => 'staff', 'title' => 'Staff Page', 'editors_only' => true],
         ],
     ]);
 
@@ -191,8 +191,8 @@ it('leaves an Editors Only provider out of the provider directory and the Provid
         'more_button_url' => '/all',
     ]);
 
-    // One card: the public provider's. The other is eligible and searchable, and only the switch keeps it out
-    expect(preg_match_all('/<div class="card provider-card"/', $html))->toBe(1);
+    // One provider: the public one. The other is eligible and searchable, and only the switch keeps it out
+    expect(preg_match_all('/<div class="card provider-card"|<div class="item">/', $html))->toBe(1);
 })->with([
     'directory' => ['{{ partial:people/provider/listing }}'],
     'block' => ['{{ partial:page_builder/uamsweb_block_fad_providers }}'],
@@ -368,7 +368,26 @@ it('gives each card its coordinates only on the list of every match, for the sor
 
     expect($all)->toContain('data-lat="34.7465" data-lng="-92.2896"', 'Open Page', 'More 12')
         ->not->toContain('Page 1 of', 'Staff Page')
-        ->and(substr_count($all, 'class="item"'))->toBe(13)
+        ->and(substr_count($all, 'class="item d-flex mw-100"'))->toBe(13)
         // A location with no coordinates carries none, and the script lists it last
         ->and(substr_count($all, 'data-lat='))->toBe(1);
+
+    // The script reads the cards and the count from inside one region, the list it replaces
+    $document = new DOMDocument;
+    $previous = libxml_use_internal_errors(true);
+    $document->loadHTML('<?xml encoding="utf-8"?>'.$all);
+    libxml_clear_errors();
+    libxml_use_internal_errors($previous);
+    $xpath = new DOMXPath($document);
+    $region = '//*[@data-locations-results]//';
+    $class = static fn (string $name): string => "*[contains(concat(' ', normalize-space(@class), ' '), ' {$name} ')]";
+
+    $count = static function (string $path) use ($xpath): int {
+        $found = $xpath->query($path);
+
+        return $found === false ? 0 : $found->length;
+    };
+
+    expect($count($region.$class('card-list').'/'.$class('item')))->toBe(13)
+        ->and($count($region.$class('locations-result-count')))->toBe(1);
 });

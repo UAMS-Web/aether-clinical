@@ -76,14 +76,24 @@ it('escapes the class so it cannot break out of the attribute', function (): voi
 it('passes the class from the providers block, in both of its lists', function (): void {
     $block = providerCardCaller('resources/views/page_builder/_uamsweb_block_fad_providers.antlers.html');
 
-    expect(substr_count($block, 'fad_provider_card fad_facet="true" card_class="provider-card"'))->toBe(1)
-        ->and(substr_count($block, 'fad_provider_card card_class="provider-card"'))->toBe(1)
+    expect(substr_count($block, 'fad_provider_card fad_facet="true" hide_locations="true" card_class="provider-card"'))->toBe(1)
+        ->and(substr_count($block, 'fad_provider_card hide_locations="true" card_class="provider-card"'))->toBe(1)
         ->and(substr_count($block, 'partial:page_builder/components/fad_provider_card'))->toBe(2);
 });
 
-it('passes the class from the directory listing', function (): void {
-    $listing = providerCardCaller('resources/views/people/provider/_listing.antlers.html');
+it('lists no locations on a card that hides them, and does on the providers list page', function (): void {
+    $render = static fn (string $arguments): string => (string) Antlers::parse(
+        '{{ partial:page_builder/components/fad_provider_card '.$arguments.' }}',
+        ['url' => '/people/jane-doe', 'clinical_locations' => [['title' => 'East Clinic']]],
+        true,
+    );
 
-    expect($listing)->toContain('fad_directory="true"'."\n".str_repeat("\t", 9).'card_class="provider-card"')
-        ->and(substr_count($listing, 'partial:page_builder/components/fad_provider_card'))->toBe(1);
+    expect($render(''))->toContain('<ul class="card-locations">')->toContain('East Clinic')
+        ->and($render('hide_locations="true"'))->not->toContain('card-locations')->not->toContain('East Clinic');
+
+    // The providers list page passes no such argument; the block on a page passes it in both lists
+    expect(providerCardCaller('resources/views/find_a_doc/_provider_cards.antlers.html'))
+        ->toContain('partial:page_builder/components/fad_provider_card')
+        ->not->toContain('hide_locations')
+        ->and(substr_count(providerCardCaller('resources/views/page_builder/_uamsweb_block_fad_providers.antlers.html'), 'hide_locations="true"'))->toBe(2);
 });

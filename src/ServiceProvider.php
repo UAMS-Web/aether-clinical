@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\Clinical;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\View\FileViewFinder;
+use Statamic\Entries\Entry;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Search;
 use Statamic\Providers\AddonServiceProvider;
@@ -29,6 +31,7 @@ use UAMSWeb\Aether\Clinical\Computeds\Registration\SpecialInterestInverseCompute
 use UAMSWeb\Aether\Clinical\Http\Controllers\Api\V1\FindADoc\ProviderIndexController;
 use UAMSWeb\Aether\Clinical\Http\Controllers\Api\V1\FindADoc\ProviderShowController;
 use UAMSWeb\Aether\Clinical\Http\Controllers\EntrySectionController;
+use UAMSWeb\Aether\Clinical\Http\Middleware\RedirectRetiredClinicalAddresses;
 use UAMSWeb\Aether\Clinical\Jobs\RefreshProviderEligibilityForDatedLocations;
 use UAMSWeb\Aether\Clinical\Lenses\Gates\ClinicalProviderLensGate;
 use UAMSWeb\Aether\Clinical\Listeners\SyncParentAreaSectionsOnTreeSave;
@@ -52,6 +55,8 @@ use UAMSWeb\Aether\Schema\Mergers\IdentifierMergerRegistry;
 use UAMSWeb\Aether\Search\Contracts\EntryVisibility;
 use UAMSWeb\Aether\Search\Contracts\SuggestionPresenter;
 use UAMSWeb\Aether\Seo\Canonical\CanonicalUrl;
+use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusion;
+use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusionRules;
 use UAMSWeb\Aether\Shared\Validation\ValidationRuleRegistry;
 
 /**
@@ -218,6 +223,17 @@ class ServiceProvider extends AddonServiceProvider
     }
 
     /**
+     * List a location in the sitemap only when visitors can open it and its toggle is on.
+     */
+    private function gateLocationsInSitemap(): void
+    {
+        $this->app->make(SitemapInclusionRules::class)->register(
+            'clinical_locations',
+            static fn (Entry $entry): bool => SitemapInclusion::statusGate($entry),
+        );
+    }
+
+    /**
      * Register the CMS Specialty Code and Health Care Provider Taxonomy Code mergers with `aether-schema`.
      *
      * The schema add-on does not require this one, so a node carries these identifiers only when this
@@ -338,6 +354,7 @@ class ServiceProvider extends AddonServiceProvider
     private function registerProviderLens(): void
     {
         $this->app->make(PeopleLensRegistry::class)->register('provider', [
+            'label' => 'Clinical provider profile',
             'template' => 'people/provider/show',
             'gate' => ClinicalProviderLensGate::class,
             'route' => 'provider/{slug}',
@@ -361,7 +378,7 @@ class ServiceProvider extends AddonServiceProvider
     }
 
     /**
-     * Keep the spotlights of "Editors Only" providers out of search results and suggestions.
+     * Keep the spotlights of providers without a public profile page out of search results and suggestions.
      *
      * The results listing pipes `aether-search.always_scope` into its query, so the add-on's scope
      * is appended to the host's. The suggestions read the host's visibility, which is wrapped.
@@ -374,6 +391,17 @@ class ServiceProvider extends AddonServiceProvider
         config(['aether-search.always_scope' => \is_string($scopes) && $scopes !== '' ? "{$scopes}|{$handle}" : $handle]);
 
         $this->app->extend(EntryVisibility::class, static fn (EntryVisibility $inner): EntryVisibility => new HidesEditorsOnlySpotlightSuggestions($inner, new HiddenSpotlights));
+    }
+
+    /**
+     * Leave the hidden spotlights out of the sitemap, keeping each resource's own toggle.
+     */
+    private function hideSpotlightsFromSitemap(): void
+    {
+        $this->app->make(SitemapInclusionRules::class)->register(
+            HiddenSpotlights::COLLECTION,
+            static fn (Entry $entry): bool => SitemapInclusion::statusGate($entry) && ! (new HiddenSpotlights)->isHidden($entry),
+        );
     }
 
     /**
@@ -430,8 +458,14 @@ class ServiceProvider extends AddonServiceProvider
         // Limit a scoped editor to the locations of their organizations
         $this->registerEditingScope();
 
-        // Hide the spotlights of "Editors Only" providers from search
+        // Hide the spotlights of providers without a public profile page from search
         $this->hideEditorsOnlySpotlightsFromSearch();
+
+        // And leave them out of the sitemap
+        $this->hideSpotlightsFromSitemap();
+
+        // Keep the locations a visitor cannot open out of it too
+        $this->gateLocationsInSitemap();
 
         // Offer the Find-a-Doc blocks in the page builder, which reads its registry when a field loads
         $this->registerPageBuilderBlocks();
@@ -443,6 +477,10 @@ class ServiceProvider extends AddonServiceProvider
         foreach (self::COMPUTED_REGISTRARS as $registrar) {
             $this->app->make($registrar)->register();
         }
+
+        // Answer the old WordPress addresses of conditions and treatments, after whatever else answers them.
+        // Every Laravel HTTP kernel extends the framework's, which has pushMiddleware()
+        $this->app->make(HttpKernel::class)->pushMiddleware(RedirectRetiredClinicalAddresses::class);
 
         // Route the section pages ahead of Statamic's catch-all
         Statamic::pushWebRoutes(static fn () => self::registerSectionRoute());

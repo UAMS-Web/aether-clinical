@@ -26,67 +26,38 @@
 {{ if $block_valid }}
 	{{# The block's stable per-instance id, namespacing the filter (UAMS-Web/uams-statamic-archive#1481). #}}
 	{{ $fad_namespace = {page_builder_block_auto_id} }}
-	{{ partial:page_builder/uamsweb_block_fad
-		fad_block_class="clinical-resource-list"
-		fad_block_title_plural="Clinical Resources"
-	}}
-		<div x-data="fadFilter(['type'], 'resource', 'resources')" data-fad-namespace="{{ $fad_namespace }}">
-			{{ partial:page_builder/components/block_fad_filter
-				fad_filter_collection="clinical_resources"
-				fad_filter_title_plural="Clinical Resources"
-				fad_filter_namespace="{{ $fad_namespace }}"
-			}}
-			{{ if expertise || clinical_locations || providers }}
-				{{# A filter is set (UAMS-Web/aether-clinical#382): the picked resources, and those that pass
-				    every filter, newest first. #}}
-				{{ collection:clinical_resources editors_only:isnt="true" sort="date:desc" as="resources"
-					query_scope="hide_editors_only_spotlights|fad_block_choices"
-					fad_collection="clinical_resources"
-					fad_ids="{{ clinical_resources | pluck:'id' | implode:',' }}"
-					fad_expertise="{{ expertise | pluck:'id' | implode:',' }}"
-					fad_locations="{{ clinical_locations | pluck:'id' | implode:',' }}"
-					fad_providers="{{ providers | pluck:'id' | implode:',' }}"
-				}}
-					{{ if no_results }}
-						<p class="resources-empty">No clinical resources found.</p>
-					{{ else }}
-						<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-							{{ resources }}
-								{{ partial:clinical_resources/card fad_facet="true" card_align="left" }}
-							{{ /resources }}
-						</div>
-					{{ /if }}
-				{{ /collection:clinical_resources }}
-			{{ elseif clinical_resources }}
-				{{# Editor-curated selection - render exactly the picked resources. #}}
-				<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-					{{ $listed_resources = clinical_resources | without_hidden_spotlights }}
-					{{ $listed_resources }}
-						{{ partial:clinical_resources/card fad_facet="true" card_align="left" }}
-					{{ /$listed_resources }}
-				</div>
-			{{ else }}
-				{{# No curation → every clinical resource, newest first. #}}
-				{{ collection:clinical_resources sort="date:desc" query_scope="hide_editors_only_spotlights" as="resources" }}
-					{{ if no_results }}
-						<p class="resources-empty">No clinical resources found.</p>
-					{{ else }}
-						<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-							{{ resources }}
-								{{ partial:clinical_resources/card fad_facet="true" card_align="left" }}
-							{{ /resources }}
-						</div>
-					{{ /if }}
-				{{ /collection:clinical_resources }}
+	{{# The stored choices, whether or not an entry they name can be shown. A block with a choice that
+	    shows no resource prints nothing (UAMS-Web/aether-clinical#548). #}}
+	{{ $picked = {fad_chosen:clinical_resources} }}
+	{{ $expertise = {fad_chosen:expertise} }}
+	{{ $locations = {fad_chosen:clinical_locations} }}
+	{{ $providers = {fad_chosen:providers} }}
+
+	{{ if $expertise || $locations || $providers }}
+		{{# A filter is set (UAMS-Web/aether-clinical#382): the picked resources, and those that pass
+		    every filter, newest first. #}}
+		{{ collection:clinical_resources editors_only:isnt="true" sort="date:desc" as="resources"
+			query_scope="hide_editors_only_spotlights|fad_block_choices"
+			fad_collection="clinical_resources"
+			:fad_ids="$picked"
+			:fad_expertise="$expertise"
+			:fad_locations="$locations"
+			:fad_providers="$providers"
+		}}
+			{{ if no_results }}{{ else }}
+				{{ partial:page_builder/components/fad_clinical_resource_list :fad_resources="resources" :fad_namespace="$fad_namespace" }}
 			{{ /if }}
-			{{# Empty state shown by the engine when no card matches the active facet.
-			    Inline `display: none` (not x-cloak) hides it until Alpine takes over. #}}
-			<p class="ajax-filter-message" role="status" x-show="visibleCount === 0" style="display: none;">
-				No clinical resources match the selected filters.
-				<button type="button" class="btn btn-link p-0 align-baseline" @click="reset()">Reset the filters</button>
-			</p>
-			{{# Polite live region announcing the visible count on each change. #}}
-			<div class="sr-only" aria-live="polite" x-text="announcement"></div>
-		</div>
-	{{ /partial:page_builder/uamsweb_block_fad }}
+		{{ /collection:clinical_resources }}
+	{{ elseif $picked }}
+		{{# Editor-curated selection - render exactly the picked resources. #}}
+		{{ $listed_resources = clinical_resources | without_hidden_spotlights }}
+		{{ if $listed_resources }}
+			{{ partial:page_builder/components/fad_clinical_resource_list :fad_resources="$listed_resources" :fad_namespace="$fad_namespace" }}
+		{{ /if }}
+	{{ else }}
+		{{# No curation → every clinical resource, newest first. #}}
+		{{ collection:clinical_resources sort="date:desc" query_scope="hide_editors_only_spotlights" as="resources" }}
+			{{ partial:page_builder/components/fad_clinical_resource_list :fad_resources="resources" :fad_namespace="$fad_namespace" }}
+		{{ /collection:clinical_resources }}
+	{{ /if }}
 {{ /if }}

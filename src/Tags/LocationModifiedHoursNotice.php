@@ -64,34 +64,60 @@ class LocationModifiedHoursNotice extends Tags
             return '';
         }
 
-        // Build one list item per active entry
         $items = '';
 
-        // Walk each resolved notice
         foreach ($notices as $notice) {
-            // Label a remote-service exception, and only that one. An in-person
-            // row stays exactly as it rendered before, because labeling the
-            // ordinary case invents a distinction the stored data does not make
-            // -- the same reading UAMS-Web/uams-statamic-archive#2405 applied to the hours section.
+            // Label a remote-service exception, and only that one: labeling the ordinary case
+            // invents a distinction the stored data does not make, the same reading
+            // UAMS-Web/uams-statamic-archive#2405 applied to the hours section.
             $mode = $notice['mode'] === self::MODE_TELEMEDICINE
-                ? ' <span class="location-hours-notice-mode">'.e($this->serviceModeLabel(self::MODE_TELEMEDICINE)).'</span>'
+                ? ' ('.$this->serviceModeLabel(self::MODE_TELEMEDICINE).')'
                 : '';
 
-            // Compose the label, dates, and status summary
-            $items .= '<li class="location-hours-notice-item">'
-                .'<strong class="location-hours-notice-title">'.e($notice['title']).'</strong>'
-                .$mode
-                .(isset($notice['status']) ? ' <span class="location-hours-notice-status">'.e($notice['status']).'</span>' : '')
-                .' <span class="location-hours-notice-dates">'.e($notice['dates']).'</span>'
-                .(isset($notice['description']) ? '<p class="location-hours-notice-description">'.e($notice['description']).'</p>' : '')
-                .'</li>';
+            $items .= '<h3 class="h4">'.e($notice['title'].$mode).'</h3>'
+                .'<p>'.(isset($notice['status']) ? e($notice['status']).' ' : '').e($notice['dates']).'</p>'
+                .(isset($notice['description']) ? '<p>'.e($notice['description']).'</p>' : '');
         }
 
-        // Wrap the items in the notice section
-        return '<section class="location-hours-notice" aria-label="Modified hours">'
-            .'<h2>Modified Hours</h2>'
-            .'<ul class="location-hours-notice-list">'.$items.'</ul>'
-            .'</section>';
+        return '<h2>Modified Hours</h2>'.$items;
+    }
+
+    /**
+     * The sentence a location card shows for the location's own temporary change of hours that
+     * has started, or starts within 30 days, and has not ended; otherwise an empty string
+     * (UAMS-Web/aether-clinical#457). Holidays are not temporary changes.
+     *
+     * ```
+     * {{ location_modified_hours_notice:card :special_hours="special_hours" }}
+     * ```
+     */
+    public function card(): string
+    {
+        $today = Carbon::now()->startOfDay();
+        $starts = null;
+        foreach ($this->rows($this->params->get('special_hours')) as $entry) {
+            if ($this->setType($entry) !== 'temporary_change') {
+                continue;
+            }
+
+            $from = $this->dateValue($this->rowField($entry, 'valid_from'));
+            if ($from === null || $this->isEntirelyPast($this->dateValue($this->rowField($entry, 'valid_through')))) {
+                continue;
+            }
+
+            $start = Carbon::parse($from)->startOfDay();
+            if ($start->lte($today->copy()->addDays(30)) && ($starts === null || $start->lt($starts))) {
+                $starts = $start;
+            }
+        }
+
+        if ($starts === null) {
+            return '';
+        }
+
+        return $starts->lte($today)
+            ? "This location's hours have been temporarily modified."
+            : "This location's hours will be temporarily modified beginning on ".$starts->format('F j, Y').'.';
     }
 
     /**

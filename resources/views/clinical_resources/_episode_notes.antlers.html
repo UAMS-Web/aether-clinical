@@ -2,9 +2,8 @@
 	@name Clinical Resource Episode Notes
 	@desc Renders an audio episode's show notes and transcript below its player
 	      (UAMS-Web/aether-clinical#308). Each region renders only when its field holds
-	      content, so an episode with no transcript prints no empty disclosure. The transcript
-	      sits in a native disclosure, collapsed by default, as the infographic transcript and the
-	      segment transcripts do. `source_item_id` and `source_speaker_names` are provenance and
+	      content, so an episode with no transcript prints no empty heading. The transcript is
+	      open, as Find-a-Doc prints one (UAMS-Web/aether-clinical#542). `source_item_id` and `source_speaker_names` are provenance and
 	      are never read here.
 
 	      Expects the clinical resource entry in scope.
@@ -18,8 +17,6 @@
 {{ /if }}
 
 {{ if episode_transcript }}
-	<details class="clinical-resource-transcript">
-		<summary class="clinical-resource-transcript-trigger" aria-label="View Transcript for {{ title | sanitize }}">View Transcript</summary>
-		<div class="clinical-resource-transcript-content">{{ episode_transcript }}</div>
-	</details>
+	<h2>Transcript</h2>
+	{{ episode_transcript }}
 {{ /if }}

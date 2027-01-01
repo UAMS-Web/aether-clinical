@@ -7,7 +7,8 @@
 
 const PER_PAGE = 12;
 
-const FILTERS = ['q', 'region', 'type', 'sort'];
+// The location type and Region checkboxes send a list, as `type[]` or `type[0]`
+const FILTER = /^(q|expertise|sort|(type|region)(\[\d*\])?)$/;
 
 /**
  * Return the great-circle distance between two points, in kilometers.
@@ -79,6 +80,24 @@ export function pageOf(cards, page) {
 }
 
 /**
+ * Return the result count's text for a page of the sorted list: the range the page shows in
+ * place of the one the server printed, ahead of the same total and noun.
+ *
+ * @param {string} text The count as it reads now, such as `1-12 of 25 Locations`
+ * @param {number} page The page shown, from 1
+ * @param {number} total How many cards there are
+ * @returns {string} The text
+ */
+export function countText(text, page, total) {
+    const rest = text.trim().replace(/^\d+-\d+ of /, '');
+    if (total <= PER_PAGE) {
+        return rest;
+    }
+
+    return `${(page - 1) * PER_PAGE + 1}-${Math.min(page * PER_PAGE, total)} of ${rest}`;
+}
+
+/**
  * Return the address that lists every location the current filters match.
  *
  * @param {string} archive The archive's address
@@ -88,9 +107,9 @@ export function pageOf(cards, page) {
 export function allUrl(archive, search) {
     const current = new URLSearchParams(search);
     const params = new URLSearchParams();
-    for (const name of FILTERS) {
-        if (current.get(name)) {
-            params.set(name, current.get(name));
+    for (const [name, value] of current) {
+        if (FILTER.test(name) && value) {
+            params.append(name, value);
         }
     }
     params.set('list', 'all');
@@ -170,6 +189,11 @@ function show(results, cards, number, status) {
         position.textContent = ` Page ${page} of ${pages} `;
         nav.append(button('Previous', page - 1), position, button('Next', page + 1));
         results.append(nav);
+    }
+
+    const count = results.querySelector('.locations-result-count');
+    if (count) {
+        count.textContent = countText(count.textContent, page, cards.length);
     }
 
     status.textContent = `Sorted by distance, nearest first. Page ${page} of ${pages}.`;

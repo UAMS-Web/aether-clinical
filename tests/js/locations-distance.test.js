@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { allUrl, nearestFirst, pageOf, pointOf, sortByDistance } from '../../resources/frontend/locations-distance.js';
+import { allUrl, countText, nearestFirst, pageOf, pointOf, sortByDistance } from '../../resources/frontend/locations-distance.js';
 
 const card = (name, lat, lng) => ({
     name,
@@ -43,11 +43,31 @@ describe('pageOf', () => {
     });
 });
 
+describe('countText', () => {
+    it('gives the range of the page shown ahead of the same total', () => {
+        expect(countText(' 13-24 of 25 Locations ', 1, 25)).toBe('1-12 of 25 Locations');
+        expect(countText('25 Locations', 3, 25)).toBe('25-25 of 25 Locations');
+        expect(countText('7 Locations', 1, 7)).toBe('7 Locations');
+    });
+});
+
 describe('allUrl', () => {
     it('keeps the filters and sort, and drops the page and anything else', () => {
         expect(allUrl('/location?page=2', '?q=eye&region=&type=clinic&sort=title_desc&page=2&utm=x')).toBe(
             '/location?q=eye&type=clinic&sort=title_desc&list=all',
         );
+    });
+
+    it('keeps every checked box and the area of expertise', () => {
+        const url = allUrl('/location', '?type%5B%5D=clinic&type%5B%5D=hospital&region%5B1%5D=central&expertise=heart');
+
+        expect([...new URLSearchParams(url.split('?')[1])]).toEqual([
+            ['type[]', 'clinic'],
+            ['type[]', 'hospital'],
+            ['region[1]', 'central'],
+            ['expertise', 'heart'],
+            ['list', 'all'],
+        ]);
     });
 });
 

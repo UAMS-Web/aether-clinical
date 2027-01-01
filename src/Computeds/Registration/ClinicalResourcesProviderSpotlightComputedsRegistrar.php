@@ -63,6 +63,14 @@ final readonly class ClinicalResourcesProviderSpotlightComputedsRegistrar
 
         Collection::computed(
             'clinical_resources',
+            'spotlight_provider_name_possessive',
+            fn (Entry $entry, mixed $_stored): ?string => $this->isSpotlight($entry)
+                ? $service->providerNamePossessive($entry)
+                : null
+        );
+
+        Collection::computed(
+            'clinical_resources',
             'spotlight_provider_title',
             fn (Entry $entry, mixed $_stored): ?string => $this->isSpotlight($entry)
                 ? $service->providerTitle($entry)

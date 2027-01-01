@@ -47,19 +47,24 @@
 	    on the selected recognition list(s) / category(ies) via `whereJsonOverlaps` over the
 	    UAMS-Web/uams-statamic-archive#1546 top-level `recognition_lists` relationship. Blank (the default) passes an empty
 	    id string, which the scope treats as no constraint - the block renders unchanged. #}}
+	{{# `fad_chosen` names the stored choices, so a block whose choices are all unpublished still has a
+	    choice, and lists nothing rather than everyone (UAMS-Web/aether-clinical#548). #}}
+	{{# `people` entries are stored on the canonical site only. Without `site` the tag asks for the current
+	    site, so a page on any other site would list nobody (UAMS-Web/aether-clinical#452). #}}
 	{{ collection:people
+		site="default"
 		as="items"
 		sort="title"
 		query_scope="fad_block_choices|recognition_list_membership"
 		fad_collection="people"
-		fad_ids="{{ providers | pluck:'id' | implode:',' }}"
-		fad_locations="{{ clinical_locations | pluck:'id' | implode:',' }}"
-		fad_regions="{{ regions | pluck:'id' | implode:',' }}"
-		fad_expertise="{{ expertise | pluck:'id' | implode:',' }}"
-		fad_conditions="{{ special_interest_clinical_conditions | pluck:'id' | implode:',' }}"
-		fad_services="{{ special_interest_clinical_services | pluck:'id' | implode:',' }}"
-		fad_groups="{{ people_groups | pluck:'id' | implode:',' }}"
-		recognition_lists="{{ recognition_lists | pluck:'id' | implode:',' }}"
+		fad_ids="{fad_chosen:providers}"
+		fad_locations="{fad_chosen:clinical_locations}"
+		fad_regions="{fad_chosen:regions}"
+		fad_expertise="{fad_chosen:expertise}"
+		fad_conditions="{fad_chosen:special_interest_clinical_conditions}"
+		fad_services="{fad_chosen:special_interest_clinical_services}"
+		fad_groups="{fad_chosen:people_groups}"
+		recognition_lists="{fad_chosen:recognition_lists}"
 		searchable:is="true"
 		clinical_provider_profile_eligible_query:is="true"
 		editors_only:isnt="true"
@@ -72,7 +77,7 @@
 		{{ else }}
 			{{ partial:page_builder/uamsweb_block_fad
 				fad_block_class="provider-list"
-				fad_block_title_plural="Providers"
+				fad_block_title_plural="{fad_name:provider fallback='Providers'}"
 			}}
 				{{ if enable_filtering }}
 					{{# Reader filtering on: the Alpine root wraps the facet controls + the card
@@ -83,14 +88,14 @@
 					<div x-data="fadFilter" data-fad-namespace="{{ $fad_namespace }}">
 						{{ partial:page_builder/components/block_fad_filter
 							fad_filter_collection="people"
-							fad_filter_title_plural="Providers"
+							fad_filter_title_plural="{fad_name:provider fallback='Providers'}"
 							fad_filter_namespace="{{ $fad_namespace }}"
 							:fad_filter_title_ids="items | clinical_titles_carried"
 						}}
 						<div class="card-list-container">
 							<div class="card-list card-list-doctors">
 								{{ items }}
-									{{ partial:page_builder/components/fad_provider_card fad_facet="true" card_class="provider-card" }}
+									{{ partial:page_builder/components/fad_provider_card fad_facet="true" hide_locations="true" card_class="provider-card" profile_url="{{ people_lens_url lens='provider' }}" }}
 								{{ /items }}
 							</div>
 						</div>
@@ -116,7 +121,7 @@
 					<div class="card-list-container">
 						<div class="card-list card-list-doctors">
 							{{ items }}
-								{{ partial:page_builder/components/fad_provider_card card_class="provider-card" }}
+								{{ partial:page_builder/components/fad_provider_card hide_locations="true" card_class="provider-card" profile_url="{{ people_lens_url lens='provider' }}" }}
 							{{ /items }}
 						</div>
 					</div>

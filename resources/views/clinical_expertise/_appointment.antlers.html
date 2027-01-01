@@ -1,27 +1,15 @@
 {{#
-	@name Area of Expertise appointment call to action
-	@desc The appointment call to action on an Area of Expertise page (UAMS-Web/uams-statamic#1584),
-	      rendered from the entry scope:
+	@name Area of Expertise appointment band
+	@desc The "Make an Appointment" band at the end of an Area of Expertise page
+	      (UAMS-Web/uams-statamic#1584), matching Find-a-Doc's
+	      `uamswp_expertise_appointment()`. It renders whether or not the area has call to
+	      action bars of its own (UAMS-Web/aether-clinical#544).
 
-	      - the entry's own authored `cta` bar(s), when it has any; otherwise
-	      - the default "Make an Appointment" band, matching Find-a-Doc's
-	        `uamswp_expertise_appointment()`; unless
-	      - `cta_inherit_disabled` is on, in which case nothing renders.
-
-	      The `cta_bars` replicator set type is `new_set` (it imports the
-	      `uamsweb_block_cta` fieldset), so the authored bars render that block
-	      partial directly rather than `page_builder/{type}`.
-
-	      The default band links "contacting a clinic directly" to the page's own
+	      The band links "contacting a clinic directly" to the page's own
 	      related-locations list (`#locations`) when the entry has related locations,
 	      and to the locations collection's mount page otherwise, as Find-a-Doc does.
 #}}
 
-{{ if cta }}
-	{{ cta }}
-		{{ partial:page_builder/uamsweb_block_cta }}
-	{{ /cta }}
-{{ elseif ! cta_inherit_disabled }}
 	{{ $appointment_locations = clinical_locations | without_editors_only }}
 	{{ $appointment_locations_url = $appointment_locations ? '#locations' : {mount_url handle="clinical_locations"} }}
 	<section class="uams-module cta-bar cta-bar-1 bg-auto appointment-cta" id="appointment-info" aria-labelledby="appointment-info-heading">
@@ -34,4 +22,3 @@
 			</div>
 		</div>
 	</section>
-{{ /if }}

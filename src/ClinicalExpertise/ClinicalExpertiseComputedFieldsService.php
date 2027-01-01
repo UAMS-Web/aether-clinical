@@ -19,7 +19,7 @@ use UAMSWeb\Aether\Campus\Support\AncestorIds;
  *
  * The load-bearing primitive is the nearest-expertise-ancestor walk (self first),
  * modelled on the host site's `KnowledgeBaseComputedFieldsService::findKnowledgeBaseAncestor()`
- * and memoized per request. UAMS-Web/uams-statamic-archive#1059's inherited-CTA computed reuses the same walk.
+ * and memoized per request.
  *
  * @phpstan-type NavLink array{label: string, url: string}
  */
@@ -180,59 +180,6 @@ class ClinicalExpertiseComputedFieldsService
     public function isWithinExpertiseSubsite(Entry $entry): bool
     {
         return $this->findNearestExpertiseAncestor($entry) instanceof Entry;
-    }
-
-    /**
-     * The effective appointment-CTA value for a page (UAMS-Web/uams-statamic-archive#1059): the entry's own
-     * authored `cta` when it has bars, else: unless the entry opts out via
-     * `cta_inherit_disabled`: the `cta` of its nearest structural ancestor that
-     * defines one. Null when nothing applies.
-     *
-     * The returned value is the existing `uamsweb_common_fad.cta_bars` replicator
-     * shape (rendered through the `uamsweb_block_cta` body); no new block is
-     * introduced. The opt-out suppresses only the *inherited* CTA: an entry's own
-     * authored CTA always renders.
-     */
-    public function resolveEffectiveCta(Entry $entry): mixed
-    {
-        // The entry's own CTA always wins and always renders.
-        $own = $entry->value('cta');
-        if ($this->ctaHasBars($own)) {
-            return $own;
-        }
-
-        // Opt-out suppresses only the inherited CTA (the own CTA is handled above).
-        if ($entry->value('cta_inherit_disabled') === true) {
-            return null;
-        }
-
-        // Inherit the nearest structural ancestor that defines a CTA.
-        $entryId = $entry->id();
-        if (! is_string($entryId)) {
-            return null;
-        }
-
-        foreach ($this->ancestorIds($entryId) as $ancestorId) {
-            $ancestor = EntryFacade::find($ancestorId);
-            if (! $ancestor instanceof Entry) {
-                continue;
-            }
-
-            $ancestorCta = $ancestor->value('cta');
-            if ($this->ctaHasBars($ancestorCta)) {
-                return $ancestorCta;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Whether a `cta_bars` replicator value holds at least one authored bar.
-     */
-    private function ctaHasBars(mixed $cta): bool
-    {
-        return is_array($cta) && $cta !== [];
     }
 
     /**

@@ -319,6 +319,20 @@ it('reports the referral requirement from the featured provider', function (bool
     'no referral required' => [false, false],
 ]);
 
+it('offers no booking and takes the referral answer from the appointment mode', function (string $mode, bool $bookable, bool $referral): void {
+    $provider = spotlightProviderFixture(['id' => 'prov-mode', 'appointment_mode' => $mode, 'appointments_query' => true, 'accepting_patients_query' => true, 'referral_required' => true]);
+    Entry::partialMock()->shouldReceive('find')->with('prov-mode')->andReturn($provider);
+    $spotlight = spotlightFixture(['featured_provider' => ['prov-mode']]);
+
+    expect(spotlightService()->isBookable($spotlight))->toBe($bookable)
+        ->and(spotlightService()->referralRequired($spotlight))->toBe($referral);
+})->with([
+    'direct booking' => ['direct_booking', true, false],
+    'referral required' => ['referral_required', true, true],
+    'arranged elsewhere' => ['workflow_referred', false, false],
+    'not bookable' => ['not_bookable', false, false],
+]);
+
 it('resolves the provider-spotlight blueprint with the expected fields and no intro or closing field', function (): void {
     $blueprint = Blueprint::in('collections/clinical_resources')->get('provider_spotlight');
 
@@ -437,6 +451,22 @@ it("exposes the featured provider's display name and trimmed clinical title", fu
         ->and(spotlightService()->providerTitle($spotlight))->toBe('Optometrist');
 });
 
+it('forms the possessive of the short name, with the apostrophe alone after an "s"', function (string $lastName, string $expected): void {
+    $provider = spotlightNamedProvider('');
+    $provider->set('person_name', ['last_name' => ['text' => $lastName, 'phonetic_text' => null]] + (array) $provider->get('person_name'));
+
+    expect(spotlightService()->providerNamePossessive(spotlightFixture(['featured_provider' => ['prov-named']])))->toBe($expected);
+})->with([
+    'McCoy' => ['McCoy', "Dr. McCoy's"],
+    'Burns' => ['Burns', "Dr. Burns'"],
+]);
+
+it('forms no possessive for a provider without a name', function (): void {
+    Entry::partialMock()->shouldReceive('find')->with('prov-named')->andReturn(spotlightProviderFixture(['id' => 'prov-named']));
+
+    expect(spotlightService()->providerNamePossessive(spotlightFixture(['featured_provider' => ['prov-named']])))->toBeNull();
+});
+
 it('exposes no clinical title when the provider has none', function (): void {
     spotlightNamedProvider('');
 
@@ -450,6 +480,7 @@ it('derives nothing provider-based when no provider resolves', function (mixed $
     expect(spotlightService()->autoIntroduction($spotlight))->toBeNull()
         ->and(spotlightService()->autoExcerpt($spotlight))->toBeNull()
         ->and(spotlightService()->providerName($spotlight))->toBeNull()
+        ->and(spotlightService()->providerNamePossessive($spotlight))->toBeNull()
         ->and(spotlightService()->providerTitle($spotlight))->toBeNull()
         ->and(spotlightService()->featuredImage($spotlight))->toBeNull();
 })->with([

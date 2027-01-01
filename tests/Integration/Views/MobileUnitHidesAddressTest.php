@@ -32,7 +32,6 @@ function mobileUnitAddressData(bool $mobileUnit): array
         'resolved_city' => 'Little Rock',
         'resolved_state' => 'AR',
         'resolved_postal_code' => '72205',
-        'resolved_map' => ['lat' => 34.7, 'lng' => -92.3],
     ];
 }
 
@@ -79,20 +78,13 @@ it('prints the address section for a location, and not for a mobile unit', funct
     $fragment = mobileUnitViewFragment('clinical_locations/_profile_details', '{{ if ! is_mobile_unit && (resolved_street_address', '{{# Serves');
 
     expect(renderMobileUnitSource($fragment, mobileUnitAddressData(false)))
-        ->toContain('location-address')
+        ->toContain('>Address</h2>')
         ->toContain('4301 Example St.')
         ->and(renderMobileUnitSource($fragment, mobileUnitAddressData(true)))->toBe('');
 });
 
-it('draws the map pin for a location, and not for a mobile unit', function (): void {
-    $source = mobileUnitViewSource('clinical_locations/show');
-
-    // The map section is gated on the flag beside the pin
-    expect($source)->toContain('{{ if resolved_map && ! is_mobile_unit }}');
-});
-
 it('prints the card address for a location, and not for a mobile unit', function (): void {
-    $fragment = mobileUnitViewFragment('clinical_locations/_card', '{{ if (resolved_city || resolved_street_address) && ! is_mobile_unit }}', '{{ if $card_phone }}');
+    $fragment = mobileUnitViewFragment('clinical_locations/_card', '{{ if (resolved_city || resolved_street_address) && ! is_mobile_unit }}', '{{ if $care_numbers }}');
 
     expect(renderMobileUnitSource($fragment, mobileUnitAddressData(false) + ['$address_region' => 'AR']))
         ->toContain('card-address')

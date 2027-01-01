@@ -98,7 +98,7 @@ function clinicalResourcesArchiveFilterSlugs(array $values, bool $asBag = false)
     $query = Entry::query();
     $query->where('collection', 'clinical_resources');
 
-    new ClinicalResourcesArchiveFilter()->apply($query, $asBag ? new ArrayObject($values) : $values);
+    app(ClinicalResourcesArchiveFilter::class)->apply($query, $asBag ? new ArrayObject($values) : $values);
 
     /** @var Collection<int, Statamic\Entries\Entry> $entries */
     $entries = $query->get();
@@ -182,7 +182,7 @@ function clinicalResourcesArchiveFilterId(string $collection, string $slug): str
  */
 function clinicalResourcesArchiveFilterApply(Builder $query, array $values): void
 {
-    new ClinicalResourcesArchiveFilter()->apply($query, $values);
+    app(ClinicalResourcesArchiveFilter::class)->apply($query, $values);
 }
 
 it('adds no id constraint at all when no parameter is given', function (): void {
@@ -257,4 +257,23 @@ it('compares stored ids as exact strings, never loosely', function (): void {
 
     expect(clinicalResourcesArchiveFilterSlugs(['location' => 'ten']))->toBe(['exact'])
         ->and(clinicalResourcesArchiveFilterSlugs(['expertise' => 'two-hundred']))->toBe(['exact']);
+});
+
+it('constrains to ids as strings, a numeric one included', function (): void {
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = Entry::make();
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = $entry->id('77');
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = $entry->collection('clinical_resources');
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = $entry->slug('numbered');
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = $entry->data(['title' => 'Numbered']);
+    $entry->saveQuietly();
+
+    $query = Mockery::mock(Builder::class);
+    $query->shouldReceive('whereIn')->once()->with('id', Mockery::on(fn (mixed $ids): bool => $ids === ['77']));
+
+    clinicalResourcesArchiveFilterApply($query, ['q' => 'numbered']);
 });

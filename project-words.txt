@@ -149,6 +149,7 @@ definitionally
 deinit
 Demoter
 deptweb
+descr
 dialable
 disambiguator
 Disjointness
@@ -521,6 +522,7 @@ retailbuilding
 rrggbb
 rssfeed
 rtrim
+rxcui
 SAVEQUERIES
 schemaorg
 schoolbuilding
@@ -584,6 +586,7 @@ subsite
 subtest
 suggestable
 superproject
+supertitle
 suppressscript
 swappability
 symfony
