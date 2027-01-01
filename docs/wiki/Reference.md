@@ -106,6 +106,10 @@ A Provider Spotlight is public only while its featured provider has a public pro
 | `GET /api/v1/find-a-doc/providers` | The eligible providers. |
 | `GET /api/v1/find-a-doc/providers/{provider}` | One provider. `{provider}` is the `people` entry's ID, not its slug. |
 
+## Text of an area of expertise
+
+An area of expertise page prints the entry's `content` field, with no block section or block heading. Its `page_builder` field is kept for a later main page and is not printed. A `landing_page` or `basic_page` entry in the collection still prints its `page_builder` blocks.
+
 ## Areas within an area of expertise
 
 An area of expertise with child areas lists every published one as a card under an "Areas Within" heading on its page, and on its Sub-specialties section page.

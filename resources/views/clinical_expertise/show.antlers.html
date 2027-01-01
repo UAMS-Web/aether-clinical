@@ -1,7 +1,7 @@
 {{#
 	@name Area of Expertise entry page
 	@desc The clinical_expertise overview (subsite landing) template (UAMS-Web/uams-statamic-archive#1058). Renders
-	      the curated page-builder body; the marketing-block palette (UAMS-Web/uams-statamic-archive#1059) and the
+	      the `content` field; the marketing-block palette (UAMS-Web/uams-statamic-archive#1059) and the
 	      related-entity blocks (UAMS-Web/uams-statamic-archive#573) layer onto this same overview.
 	@set clinical_expertise.show
 #}}
@@ -28,9 +28,24 @@
 		{{# "Also called" with the alternate names, above the content as on Find-a-Doc (UAMS-Web/uams-statamic#1580). #}}
 		{{ partial:clinical_expertise/also_called }}
 
-		{{ page_builder scope="block" }}
-			{{ partial src="page_builder/{type}" }}
-		{{ /page_builder }}
+		{{# An area of expertise shows its `content` field, as its Find-a-Doc page shows plain text. Its
+		    `page_builder` blocks are for a later main page and are not printed (UAMS-Web/aether-clinical#566).
+		    A landing or basic page under an area keeps printing its blocks. #}}
+		{{ if blueprint == 'landing_page' || blueprint == 'basic_page' }}
+			{{ page_builder scope="block" }}
+				{{ partial src="page_builder/{type}" }}
+			{{ /page_builder }}
+		{{ elseif content }}
+			<div class="content-width expertise-content">
+				{{ if content | is_array }}
+					{{ content scope="block" }}
+						{{ partial src="sets/{type}" }}
+					{{ /content }}
+				{{ else }}
+					{{ content }}
+				{{ /if }}
+			</div>
+		{{ /if }}
 
 		{{# The Featured Video, after the content as on Find-a-Doc (UAMS-Web/uams-statamic#1580). #}}
 		{{ partial:clinical_expertise/featured_video }}
