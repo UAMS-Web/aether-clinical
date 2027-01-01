@@ -34,7 +34,8 @@ beforeEach(function (): void {
         mustBe(TaxonomyInstance::class, Taxonomy::make($handle), 'the taxonomy')->save();
     }
     foreach (['northwest' => 'Northwest Arkansas', 'central' => 'Central Arkansas'] as $slug => $title) {
-        $term = mustBe(TermInstance::class, Term::make($slug), 'a term')->taxonomy('regions');
+        $term = mustBe(TermInstance::class, Term::make($slug), 'a term');
+        $term->taxonomy('regions');
         $term->dataForLocale('default', ['title' => $title]);
         $term->save();
     }
@@ -44,7 +45,12 @@ beforeEach(function (): void {
         'cardiology' => ['title' => 'Cardiology', 'title_occupation' => 'Cardiologist'],
         'allergy' => ['title' => 'Allergy', 'title_occupation' => 'Allergist'],
     ] as $slug => $data) {
-        mustBe(EntryInstance::class, Entry::make(), 'an entry')->collection('clinical_specializations')->id($slug)->slug($slug)->data($data)->save();
+        $entry = mustBe(EntryInstance::class, Entry::make(), 'an entry');
+        $entry->collection('clinical_specializations');
+        $entry->id($slug);
+        $entry->slug($slug);
+        $entry->data($data);
+        $entry->save();
     }
     app('statamic.modifiers')->put('sanitize', SanitizeStandIn::class);
     app('statamic.modifiers')->put('sanitize_url', SanitizeUrlStandIn::class);
