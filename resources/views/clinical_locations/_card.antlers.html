@@ -18,7 +18,8 @@
 	      left-aligned listings do; without it the card takes the list's
 	      alignment, centered by default. Pass `block_card="true"`, as the Find-a-Doc locations block
 	      does, for what that WordPress block prints: the building, floor and suite lines, a number of
-	      its own for returning patients, "View Location", and the `data-` attributes
+	      its own for returning patients, Arkansas Children's primary and specialty care
+	      numbers, "View Location", and the `data-` attributes
 	      (UAMS-Web/aether-clinical#558).
 
 	      The whole-card `stretched-link` was dropped in UAMS-Web/uams-statamic-archive#1465: the card is now
@@ -55,6 +56,8 @@
 {{ if block_card && ! $shared_number && $appointment_number && phone_appointment_return_query }}
 	{{ $returning_number = phone_appointment_return }}
 {{ /if }}
+{{# An Arkansas Children's location may list primary and specialty care numbers in their place. #}}
+{{ $care_numbers = block_card && ! $shared_number && ac_appointments_query && ! {location_opening:booking_closed} && (ac_appointments_primary || ac_appointments_specialty) }}
 
 <div class="item d-flex mw-100" itemscope itemtype="https://schema.org/MedicalClinic"{{ if fad_facet }} data-id="{{ id }}"{{ /if }}{{ if fad_filterable }} data-fad-card data-location_type="{{ location_types | pluck:'slug' | join:' ' | sanitize }}" data-region="{{ resolved_regions | join:' ' | sanitize }}"{{ /if }}>
 	<div class="card h-100{{ if card_align == 'left' }} card-align-left{{ /if }}{{ if card_class }} {{ card_class | sanitize }}{{ /if }}">
@@ -133,7 +136,17 @@
 					{{ if resolved_postal_code }}<span itemprop="https://schema.org/postalCode">{{ resolved_postal_code | sanitize }}</span>{{ /if }}
 				</p>
 			{{ /if }}
-			{{ if $card_phone }}
+			{{ if $care_numbers }}
+				<dl class="card-phone" data-categorytitle="Telephone Number">
+					<dt>Appointment Phone Numbers</dt>
+					{{ if ac_appointments_primary }}
+						<dd><a href="tel:{{ ac_appointments_primary | sanitize }}" itemprop="https://schema.org/telephone" data-categorytitle="Telephone Number" data-itemtitle="{{ $item_title }}" data-typetitle="Arkansas Children's Primary Care Appointments Phone Number">{{ ac_appointments_primary | format_phone | sanitize }}</a><br><small class="text-muted">Primary Care</small></dd>
+					{{ /if }}
+					{{ if ac_appointments_specialty }}
+						<dd><a href="tel:{{ ac_appointments_specialty | sanitize }}" itemprop="https://schema.org/telephone" data-categorytitle="Telephone Number" data-itemtitle="{{ $item_title }}" data-typetitle="Arkansas Children's Specialty Care Appointments Phone Number">{{ ac_appointments_specialty | format_phone | sanitize }}</a><br><small class="text-muted">Specialty Care</small></dd>
+					{{ /if }}
+				</dl>
+			{{ elseif $card_phone }}
 				{{# Dialable contact number: raw E.164 in the tel: href (sanitized for the
 				    attribute), AP-national for display (sanitized as a raw-HTML guard). The label
 				    is Find-a-Doc's: an appointment number where the card shows one. #}}

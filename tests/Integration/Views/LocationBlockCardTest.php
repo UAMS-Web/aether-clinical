@@ -64,6 +64,18 @@ it('names one number for new and returning patients where no other is stored', f
         ->not->toContain('+15015550102');
 });
 
+it("lists an Arkansas Children's location's primary and specialty care numbers", function (): void {
+    $numbers = ['ac_appointments_query' => true, 'ac_appointments_primary' => '+15015550103', 'ac_appointments_specialty' => '+15015550104'];
+
+    expect(blockCardHtml('block_card="true"', $numbers))
+        ->toContain('>Primary Care</small>')
+        ->toContain('>Specialty Care</small>')
+        ->toContain('+15015550104')
+        ->not->toContain('+15015550101')
+        ->and(blockCardHtml('card_align="left"', $numbers))
+        ->not->toContain('+15015550103');
+});
+
 it('leaves the card elsewhere as it was', function (): void {
     expect(blockCardHtml('card_align="left"'))
         ->toContain('<h2 class="card-title h5">')
