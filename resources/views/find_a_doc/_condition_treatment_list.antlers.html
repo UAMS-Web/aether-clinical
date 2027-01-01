@@ -1,0 +1,35 @@
+{{#
+	@name Conditions or Treatments
+	@desc A full-width section listing conditions or treatments in a centered row, in the
+	      markup of Find-a-Doc's `conditions-cpt-loop.php` and `treatments-cpt-loop.php`
+	      (UAMS-Web/aether-clinical#486). Renders nothing when `entries` holds no entry a
+	      reader may see. The names are in title order. An entry without a page of its own, as on a
+	      site that gives conditions and treatments none, is a plain name. Call it with `include`, so an entry without a value does not take the
+	      page's.
+	@param entries     The entries to list.
+	@param kind        `Condition` or `Treatment`, for the accessible name of each button.
+	@param section_id  The section's `id`: `conditions` or `treatments`.
+	@param heading     The heading, already escaped, as `fad_name` gives it.
+	@param jump_link   The section's name in the jump links, unescaped.
+	@param note        The note under the heading, already escaped. Optional.
+#}}
+{{ $listed_terms = entries | without_editors_only:title }}
+{{ if $listed_terms | length }}
+	<section class="uams-module conditions-treatments bg-auto" id="{{ section_id }}">
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-xs-12">
+					<h2 class="module-title" data-jump-link="{{ jump_link | sanitize }}"><span class="title">{{ heading }}</span></h2>
+					{{ if note }}<p class="note">{{ note }}</p>{{ /if }}
+					<div class="list-container list-container-rows">
+						<ul class="list">
+							{{ $listed_terms }}
+								<li>{{ if url }}<a href="{{ url }}" aria-label="Go to {{ kind }} page for {{ title | strip_tags | sanitize }}" class="btn btn-outline-primary">{{ title | sanitize }}</a>{{ else }}{{ title | sanitize }}{{ /if }}</li>
+							{{ /$listed_terms }}
+						</ul>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+{{ /if }}

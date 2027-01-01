@@ -9,6 +9,7 @@ use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Query\Builder;
 use Statamic\Query\Scopes\Scope;
 use Statamic\Stache\Query\EntryQueryBuilder;
+use UAMSWeb\Aether\Clinical\Support\Providers\ProviderListFilter;
 use UAMSWeb\Aether\Clinical\Support\ReplicatorSetFlattener;
 
 /**
@@ -79,8 +80,8 @@ class ExpertiseByAssociatedOntologySearch extends Scope
         $values
     ) {
         // Normalize the search term; a blank (or non-string) term is not an active search.
-        $raw = $values['q'] ?? '';
-        $term = \is_string($raw) ? \trim($raw) : '';
+        // The term arrives from the `get` variable, HTML-encoded.
+        $term = \trim(ProviderListFilter::decode($values['q'] ?? null));
         if ($term === '') {
             return $query;
         }

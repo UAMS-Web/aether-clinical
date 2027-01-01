@@ -223,6 +223,23 @@ final class ProviderSpotlightComputedValues
     }
 
     /**
+     * The possessive of the featured provider's short display name ("Dr. Smith's"), for the
+     * links of the appointment band. A name ending in "s" takes the apostrophe alone, as in
+     * Find-a-Doc. Null when no provider or no name.
+     */
+    public function providerNamePossessive(Entry $spotlight): ?string
+    {
+        $provider = $this->resolveFeaturedProvider($spotlight);
+        $name = $provider instanceof Entry ? $this->shortDisplayName($provider) : '';
+
+        if ($name === '') {
+            return null;
+        }
+
+        return $name.(str_ends_with($name, 's') ? "'" : "'s");
+    }
+
+    /**
      * The featured provider's patient-facing clinical title, exposed for the CTA
      * copy. Null when no provider or no title.
      */

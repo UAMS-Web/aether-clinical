@@ -9,7 +9,15 @@
 
 {{ cover_image = cover_image_query ? featured_image_16_9 : null }}
 
+{{# The kind of page, for the site's page header to print above the title as on Find-a-Doc
+	(UAMS-Web/aether-clinical#490). Plain text: the header escapes it. A provider spotlight
+	names its type there (UAMS-Web/aether-clinical#531). #}}
+{{ $heading_supertitle = 'Provider Spotlight' }}
+{{ if blueprint != 'provider_spotlight' }}
+	{{ $heading_supertitle = {fad_name:clinical_resource fallback='Clinical Resource' single='true' raw='true'} }}
+{{ /if }}
 {{ partial:layout/article
+	:heading_supertitle="$heading_supertitle"
 	:cover_image="cover_image"
 	:cover_image_alt_text_override="cover_image_alt_text_override"
 	:cover_image_caption_override="cover_image_caption_override"

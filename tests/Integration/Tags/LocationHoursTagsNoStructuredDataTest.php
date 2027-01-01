@@ -84,7 +84,7 @@ it('renders the hours a visitor reads for a location with hours rules', function
     $html = renderBothLocationHoursTags($regular, $special);
 
     expect($html)
-        ->toContain('location-hours')
+        ->toContain('<dl class="hours">')
         ->toContain('Thanksgiving');
 });
 

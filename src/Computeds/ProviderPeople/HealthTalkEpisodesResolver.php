@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\Clinical\Computeds\ProviderPeople;
 
 use Statamic\Entries\Entry;
-use Statamic\Fields\Blueprint;
 use Statamic\Stache\Repositories\EntryRepository as StacheEntryRepository;
+use UAMSWeb\Aether\Clinical\Support\Resources\HealthTalkEpisodes;
 use UAMSWeb\Aether\People\Support\ListNormalizer;
 
 /**
@@ -26,16 +26,6 @@ final readonly class HealthTalkEpisodesResolver
      * The computed the site registers on `people`.
      */
     private const string CREDITED_CONTENT = 'credited_content';
-
-    /**
-     * The blueprint of a podcast episode, in `clinical_resources` and in `posts`.
-     */
-    private const string EPISODE_BLUEPRINT = 'audio';
-
-    /**
-     * The `audio_series` term of the podcast.
-     */
-    private const string SERIES = 'uams-health-talk';
 
     /**
      * @param  StacheEntryRepository  $entries  Statamic Stache entry repository (`find`).
@@ -61,51 +51,6 @@ final readonly class HealthTalkEpisodesResolver
             return [];
         }
 
-        $episodes = [];
-
-        foreach (new ListNormalizer()->normalize($provider->value(self::CREDITED_CONTENT)) as $credited) {
-            if ($credited instanceof Entry && $this->isListedEpisode($credited)) {
-                $episodes[] = $credited;
-            }
-        }
-
-        usort($episodes, fn (Entry $a, Entry $b): int => $this->timestamp($b) <=> $this->timestamp($a));
-
-        return $episodes;
-    }
-
-    /**
-     * Whether an entry is a published episode of the series with a page to link to.
-     */
-    private function isListedEpisode(Entry $entry): bool
-    {
-        $blueprint = $entry->blueprint();
-
-        return $blueprint instanceof Blueprint
-            && $blueprint->handle() === self::EPISODE_BLUEPRINT
-            && $this->isInSeries($entry->value('series'))
-            && $entry->status() === 'published'
-            && \is_string($entry->url());
-    }
-
-    /**
-     * Whether a stored `series` value names the podcast.
-     *
-     * The field takes one term, which the Control Panel stores as a string and an import may store as
-     * a one-item list.
-     */
-    private function isInSeries(mixed $series): bool
-    {
-        return $series === self::SERIES || $series === [self::SERIES];
-    }
-
-    /**
-     * An episode's date as a timestamp, or 0 when it has none.
-     */
-    private function timestamp(Entry $entry): int
-    {
-        $date = $entry->date();
-
-        return $date instanceof \DateTimeInterface ? $date->getTimestamp() : 0;
+        return HealthTalkEpisodes::listed(new ListNormalizer()->normalize($provider->value(self::CREDITED_CONTENT)));
     }
 }

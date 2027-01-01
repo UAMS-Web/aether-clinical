@@ -17,6 +17,7 @@ use Statamic\Facades\Stache;
 use Statamic\Fields\FieldsetRepository;
 use Statamic\Http\Controllers\FrontendController;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\CspNonceStandIn;
+use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\JumpLinksStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeUrlStandIn;
 use UAMSWeb\Aether\Fieldtypes\Fieldtypes\TrueFalse;
 use UAMSWeb\Aether\People\Http\Controllers\PeopleLensController;
@@ -50,6 +51,7 @@ beforeEach(function (): void {
     mustBe(FileViewFinder::class, app('view')->getFinder(), 'the view finder')->prependLocation(dirname(__DIR__, 2).'/Fixtures/HostPartialsRendered');
     app('statamic.modifiers')->put('sanitize_url', SanitizeUrlStandIn::class);
     app('statamic.tags')->put('csp_nonce', CspNonceStandIn::class);
+    app('statamic.tags')->put('jump_links', JumpLinksStandIn::class);
 
     // Read the host's fieldsets, which the person blueprint imports, from the stand-ins
     app(FieldsetRepository::class)->setDirectory(dirname(__DIR__, 2).'/Fixtures/HostFieldsets');

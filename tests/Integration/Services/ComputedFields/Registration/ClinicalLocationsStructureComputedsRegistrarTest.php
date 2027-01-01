@@ -67,11 +67,11 @@ function parentLocation(array $values, mixed $url = '/locations/parent'): Entry
  *
  * @command vendor/bin/pest tests/Integration/Services/ComputedFields/Registration/ClinicalLocationsStructureComputedsRegistrarTest.php
  */
-it('registers the parent name and URL computeds and the mobile-unit flag on clinical_locations', function (): void {
+it('registers the parent name, URL and article computeds and the mobile-unit flag on clinical_locations', function (): void {
     $captured = locationsStructureComputeds();
 
-    expect(array_keys($captured))->toBe(['parent_location_name', 'parent_location_url', 'is_mobile_unit'])
-        ->and(array_column($captured, 0))->toBe(['clinical_locations', 'clinical_locations', 'clinical_locations']);
+    expect(array_keys($captured))->toBe(['parent_location_name', 'parent_location_url', 'parent_location_prepend_the', 'is_mobile_unit'])
+        ->and(array_column($captured, 0))->toBe(['clinical_locations', 'clinical_locations', 'clinical_locations', 'clinical_locations']);
 });
 
 it('flags a location carrying the mobile-unit term, in either stored form', function (mixed $types, bool $expected): void {
@@ -98,6 +98,13 @@ it('names the parent by its generic name over its title, and links its URL', fun
     expect(($captured['parent_location_name'][1])($location, null))->toBe('Sickbay')
         ->and(($captured['parent_location_url'][1])($location, null))->toBe('/locations/parent');
 });
+
+it('says whether the parent takes "the" before its name', function (mixed $stored, bool $expected): void {
+    $captured = locationsStructureComputeds();
+
+    expect(($captured['parent_location_prepend_the'][1])(locationWithParent(parentLocation(['prepend_the' => $stored])), null))->toBe($expected)
+        ->and(($captured['parent_location_prepend_the'][1])(locationWithParent(null), null))->toBeFalse();
+})->with(['yes' => [true, true], 'no' => [false, false], 'never answered' => [null, false]]);
 
 it('falls back to the parent title when the generic name is empty', function (): void {
     $captured = locationsStructureComputeds();

@@ -49,13 +49,12 @@ it('lists the news in the order given, with its heading and jump link, when noth
         ['title' => 'First Story', 'url' => '/first'],
     ]]);
 
-    expect($html)->toContain('location-related')
-        ->toContain('[Related News|News|<a href="/second">Second Story</a><a href="/first">First Story</a>]');
+    expect($html)->toContain('[Related News|News|<a href="/second">Second Story</a><a href="/first">First Story</a>]');
 });
 
 it('shows no related block when there is no news and nothing else is related', function (array $context): void {
     /** @var array<string, mixed> $context */
-    expect(locationNewsHtml($context))->not->toContain('location-related');
+    expect(locationNewsHtml($context))->not->toContain('Related News');
 })->with([
     'no post names the location' => [['related_news' => []]],
     'no add-on supplies the value' => [[]],

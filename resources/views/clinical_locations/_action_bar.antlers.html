@@ -32,17 +32,19 @@
 {{ $call_number = $shared_number ? $shared_number : ( $appointment_number ? $appointment_number : phone ) }}
 {{ if appointment_href || $call_number || $has_directions || $has_parking }}
 	<div class="profile-action-bar btn-container">
-		{{ if appointment_href }}
-			<a class="btn btn-primary" href="{{ appointment_href | sanitize }}" aria-label="Make an Appointment with {{ appointment_name | striptags | sanitize }}">Make an Appointment</a>
-		{{ /if }}
-		{{ if $call_number }}
-			<a class="btn btn-primary" href="tel:{{ $call_number | sanitize }}" aria-label="Call {{ name | striptags | sanitize }} at {{ $call_number | format_phone | sanitize }}">Call</a>
-		{{ /if }}
-		{{ if $has_directions }}
-			{{ partial:clinical_locations/directions_link :name="name" class="btn btn-outline-primary" }}
-		{{ /if }}
-		{{ if $has_parking }}
-			<a class="btn btn-outline-primary" href="#parking-info" aria-label="Parking instructions for {{ name | striptags | sanitize }}">Parking Instructions</a>
-		{{ /if }}
+		<div class="inner-container">
+			{{ if appointment_href }}
+				<a class="btn btn-primary" href="{{ appointment_href | sanitize }}" aria-label="Make an Appointment with {{ appointment_name | striptags | sanitize }}">Make an Appointment</a>
+			{{ /if }}
+			{{ if $call_number }}
+				<a class="btn btn-primary" href="tel:{{ $call_number | sanitize }}" aria-label="Call {{ name | striptags | sanitize }} at {{ $call_number | format_phone | sanitize }}">Call</a>
+			{{ /if }}
+			{{ if $has_directions }}
+				{{ partial:clinical_locations/directions_link :name="name" class="btn btn-outline-primary" }}
+			{{ /if }}
+			{{ if $has_parking }}
+				<a class="btn btn-outline-primary" href="#parking-info" aria-label="Parking instructions for {{ name | striptags | sanitize }}">Parking Instructions</a>
+			{{ /if }}
+		</div>
 	</div>
 {{ /if }}

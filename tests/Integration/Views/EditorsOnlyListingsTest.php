@@ -169,8 +169,8 @@ it('leaves a picked Editors Only page out of the Areas of Expertise block, whate
         'more_button_url' => '/all',
         'editors_only' => $hostIsEditorsOnly,
         'expertise' => [
-            ['title' => 'Open Page'],
-            ['title' => 'Staff Page', 'editors_only' => true],
+            ['id' => 'open', 'title' => 'Open Page'],
+            ['id' => 'staff', 'title' => 'Staff Page', 'editors_only' => true],
         ],
     ]);
 
@@ -192,7 +192,7 @@ it('leaves an Editors Only provider out of the provider directory and the Provid
     ]);
 
     // One provider: the public one. The other is eligible and searchable, and only the switch keeps it out
-    expect(preg_match_all('/<div class="card provider-card"|<div class="item card p-3"/', $html))->toBe(1);
+    expect(preg_match_all('/<div class="card provider-card"|<div class="item">/', $html))->toBe(1);
 })->with([
     'directory' => ['{{ partial:people/provider/listing }}'],
     'block' => ['{{ partial:page_builder/uamsweb_block_fad_providers }}'],

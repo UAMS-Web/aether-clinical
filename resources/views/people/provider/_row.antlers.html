@@ -4,6 +4,10 @@
 	      (UAMS-Web/aether-clinical#458): portrait, name, clinical title, the start of the
 	      biography, a "Full Profile" button and the provider's locations. Expects one `people`
 	      entry in scope. Patient ratings are not shown until UAMS-Web/aether-clinical#133.
+
+	      The class names are Find-a-Doc's, which the site's list styles select
+	      (UAMS-Web/aether-clinical#528). The row has two "Full Profile" buttons, and the styles show
+	      one of them at a time.
 #}}
 
 {{# The clinical lens (`/provider/{slug}`), or the person's own page where the lens is not active. #}}
@@ -22,10 +26,10 @@
 	{{ /if }}
 {{ /unless }}
 
-<div class="col-12 item-container mb-5">
-	<div class="item card p-3">
+<div class="col-12 item-container">
+	<div class="item">
 		<div class="row">
-			<div class="col-4 col-lg-2 image mb-3">
+			<div class="col image">
 				{{# The name and the button name the link, so this one is left out of the tab order. #}}
 				<a href="{{ $profile_url }}" tabindex="-1" aria-hidden="true">
 					{{ if portrait:url }}
@@ -40,9 +44,9 @@
 					{{ /if }}
 				</a>
 			</div>
-			<div class="col-12 col-lg-10 text">
+			<div class="col text">
 				<div class="row">
-					<div class="col-12 col-lg primary">
+					<div class="col-12 primary">
 						<h3 class="h4">
 							<a href="{{ $profile_url }}" aria-label="Full profile for {{ $name }}"><span class="name">{{ $name }}</span></a>
 							{{ if $subtitle }}
@@ -56,13 +60,14 @@
 					</div>
 					{{ $row_locations = clinical_locations | without_editors_only }}
 					{{ if $row_locations | length }}
-						<div class="col-12 col-lg-4 secondary mt-3 mt-lg-0">
+						<div class="col-12 secondary">
 							<h4 class="h5">{{ fad_name:location fallback='Locations' }}</h4>
 							<ul>
 								{{ $row_locations }}
 									<li><a href="{{ url }}">{{ title | sanitize }}</a></li>
 								{{ /$row_locations }}
 							</ul>
+							<a class="btn btn-primary" href="{{ $profile_url }}" aria-label="Full profile for {{ $name }}">Full Profile</a>
 						</div>
 					{{ /if }}
 				</div>

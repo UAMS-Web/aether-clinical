@@ -1,0 +1,38 @@
+{{#
+	@name UAMS Health Talk podcast section of an Area of Expertise
+	@desc The UAMS Health Talk episodes linked to the Area of Expertise, newest first, each with
+	      its title, a link and its date (UAMS-Web/aether-clinical#487). It lists entries the site
+	      holds, as the provider profile's section does, so nothing here loads from a third party.
+
+	      `health_talk_episodes` is a computed of this add-on and a plain list of entries. The
+	      gate reads `health_talk_query:value` against `false`, for the reasons
+	      `people/provider/_podcast` gives: only an explicit "No" hides the section.
+	@set clinical_expertise.podcast
+#}}
+{{# The loop rebinds `title`, and one read of the computed runs its query once. #}}
+{{ $podcast_area_title = title }}
+{{ $podcast_episodes = health_talk_episodes }}
+{{ if ( $podcast_episodes | length ) && uams_fad_settings:health_talk_query:value !== false }}
+	<section class="uams-module podcast-list bg-auto aoe-podcast" id="podcast" aria-labelledby="podcast-title">
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-12">
+					<h2 class="module-title" id="podcast-title" data-jump-link="Podcast"><span class="title">UAMS Health Talk Podcast</span></h2>
+					<p class="lead aoe-podcast-lede">In the UAMS Health Talk podcast, experts from UAMS talk about a variety of health topics, providing tips and guidelines to help people lead healthier lives. Listen to the episodes featuring the topic of {{ $podcast_area_title | strip_tags | sanitize }}.</p>
+					<ul class="aoe-podcast-episodes">
+						{{ $podcast_episodes }}
+							<li>
+								<a href="{{ url | sanitize_url }}">{{ title | sanitize }}</a>
+								{{ if date }}<br><time datetime="{{ date | format('Y-m-d') }}">{{ date | format('F j, Y') }}</time>{{ /if }}
+							</li>
+						{{ /$podcast_episodes }}
+					</ul>
+					{{# Omitted unless a destination is configured, as on the provider profile. #}}
+					{{ if uams_fad_settings:health_talk_more_url }}
+						<a class="btn btn-primary aoe-podcast-more" href="{{ uams_fad_settings:health_talk_more_url | sanitize_url }}">Listen to More Episodes</a>
+					{{ /if }}
+				</div>
+			</div>
+		</div>
+	</section>
+{{ /if }}

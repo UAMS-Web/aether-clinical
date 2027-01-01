@@ -7,15 +7,30 @@
 	      `clinical_locations/show`. The `_none` term means the location has no portal.
 #}}
 {{ if portals:title && portals:slug != '_none' }}
-	<section class="location-portal" id="portal-info">
-		<h2 data-jump-link="Patient Portal">{{ portals:title | strip_tags | sanitize }}</h2>
-		{{ if portals:content }}
-			<div class="location-portal-body">{{ portals:content }}</div>
-		{{ /if }}
-		{{ if portals:official_website }}
-			<p class="location-portal-link">
-				<a href="{{ portals:official_website | sanitize_url }}" target="_blank" rel="noopener noreferrer">{{ if portals:link_text }}{{ portals:link_text | strip_tags | sanitize }}{{ else }}Log in to {{ portals:title | strip_tags | sanitize }}{{ /if }}</a>
-			</p>
-		{{ /if }}
+	{{ $portal_name = portals:title | strip_tags }}
+	<section class="uams-module cta-bar cta-bar-weighted bg-blue" aria-label="Patient Portal" id="portal-info">
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-12">
+					<div class="inner-container">
+						<div class="cta-heading">
+							<h2 data-jump-link="Patient Portal">{{ $portal_name | sanitize }}</h2>
+						</div>
+						{{ if portals:content || portals:official_website }}
+							<div class="cta-body">
+								{{ if portals:content }}
+									<div class="text-container">{{ portals:content }}</div>
+								{{ /if }}
+								{{ if portals:official_website }}
+									<div class="btn-container">
+										<a href="{{ portals:official_website | sanitize_url }}" aria-label="Log in to {{ $portal_name | sanitize }} to view your patient information and medical records" class="btn btn-white" target="_blank" rel="noopener noreferrer" data-moduletitle="{{ $portal_name | sanitize }}">{{ if portals:link_text }}{{ portals:link_text | strip_tags | sanitize }}{{ else }}Log in to {{ $portal_name | sanitize }}{{ /if }}</a>
+									</div>
+								{{ /if }}
+							</div>
+						{{ /if }}
+					</div>
+				</div>
+			</div>
+		</div>
 	</section>
 {{ /if }}

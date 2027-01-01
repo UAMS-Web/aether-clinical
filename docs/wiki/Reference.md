@@ -72,22 +72,24 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 
 | Handle | Kind | What it does |
 | --- | --- | --- |
-| `location_regular_hours` | tag | Renders a location's regular hours, merging runs of consecutive days with identical copy into one row. Where two rules name the same day, the later rule wins. It prints nothing when no day resolves. |
+| `location_regular_hours` | tag | Renders a location's regular hours, merging runs of consecutive days with identical copy into one row. Where two rules name the same day, the later rule wins. It prints nothing when no day resolves. Takes `regular_hours`, and `typical` for the heading "Typical Hours" in place of "Hours". |
+| `location_regular_hours:always_open` | tag | Whether every day of the week is open around the clock. Takes `regular_hours`. |
 | `location_modified_hours_notice` | tag | Renders the notice for active modified hours, including closures from the Find a Doc Settings global. Takes `special_hours`. |
 | `location_modified_hours_notice:card` | tag | The sentence a location card shows for a temporary change of the location's own hours that has started or starts within 30 days, or nothing. Takes `special_hours`. |
 | `clinical_location_facets` | tag | For the locations list's filter column: counts per location type and region, the chosen values, the areas of expertise that have a listed location, and the chosen filters with the address that removes each. Takes `url`. |
 | `clinical_resource_filter:provider_name` | tag | Names the provider the clinical resources archive is filtered to, for the notice above the results. Empty when no provider is requested, the slug names nobody, or that person is unpublished. |
 | `clinical_resource_facets` | tag | For the resources list's filter column: each resource type with its count, the providers, locations, areas of expertise, conditions and treatments that a listed resource has, and the chosen filters with the address that removes each. Takes `url`. |
 | `clinical_provider_facets` | tag | For the provider list's filter form: the number beside each checkbox, the options no listed provider has, the letters last names start with, and the chosen filters with the address that removes each. |
+| `clinical_location_providers` | tag | For the provider cards on a location's profile: one page of 12 providers in order of last name, the clinical titles to filter by when there are more, and the addresses of the pages before and after. Takes the stored `physician_locations` ids as `providers`, and `url`. It leaves out a person who is not on the provider list or has no display name, and `total` is 0 when nobody is left. Reads `provider_title` and `provider_page` from the query string. |
 | `clinical_resource_facets:locations`, `clinical_resource_facets:expertise` | tag | The `slug` and `title` of the published locations or areas of expertise, in title order, for the archive's facets. |
 | `clinical_entry_options` | tag | The `slug`, `title` and `alternate_name` of one collection's entries, for a filter list, without loading them. Takes `from`, `site` and `hide_editors_only`. |
 | `location_opening:ahead`, `location_opening:booking_closed` | tag | Whether the location in scope is announced for a later date, and whether its booking details are hidden until then. |
 | `drug_nodes` | tag | The chosen `drugs` terms as schema.org `Drug` nodes; see Drug fields. |
+| `fad_chosen:<field>` | tag | The ids an editor chose in a field of a Find-a-Doc block, comma separated, including entries that cannot be shown. Empty only when nothing was chosen. |
 | `fad_name:<kind>` | tag | The configured name of a kind of item, or the `fallback` text; see Item names. |
 | `ap_style_time` | modifier | Formats a time in AP style. |
 | `clinical_provider_eligible` | modifier | Filters a list of `people` entries to those eligible for a clinical profile, currently searchable, and not marked "Editors Only". |
 | `without_editors_only` | modifier | Filters a list of related entries to those not marked "Editors Only". |
-| `provider_name_links` | modifier | Turns eligible providers into the rows of a linked name list, named by display name with clinical credentials. The provider lists on area of expertise and location pages use it, so the sorting title of a `people` entry is not shown. A person with no display name is left out. |
 | `without_hidden_spotlights` | modifier | Filters a list of clinical resources to those that are not the Provider Spotlight of a provider without a public profile page. `without_hidden_spotlights:newest` also puts the list newest first. |
 | `hide_editors_only_spotlights` | query scope | Names in a collection tag's `query_scope` to leave those spotlights out of a resource listing. The add-on also appends it to `aether-search.always_scope`, so search results and suggestions leave them out. |
 | `clinical_titles_carried` | modifier | The distinct `clinical_specializations` entry ids a list of providers carries, in first-seen order. |
@@ -106,6 +108,8 @@ A Provider Spotlight is public only while its featured provider has a public pro
 ## Areas within an area of expertise
 
 An area of expertise with child areas lists every published one as a card under an "Areas Within" heading on its page, and on its Sub-specialties section page.
+
+Its related providers and locations are cards, in order of the entry's title, which for a provider is the last name first. More than 18 providers show as the first 12 with a **Load all providers** button for the rest, as on a clinical resource page. A provider with no display name has no card on either page. Related conditions and treatments are lists of links in title order.
 
 ## Provider list
 
@@ -137,9 +141,9 @@ The names are in [`src/Support/ListIndexes.php`](https://github.com/UAMS-Web/aet
 
 Registered in the `uams_health` group: `uamsweb_block_fad_expertise` (Areas of Expertise), `uamsweb_block_fad_clinical_resources` (Clinical Resources), `uamsweb_block_fad_locations` (Locations) and `uamsweb_block_fad_providers` (Providers).
 
-Each field under **Filtering** on the four Find-a-Doc blocks narrows the list. Entries picked by name (the block's own collection field) are always listed, a filter holds any of its values, and an entry must pass every filter that is set. A block with no choice lists everything, and a block whose choices select nothing lists nothing. The Areas of Expertise block filters by **Locations** and **Regions**, both read from each area's related locations. The Clinical Resources block filters by **Areas of Expertise**, **Locations** and **Providers**, read from each resource's related items. The Locations and Providers blocks also filter by the two **Special Interest** fields. With a filter set, those two blocks list areas alphabetically and resources newest first, leaving out any that is Editors Only; with only picked entries they keep their earlier order.
+Each field under **Filtering** on the four Find-a-Doc blocks narrows the list. Entries picked by name (the block's own collection field) are always listed, a filter holds any of its values, and an entry must pass every filter that is set. A block with no choice lists everything. A block whose choices select nothing, or name only entries that are unpublished, deleted or not allowed to show, prints nothing at all, not even its heading, as the WordPress blocks do. A filter entry that is unpublished still counts, by the entries linked to it. The Areas of Expertise block filters by **Locations** and **Regions**, both read from each area's related locations. The Clinical Resources block filters by **Areas of Expertise**, **Locations** and **Providers**, read from each resource's related items. The Locations and Providers blocks also filter by the two **Special Interest** fields. With a filter set, those two blocks list areas alphabetically and resources newest first, leaving out any that is Editors Only; with only picked entries they keep their earlier order.
 
-The Locations and Providers blocks list what their editor chose, the way the WordPress Find-a-Doc blocks do, in both layouts. The entries picked by name (**Locations** on the Locations block, **Providers** on the Providers block) are always listed. The other choices are filters: the Locations block filters by location types, regions, areas of expertise and special interests, and the Providers block by locations, regions, areas of expertise, special interests and people groups. A filter holds any of its values, and a listed entry passes every filter that is set, so a block with two regions and one location type lists the locations of that type in either region. The filtered entries are added to the picked ones. A block with no choice lists every published entry that is not Editors Only, as before, and a block whose filters match nothing lists only its picked entries. A listed entry still has to be published and not Editors Only, and a provider still has to be eligible and searchable. On the Providers block the recognition list filter narrows the whole list, picked providers included. The `fad_block_choices` query scope applies the choices.
+The Locations and Providers blocks list what their editor chose, the way the WordPress Find-a-Doc blocks do, in both layouts. The entries picked by name (**Locations** on the Locations block, **Providers** on the Providers block) are always listed. The other choices are filters: the Locations block filters by location types, regions, areas of expertise and special interests, and the Providers block by locations, regions, areas of expertise, special interests and people groups. A filter holds any of its values, and a listed entry passes every filter that is set, so a block with two regions and one location type lists the locations of that type in either region. The filtered entries are added to the picked ones. A block with no choice lists every published entry that is not Editors Only, as before, and a block whose filters match nothing lists only its picked entries, or prints nothing when it has none that can be shown. A listed entry still has to be published and not Editors Only, and a provider still has to be eligible and searchable. On the Providers block the recognition list filter narrows the whole list, picked providers included. The `fad_block_choices` query scope applies the choices, which the `fad_chosen` tag reads from the block.
 
 The Providers block has a **Layout** field in its Display Settings with two options, `Cards` (the default) and `Table`. `Table` lists the same providers as a two-column table, Name and Title, one row per provider, with the name linking to the provider. In both layouts, on the `health` site a provider links to their clinical profile (`/health/provider/{slug}`), as in the provider directory; on a site without that lens the link goes to the person's own page. The table is named by the block heading, which is read aloud by screen readers and not repeated on screen. The field is shown only while **Enable reader filtering** is off, and a block with filtering on always renders cards. A block saved before the field existed has no value and renders cards.
 
@@ -161,7 +165,7 @@ A standalone location (`facility_query` is not Yes) that takes up a whole buildi
 
 Where `uams-web/aether-campus-wayfinding` is installed, this add-on registers the published `clinical_locations` of the current site with it as a source of places, named `clinical-locations`. Without that add-on nothing is registered and nothing changes. A location is listed by its name and its page address. An "Editors Only" location and an unpublished one are not listed. Each place carries the point a route leads to: a standalone location's own map pin, or its linked building's main entrance when `coterminous_facility` names one (then the building's own map point, then the location's pin); a location contained within a building has no pin of its own, so it carries that building's main entrance, then the building's map point. A mobile unit, and a location with no building and no pin, are listed with no point. The location that names a building through `coterminous_facility` passes that building's ID, so wayfinding lists the two once; a child location that only inherits the link passes none.
 
-A location carrying the `mobile-unit` term of `location_types` is a mobile unit, and the add-on registers an `is_mobile_unit` computed on `clinical_locations` for it. A mobile unit shows no address, no map pin and no Get Directions button on its profile, on the directory card, in a provider's primary-location block and in a provider card's location line; its name, phone, email, hours and other contact information still show. The address, map pin and region fields stay stored and required, so the region is still filled from the pin.
+A location carrying the `mobile-unit` term of `location_types` is a mobile unit, and the add-on registers an `is_mobile_unit` computed on `clinical_locations` for it. A mobile unit shows no address and no Get Directions button on its profile, on the directory card, in a provider's primary-location block and in a provider card's location line; its name, phone, email, hours and other contact information still show. The address, map pin and region fields stay stored and required, so the region is still filled from the pin.
 
 The Get Directions link on a location's profile and directory card goes to the location's stored map coordinates when it has them, through the `directions_url` tag of the `aether-map-embeds` add-on, which is a required add-on. The link is Google's universal directions URL, so it works without JavaScript; the add-on's script then opens the native maps app on Android and Apple Maps on iPhone and iPad. A location with no coordinates keeps the link built from its address, and a location with neither coordinates nor address, and a mobile unit, shows no link.
 
@@ -188,15 +192,27 @@ A provider profile and a location profile each show one row of the main actions 
 | Make an Appointment | not shown | jumps to the first appointment section, when the provider is eligible for appointments and [a listed location takes bookings](#locations-that-have-not-opened-yet) |
 | Call | the location's number: `shared_phone` when the shared number is on, then `phone_appointment_new`, then `phone`; `phone_appointment_new` is skipped while the location [is not open and not accepting appointments](#locations-that-have-not-opened-yet) | the same number from the provider's first listed location that is not "Editors Only" |
 | Get Directions | the location's stored coordinates, or its resolved address when it has none | the same location's |
-| Parking Instructions | when the page has a Parking and Directions section | not shown |
+| Parking Instructions | when the page has a Parking Information section | not shown |
 
-A mobile unit has no Get Directions action. On a location profile the row replaces the Get Directions and Parking Instructions buttons that sat below the map. On a provider profile it sits above the primary location and the appointment section, neither of which it replaces. Each action's accessible name starts with its visible text and names the provider or the location.
+A mobile unit has no Get Directions action. On a location profile the row replaces the Get Directions and Parking Instructions buttons that sat below the address. On a provider profile it sits above the primary location and the appointment section, neither of which it replaces. Each action's accessible name starts with its visible text and names the provider or the location.
+
+## Provider profile sections
+
+A provider profile shows its areas of expertise and its locations as cards: an area with its image and description, a location with its address and phone number. The first location listed is labeled "Primary Location". Once at least two sections have content, the page lists them under "On this page", as the area of expertise and location pages do. An area of expertise or a location marked Editors Only is not shown.
 
 ## UAMS Health Talk episodes on a provider profile
 
 The add-on registers a `health_talk_episodes` computed on `people`: the UAMS Health Talk episodes the person is credited on, newest first. A provider profile lists them in its "UAMS Health Talk Podcast" section, each with its title, a link to its page and its date. Nothing in the section loads from another site.
 
 An entry is listed when the site's `credited_content` computed returns it for that person and it is published, uses the `audio` blueprint, has the `uams-health-talk` term in `series`, and has a page to link to. The host application provides `credited_content`; without it, no episodes are listed. A provider with no episodes has no section, and turning off `health_talk_query` in the Find a Doc Settings global removes the section from every profile. `podcast_guest_name_uams_health_talk` does not affect the section.
+
+## UAMS Health Talk episodes on an area of expertise page
+
+The add-on registers a `health_talk_episodes` computed on `clinical_expertise`: the UAMS Health Talk episodes linked to the area, newest first. The area's page lists them in a "UAMS Health Talk Podcast" section, the first section after the page's content, each with its title, a link to its page and its date. The page's jump links list the section as "Podcast".
+
+An episode is listed when its own `clinical_expertise` field links the area and it is published, is in `clinical_resources`, uses the `audio` blueprint, has the `uams-health-talk` term in `series`, and has a page to link to. The podcast sync does not fill in `clinical_expertise`, so an editor links each episode to its areas; a later sync leaves the links as they are. `podcast_topic_name_uams_health_talk` does not affect the section: it is a label of the RadioMD player, and episodes do not store their topics.
+
+An area with no linked episodes has no section. Turning off `health_talk_query` in the Find a Doc Settings global removes the section from every area, as it does from every provider profile, and `health_talk_more_url` sets the "Listen to More Episodes" link of both.
 
 ## Locations list
 
@@ -233,9 +249,30 @@ The page builder blocks of the page the list is on show between the introduction
 | `provider` | that name the person, or that the person lists. A slug naming nobody with a public page is ignored |
 | `location`, `expertise`, `condition`, `treatment` | related to the entry with that slug |
 
-`sort` takes `newest` (the default), `oldest`, `title_asc` or `title_desc`. A row shows the image whether or not the resource's own page shows it as a cover, a description over 160 characters as its first 23 words, and up to three of each kind of related entry.
+`sort` takes `newest` (the default), `oldest`, `title_asc` or `title_desc`. A row shows the image whether or not the resource's own page shows it as a cover, a description over 160 characters as its first 23 words, and up to three of each kind of related entry. The image is square beside the text and wide above it; a resource without a square image has its wide one cropped.
 
 A request loads the resources on its page and the entries their rows name. The filters, their numbers and the spotlights hidden because their provider has no public profile come from the Stache's indexes ([#515](https://github.com/UAMS-Web/aether-clinical/issues/515)); see [What one request loads](#what-one-request-loads).
+
+## Location profile layout
+
+The page follows the WordPress location page: the same sections, elements and classes, edge to edge. It runs in this order:
+
+1. The header: the name, the parent location, the closing and opening notices, restricted access, the address, the action buttons, the website link, the places a mobile unit serves, the contact information, the modified hours, the hours and the after-hours text. The photos are beside it.
+2. The jump links and the location alert.
+3. Closing Information, Opening Information, About, Prescription Information, Schedule, Parking Information, Appointment Information, what follows an appointment, Telemedicine Information and interior wayfinding.
+4. Providers, conditions, treatments, areas of expertise, the clinics within the location, clinical resources, related locations and related news.
+5. The patient portal.
+
+A section with nothing to show is left out. The page shows no map of the location's own address and does not print its short description, as on WordPress. When the location's `prepend_the` is on, "the" goes before its name in a heading or a sentence, and before a parent's name in "Part of" when the parent's is on.
+
+The photos are the location's wayfinding photo (`wayfinding_image`) and then its gallery (`gallery_image`). Several photos show as a carousel. A child location shows its parent's, unless it overrides its parent's images and that one field.
+
+Providers, areas of expertise and clinical resources show as cards. Conditions and treatments are a centered row of names in title order, each a button when the entry has a page of its own. Related locations and news are lists of linked names. The provider cards are in order of last name. A location with more than 12 providers shows 12 to a page with a clinical title menu above them. The server answers both, through two query parameters of the profile's address:
+
+| Parameter | Value |
+| --- | --- |
+| `provider_title` | the slug of a clinical title a listed provider has; any other value is ignored |
+| `provider_page` | the page number; a number past the last page shows the last page |
 
 ## Related locations
 
@@ -277,11 +314,21 @@ A `<kind>_fpage_*` setting of the `uams_fad_settings` global replaces the built-
 
 The "more resources" text, link text and link description come from `clinical_resource_fpage_more_text_*`, `more_link_text_*` and `more_link_descr_*` on the provider profile and the area of expertise page. An area of expertise's own introduction and image win over the settings on its subpages.
 
-On the location page, the lists and the location headings are printed by the site's `related_list` partial, which is handed `fad_intro` (already escaped) and `fad_image`; a site copy that does not print them shows no introduction or image there. The same holds for the provider and location lists of an area of expertise.
+On the location page, the related locations, conditions and treatments lists are printed by the site's `related_list` partial, which is handed `fad_intro` (already escaped) and `fad_image`; a site copy that does not print them shows no introduction or image there. The same holds for the condition and treatment lists of an area of expertise.
 
 A title or introduction may use `[Provider Short Name]`, `[Provider Short Name's]` (provider profile), `[Area of Expertise Title]`, `[the Location Title]` (the title of an area of expertise or location page, respectively) and `[Providers]` (the providers name). A value with a placeholder the page cannot fill is not shown.
 
 These settings have no place yet: every `ref_main_*` and `ref_top_*` setting, the `*_general` settings other than the related locations list, the `condition_treatment` settings, the `provider` images on sections that do not exist here, and the settings a page above does not list.
+
+## Section order of an area of expertise page
+
+The sections after an area's own content come in the order uamshealth.com has them: podcast, areas within, resources, conditions, treatments and procedures, providers, locations, related areas. Related news comes last, before the appointment section. A section with nothing to list is left out, and the jump links follow the same order.
+
+## Page headings
+
+The heading of an area of expertise page has the kind of page above the title and, for an area with a parent, "Part of" with a link to the parent below it. A landing page or basic page under an area has neither. A clinical resource page has the kind of page above the title; for a provider spotlight that is "Provider Spotlight". The words come from `expertise_single_name` and `clinical_resource_single_name`; empty, they are "Area of Expertise" and "Clinical Resource".
+
+The site's page header prints the heading. The page templates hand the site's `layout/article` partial `heading_supertitle`, `heading_parent_name` and `heading_parent_url` as plain text, for the header to escape. A header that does not read them shows the title alone.
 
 ## Item names
 
@@ -330,7 +377,7 @@ A location's Opening tab announces a location before it opens. With **Is this lo
 
 While the date is ahead and the answer is `not_accepting`, the booking details are hidden until the opening date, so they can be filled in ahead of time:
 
-- The appointment number (`phone_appointment_new`) and the text on setting up an appointment (`setting_up_appointment_info`) do not show.
+- The appointment numbers (`phone_appointment_new`, `phone_appointment_return`) and the text on setting up an appointment (`setting_up_appointment_info`) do not show.
 - The Call button, the location card and a provider's primary location use the general number (`phone`).
 - The location table's appointments column is empty for the location.
 - A shared number shows once, as Information.

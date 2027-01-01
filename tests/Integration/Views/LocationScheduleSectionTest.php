@@ -27,7 +27,7 @@ beforeEach(function (): void {
  */
 function renderLocationHours(array $location): array
 {
-    $scope = ['title' => 'Downtown Clinic', 'about' => '<p>About the clinic.</p>', ...$location];
+    $scope = ['title' => 'Downtown Clinic', 'name_in_phrase' => 'Downtown Clinic', 'about' => '<p>About the clinic.</p>', ...$location];
 
     return [
         'overview' => (string) Antlers::parse('{{ partial:clinical_locations/profile_overview }}', $scope, true),
@@ -44,10 +44,10 @@ it('renders the Schedule section after About, with the widget for the ID, and no
     ]);
 
     expect($html['overview'])->toContain('Downtown Clinic Schedule')
-        ->and($html['overview'])->toContain('data-options="id=1234&format=html"')
+        ->and($html['overview'])->toContain('data-options="id=1234&amp;format=html"')
         ->and($html['overview'])->toContain('calendar.uams.edu/livewhale/theme/core/scripts/lwcw.js')
         ->and($html['overview'])->toMatch('/About Downtown Clinic.*Downtown Clinic Schedule/s')
-        ->and($html['details'])->not->toContain('location-hours')
+        ->and($html['details'])->not->toContain('Hours</h2>')
         ->and($html['details'])->not->toContain('Hours change weekly.');
 });
 
@@ -60,7 +60,7 @@ it('renders neither section for a calendar location with no ID', function (mixed
     ]);
 
     expect($html['overview'])->not->toContain('Schedule')
-        ->and($html['details'])->not->toContain('location-hours')
+        ->and($html['details'])->not->toContain('Hours</h2>')
         ->and($html['details'])->not->toContain('Hours change weekly.');
 })->with([
     'unset' => [null],
@@ -78,7 +78,7 @@ it('renders the written description and no Schedule when the calendar answer is 
     expect($html['overview'])->not->toContain('Schedule')
         ->and($html['overview'])->not->toContain('lwcw')
         ->and($html['details'])->toContain('Hours change weekly.')
-        ->and($html['details'])->toContain('location-hours-variable');
+        ->and($html['details'])->toContain('<h2>Hours Vary</h2>');
 })->with([
     'No' => [false],
     'never answered' => [null],
