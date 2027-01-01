@@ -149,7 +149,7 @@ final class ClinicalProviderProfileEligibility
                 $actual,
                 $rule['values'] ?? []
             ),
-            'has_published_entry' => $this->publishedEntries($actual) !== [],
+            'has_published_entry' => $this->countedEntries($actual) !== [],
             'has_qualifying_location' => $this->hasQualifyingLocation(
                 $entry,
                 $actual,
@@ -266,7 +266,7 @@ final class ClinicalProviderProfileEligibility
     }
 
     /**
-     * The entries the value names that exist and whose status is published.
+     * The entries the value names that exist, whose status is published and that readers may see.
      *
      * Drafts and IDs that resolve to no entry do not count, so a person linked only to
      * draft or deleted locations reads the same as one linked to none (UAMS-Web/uams-statamic-archive#3123). The status,
@@ -275,10 +275,14 @@ final class ClinicalProviderProfileEligibility
      * {@see RefreshProviderEligibilityForDatedLocations} re-indexes the linked
      * people when that date passes.
      *
+     * An entry marked "Editors Only" does not count either: the lists and the profile hide it
+     * from readers, so a person linked to no other would have a profile without a location
+     * (UAMS-Web/aether-clinical#532).
+     *
      * @param  mixed  $value  Entry field (a list or collection of entry IDs, or one ID)
-     * @return list<Entry> The referenced entries whose status is published
+     * @return list<Entry> The referenced entries that count
      */
-    private function publishedEntries(mixed $value): array
+    private function countedEntries(mixed $value): array
     {
         // Normalize a collection or a single ID to a list of IDs
         if ($value instanceof IlluminateCollection) {
@@ -289,7 +293,7 @@ final class ClinicalProviderProfileEligibility
             $value = [$value];
         }
 
-        $published = [];
+        $counted = [];
 
         foreach ($value as $id) {
             // Skip anything that cannot be an entry ID
@@ -299,16 +303,16 @@ final class ClinicalProviderProfileEligibility
 
             $referenced = EntryFacade::find($id);
 
-            if ($referenced instanceof Entry && $referenced->status() === 'published') {
-                $published[] = $referenced;
+            if ($referenced instanceof Entry && $referenced->status() === 'published' && $referenced->value('editors_only') !== true) {
+                $counted[] = $referenced;
             }
         }
 
-        return $published;
+        return $counted;
     }
 
     /**
-     * Whether a published linked location waives the individual appointments for this person.
+     * Whether a linked location that counts waives the individual appointments for this person.
      *
      * A location set to every provider qualifies anyone linked to it. A location set to treatment team
      * members qualifies a person whose `$teamField` is on. A location left on the usual rules, or
@@ -317,7 +321,7 @@ final class ClinicalProviderProfileEligibility
      * @param  Entry  $person  People entry providing the treatment team switch
      * @param  mixed  $locations  Entry field (a list or collection of location IDs, or one ID)
      * @param  mixed  $teamField  Handle of the person's treatment team switch
-     * @return bool True when at least one published location qualifies the person
+     * @return bool True when at least one location that counts qualifies the person
      */
     private function hasQualifyingLocation(
         Entry $person,
@@ -326,7 +330,7 @@ final class ClinicalProviderProfileEligibility
     ): bool {
         $onTeam = \is_string($teamField) && $this->normalizeToBool($person->get($teamField));
 
-        foreach ($this->publishedEntries($locations) as $location) {
+        foreach ($this->countedEntries($locations) as $location) {
             $choice = ProviderQualification::fromStored($location->get(ProviderQualification::FIELD));
 
             if ($choice === ProviderQualification::EveryProvider || ($choice === ProviderQualification::TreatmentTeam && $onTeam)) {

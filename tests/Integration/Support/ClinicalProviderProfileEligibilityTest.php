@@ -18,18 +18,21 @@ covers(ClinicalProviderProfileEligibility::class);
 /**
  * Resolve location IDs through the Entry facade without touching the Stache: `loc-published`
  * has the published status, `loc-draft` is a draft, `loc-scheduled` is published with a future
- * date in a collection that keeps future entries private, and any other ID names no entry.
+ * date in a collection that keeps future entries private, an ID ending in `-editors` is published
+ * and marked "Editors Only", and any other ID names no entry.
  */
 beforeEach(function (): void {
     $statuses = [
         'loc-published' => 'published', 'loc-draft' => 'draft', 'loc-scheduled' => 'scheduled',
         'loc-every' => 'published', 'loc-team' => 'published', 'loc-usual' => 'published', 'loc-odd' => 'published',
         'loc-every-draft' => 'draft', 'loc-every-scheduled' => 'scheduled',
+        'loc-editors' => 'published', 'loc-every-editors' => 'published', 'loc-team-editors' => 'published',
     ];
     // What each location stores in `provider_qualification`; the others store nothing
     $stored = [
         'loc-every' => 'every_provider', 'loc-team' => 'treatment_team', 'loc-usual' => 'usual_rules', 'loc-odd' => 'something_else',
         'loc-every-draft' => 'every_provider', 'loc-every-scheduled' => 'every_provider',
+        'loc-every-editors' => 'every_provider', 'loc-team-editors' => 'treatment_team',
     ];
 
     EntryFacade::partialMock()->shouldReceive('find')->zeroOrMoreTimes()->andReturnUsing(
@@ -43,6 +46,7 @@ beforeEach(function (): void {
             $location->shouldReceive('published')->andReturn($statuses[$id] !== 'draft');
             $location->shouldReceive('status')->andReturn($statuses[$id]);
             $location->shouldReceive('get')->with('provider_qualification')->andReturn($stored[$id] ?? null);
+            $location->shouldReceive('value')->with('editors_only')->andReturn(str_ends_with($id, '-editors') ? true : null);
 
             return mustBe(Entry::class, $location, 'the location double');
         }
@@ -162,6 +166,8 @@ it('qualifies through each path only with a published linked location and no opt
     'draft location only' => [['clinical_locations' => ['loc-draft']], false],
     'scheduled location only' => [['clinical_locations' => ['loc-scheduled']], false],
     'published location after a scheduled one' => [['clinical_locations' => ['loc-scheduled', 'loc-published']], true],
+    'Editors Only location only' => [['clinical_locations' => ['loc-editors']], false],
+    'published location after an Editors Only one' => [['clinical_locations' => ['loc-editors', 'loc-published']], true],
     'missing location only' => [['clinical_locations' => ['loc-gone']], false],
     'no location' => [['clinical_locations' => []], false],
     'location field absent' => [['clinical_locations' => null], false],
@@ -467,11 +473,11 @@ it('qualifies through any one linked location that qualifies', function (): void
     expect((new ClinicalProviderProfileEligibility)->qualifies(clinicalProviderEntryMockWithFields($fields)))->toBeTrue();
 });
 
-it('lets a draft or future-dated location qualify no one through the path', function (string $location): void {
+it('lets a draft, future-dated or Editors Only location qualify no one through the path', function (string $location): void {
     $rules = [['field' => 'clinical_locations', 'operator' => 'has_qualifying_location', 'team_field' => 'treatment_team_query']];
 
-    expect(clinicalProviderQualifiesUnder($rules, ['clinical_locations' => [$location]]))->toBeFalse();
-})->with(['draft' => 'loc-every-draft', 'scheduled' => 'loc-every-scheduled', 'missing' => 'loc-gone']);
+    expect(clinicalProviderQualifiesUnder($rules, ['clinical_locations' => [$location], 'treatment_team_query' => true]))->toBeFalse();
+})->with(['draft' => 'loc-every-draft', 'scheduled' => 'loc-every-scheduled', 'Editors Only' => 'loc-every-editors', 'Editors Only for a team' => 'loc-team-editors', 'missing' => 'loc-gone']);
 
 it('keeps a person who fails a base rule ineligible through a qualifying location', function (string $field, mixed $value): void {
     $fields = clinicalProviderLocationPathFields(['clinical_locations' => ['loc-every'], $field => $value]);
