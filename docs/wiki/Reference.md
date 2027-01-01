@@ -84,6 +84,7 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 | `clinical_resource_facets:locations`, `clinical_resource_facets:expertise` | tag | The `slug` and `title` of the published locations or areas of expertise, in title order, for the archive's facets. |
 | `clinical_entry_options` | tag | The `slug`, `title` and `alternate_name` of one collection's entries, for a filter list, without loading them. Takes `from`, `site` and `hide_editors_only`. |
 | `location_opening:ahead`, `location_opening:booking_closed` | tag | Whether the location in scope is announced for a later date, and whether its booking details are hidden until then. |
+| `location_parking_points` | tag | The clinic and its parking area, as the numbered points of the map on a location profile, each with its directions link. Takes `name`. Empty without a parking map. |
 | `drug_nodes` | tag | The chosen `drugs` terms as schema.org `Drug` nodes; see Drug fields. |
 | `fad_chosen:<field>` | tag | The ids an editor chose in a field of a Find-a-Doc block, comma separated, including entries that cannot be shown. Empty only when nothing was chosen. |
 | `fad_name:<kind>` | tag | The configured name of a kind of item, or the `fallback` text; see Item names. |
@@ -264,6 +265,8 @@ The page follows the WordPress location page: the same sections, elements and cl
 5. The patient portal.
 
 A section with nothing to show is left out. The page shows no map of the location's own address and does not print its short description, as on WordPress. When the location's `prepend_the` is on, "the" goes before its name in a heading or a sentence, and before a parent's name in "Part of" when the parent's is on.
+
+Parking Information comes from the parking area (`parking_facility` or `parking_division`) the location resolves to: the one it chose, or the one its building uses. The location can write its own instructions and directions in place of the area's. A child location shows its parent's parking information, text the parent wrote itself included, unless `parent_parking_override_query` is on. When the parking area has a `map` point, the section shows a map beside the text, with a numbered pin and directions link for the clinic and for the parking. A mobile unit's own point is left out.
 
 The photos are the location's wayfinding photo (`wayfinding_image`) and then its gallery (`gallery_image`). Several photos show as a carousel. A child location shows its parent's, unless it overrides its parent's images and that one field.
 
