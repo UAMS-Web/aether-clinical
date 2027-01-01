@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Statamic\Facades\Addon;
 use UAMSWeb\Aether\Clinical\ServiceProvider;
+use UAMSWeb\Aether\Clinical\Tags\ListUpdates;
 use UAMSWeb\Aether\Clinical\Tags\LocationsDistance;
 
 /**
@@ -25,14 +26,17 @@ it('publishes its config file under the tag the README names', function (): void
         ->and(array_values($paths))->toBe([config_path('aether-clinical.php')]);
 });
 
-it('publishes the front-end script under the add-on tag', function (): void {
+it('publishes each front-end script under the add-on tag', function (string $source, string $target): void {
     // Read the paths published under the add-on's tag
     $paths = ServiceProvider::pathsToPublish(ServiceProvider::class, 'aether-clinical');
 
-    // Expect the script to publish to where the template tag reads it from
-    expect($paths)->toHaveKey(LocationsDistance::SCRIPT_SOURCE, public_path(LocationsDistance::SCRIPT_PATH))
-        ->and(is_file(LocationsDistance::SCRIPT_SOURCE))->toBeTrue();
-});
+    // Expect the script to publish to where its template tag reads it from
+    expect($paths)->toHaveKey($source, public_path($target))
+        ->and(is_file($source))->toBeTrue();
+})->with([
+    'list updates' => [ListUpdates::SCRIPT_SOURCE, ListUpdates::SCRIPT_PATH],
+    'sort by distance' => [LocationsDistance::SCRIPT_SOURCE, LocationsDistance::SCRIPT_PATH],
+]);
 
 it('merges the Press Ganey credential keys into the config', function (): void {
     // Expect both keys the directory client reads, whatever the environment holds (a value is null until it sets one)

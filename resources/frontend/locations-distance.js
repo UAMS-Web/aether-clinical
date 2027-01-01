@@ -224,29 +224,44 @@ function show(results, cards, number, status) {
 
 /**
  * Wire the sort button, which stays hidden where the browser cannot give a position.
+ *
+ * The list updates in place when a reader changes a filter, so the button and the results are
+ * looked up when they are used rather than once.
  */
 function start() {
-    const button = document.querySelector('[data-locations-distance]');
-    const results = document.querySelector('[data-locations-results]');
-    const status = document.querySelector('[data-locations-distance-status]');
-    if (!button || !results || !status || !navigator.geolocation) {
+    if (!navigator.geolocation) {
         return;
     }
 
-    button.hidden = false;
+    const reveal = () => {
+        const button = document.querySelector('[data-locations-distance]');
+        if (button) {
+            button.hidden = false;
+        }
+    };
+    reveal();
+    document.addEventListener('aether-clinical:list-updated', reveal);
+
     let busy = false;
-    button.addEventListener('click', async () => {
-        if (busy) {
+    document.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-locations-distance]');
+        const results = document.querySelector('[data-locations-results]');
+        const status = document.querySelector('[data-locations-distance-status]');
+        if (!button || !results || !status || busy) {
             return;
         }
         // `aria-disabled` rather than `disabled`, which would drop keyboard focus from the button
         busy = true;
         button.setAttribute('aria-disabled', 'true');
         status.textContent = 'Finding your location.';
+        const asked = window.location.search;
         try {
-            const url = allUrl(button.dataset.archive, window.location.search);
+            const url = allUrl(button.dataset.archive, asked);
             const cards = await nearestFirst({ geolocation: navigator.geolocation, load: loadCards }, url);
-            show(results, cards, 1, status);
+            // A filter chosen in the meantime has its own list, which these cards do not match
+            if (window.location.search === asked) {
+                show(results, cards, 1, status);
+            }
         } catch (error) {
             status.textContent =
                 error instanceof ListUnavailable

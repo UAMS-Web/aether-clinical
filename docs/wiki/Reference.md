@@ -116,6 +116,17 @@ An area of expertise with child areas lists every published one as a card under 
 
 Its related providers and locations are cards, in order of the entry's title, which for a provider is the last name first. Every provider is on the page; with the site's script, a list longer than one row shows its first row and a **Load All** button, as on a clinical resource page. A provider with no display name has no card on either page. Related conditions and treatments are a centered row of names in title order, on both pages, each a button when the entry has a page of its own. An area of expertise page has a note under each heading, and a clinical resource page has one only when Find-a-Doc Settings gives it.
 
+## Updating the lists in place
+
+On the provider, locations and resources lists, choosing **Apply**, **Sort**, **Search**, **Reset**, a chosen filter's remove link or a page link updates the list without a page load. The script asks for the address the form or link leads to and copies the filter form and the results from the answer, so the server and the addresses are the same with or without it, and no inline code is added.
+
+- The address changes with the list, and the browser's Back and Forward buttons show the earlier and later lists.
+- Focus stays on the control used. After a page link, or when the control used is gone, it moves to the results. The result count is announced.
+- While a list loads, the results are dimmed and read "Loading results". Of several choices made quickly, only the last is shown.
+- A request that fails, or takes more than 60 seconds, opens the address as an ordinary page load. With JavaScript off, every choice is a page load.
+- The list dispatches an `aether-clinical:list-updated` event, whose `detail.url` is the address shown, for the site's own scripts.
+- The script is published to `public/vendor/aether-clinical/frontend/list-updates.js` with the add-on's other public files (`php artisan vendor:publish --tag=aether-clinical`).
+
 ## Provider list
 
 The provider list (`/providers`) shows its filters beside the results, ten providers to a page, one row each: the portrait, the name, the clinical title, the short biography (or the first 30 words of the full one), a **Full Profile** button and the provider's locations. It filters on the server, and its address holds the choices, so a filtered list can be saved or shared.

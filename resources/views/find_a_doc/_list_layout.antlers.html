@@ -6,8 +6,11 @@
 	      classes that hide them are added by Alpine. Expressions stay within Alpine's CSP build.
 	      Pass `list_class` (`location-list`, `person-list` or `resource-list`), `filters_heading`,
 	      `results_heading`, and the `filters` and `results` slots.
+
+	      The `list_updates` script changes the filter form and the `data-clinical-results` column in
+	      place when a choice is made (UAMS-Web/aether-clinical#500).
 #}}
-<div class="container-fluid {{ list_class }}" x-data="{ filtersOpen: false }">
+<div class="container-fluid {{ list_class }}" data-clinical-list x-data="{ filtersOpen: false }">
 	<div class="filter-toggle-container d-sm-none text-right py-2">
 		<button type="button" class="btn btn-outline-primary filter-toggle" x-ref="toggle" aria-controls="list-filters"
 			aria-expanded="false" x-bind:aria-expanded="filtersOpen ? 'true' : 'false'" x-on:click="filtersOpen = ! filtersOpen">
@@ -22,9 +25,11 @@
 			</button>
 			{{ slot:filters }}
 		</div>
-		<div class="col-12 col-sm list-col">
+		<div class="col-12 col-sm list-col" data-clinical-results>
 			<h2 class="sr-only">{{ results_heading }}</h2>
+			<p class="text-muted" data-clinical-loading hidden>Loading results.</p>
 			{{ slot:results }}
 		</div>
 	</div>
+	{{ list_updates:script }}
 </div>
