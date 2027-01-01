@@ -1,0 +1,68 @@
+{{#
+	@name Clinical Location Photos
+	@desc The photo column in the header of a `clinical_locations` profile, as on the WordPress
+	      location page (UAMS-Web/aether-clinical#486): one photo alone, or a carousel with
+	      thumbnails. The wayfinding photo, which shows the place from the road
+	      (UAMS-Web/aether-clinical#483), comes before the gallery (UAMS-Web/uams-statamic#1578).
+	      `resolved_wayfinding_image` and `resolved_gallery_image` are the location's own or, for
+	      a child that does not override them, its parent's. The site's carousel script reads the
+	      `carousel slide` markup. Renders nothing without a photo.
+#}}
+{{ $photo_count = 0 }}
+{{ if resolved_wayfinding_image | length }}{{ $photo_count += (resolved_wayfinding_image | length) }}{{ /if }}
+{{ if resolved_gallery_image | length }}{{ $photo_count += (resolved_gallery_image | length) }}{{ /if }}
+{{ if $photo_count > 0 }}
+	<div class="col-12 col-md image">
+		<div class="content-width">
+			{{ if $photo_count == 1 }}
+				{{ resolved_wayfinding_image }}{{ partial:clinical_locations/photo photo_class="single-image" }}{{ /resolved_wayfinding_image }}
+				{{ resolved_gallery_image }}{{ partial:clinical_locations/photo photo_class="single-image" }}{{ /resolved_gallery_image }}
+			{{ else }}
+				<div class="carousel slide carousel-thumbnails" id="location-info-carousel" data-interval="false" data-ride="carousel">
+					<div class="carousel-inner">
+						{{ $slide_number = 0 }}
+						{{ resolved_wayfinding_image }}
+							<div class="carousel-item{{ if $slide_number == 0 }} active{{ /if }}">
+								{{ partial:clinical_locations/photo photo_class="" }}
+							</div>
+							{{ $slide_number += 1 }}
+						{{ /resolved_wayfinding_image }}
+						{{ resolved_gallery_image }}
+							<div class="carousel-item{{ if $slide_number == 0 }} active{{ /if }}">
+								{{ partial:clinical_locations/photo photo_class="" }}
+							</div>
+							{{ $slide_number += 1 }}
+						{{ /resolved_gallery_image }}
+					</div>
+					<a class="carousel-control-prev" href="#location-info-carousel" role="button" data-slide="prev">
+						<span class="carousel-control-prev-icon" aria-hidden="true"></span>
+						<span class="sr-only">Previous</span>
+					</a>
+					<a class="carousel-control-next" href="#location-info-carousel" role="button" data-slide="next">
+						<span class="carousel-control-next-icon" aria-hidden="true"></span>
+						<span class="sr-only">Next</span>
+					</a>
+					<ol class="carousel-indicators">
+						{{ $thumb_number = 0 }}
+						{{ resolved_wayfinding_image }}
+							{{ $thumb_kind = extension | lower }}
+							{{ $thumb_alt = alt | strip_tags }}
+							<li data-target="#location-info-carousel" data-slide-to="{{ $thumb_number }}"{{ if $thumb_number == 0 }} class="active"{{ /if }}>
+								<img src="{{ if $thumb_kind != 'svg' && $thumb_kind != 'gif' }}{{ glide :src="id" w="60" h="45" fit="crop_focal" }}{{ else }}{{ url | sanitize_url }}{{ /if }}" alt="{{ $thumb_alt | sanitize }}">
+							</li>
+							{{ $thumb_number += 1 }}
+						{{ /resolved_wayfinding_image }}
+						{{ resolved_gallery_image }}
+							{{ $thumb_kind = extension | lower }}
+							{{ $thumb_alt = alt | strip_tags }}
+							<li data-target="#location-info-carousel" data-slide-to="{{ $thumb_number }}"{{ if $thumb_number == 0 }} class="active"{{ /if }}>
+								<img src="{{ if $thumb_kind != 'svg' && $thumb_kind != 'gif' }}{{ glide :src="id" w="60" h="45" fit="crop_focal" }}{{ else }}{{ url | sanitize_url }}{{ /if }}" alt="{{ $thumb_alt | sanitize }}">
+							</li>
+							{{ $thumb_number += 1 }}
+						{{ /resolved_gallery_image }}
+					</ol>
+				</div>
+			{{ /if }}
+		</div>
+	</div>
+{{ /if }}

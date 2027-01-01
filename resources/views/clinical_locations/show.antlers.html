@@ -1,7 +1,7 @@
 {{#
 	@name Clinical Location Show
 	@desc The `clinical_locations` profile: a closure banner (`clinical_locations/status_banner`,
-	      UAMS-Web/uams-statamic#1576), name, lead description, an interactive map,
+	      UAMS-Web/uams-statamic#1576), name,
 	      external website, related Find-a-Doc entities, and — through
 	      `clinical_locations/profile_details` — eligibility messaging, contact and
 	      appointment detail, interior wayfinding and the modified-hours notice.
@@ -11,109 +11,107 @@
 	      stored fields so an inherited value renders like an owned one.
 
 	      UAMS-Web/uams-statamic#1578 added, from Find-a-Doc's `single-locations.php`, the Get
-	      Directions and parking links, the photo gallery, the About section (lead
-	      description, video and description sections) and the list of child locations.
-
-	      STILL NOT RENDERED HERE: the regular opening hours. `hours_of_operation` exists on
-	      the blueprint and is emitted as JSON-LD, and only the UAMS-Web/uams-statamic-archive#1328 modified-hours NOTICE
-	      reaches a reader -- so a location can say its hours are different this week without
-	      ever saying what they are. That is UAMS-Web/uams-statamic-archive#2390.
-
-	      This paragraph previously deferred them to "Group HH's charter (Waves 100/101/102)"
-	      and signed off UAMS-Web/uams-statamic-archive#575. Both pointers are dead: Group HH is marked shipped, via UAMS-Web/uams-statamic-archive#1462
-	      and UAMS-Web/uams-statamic-archive#1470, without these sections, and UAMS-Web/uams-statamic-archive#575 is closed completed although its first
-	      acceptance criterion names address and hours. A reader checking whether this gap was
-	      owned therefore found a charter and moved on, which is how it went unfiled for two
-	      months. Do not restore a forward pointer here without a ticket that is open.
+	      Directions and parking links, the photo gallery, the About section (video
+	      and description sections) and the list of child locations. The
+	      photos and About render inside the details partial, after the hours.
 #}}
 
-{{ partial:layout/article }}
+{{# The header section holds the `h1`, so the site's own page header is off. The sections are
+	full-width modules, as on WordPress, so the article drops its padding (`p-0`), and
+	`single-location` carries the site's styles for the hours. #}}
+{{ partial:layout/article title_options="none" article_class="location-item single-location p-0" }}
 	{{
 		partial:layout/entry-content
-		content_width="true"
+		content_width="false"
 	}}
-		{{# Closure and telemedicine banner, above the rest of the profile (UAMS-Web/uams-statamic#1576). #}}
-		{{ partial:clinical_locations/status_banner }}
-
 		{{# The "On this page" nav (UAMS-Web/uams-statamic#1575): the tag lists the sections below
 			whose heading carries `data-jump-link`, once at least two rendered, and places the nav
-			at the marker, after the map, where Find-a-Doc's sits below the page header. #}}
+			at the marker the details partial prints after the header. #}}
 		{{ jump_links }}
-
-		{{# The action bar: Call, Get Directions and Parking Instructions (UAMS-Web/aether-clinical#344). #}}
-		{{ partial:clinical_locations/action_bar :name="title" show_parking="true" }}
-
-		{{# Lead description. #}}
-		{{ if short_desc }}
-			<div class="location-lead" itemprop="https://schema.org/description">{{ short_desc }}</div>
-		{{ /if }}
-		{{ if intro }}
-			<div class="location-intro">{{ intro }}</div>
-		{{ /if }}
-
-		{{# Interactive map from the location's coordinate (the shared viewer
-			renders nothing when the coordinate or tile provider is absent).
-			`resolved_map` rather than the stored `map`: a child that does not own its
-			map group shows its parent's pin, and a location inside a facility shows
-			none (UAMS-Web/uams-statamic-archive#2608). A mobile unit shows no pin
-			(`is_mobile_unit`, UAMS-Web/aether-clinical#231), though the pin stays stored. #}}
-		{{ if resolved_map && ! is_mobile_unit }}
-			<section class="location-map">
-				{{ partial:map :coordinate="resolved_map" :label="title" height="360" }}
-			</section>
-		{{ /if }}
-
-		<!--jump-links-->
-
-		{{# Get Directions and parking links, the photo gallery and the About section (UAMS-Web/uams-statamic#1578). #}}
-		{{ partial:clinical_locations/profile_overview }}
-
-		{{# External website. #}}
-		{{ if external_website_url }}
-			<p class="location-website">
-				<a href="{{ external_website_url }}" rel="noopener noreferrer">{{ external_website_label ? external_website_label : 'Visit website' }}</a>
-			</p>
-		{{ /if }}
-
-		{{# The Group HH profile detail sections (eligibility, contact, appointment
-			guidance, modified hours, wayfinding) — each optional, rendered only
-			when its field has a value. #}}
 		{{ partial:clinical_locations/profile_details }}
 
-		{{# The child locations nested under this one (UAMS-Web/uams-statamic#1578). #}}
-		{{ partial:clinical_locations/child_locations }}
-
-		{{# Related Find-a-Doc entities. `clinical_resources/related_list` is a
-			generic (entries + heading) linked-list partial reused here. Related
+		{{# Related Find-a-Doc entities. Providers, areas of expertise and clinical resources
+			are cards, as on the WordPress location page (UAMS-Web/aether-clinical#486), rendered
+			by an isolated `include` so no card takes a value from the location; the
+			others are linked names through `clinical_resources/related_list`. Related
 			Conditions/Services are the D9 transitive sets (`implied_conditions` /
-			`implied_services`), inferred from the location's specialties — not the
+			`implied_services`), inferred from the location's specialties, not the
 			deprecated direct `conditions` / `treatments` edges. #}}
-		{{# UAMS-Web/uams-statamic-archive#919: filter providers at this location to clinical-provider-eligible, searchable people once, then reuse. #}}
-		{{ eligible_providers = physician_locations | clinical_provider_eligible }}
 		{{ $listed_areas = expertise | without_editors_only }}
 		{{# The locations an editor chose on this entry, in title order (UAMS-Web/uams-statamic#94). #}}
 		{{ $listed_locations = related_locations | without_editors_only:title }}
-		{{# `expertise` and `clinical_resources` are RAW augmented `entries` values,
-			a query builder that is truthy even when empty, so they gate on a count.
-			`| count` counts the published entries the lists emit (UAMS-Web/uams-statamic-archive#1693, UAMS-Web/uams-statamic-archive#2422).
-			The other three are already plain arrays: the implied ontologies are
-			computed, and `clinical_provider_eligible` returns an array. #}}
-		{{# Without the spotlights that are hidden from the public. #}}
-		{{ $listed_resources = clinical_resources | without_hidden_spotlights }}
-		{{ if ( $listed_areas | length ) || ( implied_conditions | length ) || ( implied_services | length ) || ( eligible_providers | length ) || ( $listed_locations | length ) || ( $listed_resources | count ) || ( related_news | length ) }}
-			<aside class="location-related" aria-label="Related">
-				{{# By display name: the entry title is a sorting name. #}}
-				{{ $provider_links = eligible_providers | provider_name_links }}
-				{{ partial:clinical_resources/related_list :entries="$provider_links" heading="{fad_name:provider fallback='Providers at This Location' format='[name] at This Location' setting='provider_fpage_title_location'}" jump_link="{fad_name:provider fallback='Providers' raw='true'}" fad_intro="{fad_name:text setting='provider_fpage_intro_location'}" :fad_image="uams_fad_settings:provider_fpage_featured_image_location" }}
-				{{ partial:clinical_resources/related_list :entries="$listed_locations" heading="{fad_name:location fallback='Related Locations' format='Related [name]' setting='location_fpage_title_general'}" jump_link="{fad_name:location fallback='Related Locations' format='Related [name]' raw='true'}" fad_intro="{fad_name:text setting='location_fpage_intro_general'}" :fad_image="uams_fad_settings:location_fpage_featured_image_general" }}
-				{{ partial:clinical_resources/related_list :entries="$listed_areas" heading="{fad_name:expertise fallback='Areas of Expertise' setting='expertise_fpage_title_location'}" jump_link="{fad_name:expertise fallback='Areas of Expertise' raw='true'}" fad_intro="{fad_name:text setting='expertise_fpage_intro_location'}" :fad_image="uams_fad_settings:expertise_fpage_featured_image_location" }}
-				{{ partial:clinical_resources/related_list :entries="implied_conditions" heading="{fad_name:conditions fallback='Conditions' setting='conditions_fpage_title_location'}" jump_link="{fad_name:conditions fallback='Conditions' raw='true'}" fad_intro="{fad_name:text setting='conditions_fpage_intro_location'}" }}
-				{{ partial:clinical_resources/related_list :entries="implied_services" heading="{fad_name:treatments fallback='Treatments' setting='treatments_fpage_title_location'}" jump_link="{fad_name:treatments fallback='Treatments & Procedures' raw='true'}" fad_intro="{fad_name:text setting='treatments_fpage_intro_location'}" }}
-				{{ partial:clinical_resources/related_list :entries="$listed_resources" heading="{fad_name:clinical_resource fallback='Clinical Resources' setting='clinical_resource_fpage_title_location'}" jump_link="{fad_name:clinical_resource fallback='Resources' raw='true'}" fad_intro="{fad_name:text setting='clinical_resource_fpage_intro_location'}" :fad_image="uams_fad_settings:clinical_resource_fpage_featured_image_location" }}
-				{{# The newest posts that name this location (UAMS-Web/uams-statamic#57). `related_news` is a
-					value `aether-posts` adds; without that add-on it is empty and nothing renders. #}}
-				{{ partial:clinical_resources/related_list :entries="related_news" heading="Related News" jump_link="News" }}
-			</aside>
+		{{# Every list here is a plain array, so it is gated on its length. The modifiers return
+			arrays, and the implied ontologies are computed as arrays. #}}
+		{{# Without the spotlights that are hidden from the public, newest first. #}}
+		{{ $listed_resources = clinical_resources | without_hidden_spotlights:newest }}
+
+		{{# In the order of the WordPress location page, then the two lists it does not have. #}}
+		{{ partial:clinical_locations/providers }}
+		{{ $conditions_note = {fad_name:text setting='conditions_fpage_intro_location'} }}
+		{{ $conditions_note = $conditions_note ? $conditions_note : 'UAMS Health providers care for a broad range of conditions, some of which may not be listed below.' }}
+		{{ include:find_a_doc/condition_treatment_list :entries="implied_conditions" kind="Condition" section_id="conditions" heading="{fad_name:conditions fallback='Conditions Diagnosed or Treated at [the Location Title]' format='[name] Diagnosed or Treated at [the Location Title]' setting='conditions_fpage_title_location'}" jump_link="{fad_name:conditions fallback='Conditions' raw='true'}" :note="$conditions_note" }}
+		{{ $treatments_note = {fad_name:text setting='treatments_fpage_intro_location'} }}
+		{{ $treatments_note = $treatments_note ? $treatments_note : 'UAMS Health providers perform and prescribe a broad range of treatments and procedures, some of which may not be listed below.' }}
+		{{ include:find_a_doc/condition_treatment_list :entries="implied_services" kind="Treatment" section_id="treatments" heading="{fad_name:treatments fallback='Medical Treatments and Procedures Performed or Prescribed at [the Location Title]' format='[name] Performed or Prescribed at [the Location Title]' setting='treatments_fpage_title_location'}" jump_link="{fad_name:treatments fallback='Treatments & Procedures' raw='true'}" :note="$treatments_note" }}
+		{{ if $listed_areas | length }}
+			<section class="uams-module expertise-list bg-auto" id="expertise" aria-labelledby="location-expertise-title">
+				<div class="container-fluid">
+					<div class="row">
+						<div class="col-12">
+							<h2 class="module-title" id="location-expertise-title" data-jump-link="{{ fad_name:expertise fallback='Areas of Expertise' }}"><span class="title">{{ fad_name:expertise fallback='Areas of Expertise Represented at [the Location Title]' format='[name] Represented at [the Location Title]' setting='expertise_fpage_title_location' }}</span></h2>
+						</div>
+						{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='expertise_fpage_intro_location'}" :fad_image="uams_fad_settings:expertise_fpage_featured_image_location" }}
+						<div class="col-12">
+							<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
+								{{ include:clinical_resources/related_cards :cards="$listed_areas" card="clinical_expertise/card" card_heading_level="h3" }}
+							</div>
+						</div>
+					</div>
+				</div>
+			</section>
+		{{ /if }}
+		{{# The child locations nested under this one (UAMS-Web/uams-statamic#1578). #}}
+		{{ partial:clinical_locations/child_locations }}
+		{{ if $listed_resources | length }}
+			<section class="uams-module stacked-image-text bg-auto" id="related-resources" aria-labelledby="related-resources-title">
+				<div class="container-fluid">
+					<div class="row">
+						<div class="col-12">
+							<h2 class="module-title" id="related-resources-title" data-jump-link="{{ fad_name:clinical_resource fallback='Resources' }}"><span class="title">{{ fad_name:clinical_resource fallback='Resources Related to [the Location Title]' format='[name] Related to [the Location Title]' setting='clinical_resource_fpage_title_location' }}</span></h2>
+						</div>
+						{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='clinical_resource_fpage_intro_location'}" :fad_image="uams_fad_settings:clinical_resource_fpage_featured_image_location" }}
+						<div class="col-12">
+							<div class="card-list">
+								{{ include:clinical_resources/related_cards :cards="$listed_resources" card="clinical_resources/card" card_heading_level="h3" card_align="left" }}
+							</div>
+						</div>
+					</div>
+				</div>
+			</section>
+		{{ /if }}
+		{{ if $listed_locations | length }}
+			<section class="uams-module bg-auto">
+				<div class="container-fluid">
+					<div class="row">
+						<div class="col-12">
+							{{ partial:clinical_resources/related_list :entries="$listed_locations" heading="{fad_name:location fallback='Related Locations' format='Related [name]' setting='location_fpage_title_general'}" jump_link="{fad_name:location fallback='Related Locations' format='Related [name]' raw='true'}" fad_intro="{fad_name:text setting='location_fpage_intro_general'}" :fad_image="uams_fad_settings:location_fpage_featured_image_general" }}
+						</div>
+					</div>
+				</div>
+			</section>
+		{{ /if }}
+		{{# The newest posts that name this location (UAMS-Web/uams-statamic#57). `related_news` is a
+			value `aether-posts` adds; without that add-on it is empty and nothing renders. #}}
+		{{ if related_news | length }}
+			<section class="uams-module bg-auto">
+				<div class="container-fluid">
+					<div class="row">
+						<div class="col-12">
+							{{ partial:clinical_resources/related_list :entries="related_news" heading="Related News" jump_link="News" }}
+						</div>
+					</div>
+				</div>
+			</section>
 		{{ /if }}
 
 		{{# The patient portal, always last (UAMS-Web/uams-statamic#92). #}}

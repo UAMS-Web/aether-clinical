@@ -246,8 +246,8 @@ it('clears the spotlights of a provider whose location changed', function (): vo
 it('leaves a hidden spotlight out of a location page', function (): void {
     $source = (string) file_get_contents(dirname(__DIR__, 2).'/resources/views/clinical_locations/show.antlers.html');
 
-    expect($source)->toContain('clinical_resources | without_hidden_spotlights', ':entries="$listed_resources"')
-        ->and($source)->not->toContain(':entries="clinical_resources"');
+    expect($source)->toContain('clinical_resources | without_hidden_spotlights', ':cards="$listed_resources"')
+        ->and($source)->not->toContain(':cards="clinical_resources"');
 });
 
 it('keeps a hidden spotlight out of the sitemap', function (): void {
