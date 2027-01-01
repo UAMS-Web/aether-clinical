@@ -353,6 +353,7 @@ class ServiceProvider extends AddonServiceProvider
     private function registerProviderLens(): void
     {
         $this->app->make(PeopleLensRegistry::class)->register('provider', [
+            'label' => 'Clinical provider profile',
             'template' => 'people/provider/show',
             'gate' => ClinicalProviderLensGate::class,
             'route' => 'provider/{slug}',
