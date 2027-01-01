@@ -61,7 +61,7 @@
 							fad_filter_title_plural="{fad_name:location fallback='Locations'}"
 							fad_filter_namespace="{{ $fad_namespace }}"
 						}}
-						{{ partial:clinical_locations/list_body fad_facet="true" fad_filterable="true" }}
+						{{ partial:clinical_locations/list_body fad_facet="true" fad_filterable="true" block_card="true" card_align="center" card_heading_level="h3" }}
 						{{# Shown by the engine when no card matches. Inline `display: none` (not x-cloak) hides it
 						    until Alpine takes over. #}}
 						<p class="ajax-filter-message" role="status" x-show="visibleCount === 0" style="display: none;">
@@ -80,7 +80,7 @@
 							:fad_table_paginate="table_paginate" :fad_table_per_page="table_per_page" :fad_table_namespace="$fad_namespace" }}
 					{{ /if }}
 				{{ else }}
-					{{ partial:clinical_locations/list_body fad_facet="true" }}
+					{{ partial:clinical_locations/list_body fad_facet="true" block_card="true" card_align="center" card_heading_level="h3" }}
 				{{ /if }}
 			{{ /partial:page_builder/uamsweb_block_fad }}
 		{{ /if }}
