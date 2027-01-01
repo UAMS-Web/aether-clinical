@@ -26,16 +26,17 @@ it('publishes its config file under the tag the README names', function (): void
         ->and(array_values($paths))->toBe([config_path('aether-clinical.php')]);
 });
 
-it('publishes each front-end script under the add-on tag', function (string $source, string $target): void {
+it('publishes each front-end script under the add-on tag', function (string $tag): void {
     // Read the paths published under the add-on's tag
     $paths = ServiceProvider::pathsToPublish(ServiceProvider::class, 'aether-clinical');
 
     // Expect the script to publish to where its template tag reads it from
-    expect($paths)->toHaveKey($source, public_path($target))
-        ->and(is_file($source))->toBeTrue();
+    expect($paths)->toHaveKey($tag::SCRIPT_SOURCE, public_path($tag::SCRIPT_PATH))
+        ->and(is_file($tag::SCRIPT_SOURCE))->toBeTrue();
 })->with([
-    'list updates' => [ListUpdates::SCRIPT_SOURCE, ListUpdates::SCRIPT_PATH],
-    'sort by distance' => [LocationsDistance::SCRIPT_SOURCE, LocationsDistance::SCRIPT_PATH],
+    // Class names, so a class the checkout does not have fails its case rather than the whole file
+    'list updates' => [ListUpdates::class],
+    'sort by distance' => [LocationsDistance::class],
 ]);
 
 it('merges the Press Ganey credential keys into the config', function (): void {
