@@ -27,6 +27,8 @@ name: CI
 # 45 minutes with 277 of them tested (UAMS-Web/aether-clinical#95).
 # It is now 150: the 163 mutants of `ServiceProvider` follow a 12-minute base suite, and two runs of
 # UAMS-Web/aether-clinical#345 stopped at 85 minutes with about 145 of them tested.
+# It is now 210: a run of UAMS-Web/aether-clinical#572 stopped at 145 minutes with 144 of 174 mutants of
+# `ServiceProvider` tested after a 21-minute base suite; an earlier pass of 172 mutants took 100 minutes.
 #
 # RUN_REMOTE_CI: budget kill-switch.
 # GitHub Actions minutes bill at the organization level, one pool shared by every UAMS-Web
@@ -87,7 +89,11 @@ jobs:
     with:
       # Raises statamic/cms to the newest release the constraint allows, in the runner only, then runs stan and the tests (UAMS-Web/aether-clinical#312)
       compatibility-highest: true
-      mutate-timeout-minutes: 150
+      mutate-timeout-minutes: 210
+      # Runs the mutants concurrently; a serial pass of `ServiceProvider` takes 100 minutes or more
+      mutate-parallel: true
+      # A mutant that loops without end then fails on its own instead of filling the runner's memory
+      mutate-php-ini-values: memory_limit=3G
       changed-tests-paths: tests/Unit tests/Integration
       mutate-paths: >-
         src/Computeds/Ontology/ImpliedOntologyComputedValues.php

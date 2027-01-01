@@ -59,7 +59,7 @@
 {{# An Arkansas Children's location may list primary and specialty care numbers in their place. #}}
 {{ $care_numbers = block_card && ! $shared_number && ac_appointments_query && ! {location_opening:booking_closed} && (ac_appointments_primary || ac_appointments_specialty) }}
 
-<div class="item d-flex mw-100" itemscope itemtype="https://schema.org/MedicalClinic"{{ if fad_facet }} data-id="{{ id }}"{{ /if }}{{ if fad_filterable }} data-fad-card data-location_type="{{ location_types | pluck:'slug' | join:' ' | sanitize }}" data-region="{{ resolved_regions | join:' ' | sanitize }}"{{ /if }}>
+<div class="item d-flex mw-100" itemscope itemtype="https://schema.org/MedicalClinic"{{ if fad_facet }} data-id="{{ id }}"{{ /if }}{{ if fad_filterable }} data-fad-card data-location_type="{{ location_types | pluck:'slug' | join:' ' | sanitize }}" data-region="{{ resolved_regions | join:' ' | sanitize }}"{{ /if }}{{ if distance_data && resolved_map && ! is_mobile_unit }} data-lat="{{ resolved_map:lat | sanitize }}" data-lng="{{ resolved_map:lng | sanitize }}"{{ /if }}>
 	<div class="card h-100{{ if card_align == 'left' }} card-align-left{{ /if }}{{ if card_class }} {{ card_class | sanitize }}{{ /if }}">
 		{{ if featured_image }}
 			{{ featured_image }}

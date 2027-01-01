@@ -475,3 +475,12 @@ php artisan nppes:fill-specializations --write
 Compares each provider's Clinical Specialization with the primary taxonomy code on their National Provider Identifier record in NPPES, the public registry. A provider here is a person with a stored `npi` to whom the field applies: clinical role and direct patient care are on, and they are not a resident or a fellow. The NPI is sent to the registry and nothing else is. Without `--write` nothing changes. With it, only an empty field is filled, with the entry for the primary code; a field that holds a value is never changed. A person with unpublished changes is not filled, because publishing those changes would replace what was written; publish or discard them and run the command again. Each save is printed as it happens.
 
 The report lists each provider under one heading: would fill (or filled), has unpublished changes, differs, no answer (no record, no primary code, the student code, a code that only groups others, or a code with no entry), lookup or save failed, and already right. The exit status is a failure when any provider could not be looked up or saved, and the run goes on to the rest.
+
+## Sorting locations by distance
+
+The locations archive has a **Sort by distance** button. The distance is worked out in the browser, from the position the browser gives: no request carries the position, in the address, a header the add-on adds or a cookie.
+
+- When the button is selected and a position is given, the script requests the archive with `?list=all` and the current search, filters and sort (`q`, `type`, `region`, `expertise` and `sort`). That page holds every match, up to 1,000, with no pagination, and each card carries `data-lat` and `data-lng`.
+- The point is the location's `resolved_map`, so a location inside a facility is measured from the point it inherits. A location with no point, and a mobile unit, is listed after the others.
+- The script is published to `public/vendor/aether-clinical/frontend/locations-distance.js` with the add-on's other public files (`php artisan vendor:publish --tag=aether-clinical`).
+- The site's `Permissions-Policy` header must leave the browser's location feature allowed, or the browser gives no position.

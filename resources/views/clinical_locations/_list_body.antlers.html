@@ -17,7 +17,7 @@
 	{{ $align = card_align ? card_align : 'left' }}
 	<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
 		{{ locations }}
-			{{ partial:clinical_locations/card :fad_facet="fad_facet" :fad_filterable="fad_filterable" :card_align="$align" :block_card="block_card" :card_heading_level="card_heading_level" }}
+			{{ partial:clinical_locations/card :fad_facet="fad_facet" :fad_filterable="fad_filterable" :distance_data="distance_data" :card_align="$align" :block_card="block_card" :card_heading_level="card_heading_level" }}
 		{{ /locations }}
 	</div>
 
