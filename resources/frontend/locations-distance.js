@@ -228,7 +228,7 @@ function show(results, cards, number, status) {
  * The list updates in place when a reader changes a filter, so the button and the results are
  * looked up when they are used rather than once.
  */
-function start() {
+export function start() {
     if (!navigator.geolocation) {
         return;
     }

@@ -241,14 +241,20 @@ function partsOf(page) {
 /**
  * Update the page's list in place, where it has one.
  */
-function start() {
+export function start() {
     const parts = partsOf(document);
     if (!parts) {
         return;
     }
     const { list, form, results } = parts;
 
-    let shown = window.location.pathname + window.location.search;
+    // The view last asked for, which may still be loading
+    const view = (url) => {
+        const { pathname, search } = new URL(url);
+
+        return pathname + search;
+    };
+    let wanted = view(window.location.href);
 
     const focusResults = () => {
         const heading = results.querySelector('h2');
@@ -277,16 +283,18 @@ function start() {
             syncNode(form, next.form, context.before);
             syncNode(results, next.results, context.before);
 
-            const target = new URL(url);
-            shown = target.pathname + target.search;
             if (context.push) {
-                window.history.pushState(null, '', url);
+                // Asking again for the same address adds no step to go back through
+                const method = url === window.location.href ? 'replaceState' : 'pushState';
+                window.history[method](null, '', url);
             }
 
             if (context.toResults && stayed) {
                 focusResults();
             } else if (stayed && context.focused && context.focused !== document.body) {
-                if (!context.focused.isConnected || context.focused.disabled) {
+                // The heading takes focus only while it has the `tabindex` the server does not send
+                const heading = context.focused === results.querySelector('h2');
+                if (heading || !context.focused.isConnected || context.focused.disabled) {
                     focusResults();
                 } else if (document.activeElement !== context.focused) {
                     context.focused.focus();
@@ -318,6 +326,7 @@ function start() {
 
     const show = (url, { push = true, toResults = false } = {}) => {
         const controls = [...form.elements].filter((control) => control.matches('input, select'));
+        wanted = view(url);
         update(url, {
             push,
             toResults,
@@ -345,7 +354,7 @@ function start() {
 
     window.addEventListener('popstate', () => {
         // Moving between fragments of the same view changes nothing in the list
-        if (window.location.pathname + window.location.search !== shown) {
+        if (view(window.location.href) !== wanted) {
             show(window.location.href, { push: false });
         }
     });

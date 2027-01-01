@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { allUrl, countText, ListUnavailable, nearestFirst, pageOf, pointOf, sortByDistance } from '../../resources/frontend/locations-distance.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { allUrl, countText, ListUnavailable, nearestFirst, pageOf, pointOf, sortByDistance, start } from '../../resources/frontend/locations-distance.js';
 
 const card = (name, lat, lng) => ({
     name,
@@ -98,3 +98,44 @@ describe('nearestFirst', () => {
         expect(load).not.toHaveBeenCalled();
     });
 });
+
+describe('start', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('leaves the list alone when another filter was chosen while the cards loaded', async () => {
+        const listeners = {};
+        const replaceChildren = vi.fn();
+        const results = { querySelector: () => ({ replaceChildren }), append: () => {} };
+        const button = { dataset: { archive: '/location' }, setAttribute: vi.fn(), removeAttribute: vi.fn() };
+        const location = { search: '' };
+        vi.stubGlobal('document', {
+            querySelector: (selector) =>
+                ({ '[data-locations-distance]': button, '[data-locations-results]': results })[selector] ?? { textContent: '' },
+            addEventListener: (type, listener) => {
+                listeners[type] = listener;
+            },
+        });
+        vi.stubGlobal('window', { location });
+        vi.stubGlobal('navigator', { geolocation: given(34.75, -92.29) });
+        vi.stubGlobal('fetch', async () => {
+            location.search = '?region=central-arkansas';
+
+            return { ok: true, text: async () => '' };
+        });
+        vi.stubGlobal(
+            'DOMParser',
+            class {
+                parseFromString() {
+                    return { querySelectorAll: () => [littleRock] };
+                }
+            },
+        );
+        start();
+
+        await listeners.click({ target: { closest: () => button } });
+
+        expect(replaceChildren).not.toHaveBeenCalled();
+        expect(button.removeAttribute).toHaveBeenCalledWith('aria-disabled');
+    });
+});
+

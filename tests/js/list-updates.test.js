@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { createUpdater, opensInPlace, submittedUrl, syncNode } from '../../resources/frontend/list-updates.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createUpdater, opensInPlace, start, submittedUrl, syncNode, UPDATED_EVENT } from '../../resources/frontend/list-updates.js';
 
 /**
  * A stand-in for the parts of the DOM the sync uses.
@@ -104,14 +104,15 @@ describe('syncNode', () => {
         expect(span.childNodes[0].nodeValue).toBe('3 Locations');
     });
 
-    it('keeps the link that stays when another chosen filter is removed', () => {
-        const list = element('UL', {}, chip('Clinic', '?region=a'), chip('Central', '?type=b'));
-        const [first, second] = list.childNodes;
+    it('never turns the link that removes one filter into the link that removes another', () => {
+        const list = element('UL', {}, chip('Clinic', '?type=b'), chip('Central', '?region=a'));
+        const shown = [...list.childNodes];
 
-        syncNode(list, element('UL', {}, chip('Central', '?type=b')), new Map());
+        // Each link is built from the whole query, so every remaining address changes
+        syncNode(list, element('UL', {}, chip('Central', '?')), new Map());
 
-        expect(list.childNodes).toEqual([second]);
-        expect(list.childNodes).not.toContain(first);
+        expect(list.childNodes).toHaveLength(1);
+        expect(shown).not.toContain(list.childNodes[0]);
     });
 
     it('draws a row for another entry as a new element', () => {
@@ -280,3 +281,149 @@ describe('createUpdater', () => {
         expect(given.render).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('start', () => {
+    const page = 'https://example.test/providers';
+
+    /**
+     * A list on a page, whose requests are answered by hand.
+     */
+    function open(at = page) {
+        const listeners = {};
+        const answers = [];
+        const heading = element('H2', {});
+        const form = element('FORM', {});
+        form.action = page;
+        form.elements = [];
+        const results = element('DIV', {});
+        results.style = {};
+        results.querySelector = (selector) => (selector === 'h2' ? heading : null);
+        const list = {
+            querySelector: (selector) => (selector === '.filter-col form' ? form : results),
+            addEventListener: (type, listener) => {
+                listeners[type] = listener;
+            },
+            dispatchEvent: vi.fn(),
+        };
+        const location = new URL(at);
+        location.assign = vi.fn();
+        const move = (url) => {
+            location.href = url;
+        };
+        const history = {
+            pushState: vi.fn((state, title, url) => move(url)),
+            replaceState: vi.fn((state, title, url) => move(url)),
+        };
+        const document = { body: {}, querySelector: (selector) => (selector === '[data-clinical-list]' ? list : null) };
+        document.activeElement = document.body;
+        heading.focus = () => {
+            document.activeElement = heading;
+        };
+        heading.isConnected = true;
+
+        vi.stubGlobal('document', document);
+        vi.stubGlobal('window', {
+            location,
+            history,
+            addEventListener: (type, listener) => {
+                listeners[type] = listener;
+            },
+        });
+        vi.stubGlobal('fetch', (url) => new Promise((resolve) => answers.push({ url, resolve })));
+        vi.stubGlobal(
+            'DOMParser',
+            class {
+                parseFromString() {
+                    const next = { form: element('FORM', {}), results: element('DIV', {}) };
+
+                    return {
+                        querySelector: () => ({
+                            querySelector: (selector) => (selector === '.filter-col form' ? next.form : next.results),
+                        }),
+                    };
+                }
+            },
+        );
+        start();
+
+        const follow = (href, paging = false) =>
+            listeners.click({
+                button: 0,
+                preventDefault: () => {},
+                target: {
+                    closest: () => ({
+                        href,
+                        target: '',
+                        hasAttribute: () => false,
+                        closest: () => (paging ? {} : null),
+                    }),
+                },
+            });
+        const back = (url) => {
+            move(url);
+            listeners.popstate();
+        };
+        const answer = async (index) => {
+            answers[index].resolve({ ok: true, text: () => Promise.resolve('') });
+            await new Promise((resolve) => setTimeout(resolve));
+        };
+
+        return { answers, answer, back, follow, history, location, list, results, heading, document };
+    }
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('shows the view at the address, adds it to the history and announces it', async () => {
+        const { answer, follow, history, location, list, results } = open();
+
+        follow(`${page}?page=2`);
+        expect(results.getAttribute('aria-busy')).toBe('true');
+        await answer(0);
+
+        expect(history.pushState).toHaveBeenCalledTimes(1);
+        expect(location.href).toBe(`${page}?page=2`);
+        expect(list.dispatchEvent.mock.calls[0][0].type).toBe(UPDATED_EVENT);
+    });
+
+    it('adds no step to the history for the address already shown', async () => {
+        const { answer, follow, history } = open(`${page}?q=eye`);
+
+        follow(`${page}?q=eye`);
+        await answer(0);
+
+        expect(history.pushState).not.toHaveBeenCalled();
+        expect(history.replaceState).toHaveBeenCalledTimes(1);
+    });
+
+    it('drops the request for Back when Forward is pressed before it answers', async () => {
+        const { answers, answer, back, follow, location } = open();
+        follow(`${page}?q=eye`);
+        await answer(0);
+
+        back(page);
+        back(`${page}?q=eye`);
+
+        expect(answers.map(({ url }) => url)).toEqual([`${page}?q=eye`, page, `${page}?q=eye`]);
+        await answer(2);
+        await answer(1);
+        expect(location.href).toBe(`${page}?q=eye`);
+    });
+
+    it('moves to the results after a page link, and stays there going back', async () => {
+        const { answer, back, follow, heading, results, document } = open();
+
+        follow(`${page}?page=2`, true);
+        await answer(0);
+        expect(document.activeElement).toBe(heading);
+
+        // Updating the column takes the attribute the server does not send, and focus with it
+        heading.focus = vi.fn();
+        back(page);
+        await answer(1);
+
+        expect(heading.focus).toHaveBeenCalled();
+        expect(heading.getAttribute('tabindex')).toBe('-1');
+        expect(results.getAttribute('aria-busy')).not.toBe('true');
+    });
+});
+
