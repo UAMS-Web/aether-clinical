@@ -101,7 +101,7 @@ A Provider Spotlight is public only while its featured provider has a public pro
 
 | Route | What it serves |
 | --- | --- |
-| `provider/{slug}` on `health` | The clinical provider profile, registered as the `provider` lens of `aether-people`. A host's `people_lenses.lenses.provider` entry wins over it. |
+| `provider/{slug}` on `health` | The clinical provider profile, registered as the `provider` lens of `aether-people` with the `label` "Clinical provider profile", which the **Public pages** field of a person's entry shows. A host's `people_lenses.lenses.provider` entry wins over it. |
 | `/{entry}/{section}` | One relationship-derived section of an area of expertise: `providers`, `locations`, `specialties`, `related` or `resources`. |
 | `GET /api/v1/find-a-doc/providers` | The eligible providers. |
 | `GET /api/v1/find-a-doc/providers/{provider}` | One provider. `{provider}` is the `people` entry's ID, not its slug. |
