@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use Illuminate\Cache\Events\CacheHit;
+use Illuminate\Cache\Events\CacheMissed;
+use Illuminate\Support\Facades\Event;
 use Statamic\Contracts\Entries\Entry;
 use Statamic\Entries\Collection;
 use Statamic\Facades\Antlers;
