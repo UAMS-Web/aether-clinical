@@ -2,9 +2,6 @@
 
 declare(strict_types=1);
 
-use Illuminate\Cache\Events\CacheHit;
-use Illuminate\Cache\Events\CacheMissed;
-use Illuminate\Support\Facades\Event;
 use Statamic\Contracts\Entries\Entry;
 use Statamic\Entries\Collection;
 use Statamic\Facades\Antlers;
@@ -103,6 +100,29 @@ it('reads a filter list once for a request, apart for each site and visibility',
     expect($titles())->toBe(['Bone', 'Heart']);
 });
 
+it('adds the versions its value would, for an entry stored on another site', function (array $stored, string $site, array $added): void {
+    $heart = sharedWorkEntry('shared-heart', 'Heart');
+    sharedWorkEntry('shared-heart-health', 'Heart', 'health', $heart);
+    $draft = sharedWorkEntry('shared-bone', 'Bone');
+    $copy = sharedWorkEntry('shared-bone-health', 'Bone', 'health', $draft);
+    $entry = mustBe(Statamic\Entries\Entry::class, $copy, 'the copy');
+    $entry->published(false);
+    $entry->save();
+
+    Site::setCurrent($site);
+
+    $field = new Field('picked', ['type' => 'entries', 'collections' => ['shared_areas']]);
+    $value = new Value($stored, 'picked', $field->fieldtype());
+    $named = explode(',', (string) Antlers::parse('{{ fad_chosen:picked }}', ['picked' => $value], true));
+
+    expect($named)->toBe([...$stored, ...$added]);
+})->with([
+    'a copy, on the site of its original' => [['shared-heart-health'], 'default', ['shared-heart']],
+    'an original, on the site of its copy' => [['shared-heart'], 'health', ['shared-heart-health']],
+    'an entry whose copy is a draft' => [['shared-bone'], 'health', []],
+]);
+
+// Holds since UAMS-Web/aether-clinical#548; it guards against a list reading the whole directory again
 it('loads the entries it lists, however many the collection holds', function (): void {
     foreach (['one', 'two', 'three', 'four', 'five', 'six'] as $name) {
         sharedWorkEntry("shared-$name", ucfirst($name));
