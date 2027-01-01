@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore itemtitle
+
 use Statamic\Facades\Antlers;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\FormatPhoneStandIn;
 
