@@ -84,7 +84,7 @@ it('prints the address section for a location, and not for a mobile unit', funct
 });
 
 it('prints the card address for a location, and not for a mobile unit', function (): void {
-    $fragment = mobileUnitViewFragment('clinical_locations/_card', '{{ if (resolved_city || resolved_street_address) && ! is_mobile_unit }}', '{{ if $card_phone }}');
+    $fragment = mobileUnitViewFragment('clinical_locations/_card', '{{ if (resolved_city || resolved_street_address) && ! is_mobile_unit }}', '{{ if $care_numbers }}');
 
     expect(renderMobileUnitSource($fragment, mobileUnitAddressData(false) + ['$address_region' => 'AR']))
         ->toContain('card-address')

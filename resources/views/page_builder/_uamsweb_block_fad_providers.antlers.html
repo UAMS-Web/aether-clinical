@@ -95,7 +95,7 @@
 						<div class="card-list-container">
 							<div class="card-list card-list-doctors">
 								{{ items }}
-									{{ partial:page_builder/components/fad_provider_card fad_facet="true" card_class="provider-card" profile_url="{{ people_lens_url lens='provider' }}" }}
+									{{ partial:page_builder/components/fad_provider_card fad_facet="true" hide_locations="true" card_class="provider-card" profile_url="{{ people_lens_url lens='provider' }}" }}
 								{{ /items }}
 							</div>
 						</div>
@@ -121,7 +121,7 @@
 					<div class="card-list-container">
 						<div class="card-list card-list-doctors">
 							{{ items }}
-								{{ partial:page_builder/components/fad_provider_card card_class="provider-card" profile_url="{{ people_lens_url lens='provider' }}" }}
+								{{ partial:page_builder/components/fad_provider_card hide_locations="true" card_class="provider-card" profile_url="{{ people_lens_url lens='provider' }}" }}
 							{{ /items }}
 						</div>
 					</div>

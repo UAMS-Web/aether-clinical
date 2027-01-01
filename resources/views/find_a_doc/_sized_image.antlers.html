@@ -10,13 +10,14 @@
 	@param image_class     Optional class.
 	@param image_itemprop  Optional `itemprop`.
 	@param image_lazy      Optional. Truthy loads the image lazily.
+	@param image_item_title Optional, already escaped. Prints `data-categorytitle="Photo"` and this `data-itemtitle`.
 #}}
 {{ $kind = extension | lower }}
 {{ if width && $kind != 'svg' && $kind != 'gif' }}
 	{{ $widest = width > 2400 ? 2400 : width }}
 	{{ $steps = [306, 455, 612, 910, 1440] }}
 	{{ $fallback = $widest > 910 ? 910 : $widest }}
-	<img src="{{ glide :src="id" :width="$fallback" fit="max" }}" srcset="{{ $steps }}{{ if value < $widest }}{{ glide :src="id" :width="value" fit="max" }} {{ value }}w, {{ /if }}{{ /$steps }}{{ glide :src="id" :width="$widest" fit="max" }} {{ $widest }}w" sizes="{{ image_sizes }}" width="{{ width }}" alt="{{ image_alt | sanitize }}"{{ if image_class }} class="{{ image_class }}"{{ /if }}{{ if image_itemprop }} itemprop="{{ image_itemprop }}"{{ /if }}{{ if image_lazy }} loading="lazy"{{ /if }}>
+	<img src="{{ glide :src="id" :width="$fallback" fit="max" }}" srcset="{{ $steps }}{{ if value < $widest }}{{ glide :src="id" :width="value" fit="max" }} {{ value }}w, {{ /if }}{{ /$steps }}{{ glide :src="id" :width="$widest" fit="max" }} {{ $widest }}w" sizes="{{ image_sizes }}" width="{{ width }}" alt="{{ image_alt | sanitize }}"{{ if image_class }} class="{{ image_class }}"{{ /if }}{{ if image_itemprop }} itemprop="{{ image_itemprop }}"{{ /if }}{{ if image_lazy }} loading="lazy"{{ /if }}{{ if image_item_title }} data-categorytitle="Photo" data-itemtitle="{{ image_item_title }}"{{ /if }}>
 {{ else }}
-	<img src="{{ url | sanitize_url }}" alt="{{ image_alt | sanitize }}"{{ if image_class }} class="{{ image_class }}"{{ /if }}{{ if image_itemprop }} itemprop="{{ image_itemprop }}"{{ /if }}{{ if image_lazy }} loading="lazy"{{ /if }}>
+	<img src="{{ url | sanitize_url }}" alt="{{ image_alt | sanitize }}"{{ if image_class }} class="{{ image_class }}"{{ /if }}{{ if image_itemprop }} itemprop="{{ image_itemprop }}"{{ /if }}{{ if image_lazy }} loading="lazy"{{ /if }}{{ if image_item_title }} data-categorytitle="Photo" data-itemtitle="{{ image_item_title }}"{{ /if }}>
 {{ /if }}
