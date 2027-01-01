@@ -298,23 +298,44 @@
 	resolved in PHP, because an `entries:find` lookup tag renders nothing here (UAMS-Web/uams-statamic-archive#3172).
 	The instructions and directions computeds return the stored value, which the Control Panel
 	saves as Bard (ProseMirror) content, so `bard_html` renders it; a value stored as a string
-	passes through unchanged (UAMS-Web/uams-statamic#1599). #}}
-{{ if resolved_parking_facility_name || resolved_parking_instructions || resolved_directions_from_parking }}
+	passes through unchanged (UAMS-Web/uams-statamic#1599).
+
+	A parking area with a map point gets a map beside the text (UAMS-Web/aether-clinical#547), with
+	a numbered pin and legend line for the clinic and for the parking. #}}
+{{ $parking_points = {location_parking_points :name="$name_in_phrase"} }}
+{{ if resolved_parking_facility_name || resolved_parking_instructions || resolved_directions_from_parking || $parking_points }}
 	<section class="uams-module bg-auto" id="parking-info">
 		<div class="container-fluid">
 			<div class="row">
-				<div class="col-xs-12">
+				<div class="col-xs-12{{ if $parking_points }} col-md-6{{ /if }}">
 					{{ $parking_first = resolved_parking_facility_name || resolved_parking_instructions }}
-					<h2 class="module-title" data-jump-link="Parking Information"><span class="title">{{ $parking_first ? 'Parking Information' : 'Directions From the Parking Area' }}</span></h2>
+					{{ $parking_heading = $parking_first ? 'Parking Information' : 'Directions From the Parking Area' }}
+					{{ unless $parking_points }}<h2 class="module-title" data-jump-link="Parking Information"><span class="title">{{ $parking_heading }}</span></h2>{{ /unless }}
 					<div class="module-body">
+						{{ if $parking_points }}<h2 data-jump-link="Parking Information">{{ $parking_heading }}</h2>{{ /if }}
 						{{ if resolved_parking_facility_name }}<p>{{ resolved_parking_facility_name | sanitize }}</p>{{ /if }}
 						{{ resolved_parking_instructions | bard_html }}
+						{{ $parking_points }}
+							{{ if last }}<a class="btn btn-primary" href="{{ url | entities }}" target="_blank" aria-label="{{ link_label | sanitize }}" data-typetitle="{{ type_title }}">Get Directions</a>{{ /if }}
+						{{ /$parking_points }}
 						{{ if resolved_directions_from_parking }}
 							{{ if $parking_first }}<h3>Directions From the Parking Area</h3>{{ /if }}
 							{{ resolved_directions_from_parking | bard_html }}
 						{{ /if }}
 					</div>
 				</div>
+				{{ if $parking_points }}
+					<div class="col-xs-12 col-md-6 parking-map-container">
+						{{ partial:map :coordinate="resolved_parking_map" :markers="$parking_points" label="the parking area" zoom="16" canvas_id="map" canvas_class="embed-responsive embed-responsive-16by9" }}
+						<div class="map-legend bg-info" aria-label="Legend for map">
+							<ol data-categorytitle="Directions">
+								{{ $parking_points }}
+									<li>{{ label }} (<a href="{{ url | entities }}" target="_blank" aria-label="{{ link_label | sanitize }}" data-typetitle="{{ type_title }}">Get Directions</a>)</li>
+								{{ /$parking_points }}
+							</ol>
+						</div>
+					</div>
+				{{ /if }}
 			</div>
 		</div>
 	</section>
