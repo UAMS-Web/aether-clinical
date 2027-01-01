@@ -28,3 +28,13 @@ The resources list should open with a tile that leads to one category, and has n
 2. Edit the page the `clinical_resources` collection is on, and confirm it uses the `clinical_resources/index` template.
 3. Add a "Stacked Image and Text" block for a card with an image, or a "Link List" block for links without one, and give each item the copied address.
 4. Save. The tiles show above the list on its unfiltered first page.
+
+## Write the text of an area of expertise
+
+An area of expertise needs the text at the top of its page.
+
+1. Open the area in `clinical_expertise`.
+2. Write the text in **Content**. Start its headings at Heading 2.
+3. Save. The text shows at the top of the area's page, below "Also called".
+
+**Page Builder**, below it, is for the area's later main page. Blocks added there are not shown yet. A landing page or basic page under an area is not affected.

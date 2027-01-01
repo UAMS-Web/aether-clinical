@@ -52,15 +52,6 @@ final readonly class ClinicalExpertiseCollectionComputedsRegistrar
             fn (Entry $entry, mixed $_stored): array => $expertise->resolveSectionNav($entry)
         );
 
-        // The effective appointment-CTA (own, else inherited from the nearest
-        // ancestor that defines one, unless opted out): the `uamsweb_block_cta`
-        // shape, rendered on the AoE overview / content pages (UAMS-Web/uams-statamic-archive#1059).
-        Collection::computed(
-            'clinical_expertise',
-            'aoe_effective_cta',
-            fn (Entry $entry, mixed $_stored): mixed => $expertise->resolveEffectiveCta($entry)
-        );
-
         // The UAMS Health Talk episodes linked to the area, newest first, which the
         // page's podcast section lists (UAMS-Web/aether-clinical#487).
         Collection::computed(

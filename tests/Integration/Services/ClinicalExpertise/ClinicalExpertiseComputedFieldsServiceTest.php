@@ -21,8 +21,6 @@ uses(MockeryPHPUnitIntegration::class);
  *
  * @covers \UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseComputedFieldsService
  *
- * Mutation: 100% on UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseComputedFieldsService (74 mutants: 68 tested, 6 timed out; Windows, #885).
- *
  * @command  vendor/bin/pest tests/Integration/Services/ClinicalExpertise/ClinicalExpertiseComputedFieldsServiceTest.php
  */
 
@@ -45,109 +43,11 @@ function computedEntry(string $blueprintHandle, string $id, ?string $url = null)
     return $entry;
 }
 
-/**
- * A mocked entry stubbing only value()/id(): enough for the CTA resolution,
- * which never inspects the blueprint.
- *
- * @param  array<string, mixed>  $values
- */
-function ctaEntry(array $values, string $id = 'cta-entry'): Entry
-{
-    $entry = Mockery::mock(Entry::class);
-    $entry->shouldReceive('id')->andReturn($id);
-    $entry->shouldReceive('value')->andReturnUsing(fn (string $handle): mixed => $values[$handle] ?? null);
-
-    return $entry;
-}
-
-it('does not throw resolving inheritance for an unpersisted entry (CP store path)', function (): void {
-    // The CP resolves computeds before persistence, so the entry id is not yet
-    // findable; the ancestor walk must guard rather than findOrFail-throw.
-    EntryFacade::shouldReceive('find')->with('unsaved-cta')->andReturnNull();
-    $service = new ClinicalExpertiseComputedFieldsService(Mockery::mock(ClinicalExpertiseSectionResolver::class));
-
-    expect($service->resolveEffectiveCta(ctaEntry(['cta' => []], 'unsaved-cta')))->toBeNull();
-});
-
 it('reports an unpersisted non-AoE entry as outside a subsite without throwing', function (): void {
     EntryFacade::shouldReceive('find')->with('unsaved-page')->andReturnNull();
     $service = new ClinicalExpertiseComputedFieldsService(Mockery::mock(ClinicalExpertiseSectionResolver::class));
 
     expect($service->isWithinExpertiseSubsite(computedEntry('basic_page', 'unsaved-page')))->toBeFalse();
-});
-
-it('returns the entry own CTA when it has bars', function (): void {
-    $bars = [['type' => 'uamsweb_block_cta']];
-    $service = new ClinicalExpertiseComputedFieldsService(Mockery::mock(ClinicalExpertiseSectionResolver::class));
-
-    expect($service->resolveEffectiveCta(ctaEntry(['cta' => $bars])))->toBe($bars);
-});
-
-it('inherits the nearest ancestor CTA when the entry has none', function (): void {
-    $bars = [['type' => 'uamsweb_block_cta']];
-    EntryFacade::shouldReceive('find')->with('anc-with-cta')->andReturn(ctaEntry(['cta' => $bars], 'anc-with-cta'));
-
-    $service = new class(Mockery::mock(ClinicalExpertiseSectionResolver::class)) extends ClinicalExpertiseComputedFieldsService
-    {
-        protected function ancestorIds(int|string $entryId): array
-        {
-            return ['anc-with-cta'];
-        }
-    };
-
-    expect($service->resolveEffectiveCta(ctaEntry(['cta' => []], 'leaf-a')))->toBe($bars);
-});
-
-it('skips a stale ancestor id that no longer resolves when inheriting a CTA', function (): void {
-    $bars = [['type' => 'uamsweb_block_cta']];
-    EntryFacade::shouldReceive('find')->with('stale-cta')->andReturnNull();
-    EntryFacade::shouldReceive('find')->with('anc-cta-2')->andReturn(ctaEntry(['cta' => $bars], 'anc-cta-2'));
-
-    $service = new class(Mockery::mock(ClinicalExpertiseSectionResolver::class)) extends ClinicalExpertiseComputedFieldsService
-    {
-        protected function ancestorIds(int|string $entryId): array
-        {
-            return ['stale-cta', 'anc-cta-2'];
-        }
-    };
-
-    expect($service->resolveEffectiveCta(ctaEntry(['cta' => []], 'leaf-d')))->toBe($bars);
-});
-
-it('suppresses the inherited CTA when the entry opts out', function (): void {
-    // An ancestor DOES define a CTA: the opt-out must still suppress it (so this
-    // differs from the fall-through result, pinning the opt-out branch).
-    $bars = [['type' => 'uamsweb_block_cta']];
-    EntryFacade::shouldReceive('find')->with('anc-optout')->andReturn(ctaEntry(['cta' => $bars], 'anc-optout'));
-
-    $service = new class(Mockery::mock(ClinicalExpertiseSectionResolver::class)) extends ClinicalExpertiseComputedFieldsService
-    {
-        protected function ancestorIds(int|string $entryId): array
-        {
-            return ['anc-optout'];
-        }
-    };
-
-    expect($service->resolveEffectiveCta(ctaEntry(['cta' => [], 'cta_inherit_disabled' => true], 'leaf-optout')))->toBeNull();
-});
-
-it('still renders the own CTA even when inheritance is opted out', function (): void {
-    $bars = [['type' => 'uamsweb_block_cta']];
-    $service = new ClinicalExpertiseComputedFieldsService(Mockery::mock(ClinicalExpertiseSectionResolver::class));
-
-    expect($service->resolveEffectiveCta(ctaEntry(['cta' => $bars, 'cta_inherit_disabled' => true])))->toBe($bars);
-});
-
-it('returns null when neither the entry nor an ancestor defines a CTA', function (): void {
-    $service = new class(Mockery::mock(ClinicalExpertiseSectionResolver::class)) extends ClinicalExpertiseComputedFieldsService
-    {
-        protected function ancestorIds(int|string $entryId): array
-        {
-            return [];
-        }
-    };
-
-    expect($service->resolveEffectiveCta(ctaEntry(['cta' => []], 'leaf-c')))->toBeNull();
 });
 
 it('resolves an AoE entry as its own nearest expertise ancestor', function (): void {
@@ -297,7 +197,7 @@ it('reads the nearest expertise ancestor from the request memo for an entry with
 });
 
 /**
- * A mocked non-AoE entry with no string id and no CTA of its own.
+ * A mocked non-AoE entry with no string id.
  */
 function entryWithoutStringId(): Entry
 {
@@ -307,17 +207,15 @@ function entryWithoutStringId(): Entry
     $entry = Mockery::mock(Entry::class);
     $entry->shouldReceive('blueprint')->andReturn($blueprint);
     $entry->shouldReceive('id')->andReturn(null);
-    $entry->shouldReceive('value')->andReturn(null);
 
     return $entry;
 }
 
-it('finds no expertise ancestor, and inherits no CTA, for an entry with no string id', function (): void {
+it('finds no expertise ancestor for an entry with no string id', function (): void {
     $service = new ClinicalExpertiseComputedFieldsService(Mockery::mock(ClinicalExpertiseSectionResolver::class));
     $entry = entryWithoutStringId();
 
-    expect($service->findNearestExpertiseAncestor($entry))->toBeNull()
-        ->and($service->resolveEffectiveCta($entry))->toBeNull();
+    expect($service->findNearestExpertiseAncestor($entry))->toBeNull();
 });
 
 it('walks the real structure ancestors of a persisted entry to its AoE', function (): void {

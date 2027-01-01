@@ -51,7 +51,13 @@ it('prints only the band for an area without bars', function (): void {
     expect(areaCallsToAction(['cta' => null]))->toBe(['[host:layout/article]', '[links]', 'id="appointment-info"']);
 });
 
-it('keeps the bars of an area that turns the band off', function (): void {
+it('prints no bar for an area without bars under a parent with bars', function (): void {
+    $parent = ['title' => 'Medicine', 'cta' => [['block_heading' => 'Parent']]];
+
+    expect(areaCallsToAction(['cta' => null, 'parent' => $parent]))->toBe(['[host:layout/article]', '[links]', 'id="appointment-info"']);
+});
+
+it('prints the band when an entry still stores the removed switch', function (): void {
     expect(areaCallsToAction(['cta' => [['block_heading' => 'First']], 'cta_inherit_disabled' => true]))
-        ->toBe(['[host:layout/article]', '[call to action:First]', '[links]']);
+        ->toBe(['[host:layout/article]', '[call to action:First]', '[links]', 'id="appointment-info"']);
 });
