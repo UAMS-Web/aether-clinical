@@ -255,6 +255,8 @@ export function start() {
         return pathname + search;
     };
     let wanted = view(window.location.href);
+    // The view at the address, which is the earlier one while another loads
+    let address = wanted;
 
     const focusResults = () => {
         const heading = results.querySelector('h2');
@@ -287,6 +289,7 @@ export function start() {
                 // Asking again for the same address adds no step to go back through
                 const method = url === window.location.href ? 'replaceState' : 'pushState';
                 window.history[method](null, '', url);
+                address = view(url);
             }
 
             if (context.toResults && stayed) {
@@ -353,8 +356,10 @@ export function start() {
     });
 
     window.addEventListener('popstate', () => {
-        // Moving between fragments of the same view changes nothing in the list
-        if (view(window.location.href) !== wanted) {
+        // Moving between fragments of the same view changes nothing, and ends no request
+        const moved = view(window.location.href) !== address;
+        address = view(window.location.href);
+        if (moved && address !== wanted) {
             show(window.location.href, { push: false });
         }
     });

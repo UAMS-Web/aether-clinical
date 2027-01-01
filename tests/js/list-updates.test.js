@@ -409,6 +409,17 @@ describe('start', () => {
         expect(location.href).toBe(`${page}?q=eye`);
     });
 
+    it('keeps loading the choice when a link within the page is followed meanwhile', async () => {
+        const { answers, answer, back, follow, location } = open(`${page}?q=eye`);
+        follow(`${page}?q=ear`);
+
+        back(`${page}?q=eye#main`);
+
+        expect(answers).toHaveLength(1);
+        await answer(0);
+        expect(location.href).toBe(`${page}?q=ear`);
+    });
+
     it('moves to the results after a page link, and stays there going back', async () => {
         const { answer, back, follow, heading, results, document } = open();
 
