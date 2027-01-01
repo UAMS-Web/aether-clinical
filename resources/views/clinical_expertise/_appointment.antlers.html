@@ -3,15 +3,13 @@
 	@desc The "Make an Appointment" band at the end of an Area of Expertise page
 	      (UAMS-Web/uams-statamic#1584), matching Find-a-Doc's
 	      `uamswp_expertise_appointment()`. It renders whether or not the area has call to
-	      action bars of its own (UAMS-Web/aether-clinical#544), unless `cta_inherit_disabled`
-	      is on.
+	      action bars of its own (UAMS-Web/aether-clinical#544).
 
 	      The band links "contacting a clinic directly" to the page's own
 	      related-locations list (`#locations`) when the entry has related locations,
 	      and to the locations collection's mount page otherwise, as Find-a-Doc does.
 #}}
 
-{{ if ! cta_inherit_disabled }}
 	{{ $appointment_locations = clinical_locations | without_editors_only }}
 	{{ $appointment_locations_url = $appointment_locations ? '#locations' : {mount_url handle="clinical_locations"} }}
 	<section class="uams-module cta-bar cta-bar-1 bg-auto appointment-cta" id="appointment-info" aria-labelledby="appointment-info-heading">
@@ -24,4 +22,3 @@
 			</div>
 		</div>
 	</section>
-{{ /if }}

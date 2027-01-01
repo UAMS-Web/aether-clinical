@@ -84,13 +84,7 @@ tabs:
             field: aether-clinical::uamsweb_common_fad.cta_bars
             config:
               display: 'Call-to-Action (CTA) Bars'
-          -
-            handle: cta_inherit_disabled
-            field: aether-shared::uamsweb_common.true_false
-            config:
-              display: 'Do not inherit an ancestor Call-to-Action (CTA) bar'
-              instructions: 'By default, an area of expertise (or a page beneath it) with no CTA bar of its own shows the CTA bar of its nearest ancestor that defines one. Enable this to suppress that inherited CTA bar on this entry.'
-              clearable: true
+              instructions: 'These bars show on this area of expertise only.'
       -
         fields:
           -
