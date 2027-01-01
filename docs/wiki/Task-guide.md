@@ -28,7 +28,7 @@ A visitor wants the locations nearest to them first.
 2. Select **Sort by distance**, and allow the browser's location prompt.
 3. The matching locations are listed nearest first, 12 to a page, with **Previous** and **Next**. Selecting **Apply** or **Sort** again, or reloading, returns to the order by name.
 
-With no position (the prompt is declined, or the browser cannot find one), the list keeps its order by name and says so. The button is not shown in a browser that has no location support, or with JavaScript off.
+With no position (the prompt is declined, or the browser cannot find one), or when the full list cannot be loaded, the list keeps its order by name and says so. The button is not shown in a browser that has no location support, or with JavaScript off.
 
 ## Make a tile that links to a filtered resources list
 

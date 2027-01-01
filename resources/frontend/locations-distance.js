@@ -118,6 +118,12 @@ export function allUrl(archive, search) {
 }
 
 /**
+ * The list of every match could not be loaded, which is a different failure from having no
+ * position.
+ */
+export class ListUnavailable extends Error {}
+
+/**
  * Ask for the position, then for every matching card, and return the cards nearest first.
  * Nothing is requested until the browser has given a position.
  *
@@ -131,7 +137,16 @@ export async function nearestFirst({ geolocation, load }, url) {
     const { coords } = await new Promise((resolve, reject) => {
         geolocation.getCurrentPosition(resolve, reject, { maximumAge: 300000, timeout: 20000 });
     });
-    const cards = await load(url);
+    let cards;
+    try {
+        cards = await load(url);
+    } catch (error) {
+        throw new ListUnavailable('The list of every location did not load', { cause: error });
+    }
+    // A page that answers with no cards is not the list, so keep the one that is shown
+    if (cards.length === 0) {
+        throw new ListUnavailable('The list of every location came back empty');
+    }
 
     return sortByDistance(cards, { lat: coords.latitude, lng: coords.longitude });
 }
@@ -232,8 +247,11 @@ function start() {
             const url = allUrl(button.dataset.archive, window.location.search);
             const cards = await nearestFirst({ geolocation: navigator.geolocation, load: loadCards }, url);
             show(results, cards, 1, status);
-        } catch {
-            status.textContent = 'Your location is not available, so the list keeps its order.';
+        } catch (error) {
+            status.textContent =
+                error instanceof ListUnavailable
+                    ? 'The locations could not be sorted just now, so the list keeps its order.'
+                    : 'Your location is not available, so the list keeps its order.';
         }
         busy = false;
         button.removeAttribute('aria-disabled');

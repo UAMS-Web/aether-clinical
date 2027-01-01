@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { allUrl, countText, nearestFirst, pageOf, pointOf, sortByDistance } from '../../resources/frontend/locations-distance.js';
+import { allUrl, countText, ListUnavailable, nearestFirst, pageOf, pointOf, sortByDistance } from '../../resources/frontend/locations-distance.js';
 
 const card = (name, lat, lng) => ({
     name,
@@ -79,6 +79,15 @@ describe('nearestFirst', () => {
 
         expect(names(cards)).toEqual(['Little Rock', 'Fayetteville']);
         expect(load.mock.calls).toEqual([['/location?list=all']]);
+    });
+
+    it.each([
+        ['fails', async () => Promise.reject(new Error('503'))],
+        ['comes back empty', async () => []],
+    ])('says the list is unavailable when it %s', async (_, load) => {
+        const geolocation = given(34.75, -92.29);
+
+        await expect(nearestFirst({ geolocation, load }, '/location?list=all')).rejects.toBeInstanceOf(ListUnavailable);
     });
 
     it('requests nothing without a position', async () => {
