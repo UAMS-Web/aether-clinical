@@ -64,7 +64,7 @@ final class ListIndexes
      */
     private const array PEOPLE = [
         'clinical_locations', 'clinical_provider_profile_eligible_query', 'data->accepting_patients_query',
-        'data->clinical_locations', 'data->clinical_resources', 'data->conditions',
+        'data->clinical_locations', 'data->clinical_resources', 'data->clinical_specializations', 'data->conditions',
         'data->expertise', 'data->gender', 'data->language', 'data->patient_types',
         'data->person_name', 'data->primary_care_query', 'data->title', 'data->treatments',
         'data->visibility_level', 'display_name_full_with_clinical_credentials', 'editors_only',

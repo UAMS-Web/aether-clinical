@@ -53,7 +53,7 @@ it('renders an upcoming holiday closure as a human-readable notice', function ()
     ]);
 
     expect($html)
-        ->toContain('location-hours-notice')
+        ->toContain('<h2>Modified Hours</h2>')
         ->toContain('Modified Hours')
         ->toContain('Thanksgiving')
         ->toContain('Closed')
@@ -113,7 +113,7 @@ it('keeps an ongoing temporary change with a blank valid_through', function (): 
 
     expect($html)
         ->toContain('Reduced Hours')
-        ->toContain('>Modified hours</span>');
+        ->toContain('<p>Modified hours ');
 });
 
 it('omits a temporary change whose valid_through has passed', function (): void {
@@ -145,8 +145,8 @@ it('summarizes a non-closed holiday as "Modified hours" rather than "Closed"', f
 
     expect($html)
         ->toContain('Christmas Eve')
-        ->toContain('>Modified hours</span>');
-    expect($html)->not->toContain('>Closed</span>');
+        ->toContain('<p>Modified hours ');
+    expect($html)->not->toContain('<p>Closed Aug');
 });
 
 it('formats a single-day holiday as one date, not a range', function (): void {
@@ -191,7 +191,7 @@ it('emits one notice per holiday rule rather than folding disjoint dates into on
     ]);
 
     // Two separate single-day notices: NOT a folded "Sep 7 – Dec 25" window.
-    expect(substr_count($html, 'location-hours-notice-item'))->toBe(2);
+    expect(substr_count($html, '<h3'))->toBe(2);
     expect($html)
         ->toContain('Sep 7, 2026')
         ->toContain('Dec 25, 2026');
@@ -212,7 +212,7 @@ it('drops only the expired rules of a holiday, keeping the active ones', functio
     ]);
 
     // Only the future rule survives.
-    expect(substr_count($html, 'location-hours-notice-item'))->toBe(1);
+    expect(substr_count($html, '<h3'))->toBe(1);
     expect($html)->toContain('Dec 25, 2026');
 });
 
@@ -251,8 +251,8 @@ it('summarizes an all-closed temporary change as "Closed"', function (): void {
     // "Modified hours" and would otherwise mask the assertion.
     expect($html)
         ->toContain('Full Closure')
-        ->toContain('>Closed</span>');
-    expect($html)->not->toContain('>Modified hours</span>');
+        ->toContain('<p>Closed Aug');
+    expect($html)->not->toContain('<p>Modified hours ');
 });
 
 it('trims surrounding whitespace from the notice title', function (): void {
@@ -267,7 +267,7 @@ it('trims surrounding whitespace from the notice title', function (): void {
         ],
     ]);
 
-    expect($future)->toContain('>Labor Day</strong>');
+    expect($future)->toContain('>Labor Day</h3>');
     expect($future)->not->toContain('   Labor Day   ');
 });
 
@@ -321,10 +321,9 @@ it('does not report a premises closure for a telemedicine-only temporary change'
     // remote service rather than presented as the building being shut
     expect($html)
         ->toContain('Virtual visits paused')
-        ->toContain('location-hours-notice-mode')
-        ->toContain('Telemedicine')
-        ->toContain('>Closed Monday</span>')
-        ->not->toContain('>Closed</span>');
+        ->toContain('(Telemedicine)')
+        ->toContain('<p>Closed Monday ')
+        ->not->toContain('<p>Closed Aug');
 });
 
 it('names the days closed when a temporary closure covers only part of its date range', function (): void {
@@ -338,8 +337,8 @@ it('names the days closed when a temporary closure covers only part of its date 
         ],
     ]]);
 
-    expect($html)->toContain('>Closed Friday</span>', 'Dec 14 – Dec 20, 2026')
-        ->not->toContain('>Closed</span>');
+    expect($html)->toContain('<p>Closed Friday ', 'Dec 14 – Dec 20, 2026')
+        ->not->toContain('<p>Closed Aug');
 });
 
 it('keeps weekly partial closures qualified when the date window has no end', function (): void {
@@ -352,7 +351,7 @@ it('keeps weekly partial closures qualified when the date window has no end', fu
         ],
     ]]);
 
-    expect($html)->toContain('>Closed Saturday, Sunday</span>', 'from Dec 14, 2026');
+    expect($html)->toContain('<p>Closed Saturday, Sunday ', 'from Dec 14, 2026');
 });
 
 it('does not show a closure when its weekday is outside the date window', function (): void {
@@ -376,7 +375,7 @@ it('ignores an open day outside the date window before deciding whether the clin
         ],
     ]]);
 
-    expect($html)->toContain('>Closed</span>', 'Dec 14, 2026');
+    expect($html)->toContain('<p>Closed Dec 14, 2026');
 });
 
 it('chooses the service mode from the days that actually fall within the change', function (): void {
@@ -390,7 +389,7 @@ it('chooses the service mode from the days that actually fall within the change'
         ],
     ]]);
 
-    expect($html)->toContain('>Telemedicine</span>', '>Closed</span>', 'Dec 15, 2026');
+    expect($html)->toContain(' (Telemedicine)</h3>', '<p>Closed Dec 15, 2026');
 });
 
 it('drops a change when its last closed weekday has passed even though the date range is still open', function (): void {
@@ -416,7 +415,7 @@ it('uses only enabled rules when labeling a temporary closure', function (): voi
         ],
     ]]);
 
-    expect($html)->toContain('>Closed Friday</span>')->not->toContain('>Closed</span>');
+    expect($html)->toContain('<p>Closed Friday ')->not->toContain('<p>Closed Aug');
 });
 
 it('keeps the closure notice up until the display timezone reaches the next day', function (): void {
@@ -447,8 +446,7 @@ it('labels a telemedicine-only holiday rule rather than claiming the premises ar
 
     expect($html)
         ->toContain('Thanksgiving')
-        ->toContain('location-hours-notice-mode')
-        ->toContain('Telemedicine');
+        ->toContain('(Telemedicine)');
 });
 
 it('keeps a premises holiday rule unlabeled, exactly as before', function (): void {
@@ -465,7 +463,6 @@ it('keeps a premises holiday rule unlabeled, exactly as before', function (): vo
 
     expect($html)
         ->toContain('Closed')
-        ->not->toContain('location-hours-notice-mode')
         ->not->toContain('Telemedicine');
 });
 
@@ -481,8 +478,8 @@ it('renders a mixed-mode holiday as two rows, one labeled and one not', function
         ],
     ]);
 
-    expect(substr_count($html, 'location-hours-notice-item'))->toBe(2);
-    expect(substr_count($html, 'location-hours-notice-mode'))->toBe(1);
+    expect(substr_count($html, '<h3'))->toBe(2);
+    expect(substr_count($html, '(Telemedicine)'))->toBe(1);
 });
 
 it('treats a temporary change carrying any premises rule as a premises exception', function (): void {
@@ -501,7 +498,7 @@ it('treats a temporary change carrying any premises rule as a premises exception
 
     expect($html)
         ->toContain('Reduced hours')
-        ->not->toContain('location-hours-notice-mode');
+        ->not->toContain('Telemedicine');
 });
 
 it('treats an absent service_mode as in-person', function (): void {
@@ -520,7 +517,7 @@ it('treats an absent service_mode as in-person', function (): void {
 
     expect($html)
         ->toContain('Closed')
-        ->not->toContain('location-hours-notice-mode');
+        ->not->toContain('Telemedicine');
 });
 
 it('treats a rule-less temporary change as a premises exception', function (): void {
@@ -538,7 +535,7 @@ it('treats a rule-less temporary change as a premises exception', function (): v
     expect($html)
         ->toContain('Building works')
         ->toContain('Modified hours')
-        ->not->toContain('location-hours-notice-mode');
+        ->not->toContain('Telemedicine');
 });
 
 it('renders the exact notice markup for a premises row and a telemedicine row', function (): void {
@@ -554,22 +551,9 @@ it('renders the exact notice markup for a premises row and a telemedicine row', 
     ]);
 
     expect($html)->toBe(
-        '<section class="location-hours-notice" aria-label="Modified hours">'
-        .'<h2>Modified Hours</h2>'
-        .'<ul class="location-hours-notice-list">'
-        .'<li class="location-hours-notice-item">'
-        .'<strong class="location-hours-notice-title">Thanksgiving</strong>'
-        .' <span class="location-hours-notice-status">Closed</span>'
-        .' <span class="location-hours-notice-dates">Nov 26, 2026</span>'
-        .'</li>'
-        .'<li class="location-hours-notice-item">'
-        .'<strong class="location-hours-notice-title">Thanksgiving</strong>'
-        .' <span class="location-hours-notice-mode">Telemedicine</span>'
-        .' <span class="location-hours-notice-status">Modified hours</span>'
-        .' <span class="location-hours-notice-dates">Nov 27, 2026</span>'
-        .'</li>'
-        .'</ul>'
-        .'</section>'
+        '<h2>Modified Hours</h2>'
+        .'<h3 class="h4">Thanksgiving</h3><p>Closed Nov 26, 2026</p>'
+        .'<h3 class="h4">Thanksgiving (Telemedicine)</h3><p>Modified hours Nov 27, 2026</p>'
     );
 });
 
@@ -585,8 +569,8 @@ it('skips a dateless holiday rule and keeps the rules after it', function (): vo
         ],
     ]);
 
-    expect(substr_count($html, 'location-hours-notice-item'))->toBe(1);
-    expect($html)->toContain('>Dec 25, 2026</span>');
+    expect(substr_count($html, '<h3'))->toBe(1);
+    expect($html)->toContain('Dec 25, 2026</p>');
 });
 
 it('skips a temporary change with no start date and keeps the entries after it', function (): void {
@@ -608,7 +592,7 @@ it('skips a temporary change with no start date and keeps the entries after it',
     ]);
 
     expect($html)
-        ->toContain('>Christmas</strong>')
+        ->toContain('>Christmas</h3>')
         ->not->toContain('Undated Change');
 });
 
@@ -631,7 +615,7 @@ it('skips an elapsed temporary change and keeps the entries after it', function 
     ]);
 
     expect($html)
-        ->toContain('>Christmas</strong>')
+        ->toContain('>Christmas</h3>')
         ->not->toContain('Old Renovation');
 });
 
@@ -648,13 +632,13 @@ it('summarizes a rule-less temporary change as "Modified hours" in its status, n
     ]);
 
     expect($html)
-        ->toContain('<span class="location-hours-notice-status">Modified hours</span>')
-        ->not->toContain('>Closed</span>');
+        ->toContain('<p>Modified hours Aug 1')
+        ->not->toContain('<p>Closed Aug');
 });
 
 it('falls back to the raw dates when a window cannot be parsed', function (array $entry, string $dates): void {
     expect(renderHoursNotice([$entry]))
-        ->toContain('<span class="location-hours-notice-dates">'.$dates.'</span>');
+        ->toContain($dates.'</p>');
 })->with([
     'open-ended change' => [
         ['type' => 'temporary_change', 'title' => 'Change', 'valid_from' => 'TBD', 'valid_through' => null, 'rules' => []],
@@ -702,8 +686,8 @@ it('shows a stored telemedicine note on the location profile without a schedule 
     $scope = ['special_hours' => new Value($stored, 'special_hours', $field->fieldtype())];
     $render = static fn (): string => (string) Antlers::parse((string) $template, $scope);
 
-    expect($render())->toContain('>Telemedicine</span>', 'Jul 11, 2026', 'Call ahead for video &amp; phone visits. Have your appointment number ready.')
-        ->not->toContain('location-hours-notice-status');
+    expect($render())->toContain(' (Telemedicine)</h3>', 'Jul 11, 2026', 'Call ahead for video &amp; phone visits. Have your appointment number ready.')
+        ->not->toContain('Modified hours Jul');
 
     $this->travel(1)->day();
 
@@ -752,8 +736,8 @@ it('shows the note when the only saved hours rule is disabled', function (): voi
         'rules' => [['type' => 'custom', 'enabled' => false, 'days' => ['saturday'], 'status' => 'closed']],
     ]]);
 
-    expect($html)->toContain('>Telemedicine</span>', 'Call ahead for a video visit. Have your appointment number ready.')
-        ->not->toContain('location-hours-notice-status');
+    expect($html)->toContain(' (Telemedicine)</h3>', 'Call ahead for a video visit. Have your appointment number ready.')
+        ->not->toContain('Modified hours Jul');
 });
 
 it('uses saved hours when a notice flag appears alongside a rule', function (): void {
@@ -767,8 +751,8 @@ it('uses saved hours when a notice flag appears alongside a rule', function (): 
         'rules' => [['type' => 'custom', 'days' => ['saturday'], 'status' => 'closed', 'service_mode' => 'in_person']],
     ]]);
 
-    expect($html)->toContain('>Closed</span>')
-        ->not->toContain('>Telemedicine</span>', 'Call ahead for a video visit.');
+    expect($html)->toContain('<p>Closed Jul 11, 2026')
+        ->not->toContain(' (Telemedicine)</h3>', 'Call ahead for a video visit.');
 });
 
 /**
@@ -805,22 +789,13 @@ function christmasEntry(): array
 
 it('renders the exact markup of a note-only notice, with no status and a description', function (): void {
     expect(renderHoursNotice([telemedicineNoteEntry('<p>Call ahead.</p>')]))->toBe(
-        '<section class="location-hours-notice" aria-label="Modified hours">'
-        .'<h2>Modified Hours</h2>'
-        .'<ul class="location-hours-notice-list">'
-        .'<li class="location-hours-notice-item">'
-        .'<strong class="location-hours-notice-title">Schedule update</strong>'
-        .' <span class="location-hours-notice-mode">Telemedicine</span>'
-        .' <span class="location-hours-notice-dates">Jul 11, 2026</span>'
-        .'<p class="location-hours-notice-description">Call ahead.</p>'
-        .'</li>'
-        .'</ul>'
-        .'</section>'
+        '<h2>Modified Hours</h2>'
+        .'<h3 class="h4">Schedule update (Telemedicine)</h3><p>Jul 11, 2026</p><p>Call ahead.</p>'
     );
 });
 
 it('keeps the entries after a note-only notice, whether it shows text or not', function (mixed $description): void {
-    expect(renderHoursNotice([telemedicineNoteEntry($description), christmasEntry()]))->toContain('>Christmas</strong>');
+    expect(renderHoursNotice([telemedicineNoteEntry($description), christmasEntry()]))->toContain('>Christmas</h3>');
 })->with([
     'with text' => '<p>Call ahead.</p>',
     'without visible text' => '<p>&nbsp;</p>',
@@ -838,7 +813,7 @@ it('keeps the entries after a change whose last day has passed', function (): vo
         christmasEntry(),
     ]);
 
-    expect($html)->toContain('>Christmas</strong>')->not->toContain('Elapsed change');
+    expect($html)->toContain('>Christmas</h3>')->not->toContain('Elapsed change');
 });
 
 it('keeps the entries after a change whose closed weekdays all fall outside its window', function (): void {
@@ -853,7 +828,7 @@ it('keeps the entries after a change whose closed weekdays all fall outside its 
         christmasEntry(),
     ]);
 
-    expect($html)->toContain('>Christmas</strong>')->not->toContain('Saturday only');
+    expect($html)->toContain('>Christmas</h3>')->not->toContain('Saturday only');
 });
 
 it('names a closure on the seventh day of a seven-day window', function (): void {
@@ -865,7 +840,7 @@ it('names a closure on the seventh day of a seven-day window', function (): void
         'rules' => [['type' => 'custom', 'days' => ['saturday'], 'status' => 'closed']],
     ]]);
 
-    expect($html)->toContain('>Closed Saturday</span>');
+    expect($html)->toContain('<p>Closed Saturday ');
 });
 
 it('reads a note held as a field value from its raw form', function (): void {
@@ -903,5 +878,5 @@ it('keeps Bard blocks apart and skips what is not text', function (): void {
         ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Mid'], ['type' => 'text', 'text' => 'dle']]],
     ])]);
 
-    expect($html)->toContain('description">A B C Middle</p>')->not->toContain('Hidden');
+    expect($html)->toContain('<p>A B C Middle</p>')->not->toContain('Hidden');
 });

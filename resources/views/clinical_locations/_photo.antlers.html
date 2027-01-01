@@ -1,0 +1,22 @@
+{{#
+	@name Clinical Location Photo
+	@desc One photo in the header of a `clinical_locations` profile, cropped for each screen
+	      width as on the WordPress location page (UAMS-Web/aether-clinical#486): 4:3 beside
+	      the text from 992px and in the text's place below it at 16:9. Called inside the
+	      asset's tag pair. An SVG or a GIF is printed as stored.
+	@param photo_class  Optional class of the `img`.
+#}}
+{{ $photo_kind = extension | lower }}
+{{ $photo_alt = alt | strip_tags }}
+<picture>
+	{{ if $photo_kind != 'svg' && $photo_kind != 'gif' }}
+		<source srcset="{{ glide :src="id" w="630" h="473" fit="crop_focal" }}" media="(min-width: 1350px)">
+		<source srcset="{{ glide :src="id" w="572" h="429" fit="crop_focal" }}" media="(min-width: 992px)">
+		<source srcset="{{ glide :src="id" w="992" h="558" fit="crop_focal" }}" media="(min-width: 768px)">
+		<source srcset="{{ glide :src="id" w="768" h="432" fit="crop_focal" }}" media="(min-width: 576px)">
+		<source srcset="{{ glide :src="id" w="576" h="324" fit="crop_focal" }}" media="(min-width: 1px)">
+		<img src="{{ glide :src="id" w="630" h="473" fit="crop_focal" }}" alt="{{ $photo_alt | sanitize }}"{{ if photo_class }} class="{{ photo_class }}"{{ /if }}>
+	{{ else }}
+		<img src="{{ url | sanitize_url }}" alt="{{ $photo_alt | sanitize }}"{{ if photo_class }} class="{{ photo_class }}"{{ /if }}>
+	{{ /if }}
+</picture>
