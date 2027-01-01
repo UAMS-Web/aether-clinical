@@ -148,7 +148,6 @@
 				{{ if ! no_results }}
 					<button type="button" class="btn btn-outline-primary locations-distance mb-3" data-locations-distance data-archive="{{ $archive_url | entities }}" hidden>Sort by distance</button>
 					<p class="locations-distance-status" role="status" data-locations-distance-status></p>
-					{{ locations_distance:script }}
 				{{ /if }}
 
 				{{ if no_results && filtering }}
@@ -158,6 +157,8 @@
 				{{ /if }}
 				</div>
 			{{ /collection:clinical_locations }}
+			{{# Outside the results, so a page that opens with none still has it once some are shown. #}}
+			{{ locations_distance:script }}
 		{{ /slot:results }}
 	{{ /partial:find_a_doc/list_layout }}
 {{ /clinical_location_facets }}
