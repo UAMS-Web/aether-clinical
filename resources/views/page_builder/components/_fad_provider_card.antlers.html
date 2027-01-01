@@ -50,8 +50,11 @@
 		    that is truthy even when empty, and `| count` counts the published entries
 		    the loop emits (UAMS-Web/uams-statamic-archive#1693, UAMS-Web/uams-statamic-archive#2422).
 
+		    Pass `hide_locations="true"` to list none, as the Providers block does (UAMS-Web/aether-clinical#559).
+
 		    The separator sits inside the city conditional so a location with no resolvable
 		    city renders its name alone, with nothing trailing it. #}}
+		{{ if ! hide_locations }}
 		{{ $card_locations = clinical_locations | without_editors_only }}
 		{{ if $card_locations }}
 			<ul class="card-locations">
@@ -61,6 +64,7 @@
 					</li>
 				{{ /$card_locations }}
 			</ul>
+		{{ /if }}
 		{{ /if }}
 	</div>
 	<div class="btn-container">
