@@ -184,6 +184,10 @@ it('leaves the query unfiltered when no region is provided', function (): void {
     expect(ontologyRegionSlugs(''))->toBe(['provider-central', 'provider-nw']);
 });
 
+it('leaves the query unfiltered for a region reference that names no region', function (): void {
+    expect(ontologyRegionSlugs('regions::'))->toBe(['provider-central', 'provider-nw']);
+});
+
 it('leaves the query unfiltered for a region value that is neither a string nor a list', function (): void {
     expect(ontologyRegionSlugs(7))->toBe(['provider-central', 'provider-nw']);
 });
