@@ -25,6 +25,8 @@ use UAMSWeb\Aether\Campus\Contracts\ResolvesFacilityParking;
  *      overridden it. That override is UAMS-Web/uams-statamic-archive#1269, split per group by UAMS-Web/uams-statamic-archive#2608 (see below).
  *   2. A location CONTAINED within a larger facility takes the address of the facility it
  *      names, resolved by the facilities service: which may itself inherit from a building.
+ *      Where that facility has no street address, or none is named, the location answers as
+ *      a standalone one does, so its own address is printed whole (UAMS-Web/aether-clinical#596).
  *   3. A STANDALONE location uses the `street_address` subfield of its own `address` value.
  *
  * Since UAMS-Web/uams-statamic-archive#2608 a child overrides its parent's address one GROUP at a time, matching
@@ -40,6 +42,10 @@ use UAMSWeb\Aether\Campus\Contracts\ResolvesFacilityParking;
  * its own, exactly
  * as a top-level contained location always has. That keeps a top-level location, and a child
  * with every group overridden, resolving exactly as before UAMS-Web/uams-statamic-archive#2608.
+ *
+ * The facility's name, the level and the suite are printed whatever `facility_query` says, as
+ * WordPress prints them: a location can name a building without taking its address from it
+ * (UAMS-Web/aether-clinical#596).
  *
  * Until this class the address was the one component of the location inherit-with-override
  * model with no resolver: parking, its instructions and its directions all resolve through
@@ -104,6 +110,11 @@ final readonly class LocationInheritedAddressService
      * Relationship handle naming the containing facility.
      */
     private const string FACILITY = 'facility';
+
+    /**
+     * Field holding a facility's name as it is printed, without the number a title can carry.
+     */
+    private const string FACILITY_NAME = 'name';
 
     /**
      * Relationship handle naming the building entry that is the same place as a standalone location.
@@ -216,8 +227,8 @@ final readonly class LocationInheritedAddressService
      * Resolve the effective second address line for a location, or null when none (UAMS-Web/uams-statamic-archive#2608).
      *
      * Part of the street group, so it travels with the street: a child that inherits its
-     * street inherits this line too. A location contained within a facility has none, as
-     * the facilities resolver carries no second line.
+     * street inherits this line too. A location that takes its address from a facility has
+     * none, as the facilities resolver carries no second line.
      */
     public function resolveAddressLine2(
         Entry $location
@@ -325,22 +336,34 @@ final readonly class LocationInheritedAddressService
      * The name of the facility a location is contained within, for a template (UAMS-Web/uams-statamic-archive#2608).
      *
      * A string rather than the id, because no tag in this application loads an entry by id
-     * inside a partial: `entries:find` renders nothing.
+     * inside a partial: `entries:find` renders nothing. The facility's `name`, because a
+     * title can carry a number that keeps two facilities of one name apart, and its title
+     * where it has no name. Given whether or not the location is marked as contained.
      */
     public function resolveFacilityName(
         Entry $location
     ): ?string {
-        // Return the facility's title, or null when the location is not contained
-        $title = $this->resolveFacility($location)?->get('title');
+        // Find the facility the owner of the group names, whatever it answers about containment
+        $owner = $this->groupOwner($location, self::GROUP_FACILITY, []);
+        $facility = $owner instanceof Entry ? $this->loadSingleEntry($owner, self::FACILITY) : null;
 
-        return is_string($title) && trim($title) !== '' ? $title : null;
+        // Prefer the printed name to the title
+        foreach ([self::FACILITY_NAME, 'title'] as $field) {
+            $name = $facility?->get($field);
+
+            if (is_string($name) && trim($name) !== '') {
+                return $name;
+            }
+        }
+
+        return null;
     }
 
     /**
      * The location whose `facility_level` and `suite` apply to this one, or null (UAMS-Web/uams-statamic-archive#2608).
      *
-     * A location that owns its facility group and is not contained within a facility has no
-     * level or suite, whatever is stored, as a top-level location never has.
+     * Read whether or not the location is marked as contained within a facility, as WordPress
+     * prints both (UAMS-Web/aether-clinical#596).
      */
     public function resolveUnitLocation(
         Entry $location
@@ -348,11 +371,8 @@ final readonly class LocationInheritedAddressService
         // Find the location the unit group comes from
         $owner = $this->groupOwner($location, self::GROUP_UNIT, []);
 
-        // Stop when no owner resolves, or the owner answers its own containment with no
-        if (
-            ! $owner instanceof Entry
-            || ($this->ownsGroup($owner, self::GROUP_FACILITY) && ! $owner->get(self::FACILITY_QUERY))
-        ) {
+        // Stop when no owner resolves
+        if (! $owner instanceof Entry) {
             return null;
         }
 
@@ -622,6 +642,9 @@ final readonly class LocationInheritedAddressService
     /**
      * Walk the street group's chain for one component, typed for the string components.
      *
+     * A facility with no street address answers for no component, so an address is never
+     * part facility and part location.
+     *
      * @param  array<string, true>  $seen  Ids already visited, guarding against a cycle in the tree
      * @param  callable(Entry): ?string  $fromFacility  Resolves the component from a containing facility
      * @param  callable(Entry): ?string  $fromOwner  Resolves the component from the location that owns the group
@@ -633,7 +656,7 @@ final readonly class LocationInheritedAddressService
         callable $fromOwner
     ): ?string {
         // Walk the street group and narrow the result to a string
-        $value = $this->walkGroup($location, $seen, self::GROUP_STREET, $fromFacility, $fromOwner);
+        $value = $this->walkGroup($location, $seen, self::GROUP_STREET, $fromFacility, $fromOwner, true);
 
         return is_string($value) ? $value : null;
     }
@@ -648,13 +671,15 @@ final readonly class LocationInheritedAddressService
      * @param  array<string, true>  $seen  Ids already visited, guarding against a cycle in the tree
      * @param  callable(Entry): mixed  $fromFacility  Resolves the value from a containing facility
      * @param  callable(Entry): mixed  $fromOwner  Resolves the value from the location that owns the group
+     * @param  bool  $facilityNeedsStreet  Whether a facility counts only when it has a street address
      */
     private function walkGroup(
         Entry $location,
         array $seen,
         string $group,
         callable $fromFacility,
-        callable $fromOwner
+        callable $fromOwner,
+        bool $facilityNeedsStreet = false
     ): mixed {
         // Stop on a structural cycle, which would otherwise recurse without end
         if (! $this->visit($location, $seen)) {
@@ -670,9 +695,14 @@ final readonly class LocationInheritedAddressService
             $facility = $this->loadSingleEntry($location, self::FACILITY);
 
             // Delegate to the facility, which may itself inherit from a building
-            return $facility instanceof Entry
-                ? $fromFacility($facility)
-                : null;
+            if ($facility instanceof Entry && (! $facilityNeedsStreet || $this->facilityInheritedAddress->resolveStreetAddress($facility) !== null)) {
+                return $fromFacility($facility);
+            }
+
+            // Only an address goes on to the location itself
+            if (! $facilityNeedsStreet) {
+                return null;
+            }
         }
 
         // A location that owns the group uses its own value
@@ -687,7 +717,7 @@ final readonly class LocationInheritedAddressService
         // so the null branch below is unreachable.
         // @pest-mutate-ignore: InstanceOfToTrue
         return $parent instanceof Entry
-            ? $this->walkGroup($parent, $seen, $group, $fromFacility, $fromOwner)
+            ? $this->walkGroup($parent, $seen, $group, $fromFacility, $fromOwner, $facilityNeedsStreet)
             : null;
     }
 
