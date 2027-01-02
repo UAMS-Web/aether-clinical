@@ -178,7 +178,7 @@ With `Table` selected, **Paginate the table** (off by default) shows the table a
 
 The Locations block has the same **Layout** field (`Cards`, the default, or `Table`) and the same **Paginate the table** and **Rows per page** fields, with the same behavior as the Providers block's. `Table` lists every published location that is not Editors Only, in title order, with a **Name** column linking to the location and the columns picked in **Table columns**: **General Information Phone Number**, **Appointments Phone Number** and **Fax**, with the first two selected by default. A phone number is a dialable link, formatted as on the location's own page, and when a location shares one number for both purposes (the Arkansas Children's switch) that number fills both phone columns. The fax number is plain text followed by its purpose, Referrals Fax or Records Fax, as on the location's page. A location with no value for a column has an empty cell. A block saved before these fields existed has no value and renders cards. The Arkansas Children's primary and specialty care appointment numbers are not shown, because the location's own page does not show them.
 
-A card in the Locations block is centered under an `h3` heading and prints what Find-a-Doc's block prints: the building, floor and suite under the street, a number of its own for returning patients where the location stores one, an Arkansas Children's location's primary and specialty care numbers, and a **View Location** button. The locations list page and the location profile are as they were.
+A card in the Locations block is centered under an `h3` heading. What it prints is on [every location card](#cards-and-headings-that-follow-wordpress).
 
 With **Enable reader filtering** on (off by default), the Locations block shows a **Location Type** and a **Region** menu above its cards, the two of the choices the locations archive offers. Choosing a value narrows the cards in the browser without reloading the page, only values a listed location carries are offered, and a message with a reset button shows when nothing matches. A child location that inherits its address is filtered by its parent's region. The filter can only narrow what is in the page, so the block then lists every location it selects instead of twelve a page, and it always renders cards: the **Layout** field shows only while filtering is off. The host supplies the `fadFilter` Alpine component, as it does for the Providers block. Without JavaScript the full list shows.
 
@@ -257,7 +257,7 @@ The locations list shows its filters beside the results. On a phone the filters 
 
 All given filters must match. Each location type and region shows how many locations it has among those matching the other filters. The line above the results gives the range and the total, and each chosen filter has its own link that removes it.
 
-Each card shows the image, the name (linked), the parent location, an alert for a closure or a temporary change of hours, the address, the appointment number (or the general number where there is none), and the View location and Get Directions links.
+Each card shows the image, the name (linked), the parent location, an alert for a closure or a temporary change of hours, the address, the phone number, and the **View Location** and **Get Directions** links. [Every location card](#cards-and-headings-that-follow-wordpress) prints the same.
 
 A request loads the locations on its page and the parents those cards name. The filters, their numbers and the regions a location takes from its parent or its facility come from the Stache's indexes ([#513](https://github.com/UAMS-Web/aether-clinical/issues/513)), which a warm builds; see [What one request loads](#what-one-request-loads).
 
@@ -344,7 +344,7 @@ On the providers and locations archives the headline replaces the page's own tit
 
 ## Section titles, introductions and images
 
-A `<kind>_fpage_*` setting of the `uams_fad_settings` global replaces the built-in heading of the `<kind>` section on a `<page>`: `<kind>_fpage_title_<page>`, `<kind>_fpage_intro_<page>` and `<kind>_fpage_featured_image_<page>`. An empty title keeps the built-in words; an empty introduction or image prints nothing.
+A `<kind>_fpage_*` setting of the `uams_fad_settings` global replaces the built-in heading of the `<kind>` section on a `<page>`: `<kind>_fpage_title_<page>`, `<kind>_fpage_intro_<page>` and `<kind>_fpage_featured_image_<page>`. An empty title keeps the built-in words; an empty introduction or image prints nothing. The main page of an area of expertise [does not use the titles](#cards-and-headings-that-follow-wordpress) until launch.
 
 | Page (`<page>`) | Sections (`<kind>`) |
 | --- | --- |
@@ -367,6 +367,17 @@ The sections after an area's own content run the full width of the page, in the 
 
 An area's own call to action bars (its `cta` field) come right after its text, before the "On this page" links. The "Make an Appointment" band closes every area of expertise page, with or without bars. An area shows its own bars only: an area without bars does not take its parent's.
 
+## Cards and headings that follow WordPress
+
+Until launch, these parts match the pages of uamshealth.com word for word:
+
+- **The section headings of an area of expertise page:** "Areas Within" and the area's title, "Related Resources", "Related Conditions", "Related Medical Treatments and Procedures", "Providers", "Locations" and "Related Areas of Expertise". Its jump links read "Resources", "Conditions", "Treatments & Procedures", "Providers", "Locations" and "Related Areas". WordPress holds heading and name settings for this page and prints none of them, so a filled-in setting changes nothing there either.
+- **Every location card**, in a list, a block or a related section: the building, then the floor and suite, under the street. Where patients can schedule at the location (`appointments_schedule_query`), its number is labeled "Appointment Phone Number", with the patients it is for: the appointment number when the location has a separate one (`phone_appointment_query`), otherwise the general number. A number of its own for returning patients, or an Arkansas Children's location's primary and specialty care numbers, makes the label "Appointment Phone Numbers". At any other location the general number is labeled "General Information".
+- **The button of a clinical resource card**, by type: "Read the Article", "Watch the Video", "View the Infographic", "Read the Document" or "Read the Q&A". Audio, which WordPress does not have, reads "View the Clinical Resource". The type follows the title, as on WordPress.
+- **The `data-` attributes the site's analytics reads** (the kind of link and the name of the entry) on the links and images of location and area of expertise cards.
+
+Conditions and treatments stay plain names where they have no page of their own.
+
 ## Section order of a clinical resource page
 
 The related sections run the full width of the page, in the markup of uamshealth.com. More than four related resources are a list with each one's type and description; up to four are cards. The sections come in the order uamshealth.com has them: resources, conditions, treatments and procedures, providers, locations, areas of expertise. A section with nothing to list is left out, and the jump links follow the same order.
@@ -383,15 +394,15 @@ The site's page header prints the heading. The page templates hand the site's `l
 
 ## Item names
 
-The name settings of the `uams_fad_settings` global rename a kind of item where the clinical templates name it: headings, jump links, filter labels and counts. One item takes `<kind>_single_name`, otherwise `<kind>_plural_name`. An empty setting keeps the built-in words.
+The name settings of the `uams_fad_settings` global rename a kind of item where the clinical templates name it: headings, jump links, filter labels and counts. One item takes `<kind>_single_name`, otherwise `<kind>_plural_name`. An empty setting keeps the built-in words. The headings and jump links of an area of expertise page [do not use them](#cards-and-headings-that-follow-wordpress) until launch.
 
 | Kind | Where it appears |
 | --- | --- |
-| `provider` | Related provider headings on location, area of expertise and resource pages; the provider list's filter heading and count; area of expertise provider filters; the Providers block |
+| `provider` | Related provider headings on location and resource pages, and on an area of expertise's section pages; the provider list's filter heading and count; area of expertise provider filters; the Providers block |
 | `location` | Related location headings; the profile's locations and primary location headings; location, location type and region menus' labels; area of expertise location filters; the Locations block |
 | `location_descendant` | The child locations heading on a location page |
 | `expertise` | Area of expertise headings, filter labels and the archive's default headline; the profile's areas list; the Areas of Expertise block |
-| `expertise_descendant` | The "Within" heading on an area of expertise page |
+| `expertise_descendant` | The child areas heading on an area of expertise's Sub-specialties section page |
 | `clinical_resource` | Related resource headings, the profile's resources heading, the archive's default headline, area of expertise resource filters and the resources block |
 | `clinical_resource_type` | The resource type menus' labels |
 | `conditions`, `treatments` | Their headings, jump links and filter labels |

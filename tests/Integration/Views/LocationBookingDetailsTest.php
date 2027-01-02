@@ -47,6 +47,7 @@ function unopenedLocation(array $overrides = []): array
         'title' => 'Downtown Clinic',
         'url' => '/locations/downtown',
         'phone' => '+15015550100',
+        'phone_appointment_query' => true,
         'phone_appointment_new' => '+15015550111',
         'shared_phone_number' => false,
         'shared_phone' => null,

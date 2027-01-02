@@ -16,11 +16,12 @@
 	      without it the card's class is `card h-100` alone. Pass `card_align="left"` to left-align
 	      the card's text through its own `card-align-left` class (UAMS-Web/uams-statamic#1604), as the
 	      left-aligned listings do; without it the card takes the list's
-	      alignment, centered by default. Pass `block_card="true"`, as the Find-a-Doc locations block
-	      does, for what that WordPress block prints: the building, floor and suite lines, a number of
-	      its own for returning patients, Arkansas Children's primary and specialty care
-	      numbers, "View Location", and the `data-` attributes
-	      (UAMS-Web/aether-clinical#558).
+	      alignment, centered by default.
+
+	      Every card prints what Find-a-Doc's `location-card.php` prints, wherever it is listed
+	      (UAMS-Web/aether-clinical#593): the building, floor and suite lines, a number of its own for
+	      returning patients, Arkansas Children's primary and specialty care numbers, and the
+	      `data-` attributes, which the locations block had first (UAMS-Web/aether-clinical#558).
 
 	      The whole-card `stretched-link` was dropped in UAMS-Web/uams-statamic-archive#1465: the card is now
 	      multi-action (View / Call / Get Directions), and a stretched overlay would
@@ -43,21 +44,23 @@
 	and the Get Directions query. #}}
 {{ $address_region = resolved_state }}
 
-{{# Card contact number: mirror the location profile's precedence (UAMS-Web/uams-statamic-archive#1185/UAMS-Web/uams-statamic-archive#1167) —
-	the shared number wins, then the dedicated appointment number, then the
-	general-information line. A location that is not open and not accepting appointments
-	has no appointment number (UAMS-Web/aether-clinical#431). #}}
+{{# Card contact number, by the rules of Find-a-Doc's `locations-phone.php` (UAMS-Web/aether-clinical#593):
+	where patients can schedule at the location, its number is an appointment number, whether it
+	is the location's separate one or the general one. A separate number counts only while the
+	location says it has one. The shared number wins over both (UAMS-Web/uams-statamic-archive#1185). A location that is
+	not open and not accepting appointments has no appointment number (UAMS-Web/aether-clinical#431). #}}
 {{ $shared_number = shared_phone_number ? shared_phone : '' }}
-{{ $appointment_number = {location_opening:booking_closed} ? '' : phone_appointment_new }}
+{{ $for_appointments = ! {location_opening:booking_closed} && (appointments_schedule_query || $shared_number) }}
+{{ $appointment_number = ( $for_appointments && phone_appointment_query ) ? phone_appointment_new : '' }}
 {{ $card_phone = $shared_number ? $shared_number : ( $appointment_number ? $appointment_number : phone ) }}
 {{ $item_title = title | striptags | sanitize }}
-{{# The block lists a number of its own for returning patients, where the location stores one. #}}
+{{# A number of its own for returning patients, where the location stores one. #}}
 {{ $returning_number = '' }}
-{{ if block_card && ! $shared_number && $appointment_number && phone_appointment_return_query }}
+{{ if ! $shared_number && $appointment_number && phone_appointment_return_query }}
 	{{ $returning_number = phone_appointment_return }}
 {{ /if }}
 {{# An Arkansas Children's location may list primary and specialty care numbers in their place. #}}
-{{ $care_numbers = block_card && ! $shared_number && ac_appointments_query && ! {location_opening:booking_closed} && (ac_appointments_primary || ac_appointments_specialty) }}
+{{ $care_numbers = $for_appointments && ! $shared_number && ac_appointments_query && (ac_appointments_primary || ac_appointments_specialty) }}
 
 <div class="item d-flex mw-100" itemscope itemtype="https://schema.org/MedicalClinic"{{ if fad_facet }} data-id="{{ id }}"{{ /if }}{{ if fad_filterable }} data-fad-card data-location_type="{{ location_types | entry_slugs | join:' ' | sanitize }}" data-region="{{ resolved_regions | join:' ' | sanitize }}"{{ /if }}{{ if distance_data && resolved_map && ! is_mobile_unit }} data-lat="{{ resolved_map:lat | sanitize }}" data-lng="{{ resolved_map:lng | sanitize }}"{{ /if }}>
 	<div class="card h-100{{ if card_align == 'left' }} card-align-left{{ /if }}{{ if card_class }} {{ card_class | sanitize }}{{ /if }}">
@@ -70,7 +73,7 @@
 					    clinical provider profile (UAMS-Web/uams-statamic-archive#1676). The asset `url` is app-generated but
 					    is escaped on the same footing as every other href in the lenses. #}}
 					{{ $card_alt = alt | strip_tags }}
-					<picture>{{ partial:find_a_doc/sized_image :image_alt="$card_alt" image_sizes="(min-width: 768px) 455px, 100vw" image_itemprop="https://schema.org/image" image_lazy="true" :image_item_title="block_card ? $item_title : ''" }}</picture>
+					<picture>{{ partial:find_a_doc/sized_image :image_alt="$card_alt" image_sizes="(min-width: 768px) 455px, 100vw" image_itemprop="https://schema.org/image" image_lazy="true" :image_item_title="$item_title" }}</picture>
 				</div>
 			{{ /featured_image }}
 		{{ else }}
@@ -84,7 +87,7 @@
 			    its raw input on an unparseable value) are all stored verbatim. #}}
 			{{# A caller that nests the card under its own h2 passes `card_heading_level="h3"`. #}}
 			{{ $card_heading = card_heading_level == 'h3' ? 'h3' : 'h2' }}
-			<{{ $card_heading }} class="card-title h5"><a href="{{ $location_url }}" itemprop="https://schema.org/name"{{ if block_card }} data-categorytitle="Name" data-itemtitle="{{ $item_title }}"{{ /if }}>{{ $location_name | sanitize }}</a></{{ $card_heading }}>
+			<{{ $card_heading }} class="card-title h5"><a href="{{ $location_url }}" itemprop="https://schema.org/name" data-categorytitle="Name" data-itemtitle="{{ $item_title }}">{{ $location_name | sanitize }}</a></{{ $card_heading }}>
 			{{# A list that passes `mark_primary` labels its first card, as Find-a-Doc's provider
 				profile does (UAMS-Web/aether-clinical#489). #}}
 			{{ if mark_primary && first }}
@@ -95,7 +98,7 @@
 			    plain field, so it is not exposed in the listing augmentation); both are
 			    null for a top-level location. (UAMS-Web/uams-statamic-archive#1465) #}}
 			{{ if parent_location_name }}
-				<p class="card-parent"><small>Part of {{ if parent_location_url }}<a href="{{ parent_location_url }}"{{ if block_card }} data-categorytitle="Parent Name" data-itemtitle="{{ $item_title }}"{{ /if }}>{{ parent_location_name | sanitize }}</a>{{ else }}{{ parent_location_name | sanitize }}{{ /if }}</small></p>
+				<p class="card-parent"><small>Part of {{ if parent_location_url }}<a href="{{ parent_location_url }}" data-categorytitle="Parent Name" data-itemtitle="{{ $item_title }}">{{ parent_location_name | sanitize }}</a>{{ else }}{{ parent_location_name | sanitize }}{{ /if }}</small></p>
 			{{ /if }}
 			{{# A closure in effect or announced, else the location's own temporary change of hours
 				starting within 30 days, as Find-a-Doc's card alerts (UAMS-Web/aether-clinical#457). The
@@ -120,7 +123,7 @@
 			{{ if $alert }}
 				<div class="alert alert-warning" role="note">
 					{{ $alert }}
-					<p><a href="{{ $location_url }}" class="alert-link" aria-label="Learn more about {{ $location_name | striptags | sanitize }}"{{ if block_card }} data-categorytitle="Alert" data-itemtitle="{{ $item_title }}"{{ /if }}>Learn more</a></p>
+					<p><a href="{{ $location_url }}" class="alert-link" aria-label="Learn more about {{ $location_name | striptags | sanitize }}" data-categorytitle="Alert" data-itemtitle="{{ $item_title }}">Learn more</a></p>
 				</div>
 			{{ /if }}
 			{{ if (resolved_city || resolved_street_address) && ! is_mobile_unit }}
@@ -129,8 +132,8 @@
 					{{ if resolved_street_address }}<span itemprop="https://schema.org/streetAddress">{{ resolved_street_address | sanitize }}</span><br>{{ /if }}
 					{{ if resolved_address_line_2 }}<span class="card-address-line-2">{{ resolved_address_line_2 | sanitize }}</span><br>{{ /if }}
 					{{# Where in the building, as the profile prints it. #}}
-					{{ if block_card && resolved_facility_name }}<span class="card-address-facility">{{ resolved_facility_name | sanitize }}</span><br>{{ /if }}
-					{{ if block_card && (resolved_facility_level || resolved_suite) }}<span class="card-address-unit">{{ resolved_facility_level | sanitize }}{{ if resolved_facility_level && resolved_suite }}, {{ /if }}{{ resolved_suite | sanitize }}</span><br>{{ /if }}
+					{{ if resolved_facility_name }}<span class="card-address-facility">{{ resolved_facility_name | sanitize }}</span><br>{{ /if }}
+					{{ if resolved_facility_level || resolved_suite }}<span class="card-address-unit">{{ resolved_facility_level | sanitize }}{{ if resolved_facility_level && resolved_suite }}, {{ /if }}{{ resolved_suite | sanitize }}</span><br>{{ /if }}
 					{{ if resolved_city }}<span itemprop="https://schema.org/addressLocality">{{ resolved_city | sanitize }}</span>{{ if $address_region }},{{ /if }}{{ /if }}
 					{{ if $address_region }}<span itemprop="https://schema.org/addressRegion">{{ $address_region | sanitize }}</span>{{ /if }}
 					{{ if resolved_postal_code }}<span itemprop="https://schema.org/postalCode">{{ resolved_postal_code | sanitize }}</span>{{ /if }}
@@ -149,20 +152,19 @@
 			{{ elseif $card_phone }}
 				{{# Dialable contact number: raw E.164 in the tel: href (sanitized for the
 				    attribute), AP-national for display (sanitized as a raw-HTML guard). The label
-				    is Find-a-Doc's: an appointment number where the card shows one. #}}
-				{{ $for_appointments = ! {location_opening:booking_closed} && (phone_appointment_new || $shared_number) }}
-				<dl class="card-phone"{{ if block_card }} data-categorytitle="Telephone Number"{{ /if }}>
+				    is Find-a-Doc's. #}}
+				<dl class="card-phone" data-categorytitle="Telephone Number">
 					<dt>{{ $for_appointments ? 'Appointment Phone Number' : 'General Information' }}{{ if $returning_number }}s{{ /if }}</dt>
-					<dd><a href="tel:{{ $card_phone | sanitize }}" itemprop="https://schema.org/telephone"{{ if block_card }} data-categorytitle="Telephone Number" data-itemtitle="{{ $item_title }}" data-typetitle="{{ $for_appointments ? 'Appointment Phone Number for New and Returning Patients' : 'Clinic Phone Number' }}"{{ /if }}>{{ $card_phone | format_phone | sanitize }}</a>{{ if $for_appointments }}<br><small class="text-muted">{{ $returning_number ? 'New Patients' : 'New and Returning Patients' }}</small>{{ /if }}</dd>
+					<dd><a href="tel:{{ $card_phone | sanitize }}" itemprop="https://schema.org/telephone" data-categorytitle="Telephone Number" data-itemtitle="{{ $item_title }}" data-typetitle="{{ $for_appointments ? 'Appointment Phone Number for New and Returning Patients' : 'Clinic Phone Number' }}">{{ $card_phone | format_phone | sanitize }}</a>{{ if $for_appointments }}<br><small class="text-muted">{{ $returning_number ? 'New Patients' : 'New and Returning Patients' }}</small>{{ /if }}</dd>
 					{{ if $returning_number }}
 						<dd><a href="tel:{{ $returning_number | sanitize }}" itemprop="https://schema.org/telephone" data-categorytitle="Telephone Number" data-itemtitle="{{ $item_title }}" data-typetitle="Appointment Phone Number for Returning Patients">{{ $returning_number | format_phone | sanitize }}</a><br><small class="text-muted">Returning Patients</small></dd>
 					{{ /if }}
 				</dl>
 			{{ /if }}
 			<div class="card-actions d-flex flex-wrap gap-2">
-				<a href="{{ $location_url }}" class="btn btn-primary" itemprop="https://schema.org/url" aria-label="View location: {{ $location_name | striptags | sanitize }}"{{ if block_card }} data-categorytitle="View Location" data-itemtitle="{{ $item_title }}"{{ /if }}>{{ block_card ? 'View Location' : 'View location' }}</a>
+				<a href="{{ $location_url }}" class="btn btn-primary" itemprop="https://schema.org/url" aria-label="View location page for {{ $location_name | striptags | sanitize }}" data-categorytitle="View Location" data-itemtitle="{{ $item_title }}">View Location</a>
 				{{# Shared with the profile, so both build the destination the same way (UAMS-Web/uams-statamic#1578). #}}
-				{{ partial:clinical_locations/directions_link :name="$location_name" :data_item_title="block_card ? $item_title : ''" }}
+				{{ partial:clinical_locations/directions_link :name="$location_name" :data_item_title="$item_title" }}
 			</div>
 		</div>
 	</div>
