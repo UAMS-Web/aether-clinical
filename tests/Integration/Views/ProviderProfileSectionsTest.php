@@ -12,6 +12,7 @@ use Statamic\Fields\FieldsetRepository;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\CspNonceStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\FormatPhoneStandIn;
+use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\PassThroughStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeUrlStandIn;
 
 /**
@@ -95,8 +96,8 @@ it('shows areas of expertise and locations as cards, the first location marked p
         ->and($html)->toContain('Care for the heart.')
         ->not->toContain('Person text')
         ->toContain('tel:+15016867000')
-        ->and(substr_count($html, 'Primary Location</small>'))->toBe(1)
-        ->and($html)->toMatch('~First Clinic.*Primary Location</small>.*Second Clinic~s')
+        ->and(substr_count($html, 'Primary Location</span>'))->toBe(1)
+        ->and($html)->toMatch('~First Clinic</a>\s*<span class="subtitle"><span class="sr-only">, </span>Primary Location</span>\s*</h3>.*Second Clinic~s')
         // Both lists are centered, as on the WordPress profile
         ->not->toContain('card-align-left');
 });
@@ -127,5 +128,32 @@ it('orders the headings as the WordPress provider page does', function (): void 
 
     preg_match_all('/<h2 data-jump-link="([^"]*)"/', $html, $found);
 
-    expect($found[1])->toBe(['About', 'Clinical Focus', 'Credentials', 'Awards', 'Conditions', 'Treatments &amp; Procedures', 'Areas of Expertise', 'Locations']);
+    expect($found[1])->toBe(['About', 'Credentials', 'Awards', 'Conditions', 'Treatments &amp; Procedures', 'Areas of Expertise', 'Locations']);
 });
+
+it('heads the credentials as the WordPress provider page does', function (): void {
+    foreach (['certifications_by_kind', 'certification_heading'] as $modifier) {
+        app('statamic.modifiers')->put($modifier, PassThroughStandIn::class);
+    }
+
+    $html = profileSectionsHtml([
+        'certifications' => [['activity' => 'Board Certification']],
+        'member_of' => [['organization' => 'State Society']],
+    ]);
+
+    expect($html)->toContain('>Professional Certifications</h3>', '>Associations</h3>')
+        ->not->toContain('Professional Memberships');
+});
+
+it('names the parent inside the heading of a location card', function (array $parent, string $expected): void {
+    $html = (string) Antlers::parse('{{ partial:clinical_locations/card }}', ['title' => 'Sickbay', 'url' => '/location/sickbay', ...$parent], true);
+
+    preg_match('~<h2 class="card-title h5">.*?</h2>~s', $html, $heading);
+
+    expect(trim(strip_tags($heading[0] ?? '')))->toMatch($expected)
+        ->and($html)->not->toContain('<p class="card-parent"');
+})->with([
+    'none' => [[], '~^Sickbay$~'],
+    'linked' => [['parent_location_name' => 'Main Hospital', 'parent_location_url' => '/location/main-hospital'], '~^Sickbay\s+\(Part of Main Hospital\)$~'],
+    'with "the"' => [['parent_location_name' => 'Main Hospital', 'parent_location_prepend_the' => true], '~^Sickbay\s+\(Part of the Main Hospital\)$~'],
+]);

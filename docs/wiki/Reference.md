@@ -231,7 +231,7 @@ The Get Directions link on a location's profile and directory card goes to the l
 | `workflow_referred` | The note only, with no booking link or phone line; no section when the note is empty |
 | `not_bookable` | The note only, with no booking link or phone line; no section when the note is empty |
 
-`direct_booking` and `referral_required` replace the answer to "Is a referral required?" and nothing else: whether the provider accepts new patients still comes from that question. With `workflow_referred` or `not_bookable`, the profile has no Make an Appointment button and no "Accepting new patients" row, a provider spotlight shows Learn More, and the Find a Doc API reports `accepting_new_patients` and `referral_required` as false. The mode does not change who has a provider profile or who is listed.
+`direct_booking` and `referral_required` replace the answer to "Is a referral required?" and nothing else: whether the provider accepts new patients still comes from that question. With `workflow_referred` or `not_bookable`, the profile has no Make an Appointment button and no "Accepting New Patients" row, a provider spotlight shows Learn More, and the Find a Doc API reports `accepting_new_patients` and `referral_required` as false. The mode does not change who has a provider profile or who is listed.
 
 ## Profile action bar
 
@@ -248,7 +248,19 @@ A mobile unit has no Get Directions action. On a location profile the row replac
 
 ## Provider profile sections
 
-A provider profile shows its areas of expertise and its locations as cards: an area with its image and description, a location with its address and phone number. The first location listed is labeled "Primary Location". Once at least two sections have content, the page lists them under "On this page", as the area of expertise and location pages do. An area of expertise or a location marked Editors Only is not shown.
+A provider profile shows its areas of expertise and its locations as cards: an area with its image and description, a location with its address and phone number. The first location listed is labeled "Primary Location", and a card names the parent of its area or location, both inside the card's heading as on WordPress. Once at least two sections have content, the page lists them under "On this page", as the area of expertise and location pages do. An area of expertise or a location marked Editors Only is not shown.
+
+The Overview box stands after the primary location and before "On this page", with the rows WordPress prints ([#633](https://github.com/UAMS-Web/aether-clinical/issues/633)). A row with no answer is left out, and a box with no rows is not printed.
+
+| Row | Prints |
+| --- | --- |
+| Area of Expertise, or Areas of Expertise | each area, linked; left out where a removal rule hides the provider's areas |
+| Accepting New Patients | "Yes", "Yes (Referral Required)" or "No", for a provider who takes appointments |
+| Provides Second Opinion | "Yes" |
+| Patient Type, or Patient Types | each patient type |
+| Language, or Languages | each language; a provider whose only language is English has the row for screen readers only |
+
+The clinical focus prints inside the About section, beside the biography on a wide screen. The Credentials section has the headings "Professional Certifications" and "Associations". Specialties, primary care and whether a referral is needed are stored but have no line of their own on the page.
 
 ## UAMS Health Talk episodes on a provider profile
 

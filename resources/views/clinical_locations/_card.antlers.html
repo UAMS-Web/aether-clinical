@@ -87,19 +87,14 @@
 			    its raw input on an unparseable value) are all stored verbatim. #}}
 			{{# A caller that nests the card under its own h2 passes `card_heading_level="h3"`. #}}
 			{{ $card_heading = card_heading_level == 'h3' ? 'h3' : 'h2' }}
-			<{{ $card_heading }} class="card-title h5"><a href="{{ $location_url }}" itemprop="https://schema.org/name" data-categorytitle="Name" data-itemtitle="{{ $item_title }}">{{ $location_name | sanitize }}</a></{{ $card_heading }}>
-			{{# A list that passes `mark_primary` labels its first card, as Find-a-Doc's provider
-				profile does (UAMS-Web/aether-clinical#489). #}}
-			{{ if mark_primary && first }}
-				<p class="card-parent card-primary-location"><small>Primary Location</small></p>
-			{{ /if }}
-			{{# "Part of {parent}" subtitle for a child location. The parent name / URL come
-			    from the structure-tree computeds (the parent is a tree relationship, not a
-			    plain field, so it is not exposed in the listing augmentation); both are
-			    null for a top-level location. (UAMS-Web/uams-statamic-archive#1465) #}}
-			{{ if parent_location_name }}
-				<p class="card-parent"><small>Part of {{ if parent_location_url }}<a href="{{ parent_location_url }}" data-categorytitle="Parent Name" data-itemtitle="{{ $item_title }}">{{ parent_location_name | sanitize }}</a>{{ else }}{{ parent_location_name | sanitize }}{{ /if }}</small></p>
-			{{ /if }}
+			<{{ $card_heading }} class="card-title h5"><a href="{{ $location_url }}" itemprop="https://schema.org/name" data-categorytitle="Name" data-itemtitle="{{ $item_title }}">{{ $location_name | sanitize }}</a>{{# "Part of {parent}" for a child location. The parent
+				name and URL come from the structure-tree computeds, both null for a top-level
+				location (UAMS-Web/uams-statamic-archive#1465). #}}{{ if parent_location_name }}
+				<span class="subtitle"><span class="sr-only">(</span>Part of {{ parent_location_prepend_the ? 'the ' : '' }}{{ if parent_location_url }}<a href="{{ parent_location_url }}" data-categorytitle="Parent Name" data-itemtitle="{{ $item_title }}">{{ parent_location_name | sanitize }}</a>{{ else }}{{ parent_location_name | sanitize }}{{ /if }}<span class="sr-only">)</span></span>
+			{{ /if }}{{# A list that passes `mark_primary` labels its first card, as Find-a-Doc's
+				provider profile does (UAMS-Web/aether-clinical#489). #}}{{ if mark_primary && first }}
+				<span class="subtitle"><span class="sr-only">, </span>Primary Location</span>
+			{{ /if }}</{{ $card_heading }}>
 			{{# A closure in effect or announced, else the location's own temporary change of hours
 				starting within 30 days, as Find-a-Doc's card alerts (UAMS-Web/aether-clinical#457). The
 				closure test is `_status_banner`'s; change the two together. #}}

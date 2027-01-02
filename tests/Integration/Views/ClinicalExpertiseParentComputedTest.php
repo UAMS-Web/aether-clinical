@@ -110,7 +110,7 @@ it('renders "Part of {parent}" linking to the parent Area on the child card', fu
 
     expect($out)
         ->toContain('Interventional Cardiology')
-        ->toContain('Part of')
+        ->toContain('<span class="subtitle"><span class="sr-only">(</span>Part of <a')
         // The parent name resolves to the parent entry's title, linked to its URL.
         ->toContain('<a href="'.$parentUrl.'" aria-label="Go to Area of Expertise page for Cardiology" data-categorytitle="Parent Name" data-itemtitle="Interventional Cardiology">Cardiology</a>')
         ->toContain('aria-label="View Area of Expertise page for Interventional Cardiology" data-categorytitle="Name" data-itemtitle="Interventional Cardiology">Interventional Cardiology</a>');
@@ -120,8 +120,8 @@ it('renders no "Part of" subtitle for the top-level parent Area', function (): v
     $out = renderExpertiseListingWithParent(['q' => 'cardiology']);
 
     // Both Areas render, but only the child carries a parent subtitle: the
-    // top-level Area resolves null parent computeds, so exactly one card-parent.
-    expect(substr_count($out, 'card-parent'))->toBe(1);
+    // top-level Area resolves null parent computeds, so exactly one subtitle.
+    expect(substr_count($out, 'class="subtitle"'))->toBe(1);
 });
 
 it('lists only the top-level areas until a search is made (UAMS-Web/aether-clinical#460)', function (): void {
@@ -130,7 +130,7 @@ it('lists only the top-level areas until a search is made (UAMS-Web/aether-clini
         ->toContain('col-12 col-md-6 col-lg-4')
         ->not->toContain('Interventional Cardiology')
         ->and(renderExpertiseListingWithParent(['q' => '   ']))->not->toContain('Interventional Cardiology')
-        ->and(renderExpertiseListingWithParent(['q' => 'interventional']))->toContain('>Interventional Cardiology</a></h3>');
+        ->and(renderExpertiseListingWithParent(['q' => 'interventional']))->toContain('>Interventional Cardiology</a>');
 });
 
 it('loads only the areas on the page (UAMS-Web/aether-clinical#514)', function (array $get, array $shown): void {
