@@ -230,6 +230,9 @@ abstract class TestCase extends AddonTestCase
         // The page builder's registry, which the Find-a-Doc blocks register with at boot
         $app->singleton(BlockRegistry::class);
 
+        // Most tests of areas of expertise are about their section pages, which a site switches on
+        $app['config']->set('aether-clinical.expertise_section_pages', true);
+
         // Set an encryption key for the session
         $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('k', 32)));
 

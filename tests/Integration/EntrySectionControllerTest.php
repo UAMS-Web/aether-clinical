@@ -78,6 +78,7 @@ function sectionControllerSite(mixed $handle): void
     $site = Mockery::mock(SiteContract::class);
     $site->shouldReceive('handle')->andReturn($handle);
     Site::shouldReceive('current')->andReturn($site);
+    Site::shouldReceive('get')->andReturnNull();
 }
 
 /**

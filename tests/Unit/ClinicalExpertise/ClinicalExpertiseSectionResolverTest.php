@@ -85,7 +85,10 @@ function resolverWithChildren(bool $hasChildren, array $editorsOnly = []): Clini
         /**
          * @param  list<string>  $editorsOnly
          */
-        public function __construct(private bool $hasChildren, private array $editorsOnly) {}
+        public function __construct(private bool $hasChildren, private array $editorsOnly)
+        {
+            parent::__construct();
+        }
 
         protected function isEditorsOnly(string $id): bool
         {

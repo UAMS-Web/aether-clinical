@@ -180,3 +180,10 @@ it('yields no destination when the mounted landing has no URL', function (): voi
 
     expect(app(ProviderResourcesArchiveUrlResolver::class)->resolve(archiveUrlProvider('rand')))->toBe('');
 });
+
+it('points an area of expertise at the archive filtered to it', function (): void {
+    archiveUrlCollection(archiveUrlLanding());
+
+    expect(app(ProviderResourcesArchiveUrlResolver::class)->resolveForArea(archiveUrlProvider('heart-care')))
+        ->toEndWith('/resources?expertise=heart-care');
+});
