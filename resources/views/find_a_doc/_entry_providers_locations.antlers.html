@@ -1,0 +1,51 @@
+{{#
+	@name Providers and locations of a condition or treatment
+	@desc The provider cards and location cards of the entry, by title, each with Find-a-Doc's
+	      filters (UAMS-Web/aether-clinical#645).
+	@param heading_providers  The providers heading, already escaped.
+	@param note_providers     The note under it, already escaped.
+	@param heading_locations  The locations heading, already escaped.
+	@param note_locations     The note under it, already escaped.
+#}}
+{{ eligible_providers = clinical_providers | clinical_provider_eligible | without_editors_only:name | sort:title }}
+{{ if eligible_providers }}
+	{{# A modifier and not a loop, which would build every field of every person. #}}
+	{{ $provider_regions = eligible_providers | provider_regions }}
+	<section class="uams-module bg-auto" id="providers" aria-labelledby="related-providers-title" x-data="fadFilter(['specialty', 'region'], 'provider', 'providers')" data-fad-namespace="provider" data-fad-shared-region>
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-12">
+					<h2 class="module-title" id="related-providers-title" data-jump-link="Providers"><span class="title">{{ heading_providers }}</span></h2>
+					<p class="note">{{ note_providers }}</p>
+					{{ partial:clinical_expertise/related_filter filter_kind="provider" filter_plural="Providers" :filter_titles="eligible_providers | clinical_titles_carried" :filter_regions="$provider_regions" }}
+					{{ include:find_a_doc/provider_cards :providers="eligible_providers" fad_facet="true" }}
+				</div>
+			</div>
+		</div>
+	</section>
+{{ /if }}
+
+{{ $listed_locations = clinical_locations | without_editors_only:title | sort:title }}
+{{ if $listed_locations }}
+	{{ $location_regions = '' }}
+	{{ $located = $listed_locations | deferred_entries }}{{ $located scope="place" }}
+		{{ $location_regions = $location_regions + ' ' + ( place:resolved_regions | join(' ') ) }}
+	{{ /$located }}
+	<section class="uams-module location-list bg-auto" id="locations" aria-labelledby="related-locations-title" x-data="fadFilter(['region'], 'location', 'locations')" data-fad-namespace="location" data-fad-shared-region>
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-12">
+					<h2 class="module-title" id="related-locations-title" data-jump-link="Locations"><span class="title">{{ heading_locations }}</span></h2>
+					<p class="note">{{ note_locations }}</p>
+					{{ partial:clinical_expertise/related_filter filter_kind="location" filter_plural="Locations" :filter_regions="$location_regions" }}
+					<div class="card-list-container location-card-list-container">
+						<div class="card-list card-list-locations">
+							{{ include:clinical_resources/related_cards :cards="$listed_locations" card="clinical_locations/card" card_heading_level="h3" card_class="location-card" fad_filterable="true" }}
+							{{ partial:clinical_expertise/related_filter_status filter_kind="location" }}
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+{{ /if }}

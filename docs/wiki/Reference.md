@@ -64,6 +64,14 @@ An area, condition or treatment that is switched off for search is not matched b
 
 A request loads the areas on its page and, for a search, the areas its results are part of. Which areas are inside another one comes from the collection's tree ([#514](https://github.com/UAMS-Web/aether-clinical/issues/514)), and the matching from the Stache's indexes; see [What one request loads](#what-one-request-loads).
 
+## Condition and treatment pages
+
+A condition has a page at `/condition/{slug}/` and a treatment at `/treatment/{slug}/`, as on uamshealth.com, while the collection has a route. The switch is the route: with it an entry has an address, and without it the entry has none. The site's collection settings for `clinical_conditions` and `clinical_services` need both the `route` and the `template`, `clinical_conditions/show` or `clinical_services/show`. An unpublished entry answers 404.
+
+Each page prints, in this order and only where the entry has something for it: the alternate names, the page's content, the four newest clinical resources (with a link to the filtered resources list when there are more), the related treatments (on a condition) or conditions (on a treatment), the providers and locations with their filters, the areas of expertise, and the appointment section.
+
+The video, call to action bars, clinical trials and podcast of the WordPress page are not printed yet.
+
 ## Old condition and treatment addresses
 
 WordPress had a page for each condition and treatment, at `/condition/{slug}` and `/treatment/{slug}`. The add-on answers those addresses with a `301`, on the sites the `clinical_conditions` and `clinical_services` collections are on. The slug is the one in the entry's `original_wordpress_url`, or the entry's own slug when it has none.
