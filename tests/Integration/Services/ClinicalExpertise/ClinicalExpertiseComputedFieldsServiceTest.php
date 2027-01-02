@@ -238,3 +238,12 @@ it('walks the real structure ancestors of a persisted entry to its AoE', functio
 
     expect($service->findNearestExpertiseAncestor($child))->toBe($aoe);
 });
+
+it('keeps the Overview link for an area with no populated section only where section pages are on', function (bool $on, int $links): void {
+    $sections = Mockery::mock(ClinicalExpertiseSectionResolver::class);
+    $root = computedEntry('clinical_expertise', 'cardiology', 'https://uams.test/aoe/cardiology');
+    $sections->shouldReceive('populatedSections')->with($root)->andReturn([]);
+    $sections->shouldReceive('enabled')->andReturn($on);
+
+    expect(new ClinicalExpertiseComputedFieldsService($sections)->resolveSectionNav($root))->toHaveCount($links);
+})->with([[true, 1], [false, 0]]);

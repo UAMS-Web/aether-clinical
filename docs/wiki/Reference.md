@@ -2,7 +2,15 @@ Everything the add-on exposes to a host: configuration files, Antlers tags and m
 
 ## Configuration
 
-The add-on merges three configuration files into the host's config under their own keys, `find_a_doc_api`, `clinical_provider_profile` and `press_ganey`. A host overrides a value through the environment variable named below, or by setting the key in its own config file of the same name. The merge is by top-level key only: a host that sets `paths`, for example, replaces every shipped path, so it has to restate the ones it keeps.
+Besides its own settings, below, the add-on merges three configuration files into the host's config under their own keys, `find_a_doc_api`, `clinical_provider_profile` and `press_ganey`. A host overrides a value through the environment variable named below, or by setting the key in its own config file of the same name. The merge is by top-level key only: a host that sets `paths`, for example, replaces every shipped path, so it has to restate the ones it keeps.
+
+### `aether-clinical`
+
+The add-on's own settings. Publish the file with `php artisan vendor:publish --tag=aether-clinical-config` to change one.
+
+| Key | Values | Default | Effect |
+| --- | --- | --- | --- |
+| `expertise_section_pages` | boolean | `false` | Gives each section of an area of expertise a page of its own (see Routes). Off, an area is one page: the section addresses answer 404, no menu or link points at them, search holds no section results, and the area page's **View the Full List** link under its four resource cards leads to the clinical resources list filtered to the area (`?expertise=<slug>`) instead of to a section page; it is left out where that list has no published page. The `*_fpage_*` fields that only serve section pages still show in the Control Panel and keep their values. After changing the setting, update the search indexes (`php please search:update`). |
 
 ### `find_a_doc_api`
 
@@ -88,6 +96,7 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 | `drug_nodes` | tag | The chosen `drugs` terms as schema.org `Drug` nodes; see Drug fields. |
 | `fad_chosen:<field>` | tag | The ids an editor chose in a field of a Find-a-Doc block, comma separated, including entries that cannot be shown. Empty only when nothing was chosen. |
 | `fad_name:<kind>` | tag | The configured name of a kind of item, or the `fallback` text; see Item names. |
+| `fad_section_pages` | tag | Whether `expertise_section_pages` is on. |
 | `ap_style_time` | modifier | Formats a time in AP style. |
 | `clinical_provider_eligible` | modifier | Filters a list of `people` entries to those eligible for a clinical profile, currently searchable, and not marked "Editors Only". |
 | `without_editors_only` | modifier | Filters a list of related entries to those not marked "Editors Only". |
@@ -102,7 +111,7 @@ A Provider Spotlight is public only while its featured provider has a public pro
 | Route | What it serves |
 | --- | --- |
 | `provider/{slug}` on `health` | The clinical provider profile, registered as the `provider` lens of `aether-people` with the `label` "Clinical provider profile", which the **Public pages** field of a person's entry shows. A host's `people_lenses.lenses.provider` entry wins over it. |
-| `/{entry}/{section}` | One relationship-derived section of an area of expertise: `providers`, `locations`, `specialties`, `related` or `resources`. |
+| `/{entry}/{section}` | Only with `expertise_section_pages` on. One relationship-derived section of an area of expertise: `providers`, `locations`, `specialties`, `related` or `resources`. |
 | `GET /api/v1/find-a-doc/providers` | The eligible providers. |
 | `GET /api/v1/find-a-doc/providers/{provider}` | One provider. `{provider}` is the `people` entry's ID, not its slug. |
 
@@ -112,7 +121,7 @@ An area of expertise page prints the entry's `content` field, with no block sect
 
 ## Areas within an area of expertise
 
-An area of expertise with child areas lists every published one as a card under an "Areas Within" heading on its page, and on its Sub-specialties section page.
+An area of expertise with child areas lists every published one as a card under an "Areas Within" heading on its page, and on its Sub-specialties section page where section pages are on.
 
 Its related providers and locations are cards, in order of the entry's title, which for a provider is the last name first. Every provider is on the page; with the site's script, a list longer than one row shows its first row and a **Load All** button, as on a clinical resource page. A provider with no display name has no card on either page. Related conditions and treatments are a centered row of names in title order, on both pages, each a button when the entry has a page of its own. An area of expertise page has a note under each heading, and a clinical resource page has one only when Find-a-Doc Settings gives it.
 

@@ -10,7 +10,7 @@
 	@set page.page_builder.uamsweb_block_fad_providers
 #}}
 
-<div class="card{{ if card_class }} {{ card_class | sanitize }}{{ /if }}"{{ if fad_facet }} data-fad-card data-expertise="{{ fad_slugs:expertise }}" data-specialty="{{ fad_slugs:clinical_specializations }}" data-region="{{ regions | pluck:'slug' | join:' ' }}"{{ /if }}>
+<div class="card{{ if card_class }} {{ card_class | sanitize }}{{ /if }}"{{ if fad_facet }} data-fad-card data-expertise="{{ fad_slugs:expertise }}" data-specialty="{{ fad_slugs:clinical_specializations }}" data-region="{{ regions | region_slugs | join:' ' | sanitize }}"{{ /if }}>
 	{{ if portrait:url }}
 		{{# Provider portrait: 3:4 crop_focal renditions with a 2x density source, a
 		    larger crop on wide viewports, and the smaller crop as the default. #}}

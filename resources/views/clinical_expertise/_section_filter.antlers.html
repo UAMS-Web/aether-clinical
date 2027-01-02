@@ -52,7 +52,7 @@
 					{{ providers }}
 						{{ $carried_specializations = $carried_specializations | merge_array(clinical_specializations) }}
 					{{ /providers }}
-					{{ $carried_specializations = $carried_specializations | unique_terms | sort:title }}
+					{{ $carried_specializations = $carried_specializations | loaded_entries | unique_terms | sort:title }}
 					{{ $carried_specializations }}
 						<option value="{{ slug }}">{{ title | sanitize }}</option>
 					{{ /$carried_specializations }}

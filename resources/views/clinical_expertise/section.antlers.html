@@ -82,10 +82,10 @@
 							{{# By display name: the entry title is a sorting name. #}}
 							<li data-fad-card
 								data-name="{{ display_name_full_with_clinical_credentials.text | lower | strip_tags | sanitize }}"
-								data-specialty="{{ clinical_specializations | pluck:'slug' | join:' ' }}"
-								data-region="{{ regions | pluck:'slug' | join:' ' }}"
-								data-expertise="{{ expertise | pluck:'slug' | join:' ' }}"
-								data-patient_types="{{ patient_types | pluck:'slug' | join:' ' }}"
+								data-specialty="{{ clinical_specializations | entry_slugs | join:' ' | sanitize }}"
+								data-region="{{ regions | region_slugs | join:' ' | sanitize }}"
+								data-expertise="{{ expertise | entry_slugs | join:' ' | sanitize }}"
+								data-patient_types="{{ patient_types | entry_slugs | join:' ' | sanitize }}"
 								data-gender="{{ gender | lower | sanitize }}"
 								data-language="{{ language | pluck:'value' | join:' ' | sanitize }}">
 								<a href="{{ url }}">{{ display_name_full_with_clinical_credentials.text | sanitize }}</a>
@@ -121,8 +121,8 @@
 							<li data-fad-card
 								data-name="{{ title | lower | strip_tags | sanitize }}"
 								data-region="{{ resolved_regions | join:' ' | sanitize }}"
-								data-expertise="{{ expertise | pluck:'slug' | join:' ' }}"
-								data-location_type="{{ location_types | pluck:'slug' | join:' ' }}">
+								data-expertise="{{ expertise | entry_slugs | join:' ' | sanitize }}"
+								data-location_type="{{ location_types | entry_slugs | join:' ' | sanitize }}">
 								<a href="{{ url }}">{{ title }}</a>
 							</li>
 						{{ /$listed_locations }}

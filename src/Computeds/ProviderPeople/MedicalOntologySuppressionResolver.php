@@ -7,6 +7,7 @@ namespace UAMSWeb\Aether\Clinical\Computeds\ProviderPeople;
 use Statamic\Entries\Entry;
 use Statamic\Facades\GlobalSet;
 use Statamic\Globals\Variables;
+use UAMSWeb\Aether\Clinical\Modifiers\RegionSlugs;
 
 /**
  * Whether a provider's medical-ontology sections are suppressed by an editor-configured
@@ -150,13 +151,8 @@ final readonly class MedicalOntologySuppressionResolver
      * is never stored, so `Entry::get('regions')` returns null - the derivation has to be
      * called directly.
      *
-     * Each aggregated value goes through the same normalizer as the criterion, because
-     * `computeRegions()` maps each location to the RAW `regions` stored on whichever
-     * location owns its street group (UAMS-Web/uams-statamic-archive#2608), and inherits that field's two shapes: `Terms::process()` persists a bare scalar slug for a CP save,
-     * while a programmatic write leaves a one-element array. Its `unique()` cannot collapse
-     * the two - a loose `==` does not equate `'x'` and `['x']` - so a provider can carry
-     * both shapes at once, and comparing only the string ones would silently skip a
-     * location the editor's rule was written to catch.
+     * `computeRegions()` returns one flat list of slugs, whichever of the field's two stored
+     * shapes each location holds. The criterion loses any `regions::` prefix the same way.
      *
      * A provider with no regions at all is normal rather than exceptional: a location
      * contained within a facility resolves no region, and a child location inherits its
@@ -165,10 +161,10 @@ final readonly class MedicalOntologySuppressionResolver
      */
     private function matchesRegion(Entry $entry, string $region): bool
     {
-        return array_any(
-            $this->listingComputed->computeRegions($entry),
-            fn (mixed $value): bool => $this->singleValue($value) === $region
-        );
+        return array_intersect(
+            (new RegionSlugs)->index($region, [], []),
+            $this->listingComputed->computeRegions($entry)
+        ) !== [];
     }
 
     /**

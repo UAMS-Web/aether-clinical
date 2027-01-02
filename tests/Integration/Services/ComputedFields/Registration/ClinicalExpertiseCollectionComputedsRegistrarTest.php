@@ -42,8 +42,8 @@ it('registers the three AoE computeds on clinical_expertise, each delegating to 
     $entry->shouldReceive('id')->once()->andReturnNull();
     new ClinicalExpertiseCollectionComputedsRegistrar($service, new ExpertiseHealthTalkEpisodesResolver)->register();
 
-    expect(array_keys($captured))->toBe(['is_within_aoe', 'aoe_section_nav', 'health_talk_episodes'])
-        ->and(array_column($captured, 0))->toBe(array_fill(0, 3, 'clinical_expertise'))
+    expect(array_keys($captured))->toBe(['area_resources_url', 'is_within_aoe', 'aoe_section_nav', 'health_talk_episodes'])
+        ->and(array_column($captured, 0))->toBe(array_fill(0, 4, 'clinical_expertise'))
         ->and(($captured['is_within_aoe'][1])($entry, null))->toBeTrue()
         ->and(($captured['aoe_section_nav'][1])($entry, null))->toBe($nav)
         ->and(($captured['health_talk_episodes'][1])($entry, null))->toBe([]);

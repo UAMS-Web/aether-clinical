@@ -37,10 +37,32 @@ final readonly class ProviderResourcesArchiveUrlResolver
     private const string PROVIDER_PARAM = 'provider';
 
     /**
+     * Query parameter the archive's area of expertise filter reads.
+     */
+    private const string EXPERTISE_PARAM = 'expertise';
+
+    /**
      * The filtered archive URL for one provider, or '' when there is nowhere to
      * link.
      */
     public function resolve(Entry $entry): string
+    {
+        return $this->filtered(self::PROVIDER_PARAM, $entry);
+    }
+
+    /**
+     * The archive filtered to one area of expertise (UAMS-Web/aether-clinical#590), or '' when there
+     * is nowhere to link.
+     */
+    public function resolveForArea(Entry $entry): string
+    {
+        return $this->filtered(self::EXPERTISE_PARAM, $entry);
+    }
+
+    /**
+     * The archive's address with one filter set to the entry's slug.
+     */
+    private function filtered(string $parameter, Entry $entry): string
     {
         $slug = $entry->slug();
 
@@ -54,7 +76,7 @@ final readonly class ProviderResourcesArchiveUrlResolver
             return '';
         }
 
-        return \sprintf('%s?%s=%s', $root, self::PROVIDER_PARAM, rawurlencode($slug));
+        return \sprintf('%s?%s=%s', $root, $parameter, rawurlencode($slug));
     }
 
     /**
