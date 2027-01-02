@@ -266,6 +266,8 @@ A mobile unit has no Get Directions action. On a location profile the row replac
 
 A provider profile shows its areas of expertise and its locations as cards: an area with its image and description, a location with its address and phone number. The first location listed is labeled "Primary Location", and a card names the parent of its area or location, both inside the card's heading as on WordPress. Once at least two sections have content, the page lists them under "On this page", as the area of expertise and location pages do. An area of expertise or a location marked Editors Only is not shown.
 
+Its conditions and its treatments are the same centered rows of names as on the area of expertise, location and clinical resource pages, in title order and without Editors Only entries. On all four pages a name is a link when its entry has an address, and plain text when it has none, so giving the `clinical_conditions` or `clinical_services` collection a route turns the links on and taking it away turns them off ([#647](https://github.com/UAMS-Web/aether-clinical/issues/647)). The same holds for the names in a row of the clinical resources list.
+
 The Overview box stands after the primary location and before "On this page", with the rows WordPress prints ([#633](https://github.com/UAMS-Web/aether-clinical/issues/633)). A row with no answer is left out, and a box with no rows is not printed.
 
 | Row | Prints |

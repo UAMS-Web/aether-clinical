@@ -126,7 +126,7 @@ it('orders the headings as the WordPress provider page does', function (): void 
         'treatments' => [['title' => 'Physical therapy']],
     ]);
 
-    preg_match_all('/<h2 data-jump-link="([^"]*)"/', $html, $found);
+    preg_match_all('/<h2\b[^>]* data-jump-link="([^"]*)"/', $html, $found);
 
     expect($found[1])->toBe(['About', 'Credentials', 'Awards', 'Conditions', 'Treatments &amp; Procedures', 'Areas of Expertise', 'Locations']);
 });

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 use Illuminate\Cache\Events\CacheHit;
 use Illuminate\Support\Facades\Event;
+use Statamic\Entries\Collection as EntryCollection;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
+use Statamic\Facades\Stache;
 use Statamic\Query\Builder;
 use Statamic\Query\Scopes\Scope;
 use UAMSWeb\Aether\Clinical\Scopes\ClinicalResourcesArchiveFilter;
@@ -173,6 +175,26 @@ it('prints each resource as a row with its type, button and related entries', fu
         ->toContain('<dt>Treatment/Procedure</dt>')
         ->not->toContain('>Draft<');
 });
+
+it('links a related condition or treatment only while its collection has a route (UAMS-Web/aether-clinical#647)', function (?string $condition, ?string $treatment, string $conditionName, string $treatmentName): void {
+    foreach (['clinical_conditions' => $condition, 'clinical_services' => $treatment] as $handle => $route) {
+        $collection = mustBe(EntryCollection::class, CollectionFacade::findByHandle($handle), $handle);
+        $collection->routes($route);
+        $collection->save();
+    }
+    // Forget the addresses worked out under the old routes
+    Stache::clear();
+    Blink::flush();
+
+    $html = (string) preg_replace(['/\s+/', '/\s*(<\/?dd>)\s*/'], [' ', '$1'], resourceListHtml(['q' => 'lung']));
+
+    expect($html)->toContain('<dt>Condition</dt><dd>'.$conditionName.'</dd>')
+        ->toContain('<dt>Treatment/Procedure</dt><dd>'.$treatmentName.'</dd>')
+        ->not->toContain('href=""');
+})->with([
+    'with routes' => ['/condition/{slug}', '/treatment/{slug}', '<a href="/condition/asthma">Asthma</a>', '<a href="/treatment/knee">Knee Replacement</a>'],
+    'without routes' => [null, null, 'Asthma', 'Knee Replacement'],
+]);
 
 it('gives the list and its rows the class names the site styles reach (UAMS-Web/aether-clinical#529)', function (): void {
     $html = resourceListHtml(['q' => 'heart']);

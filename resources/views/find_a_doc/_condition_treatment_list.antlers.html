@@ -3,9 +3,10 @@
 	@desc A full-width section listing conditions or treatments in a centered row, in the
 	      markup of Find-a-Doc's `conditions-cpt-loop.php` and `treatments-cpt-loop.php`
 	      (UAMS-Web/aether-clinical#486). Renders nothing when `entries` holds no entry a
-	      reader may see. The names are in title order. An entry without a page of its own, as on a
-	      site that gives conditions and treatments none, is a plain name. Call it with `include`, so an entry without a value does not take the
-	      page's.
+	      reader may see. The names are in title order. An entry with an address is
+	      a button to it, and one without, as when its collection has no route, is a plain name
+	      (UAMS-Web/aether-clinical#647). Call it with `include`, so an entry without a value
+	      does not take the page's.
 	@param entries     The entries to list.
 	@param kind        `Condition` or `Treatment`, for the accessible name of each button.
 	@param section_id  The section's `id`: `conditions` or `treatments`.
@@ -24,7 +25,7 @@
 					<div class="list-container list-container-rows">
 						<ul class="list">
 							{{ $listed_terms }}
-								<li>{{ if url }}<a href="{{ url }}" aria-label="Go to {{ kind }} page for {{ title | strip_tags | sanitize }}" class="btn btn-outline-primary">{{ title | sanitize }}</a>{{ else }}{{ title | sanitize }}{{ /if }}</li>
+								<li>{{ if url }}<a href="{{ url | sanitize_url }}" aria-label="Go to {{ kind }} page for {{ title | strip_tags | sanitize }}" class="btn btn-outline-primary">{{ title | sanitize }}</a>{{ else }}{{ title | sanitize }}{{ /if }}</li>
 							{{ /$listed_terms }}
 						</ul>
 					</div>
