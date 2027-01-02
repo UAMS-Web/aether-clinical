@@ -211,18 +211,18 @@ it("supplies a location's other names as search words, without blanks, repeats, 
         ->and($places['plain']['keywords'])->toBe([]);
 });
 
-it("supplies the names of a location's services as search words, leaving out an Editors Only one", function (): void {
+it('supplies the treatments a location lists as search words, and none that only share its area of expertise', function (): void {
     $services = CollectionFacade::make('clinical_services');
     $services->save();
 
-    placesEntry('clinical_services', 'casting', ['title' => 'Casting', 'clinical_expertise' => ['bones']]);
-    placesEntry('clinical_services', 'staff-only', ['title' => 'Staff Review', 'clinical_expertise' => ['bones'], 'editors_only' => true]);
-    placesEntry('clinical_services', 'draft', ['title' => 'Draft Service', 'clinical_expertise' => ['bones']], false);
+    placesEntry('clinical_services', 'casting', ['title' => 'Casting']);
+    placesEntry('clinical_services', 'staff-only', ['title' => 'Staff Review', 'editors_only' => true]);
+    placesEntry('clinical_services', 'draft', ['title' => 'Draft Service'], false);
     placesEntry('clinical_services', 'x-ray', ['title' => 'X-Ray']);
-    placesEntry('clinical_services', 'other', ['title' => 'Unrelated', 'clinical_expertise' => ['skin']]);
-    placesEntry('clinical_locations', 'ortho', ['expertise' => ['bones'], 'special_interest_clinical_services' => ['x-ray']]);
+    placesEntry('clinical_services', 'surgery', ['title' => 'Surgery', 'clinical_expertise' => ['bones']]);
+    placesEntry('clinical_locations', 'ortho', ['expertise' => ['bones'], 'treatments' => ['x-ray', 'staff-only', 'casting', 'draft']]);
 
-    expect(suppliedPlaces()['ortho']['keywords'])->toEqualCanonicalizing(['Casting', 'X-Ray']);
+    expect(suppliedPlaces()['ortho']['keywords'])->toBe(['Casting', 'X-Ray']);
 });
 
 it('passes the search words only to a supplied place that takes them', function (): void {

@@ -178,8 +178,8 @@ it('prints the headings and jump links of the WordPress page, whatever the setti
     $context = [
         'id' => 'heart',
         'physician_locations' => $providers,
-        'implied_conditions' => $entry,
-        'implied_services' => $entry,
+        'listed_conditions' => $entry,
+        'listed_treatments' => $entry,
         'expertise' => $entry,
         'clinical_resources' => $entry,
         'related_locations' => $entry,
@@ -260,8 +260,8 @@ it('prints every provider of a long list, with the clinical title filter and Loa
 it('lists conditions and treatments in title order, without the Editors Only ones', function (): void {
     $html = locationProfile([
         'prepend_the' => true,
-        'implied_conditions' => [['title' => 'Vertigo <b>'], ['title' => 'Asthma'], ['title' => 'Drafted', 'editors_only' => true]],
-        'implied_services' => [['title' => 'Vaccines', 'url' => '/treatment/vaccines']],
+        'listed_conditions' => [['title' => 'Vertigo <b>'], ['title' => 'Asthma'], ['title' => 'Drafted', 'editors_only' => true]],
+        'listed_treatments' => [['title' => 'Vaccines', 'url' => '/treatment/vaccines']],
     ]);
 
     expect($html)->toMatch('/<section class="uams-module conditions-treatments bg-auto" id="conditions".*?Asthma.*?Vertigo &lt;b&gt;.*?<section class="uams-module conditions-treatments bg-auto" id="treatments".*?href="\/treatment\/vaccines"/')
@@ -269,8 +269,15 @@ it('lists conditions and treatments in title order, without the Editors Only one
         ->not->toContain('Drafted');
 });
 
+it('shows no areas of expertise where a removal rule hides them', function (): void {
+    $areas = ['expertise' => [['title' => 'Cardiology']]];
+
+    expect(locationProfile($areas + ['hide_medical_ontology' => true]))->not->toContain('id="expertise"')
+        ->and(locationProfile($areas + ['hide_medical_ontology' => false]))->toContain('id="expertise"');
+});
+
 it('shows no conditions or treatments section without one to list', function (): void {
-    expect(locationProfile(['implied_conditions' => [['title' => 'Drafted', 'editors_only' => true]], 'implied_services' => []]))
+    expect(locationProfile(['listed_conditions' => [['title' => 'Drafted', 'editors_only' => true]], 'listed_treatments' => []]))
         ->not->toContain('conditions-treatments');
 });
 
@@ -288,7 +295,7 @@ it('puts "the" before its name in every heading when the button group says so', 
         'prepend_the' => new LabeledValue($answer, $answer ? 'Yes' : 'No'),
         'about' => '<p>About us.</p>',
         'expertise' => [['title' => 'Cardiology']],
-        'implied_conditions' => [['title' => 'Asthma']],
+        'listed_conditions' => [['title' => 'Asthma']],
     ]);
 
     expect($html)->toContain("About {$name}</span>")

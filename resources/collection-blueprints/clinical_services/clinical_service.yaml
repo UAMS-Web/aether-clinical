@@ -35,6 +35,32 @@ tabs:
         fields:
           -
             import: aether-page-builder::page_builder
+      -
+        display: 'MedlinePlus'
+        collapsible: true
+        fields:
+          -
+            handle: medline_code_type
+            field:
+              type: button_group
+              display: 'Code Type for MedlinePlus'
+              instructions: 'Choose the kind of code to look up in MedlinePlus. With None, the page prints no MedlinePlus text.'
+              options:
+                none: None
+                icd: 'ICD-10-CM (Conditions)'
+                ndc: 'NDC (Drug Codes)'
+                lonic: 'LOINC (Lab Tests)'
+              default: none
+              localizable: false
+          -
+            handle: medline_code_id
+            field:
+              type: text
+              display: 'MedlinePlus Code'
+              instructions: 'The code whose MedlinePlus text this page prints. Find codes: [ICD-10](https://icd10cmtool.cdc.gov/), [NDC](https://ndclist.com/), [LOINC](https://search.loinc.org/searchLOINC/).'
+              localizable: false
+              if:
+                medline_code_type: 'contains_any icd, ndc, lonic'
   schema:
     display: 'Schema Data'
     sections:
@@ -298,14 +324,14 @@ tabs:
     sections:
       -
         display: 'Direct Provider & Location Attachments (Deprecated — Inferred Transitively)'
-        instructions: 'These direct Provider/Location attachments are superseded by the D9 transitive inference over shared specialties (UAMS-Web/uams-statamic-archive#1063): a Provider or Location that shares a specialty with this service now implies the relationship automatically. The stored values are preserved for reference and audit, but no longer drive default rendering — author the specialty edges instead.'
+        instructions: 'These direct Provider/Location attachments are superseded by the D9 transitive inference over shared specialties (UAMS-Web/uams-statamic-archive#1063): a Provider that shares a specialty with this service now implies the relationship automatically, and a location page lists what is chosen on the location itself. The stored values are preserved for reference and audit, but no longer drive default rendering: author the specialty edges instead.'
         fields:
           -
             handle: clinical_locations
             field: aether-shared::uamsweb_common_fad.clinical_locations
             config:
               display: 'Clinical Locations (Deprecated — Inferred Transitively)'
-              instructions: 'Superseded by the transitive implied-locations set. Preserved for reference; no longer drives rendering.'
+              instructions: 'A location page lists what is chosen on the location itself. This list is kept for reference, and that page does not read it.'
           -
             handle: clinical_providers
             field: aether-clinical::uamsweb_common_fad.providers

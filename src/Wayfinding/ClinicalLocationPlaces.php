@@ -10,7 +10,7 @@ use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Site;
 use Statamic\Sites\Site as SiteContract;
 use Statamic\Stache\Query\EntryQueryBuilder;
-use UAMSWeb\Aether\Clinical\Computeds\Ontology\ImpliedOntologyComputedValues;
+use UAMSWeb\Aether\Clinical\Computeds\Ontology\LocationOntologyLists;
 use UAMSWeb\Aether\Clinical\Locations\LocationInheritedAddressService;
 
 /**
@@ -25,17 +25,17 @@ use UAMSWeb\Aether\Clinical\Locations\LocationInheritedAddressService;
  *   mobile unit has none, because its profile shows no pin. A location with no building and no pin has none either.
  * - **Link:** `coterminousBuilding` is the linked building's id, given only by the location that names it.
  * - **Search words:** the location's generic name, its alternate names that are not turned off, and the names
- *   of its services that are not "Editors Only" (UAMS-Web/aether-clinical#348).
+ *   of the treatments its page lists (UAMS-Web/aether-clinical#348, UAMS-Web/aether-clinical#643).
  */
 final readonly class ClinicalLocationPlaces
 {
     /**
      * @param  LocationInheritedAddressService  $addresses  Resolves each location's point and building link.
-     * @param  ImpliedOntologyComputedValues  $ontology  Resolves each location's services.
+     * @param  LocationOntologyLists  $lists  Reads the treatments each location lists.
      */
     public function __construct(
         private LocationInheritedAddressService $addresses,
-        private ImpliedOntologyComputedValues $ontology
+        private LocationOntologyLists $lists
     ) {}
 
     /**
@@ -141,7 +141,7 @@ final readonly class ClinicalLocationPlaces
 
     /**
      * The other words a visitor may find a location by: its generic name, its alternate names and the
-     * names of its services, without blanks, repeats or its own title.
+     * names of the treatments it lists, without blanks, repeats or its own title.
      *
      * @return list<string>
      */
@@ -159,10 +159,8 @@ final readonly class ClinicalLocationPlaces
             }
         }
 
-        foreach ($this->ontology->resolveImpliedServices($location) as $service) {
-            if ($service->get('editors_only') !== true) {
-                $words[] = $service->get('title');
-            }
+        foreach ($this->lists->treatments($location) as $treatment) {
+            $words[] = $treatment->get('title');
         }
 
         $kept = [];
