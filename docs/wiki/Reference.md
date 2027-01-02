@@ -64,6 +64,10 @@ An area, condition or treatment that is switched off for search is not matched b
 
 A request loads the areas on its page and, for a search, the areas its results are part of. Which areas are inside another one comes from the collection's tree ([#514](https://github.com/UAMS-Web/aether-clinical/issues/514)), and the matching from the Stache's indexes; see [What one request loads](#what-one-request-loads).
 
+## MedlinePlus code of a condition or treatment
+
+A clinical condition and a clinical service hold `medline_code_type` (`none`, the default, `icd`, `ndc` or `lonic`, which is LOINC) and `medline_code_id`, the two values WordPress holds under the same names (from the release after v0.28.0).
+
 ## Old condition and treatment addresses
 
 WordPress had a page for each condition and treatment, at `/condition/{slug}` and `/treatment/{slug}`. The add-on answers those addresses with a `301`, on the sites the `clinical_conditions` and `clinical_services` collections are on. The slug is the one in the entry's `original_wordpress_url`, or the entry's own slug when it has none.
