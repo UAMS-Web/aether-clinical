@@ -6,8 +6,10 @@ namespace UAMSWeb\Aether\Clinical\ClinicalExpertise;
 
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
+use Statamic\Facades\Site;
 use Statamic\Fields\Blueprint;
 use Statamic\Fields\Value;
+use Statamic\Sites\Site as SiteInstance;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use UAMSWeb\Aether\Clinical\Http\Controllers\EntrySectionController;
 use UAMSWeb\Aether\Clinical\Sections\SectionStrategy;
@@ -89,6 +91,12 @@ class ClinicalExpertiseSectionResolver implements SectionStrategy
     private const array SWITCHED_SOURCES = ['clinical_locations', 'clinical_expertise_related'];
 
     /**
+     * @param  bool  $enabled  Whether the site has section pages (`aether-clinical.expertise_section_pages`).
+     *                         The container reads the setting; off, no area has a section.
+     */
+    public function __construct(private readonly bool $enabled = true) {}
+
+    /**
      * The routed section tokens, in display order.
      *
      * @return list<string>
@@ -115,9 +123,27 @@ class ClinicalExpertiseSectionResolver implements SectionStrategy
      */
     public function find(string $path, string $site): ?Entry
     {
-        $entry = EntryFacade::findByUri('/'.ltrim($path, '/'), $site);
+        $entry = EntryFacade::findByUri($this->uriWithin($path, $site), $site);
 
         return $entry instanceof Entry ? $entry : null;
+    }
+
+    /**
+     * The address as the site's entries hold it: without the path a site's own URL carries, so that
+     * `health/expertise/heart` on a site at `/health` names the entry at `/expertise/heart`.
+     */
+    private function uriWithin(string $path, string $site): string
+    {
+        $path = trim($path, '/');
+        $found = Site::get($site);
+        $url = $found instanceof SiteInstance ? $found->absoluteUrl() : '';
+        $sitePath = trim((string) parse_url(is_string($url) ? $url : '', PHP_URL_PATH), '/');
+
+        if ($sitePath !== '' && str_starts_with($path.'/', $sitePath.'/')) {
+            $path = trim(substr($path, strlen($sitePath)), '/');
+        }
+
+        return '/'.$path;
     }
 
     /**
@@ -147,7 +173,7 @@ class ClinicalExpertiseSectionResolver implements SectionStrategy
      */
     public function populatedSections(Entry $entry): array
     {
-        if (! $this->isAreaOfExpertise($entry)) {
+        if (! $this->enabled || ! $this->isAreaOfExpertise($entry)) {
             return [];
         }
 
@@ -175,7 +201,7 @@ class ClinicalExpertiseSectionResolver implements SectionStrategy
     public function resolve(Entry $entry, string $section): ?array
     {
         // Only clinical_expertise entries expose routed sections.
-        if (! $this->isAreaOfExpertise($entry)) {
+        if (! $this->enabled || ! $this->isAreaOfExpertise($entry)) {
             return null;
         }
 

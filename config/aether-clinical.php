@@ -2,29 +2,13 @@
 
 declare(strict_types=1);
 
-/*
-|--------------------------------------------------------------------------
-| Add-on configuration
-|--------------------------------------------------------------------------
-|
-| Statamic merges this file into the application's config under the add-on's
-| handle (the package name without its vendor: `aether-clinical`), so
-| `config('aether-clinical.some_key')` reads it. The host publishes it
-| to its own `config/` directory with:
-|
-|     php artisan vendor:publish --tag=aether-clinical-config
-|
-| Rename this file to `config/<handle>.php` when the package is renamed. Delete
-| it, and the config test in `tests/Integration/ServiceProviderTest.php`, if the
-| add-on has no settings.
-|
-| Give every setting a comment saying what it does and which values it takes,
-| and a default that is safe to leave unset.
-|
-*/
-
+// The add-on's settings, read as `config('aether-clinical.<key>')`. A host publishes this file with
+// `php artisan vendor:publish --tag=aether-clinical-config` to change one.
 return [
 
-    // 'some_key' => 'default',
+    // Whether each section of an area of expertise (providers, locations, sub-specialties, related
+    // areas, resources) also has a page of its own at `/{area}/{section}`. `true` or `false`.
+    // Off, an area is one page, its section addresses answer 404 and nothing links to them.
+    'expertise_section_pages' => false,
 
 ];

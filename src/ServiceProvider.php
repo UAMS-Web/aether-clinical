@@ -17,6 +17,7 @@ use Statamic\Statamic;
 use UAMSWeb\Aether\CampusWayfinding\Places\PlaceSources;
 use UAMSWeb\Aether\CampusWayfinding\Places\SuppliedPlace;
 use UAMSWeb\Aether\Clinical\Canonical\SyndicatedSourceResolver;
+use UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseSectionResolver;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalExpertiseCollectionComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalExpertiseStructureComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalLocationsStructureComputedsRegistrar;
@@ -154,6 +155,12 @@ class ServiceProvider extends AddonServiceProvider
 
         // One instance carries what it notes while a tree saves to the event that follows
         $this->app->singleton(SyncParentAreaSectionsOnTreeSave::class);
+
+        // Section pages of an area of expertise are a setting, read each time the resolver is built
+        $this->app->bind(
+            ClinicalExpertiseSectionResolver::class,
+            static fn (): ClinicalExpertiseSectionResolver => new ClinicalExpertiseSectionResolver(config('aether-clinical.expertise_section_pages') === true),
+        );
 
         // Merge the add-on's defaults under the keys the code reads
         $this->mergeConfigFrom(__DIR__.'/../config/clinical_provider_profile.php', 'clinical_provider_profile');

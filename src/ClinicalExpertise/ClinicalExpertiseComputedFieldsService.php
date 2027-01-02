@@ -155,9 +155,16 @@ class ClinicalExpertiseComputedFieldsService
             return [];
         }
 
+        $sections = $this->sections->populatedSections($root);
+
+        // An area with no section page needs no menu of them, not even its own Overview
+        if ($sections === []) {
+            return [];
+        }
+
         $nav = [['label' => 'Overview', 'url' => $rootUrl]];
 
-        foreach ($this->sections->populatedSections($root) as $token) {
+        foreach ($sections as $token) {
             $nav[] = [
                 'label' => self::NAV_LABELS[$token] ?? $token,
                 'url' => rtrim($rootUrl, '/').'/'.$token,
