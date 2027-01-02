@@ -6,6 +6,8 @@ use Illuminate\Support\Carbon;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Contracts\Taxonomies\Term as TermContract;
 use Statamic\Entries\Entry as EntryInstance;
+use Statamic\Facades\Antlers;
+use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Facades\GlobalSet;
@@ -14,6 +16,7 @@ use Statamic\Facades\Site;
 use Statamic\Facades\Stache;
 use Statamic\Facades\Taxonomy;
 use Statamic\Facades\Term;
+use Statamic\Fields\Blueprint as BlueprintInstance;
 use Statamic\Globals\GlobalSet as GlobalSetInstance;
 use Statamic\Globals\Variables;
 use Statamic\Sites\Site as SiteInstance;
@@ -22,6 +25,8 @@ use Statamic\Taxonomies\LocalizedTerm;
 use Statamic\Taxonomies\Taxonomy as TaxonomyInstance;
 use Statamic\Taxonomies\Term as TermInstance;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\AppointmentContextResolver;
+use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
+use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeUrlStandIn;
 
 covers(AppointmentContextResolver::class);
 
@@ -100,6 +105,42 @@ function appointmentSettings(array $data = []): void
         'appointment_phone_name_default' => 'the UAMS Health appointment line',
     ]);
     $vars->save();
+}
+
+/**
+ * Save a settings blueprint whose two appointment line fields carry the site's defaults.
+ */
+function appointmentSettingsBlueprint(): void
+{
+    Blueprint::setDirectory(storage_path('framework/testing/'.uniqid('appointment-blueprints-', true)));
+
+    $blueprint = mustBe(BlueprintInstance::class, Blueprint::makeFromFields([
+        'appointment_phone_default' => ['type' => 'text', 'default' => '501-686-8000'],
+        'appointment_phone_name_default' => ['type' => 'text', 'default' => 'the UAMS Health appointment line'],
+    ]), 'the settings blueprint');
+    $blueprint->setHandle('uams_fad_settings');
+    $blueprint->setNamespace('globals');
+    $blueprint->save();
+}
+
+/**
+ * The words of a bookable provider's appointment section, from the resolved context.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function appointmentWords(array $data): string
+{
+    app('statamic.modifiers')->put('sanitize', SanitizeStandIn::class);
+    app('statamic.modifiers')->put('sanitize_url', SanitizeUrlStandIn::class);
+
+    $html = (string) Antlers::parse('{{ partial:people/provider/appointment_cta }}', [
+        'appointment_context' => resolveAppointmentContext($data + ['appointments_query' => true, 'appointments_individual_query' => true]),
+        'display_name_short_with_prefix' => ['text' => 'Dr. McCoy'],
+    ], true);
+
+    expect($html)->not->toContain('href="tel:"');
+
+    return trim((string) preg_replace('/\s+/', ' ', str_replace('&nbsp;', ' ', strip_tags($html))));
 }
 
 /**
@@ -424,21 +465,67 @@ it('honors the main-line toggle, and defaults it on when the global has never be
     expect(resolveAppointmentContext([])['main_line_enabled'])->toBeTrue();
 });
 
+// --- No saved appointment line (UAMS-Web/aether-clinical#624) ------------------
+
+it('names the line the settings blueprint defaults to when none is saved', function (?string $stored): void {
+    appointmentSettingsBlueprint();
+    appointmentSettings(['appointment_phone_default' => $stored, 'appointment_phone_name_default' => $stored]);
+    appointmentLocation('sickbay');
+
+    expect(resolveAppointmentContext(['clinical_locations' => ['sickbay']]))->toMatchArray([
+        'main_line_enabled' => true,
+        'phone_tel' => '5016868000',
+        'phone_display' => '(501) 686-8000',
+        'phone_name' => 'the UAMS Health appointment line',
+    ]);
+})->with(['never saved' => [null], 'saved empty' => ['']]);
+
+it('keeps a saved line over the default of the settings blueprint', function (): void {
+    appointmentSettingsBlueprint();
+    appointmentSettings(['appointment_phone_default' => '501-296-1200', 'appointment_phone_name_default' => 'the Starfleet line']);
+
+    expect(resolveAppointmentContext([]))->toMatchArray(['phone_display' => '(501) 296-1200', 'phone_name' => 'the Starfleet line']);
+});
+
+it('leaves the main line out of the sentence when it has no number or no name', function (?string $number, ?string $name, string $words): void {
+    appointmentSettings(['appointment_phone_default' => $number, 'appointment_phone_name_default' => $name]);
+    appointmentLocation('sickbay');
+
+    expect(appointmentWords(['accepting_patients_query' => true, 'clinical_locations' => ['sickbay']]))
+        ->toBe('Make an Appointment With Dr. McCoy New and existing patients can make an appointment by contacting the clinic directly'.$words);
+})->with([
+    'both' => ['501-686-8000', 'the UAMS Health appointment line', ' or by calling the UAMS Health appointment line at (501) 686-8000.'],
+    'no number' => [null, 'the UAMS Health appointment line', '.'],
+    'no name' => ['501-686-8000', null, '.'],
+    'neither' => [null, null, '.'],
+]);
+
+it('offers no appointment with neither a listed location nor a line to call', function (): void {
+    appointmentSettings(['appointment_phone_default' => null]);
+
+    expect(appointmentWords(['accepting_patients_query' => true]))->toBe('');
+
+    appointmentSettings();
+
+    expect(appointmentWords(['accepting_patients_query' => true]))
+        ->toBe('Make an Appointment With Dr. McCoy New and existing patients can make an appointment by calling the UAMS Health appointment line at (501) 686-8000.');
+});
+
 // --- Edge branches (mutation hardening) --------------------------------------
 // These pin the defensive branches the happy-path cases never exercised, so a
 // mutation of each stays caught. Comments name the code each guards.
 
 // `settingValue()`: the `?->inDefaultSite()` null-safe and the `instanceof`
 // guard - an absent global (fresh install / uninitialized content) must resolve
-// to null, not fatal, so the CTA defaults the main line on and empties the line.
-it('reads settings as null (main line on, empty line) when the global is absent', function (): void {
+// to null, not fatal, so the CTA offers no main line.
+it('reads settings as null (no line, so no main line) when the global is absent', function (): void {
     $set = mustBe(GlobalSetInstance::class, GlobalSet::findByHandle('uams_fad_settings'), 'the settings global');
     $set->delete();
     appointmentLocation('sickbay');
 
     $context = resolveAppointmentContext(['clinical_locations' => ['sickbay']]);
 
-    expect($context['main_line_enabled'])->toBeTrue()
+    expect($context['main_line_enabled'])->toBeFalse()
         ->and($context['phone_name'])->toBe('')
         ->and($context['phone_display'])->toBe('')
         ->and($context['phone_tel'])->toBe('');
