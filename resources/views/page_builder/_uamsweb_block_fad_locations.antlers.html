@@ -29,11 +29,9 @@
 	{{ $conditions = {fad_chosen:special_interest_clinical_conditions} }}
 	{{ $services = {fad_chosen:special_interest_clinical_services} }}
 	{{ $chosen = $picked || $types || $regions || $expertise || $conditions || $services }}
-	{{# Only the cards with reader filtering off are paged, twelve a page. The reader filter can only
-	    narrow what is in the page, and the table has its own paging, so both list every location. #}}
-	{{ $per_page = (enable_filtering || layout == 'table') ? null : 12 }}
 
-	{{ collection:clinical_locations editors_only:isnt="true" sort="title:asc" :paginate="$per_page" as="locations"
+	{{# Every location is listed, as WordPress does. Only the table has paging, which is its own. #}}
+	{{ collection:clinical_locations editors_only:isnt="true" sort="title:asc" as="locations"
 		query_scope="fad_block_choices"
 		fad_collection="clinical_locations"
 		:fad_ids="$picked"
@@ -43,7 +41,7 @@
 		:fad_conditions="$conditions"
 		:fad_services="$services"
 	}}
-		{{ if no_results && $chosen && !(paginate:total_items > 0) }}
+		{{ if no_results && $chosen }}
 			{{# None of the choices can be shown: print no heading and no wrapper, as WordPress does #}}
 		{{ else }}
 			{{ partial:page_builder/uamsweb_block_fad
