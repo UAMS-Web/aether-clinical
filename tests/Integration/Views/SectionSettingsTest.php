@@ -7,10 +7,12 @@ use Illuminate\View\FileViewFinder;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Taxonomy;
 use Statamic\Taxonomies\Taxonomy as TaxonomyInstance;
+use UAMSWeb\Aether\Clinical\Tests\Support\FilledFadSettings;
 
 /**
  * The section title, introduction and image settings of the `uams_fad_settings` global
- * (UAMS-Web/aether-clinical#410).
+ * (UAMS-Web/aether-clinical#410), which the clinical pages do not print until launch
+ * (UAMS-Web/aether-clinical#594).
  */
 beforeEach(function (): void {
     // A stand-in `related_list` that prints what it is handed
@@ -62,22 +64,16 @@ dataset('sections', [
     'expertise page locations' => ['clinical_expertise/related', 'location', 'expertise', ['clinical_locations' => 'entries']],
 ]);
 
-it('prints the title, introduction and image of a section, except the title on an area of expertise page', function (string $partial, string $kind, string $page, array $context): void {
+it('prints the same section with every setting filled in as with none', function (string $partial, string $kind, string $page, array $context): void {
     $context = array_fill_keys(array_keys($context), oneEntry());
+    $settings = FilledFadSettings::all();
 
-    $html = renderSection($partial, [
-        "{$kind}_fpage_title_{$page}" => 'Ours <b>',
-        "{$kind}_fpage_intro_{$page}" => 'Read <this>',
-        "{$kind}_fpage_featured_image_{$page}" => ['url' => '/assets/s.jpg'],
-    ], $context);
-
-    // The heading of an area of expertise page is WordPress's own (UAMS-Web/aether-clinical#593)
-    expect(preg_match('~Ours &lt;b&gt;(</span>)?</h2>~', $html))->toBe($page === 'expertise' ? 0 : 1)
-        ->and($html)->toContain('Read &lt;this&gt;</p>')
-        ->toContain('src="/assets/s.jpg"');
+    // The settings of this section are among the filled ones
+    expect($settings)->toHaveKeys(["{$kind}_fpage_title_{$page}", "{$kind}_fpage_intro_{$page}", "{$kind}_fpage_featured_image_{$page}"])
+        ->and(renderSection($partial, $settings, $context))->toBe(renderSection($partial, [], $context));
 })->with('sections');
 
-it('keeps the built-in heading when the title is empty', function (string $partial, string $kind, string $page, array $context): void {
+it('prints the built-in heading and no introduction', function (string $partial, string $kind, string $page, array $context): void {
     $context = array_fill_keys(array_keys($context), oneEntry());
 
     $html = renderSection($partial, [], $context);

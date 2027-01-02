@@ -15,6 +15,7 @@ use Statamic\Fields\LabeledValue;
 use UAMSWeb\Aether\Clinical\Listeners\AddProviderFieldsToPersonBlueprint;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\CspNonceStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeUrlStandIn;
+use UAMSWeb\Aether\Clinical\Tests\Support\FilledFadSettings;
 
 /**
  * Render coverage for the clinical provider lens body (`people/provider/profile`,
@@ -551,6 +552,44 @@ it('escapes the provider name in the resources heading', function (): void {
         ->and($html)->not->toContain('<svg/onload')
         ->and($html)->not->toContain('</svg>');
 });
+
+it('prints the headings, notes and jump links of the WordPress page, whatever the settings hold', function (): void {
+    $entry = [['title' => 'One', 'url' => '/one', 'blueprint' => 'article']];
+    $html = renderProviderLensBody(providerIdentityScope() + [
+        'uams_fad_settings' => FilledFadSettings::all(),
+        'provider_resources_url' => '/resources?provider=mccoy',
+        'clinical_resources' => $entry,
+        'conditions' => $entry,
+        'treatments' => $entry,
+        'expertise' => $entry,
+        'clinical_locations' => $entry,
+    ]);
+    // `widont` puts a non-breaking space before the last word
+    $text = html_entity_decode(str_replace('&nbsp;', ' ', $html), ENT_QUOTES);
+
+    expect($text)->toContain('>Resources Related to Dr. McCoy<')
+        ->toContain('>Conditions Diagnosed or Treated by Dr. McCoy<')
+        ->toContain('>Medical Treatments and Procedures Performed or Prescribed by Dr. McCoy<')
+        ->toContain(">Dr. McCoy's Areas of Expertise<")
+        ->toContain('>Locations Where Dr. McCoy Practices<')
+        ->toContain('<p class="note">UAMS Health providers care for a broad range of conditions, some of which may not be listed below.</p>')
+        ->toContain('<p class="note">UAMS Health providers perform and prescribe a broad range of treatments and procedures, some of which may not be listed below.</p>')
+        ->not->toContain('Setting');
+});
+
+it('shows four resources, and the link to the full list only when there are more', function (int $count, int $shown, bool $link): void {
+    $html = renderProviderLensBody(providerIdentityScope() + [
+        'provider_resources_url' => '/resources?provider=mccoy',
+        'clinical_resources' => array_map(
+            static fn (int $i): array => ['title' => "Resource {$i}", 'url' => "/r/{$i}", 'blueprint' => 'article'],
+            range(1, $count)
+        ),
+    ]);
+
+    expect(substr_count($html, 'class="resource-card"'))->toBe($shown)
+        ->and(str_contains($html, 'href="/resources?provider=mccoy" aria-label="View the full list of clinical resources related to Dr. McCoy">View the Full List</a>'))->toBe($link)
+        ->and(str_contains($html, '<p class="lead">Want to find more resources related to Dr. McCoy?</p>'))->toBe($link);
+})->with(['four' => [4, 4, false], 'five' => [5, 4, true]]);
 
 // WordPress ends the section with a "more" CTA carrying the provider as an archive
 // filter parameter. Our archive accepts only `?type=`, so the CTA is deliberately
