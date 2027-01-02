@@ -36,10 +36,10 @@ function servedViewNames(): array
     return $names;
 }
 
-it('serves the 61 clinical templates under their own names', function (): void {
+it('serves the 65 clinical templates under their own names', function (): void {
     $names = servedViewNames();
 
-    expect($names)->toHaveCount(61)
+    expect($names)->toHaveCount(65)
         ->and(array_filter($names, fn (string $name): bool => ! View::exists($name)))->toBe([]);
 });
 

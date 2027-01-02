@@ -1,0 +1,59 @@
+{{#
+	@name Treatment or procedure page
+	@desc A treatment page, after Find-a-Doc's `single-treatment.php` (UAMS-Web/aether-clinical#645). The page
+	      has an address only while the collection has a route, which is the switch
+	      (UAMS-Web/uams-statamic#2995); the collection also names this template.
+
+	      WordPress also prints a video, embed codes, call to action bars, clinical trials and a
+	      podcast. No field holds those values here, so none of them prints. The MedlinePlus text
+	      goes after the page's content (UAMS-Web/aether-clinical#648).
+	@set clinical_services.show
+#}}
+{{# The kind of page, for the site's page header to print above the title. The words are
+	WordPress's whatever the name settings hold, until launch. #}}
+{{ partial:layout/article
+	article_class="treatment-item"
+	heading_supertitle="Treatment/Procedure"
+	:excerpt_display_query="false"
+}}
+	{{ partial:layout/entry-content content_width="false" }}
+		{{ partial:clinical_expertise/also_called }}
+
+		{{# The imported WordPress text is the page builder's one content row. #}}
+		{{ page_builder scope="block" }}
+			{{ partial src="page_builder/{type}" }}
+		{{ /page_builder }}
+	{{ /partial:layout/entry-content }}
+{{ /partial:layout/article }}
+
+{{# The "On this page" links list the sections below that carry `data-jump-link`. #}}
+{{ jump_links }}
+{{ partial:find_a_doc/entry_resources }}
+
+{{ $related_entries = clinical_conditions | without_editors_only:title }}
+{{# The heading is escaped here, as the list partial prints it as given. #}}
+{{ $related_heading = "Conditions Related to " + (title | sanitize) }}
+{{ include:find_a_doc/condition_treatment_list :entries="$related_entries" kind="Condition" section_id="conditions" :heading="$related_heading" jump_link="Conditions" note="UAMS Health providers care for a broad range of conditions, some of which may not be listed below." }}
+
+{{ partial:find_a_doc/entry_providers_locations heading_providers="Providers Performing or Prescribing {title | sanitize}" note_providers="Note that every provider listed below may not perform or prescribe {title | sanitize} for all conditions related to it. Review each provider for availability." heading_locations="Locations Providing {title | sanitize}" note_locations="Note that {title | sanitize} may not be <em>performed</em> at every location listed below. The list may include locations where the treatment plan is developed during and after a patient visit." }}
+
+{{ $entry_areas = clinical_expertise | without_editors_only:title }}
+{{ if $entry_areas }}
+	<section class="uams-module bg-auto" id="expertise" aria-labelledby="related-expertise-title">
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-12">
+					<h2 class="module-title" id="related-expertise-title" data-jump-link="Areas of Expertise"><span class="title">Areas of Expertise for {{ title | sanitize }}</span></h2>
+					<div class="card-list-container">
+						<div class="card-list card-list-expertise">
+							{{ include:clinical_resources/related_cards :cards="$entry_areas" card="clinical_expertise/card" card_heading_level="h3" }}
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+{{ /if }}
+
+{{ partial:clinical_expertise/appointment }}
+{{ /jump_links }}

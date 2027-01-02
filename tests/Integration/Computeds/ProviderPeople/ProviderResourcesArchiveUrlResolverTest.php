@@ -187,3 +187,11 @@ it('points an area of expertise at the archive filtered to it', function (): voi
     expect(app(ProviderResourcesArchiveUrlResolver::class)->resolveForArea(archiveUrlProvider('heart-care')))
         ->toEndWith('/resources?expertise=heart-care');
 });
+
+it('points a condition and a treatment at the archive filtered to it', function (): void {
+    archiveUrlCollection(archiveUrlLanding());
+    $resolver = app(ProviderResourcesArchiveUrlResolver::class);
+
+    expect($resolver->resolveForCondition(archiveUrlProvider('angina')))->toEndWith('/resources?condition=angina')
+        ->and($resolver->resolveForTreatment(archiveUrlProvider('stent')))->toEndWith('/resources?treatment=stent');
+});

@@ -19,6 +19,7 @@ use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalExpertiseCollectionCo
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalExpertiseStructureComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalLocationsStructureComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalResourcesProviderSpotlightComputedsRegistrar;
+use UAMSWeb\Aether\Clinical\Computeds\Registration\ConditionTreatmentComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ImpliedOntologyCollectionComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\LocationOntologyListsComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\LocationsAlertWindowComputedsRegistrar;
@@ -110,6 +111,7 @@ it('registers every computed each clinical registrar adds while the application 
     ClinicalExpertiseStructureComputedsRegistrar::class,
     ClinicalLocationsStructureComputedsRegistrar::class,
     ClinicalResourcesProviderSpotlightComputedsRegistrar::class,
+    ConditionTreatmentComputedsRegistrar::class,
     ImpliedOntologyCollectionComputedsRegistrar::class,
     LocationOntologyListsComputedsRegistrar::class,
     LocationsAlertWindowComputedsRegistrar::class,
