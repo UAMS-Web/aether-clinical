@@ -53,8 +53,8 @@ final readonly class ProviderProfileBodyResolver
     /**
      * Bard and replicator handles whose mere presence renders a section.
      *
-     * `bio_clinical`/`bio` back the About block (`:when="bio_clinical || bio"`),
-     * `clinical_focus` the Clinical Focus block, `certifications` and `member_of`
+     * `bio_clinical`, `bio` and `clinical_focus` back the About block
+     * (`:when="bio_clinical || bio || clinical_focus"`), `certifications` and `member_of`
      * the Credentials block (`:when="certifications || member_of"`), and `awards`
      * the shared awards component.
      *
