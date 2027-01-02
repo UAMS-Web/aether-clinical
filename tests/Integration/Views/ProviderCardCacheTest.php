@@ -23,6 +23,7 @@ use Statamic\Facades\Stache;
 use Statamic\Facades\Taxonomy;
 use Statamic\Facades\Term;
 use Statamic\Fields\Field;
+use Statamic\Fields\Value;
 use Statamic\Sites\Site as SiteModel;
 use Statamic\Taxonomies\Taxonomy as TaxonomyInstance;
 use Statamic\Taxonomies\Term as TermInstance;
@@ -412,13 +413,16 @@ it('lists no card for a provider unpublished with no save event', function (): v
     app('statamic.modifiers')->put('clinical_provider_eligible', ClinicalProviderEligible::class);
     config()->set('clinical_provider_profile.base', []);
     config()->set('clinical_provider_profile.paths', ['any' => []]);
+
     mustBe(TaxonomyInstance::class, Taxonomy::make('regions'), 'the taxonomy')->save();
     $jane = mustBe(EntryInstance::class, Entry::find('jane'), 'the provider');
     $jane->save();
-    $shown = function (): string {
+
+    $listed = fn (Field $field): mixed => mustBe(Value::class, mustBe(Field::class, $field->augment(), 'the augmented field')->value(), 'the field value')->value();
+    $shown = function () use ($listed): string {
         Blink::flush();
 
-        return (string) Antlers::parse('{{ partial:clinical_expertise/related }}', ['title' => 'Heart Care', 'url' => '/expertise/heart', 'clinical_providers' => (new Field('clinical_providers', ['type' => 'entries', 'collections' => ['people']]))->setValue(['jane'])->augment()->value()], true);
+        return (string) Antlers::parse('{{ partial:clinical_expertise/related }}', ['title' => 'Heart Care', 'url' => '/expertise/heart', 'clinical_providers' => $listed(mustBe(Field::class, new Field('clinical_providers', ['type' => 'entries', 'collections' => ['people']])->setValue(['jane']), 'the area field'))], true);
     };
     $before = $shown();
     $jane->published(false);
