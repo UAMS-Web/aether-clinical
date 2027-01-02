@@ -82,11 +82,8 @@
 {{ include:find_a_doc/condition_treatment_list :entries="$listed_services" kind="Treatment" section_id="treatments" heading="Related Medical Treatments and Procedures" jump_link="Treatments & Procedures" note="UAMS Health providers perform and prescribe a broad range of treatments and procedures, some of which may not be listed below." }}
 
 {{ if eligible_providers }}
-	{{ $provider_regions = '' }}
-	{{ eligible_providers scope="person" }}
-		{{# A person with no display name has no card. #}}
-		{{ if person:display_name_full_with_clinical_credentials.text }}{{ $provider_regions = $provider_regions + ' ' + ( person:regions | region_slugs | join(' ') ) }}{{ /if }}
-	{{ /eligible_providers }}
+	{{# A modifier and not a loop, which would build every field of every person. #}}
+	{{ $provider_regions = eligible_providers | provider_regions }}
 	<section class="uams-module bg-auto" id="providers" aria-labelledby="related-providers-title" x-data="fadFilter(['specialty', 'region'], 'provider', 'providers')" data-fad-namespace="provider" data-fad-shared-region>
 		<div class="container-fluid">
 			<div class="row">

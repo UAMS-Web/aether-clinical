@@ -15,6 +15,7 @@ use Statamic\Facades\Taxonomy;
 use Statamic\Facades\Term;
 use Statamic\Taxonomies\Taxonomy as TaxonomyInstance;
 use Statamic\Taxonomies\Term as TermInstance;
+use UAMSWeb\Aether\Clinical\Modifiers\ProviderRegions;
 use UAMSWeb\Aether\Clinical\Modifiers\RegionSlugs;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\PassThroughStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
@@ -144,3 +145,12 @@ it('takes the slug from each kind of region value', function (mixed $value, arra
     'nested lists' => [[['central'], ['northwest'], 'central'], ['central', 'northwest']],
     'an unrelated value' => [7, []],
 ]);
+
+it('offers the regions of the people who have a card, each once', function (): void {
+    $named = providerInLocations('central', ['northwest', 'central']);
+    $array = ['display_name_full_with_clinical_credentials' => ['text' => 'Other, M.D.'], 'regions' => ['south']];
+    $nameless = ['display_name_full_with_clinical_credentials' => ['text' => ''], 'regions' => ['northeast']];
+
+    expect((new ProviderRegions)->index([$named, $array, $nameless, 'not a person']))->toBe('central northwest south')
+        ->and((new ProviderRegions)->index(null))->toBe('');
+});
