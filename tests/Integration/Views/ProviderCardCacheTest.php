@@ -316,6 +316,9 @@ it('fills the store from the command, which a page then reads', function (array 
     $filled = storedCardCount();
     storedCards();
     storedCards(['jane'], false);
+    // As a location's page lists them
+    Blink::flush();
+    Antlers::parse('{{ include:find_a_doc/provider_cards :providers="providers" fad_facet="true" hide_locations="true" }}', ['providers' => [Entry::find('jane')]], true)->__toString();
 
     expect($filled)->toBeGreaterThan(0)
         ->and(storedCardCount())->toBe($filled)

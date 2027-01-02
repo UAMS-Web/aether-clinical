@@ -38,6 +38,7 @@ final class ProviderCardList extends Tags
             $key = self::PREFIX.\hash('sha256', \serialize([
                 $this->content,
                 (bool) $this->context->get('fad_facet'),
+                (bool) $this->context->get('hide_locations'),
                 ...ProviderCardMark::of($person),
             ]));
 

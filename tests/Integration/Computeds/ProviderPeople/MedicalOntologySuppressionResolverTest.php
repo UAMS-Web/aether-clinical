@@ -492,3 +492,40 @@ it('matches a region criterion and a stored value that carry the taxonomy prefix
 
     expect(ontologySuppressionResolves(['clinical_locations' => [ontologySuppressionLocation('prefixed', 'regions::central')]]))->toBeTrue();
 });
+
+// --- Locations ----------------------------------------------------------------
+
+/**
+ * Whether the resolver suppresses a location carrying the given stored data.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function ontologySuppressionResolvesLocation(array $data): bool
+{
+    $location = new EntryInstance;
+    $location->collection('clinical_locations');
+    $location->id('sickbay');
+    $location->slug('sickbay');
+    $location->data($data + ['title' => 'Sickbay']);
+
+    return app(MedicalOntologySuppressionResolver::class)->resolveForLocation($location);
+}
+
+it('suppresses a location that matches every criterion of a row, and no other', function (array $data, bool $expected): void {
+    /** @var array<string, mixed> $data */
+    ontologySuppressionSettings([ontologySuppressionRow(serviceLine: 'surgical-specialties', region: 'northwest-arkansas')]);
+
+    expect(ontologySuppressionResolvesLocation($data))->toBe($expected);
+})->with([
+    'both' => [['service_line' => ['surgical-specialties'], 'regions' => 'northwest-arkansas'], true],
+    'the second of two service lines' => [['service_line' => ['primary-care', 'surgical-specialties'], 'regions' => ['regions::northwest-arkansas']], true],
+    'the service line alone' => [['service_line' => ['surgical-specialties'], 'regions' => 'central'], false],
+    'the region alone' => [['service_line' => ['primary-care'], 'regions' => 'northwest-arkansas'], false],
+    'neither stored' => [[], false],
+]);
+
+it('suppresses no location by a disabled row', function (): void {
+    ontologySuppressionSettings([ontologySuppressionRow(serviceLine: 'surgical-specialties', enabled: false)]);
+
+    expect(ontologySuppressionResolvesLocation(['service_line' => ['surgical-specialties']]))->toBeFalse();
+});

@@ -21,6 +21,7 @@ use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalLocationsStructureCom
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalResourcesProviderSpotlightComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ConditionTreatmentComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ImpliedOntologyCollectionComputedsRegistrar;
+use UAMSWeb\Aether\Clinical\Computeds\Registration\LocationOntologyListsComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\LocationsAlertWindowComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\LocationsInheritedAddressComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\LocationsInheritedGalleryComputedsRegistrar;
@@ -112,6 +113,7 @@ it('registers every computed each clinical registrar adds while the application 
     ClinicalResourcesProviderSpotlightComputedsRegistrar::class,
     ConditionTreatmentComputedsRegistrar::class,
     ImpliedOntologyCollectionComputedsRegistrar::class,
+    LocationOntologyListsComputedsRegistrar::class,
     LocationsAlertWindowComputedsRegistrar::class,
     LocationsInheritedAddressComputedsRegistrar::class,
     LocationsInheritedGalleryComputedsRegistrar::class,

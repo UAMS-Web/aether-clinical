@@ -29,7 +29,7 @@ use UAMSWeb\Aether\Clinical\Support\Locations\ResolvesSpecialHoursValues;
  *   - `closed`   → "Closed". Note this differs from the JSON-LD, which emits no
  *     spec at all for a regular closed rule because absence implies closed.
  *     A reader needs the word; a parser does not.
- *   - `telemedicine` service-mode rules are rendered as their own labeled group
+ *   - `telemedicine` service-mode rules are rendered on their own, with `mode="telemedicine"`,
  *     rather than skipped (UAMS-Web/uams-statamic-archive#2405). The JSON-LD still skips them, because
  *     `openingHoursSpecification` describes the physical premises and a remote
  *     visit is not a premises opening; a reader, by contrast, is the one person
@@ -39,16 +39,11 @@ use UAMSWeb\Aether\Clinical\Support\Locations\ResolvesSpecialHoursValues;
  * `service_mode` describes the premises, matching the blueprint default and the
  * reading {@see SchemaLocationHours} already applies.
  *
- * The mode labels appear only when a location actually has telemedicine hours.
- * The blueprint asks for a telemedicine rule "only when telemedicine hours
- * differ from the in-person hours", so a location with premises hours alone has
- * no distinction to draw and labeling it would invent one.
+ * The two modes are printed apart, as on WordPress: the premises hours beside the contact
+ * information and the telemedicine hours in the Telemedicine Information section.
  *
- * Days are expanded per rule and then regrouped, rather than rendered one row
- * per rule. An editor may express the same week as one Weekday rule or as five
- * Custom rules, and a reader should not be able to tell which was used. Runs of
- * consecutive days sharing identical copy collapse to a single row
- * ("Mon - Fri"); a gap in the week breaks the run.
+ * Days are expanded per rule and printed one to a line, Sunday first, as WordPress stores and
+ * prints them, so a reader cannot tell which editor affordance was used (UAMS-Web/aether-clinical#630).
  *
  * Where two rules name the same day, the LATER rule wins. That matches the
  * editor affordance the blueprint describes -- add a Daily preset, then a
@@ -61,6 +56,7 @@ use UAMSWeb\Aether\Clinical\Support\Locations\ResolvesSpecialHoursValues;
  * Example:
  *   {{ location_regular_hours :regular_hours="regular_hours" }}
  *   {{ location_regular_hours :regular_hours="regular_hours" typical="true" }}  (after modified hours)
+ *   {{ location_regular_hours :regular_hours="regular_hours" mode="telemedicine" }}
  *   {{ location_regular_hours:always_open :regular_hours="regular_hours" }}
  *
  * @property Parameters $params
@@ -77,37 +73,18 @@ class LocationRegularHours extends Tags
     protected static $handle = 'location_regular_hours';
 
     /**
-     * Week order used for both expansion and grouping.
-     *
-     * Grouping walks this list in order, so "consecutive" means consecutive
-     * here: a week that runs Monday to Sunday groups Mon-Fri, and Sunday never
-     * joins a run that starts on Monday.
-     *
-     * @var list<string>
-     */
-    private const array WEEK = [
-        'monday',
-        'tuesday',
-        'wednesday',
-        'thursday',
-        'friday',
-        'saturday',
-        'sunday',
-    ];
-
-    /**
-     * Display labels for each day key.
+     * The week as the location page prints it, and the label of each day.
      *
      * @var array<string, string>
      */
     private const array DAY_LABELS = [
+        'sunday' => 'Sunday',
         'monday' => 'Monday',
         'tuesday' => 'Tuesday',
         'wednesday' => 'Wednesday',
         'thursday' => 'Thursday',
         'friday' => 'Friday',
         'saturday' => 'Saturday',
-        'sunday' => 'Sunday',
     ];
 
     /**
@@ -118,31 +95,29 @@ class LocationRegularHours extends Tags
     private const array ALL_DAY = [['text' => 'Open 24 hours', 'comment' => null]];
 
     /**
-     * Render the hours, or an empty string when nothing resolves.
+     * Render one mode's hours under their heading, or an empty string when nothing resolves.
      */
     public function index(): string
     {
-        // Read the bound rules once, since both modes expand the same stored set
+        // Read the bound rules once
         $rules = $this->params->get('regular_hours');
 
-        // Collapse the premises rules into consecutive-day runs
-        $inPerson = $this->groupConsecutive($this->scheduleByDay($rules, self::MODE_IN_PERSON));
+        $telemedicine = $this->params->get('mode') === self::MODE_TELEMEDICINE;
 
-        // Collapse the telemedicine rules the same way
-        $telemedicine = $this->groupConsecutive($this->scheduleByDay($rules, self::MODE_TELEMEDICINE));
+        $schedule = $this->scheduleByDay($rules, $telemedicine ? self::MODE_TELEMEDICINE : self::MODE_IN_PERSON);
 
-        // Emit nothing when neither mode carries hours
-        if ($inPerson === [] && $telemedicine === []) {
+        // Emit nothing when the mode carries no hours
+        if ($schedule === []) {
             // Return an empty string so the section is omitted entirely
             return '';
         }
 
-        // Label the groups only when telemedicine hours exist to contrast with
-        $labeled = $telemedicine !== [];
+        $body = $this->isAlwaysOpen($schedule) ? '<strong>Open 24/7</strong>' : $this->dayList($schedule);
 
-        // Compose the section body from whichever modes resolved
-        $body = $this->modeGroup($inPerson, $labeled ? self::MODE_IN_PERSON : null)
-            .$this->modeGroup($telemedicine, $labeled ? self::MODE_TELEMEDICINE : null);
+        // Telemedicine's hours sit under its own section heading
+        if ($telemedicine) {
+            return '<h3>Hours</h3>'.$body;
+        }
 
         // The usual hours are named so where the modified hours come before them
         return '<h2>'.($this->params->get('typical') ? 'Typical Hours' : 'Hours').'</h2>'.$body;
@@ -157,53 +132,43 @@ class LocationRegularHours extends Tags
     {
         $rules = $this->params->get('regular_hours');
 
-        return $this->isAlwaysOpen($this->groupConsecutive($this->scheduleByDay($rules, self::MODE_IN_PERSON))) ? '1' : '';
+        return $this->isAlwaysOpen($this->scheduleByDay($rules, self::MODE_IN_PERSON)) ? '1' : '';
     }
 
     /**
-     * Whether the runs are one run of the whole week, open around the clock.
+     * Whether every day of the week is open around the clock.
      *
-     * @param  list<array{days: list<string>, rows: list<array{text: string, comment: string|null}>}>  $groups  Runs of consecutive days
+     * @param  array<string, list<array{text: string, comment: string|null}>>  $schedule
      */
-    private function isAlwaysOpen(array $groups): bool
+    private function isAlwaysOpen(array $schedule): bool
     {
-        return \count($groups) === 1 && $groups[0]['days'] === self::WEEK && $groups[0]['rows'] === self::ALL_DAY;
+        return \count($schedule) === \count(self::DAY_LABELS)
+            && \array_filter($schedule, static fn (array $rows): bool => $rows !== self::ALL_DAY) === [];
     }
 
     /**
-     * Render one service mode's grouped rows, optionally under a mode label.
+     * One line for each day that has hours, in the order of the week.
      *
-     * @param  list<array{days: list<string>, rows: list<array{text: string, comment: string|null}>}>  $groups  Runs of consecutive days for this mode
-     * @param  string|null  $mode  Service mode to label the group with, or null
-     *                             to render the bare list
-     * @return string The group markup, or an empty string when it has no rows
+     * @param  array<string, list<array{text: string, comment: string|null}>>  $schedule
      */
-    private function modeGroup(array $groups, ?string $mode): string
+    private function dayList(array $schedule): string
     {
-        // A mode with no resolved days contributes nothing
-        if ($groups === []) {
-            // Return an empty string so no empty group is emitted
-            return '';
-        }
+        $list = '<dl class="hours">';
 
-        if ($this->isAlwaysOpen($groups)) {
-            $list = '<strong>Open 24/7</strong>';
-        } else {
-            $list = '<dl class="hours">';
-            foreach ($groups as $group) {
-                $list .= '<dt>'.$this->rangeLabel($group['days']).'</dt> ';
-                foreach ($group['rows'] as $row) {
-                    $list .= '<dd>'.e($row['text'])
-                        .($row['comment'] !== null ? ' <br><span class="subtitle">'.e($row['comment']).'</span>' : '')
-                        .'</dd>';
-                }
+        foreach (self::DAY_LABELS as $day => $label) {
+            if (! isset($schedule[$day])) {
+                continue;
             }
 
-            $list .= '</dl>';
+            $list .= '<dt>'.e($label).'</dt> ';
+            foreach ($schedule[$day] as $row) {
+                $list .= '<dd>'.e($row['text'])
+                    .($row['comment'] !== null ? ' <br><span class="subtitle">'.e($row['comment']).'</span>' : '')
+                    .'</dd>';
+            }
         }
 
-        // A labeled group lets a reader tell the two modes apart
-        return ($mode === null ? '' : '<h3 class="h4">'.e($this->serviceModeLabel($mode)).'</h3>').$list;
+        return $list.'</dl>';
     }
 
     /**
@@ -317,101 +282,6 @@ class LocationRegularHours extends Tags
     }
 
     /**
-     * Collapse the day-keyed schedule into runs of consecutive days.
-     *
-     * Consecutiveness is structural rather than checked: the week is walked in
-     * order and a day with no hours flushes the run in progress, so a run can
-     * only ever contain days that are adjacent in `self::WEEK`.
-     *
-     * @param  array<string, list<array{text: string, comment: string|null}>>  $schedule
-     * @return list<array{days: list<string>, rows: list<array{text: string, comment: string|null}>}>
-     */
-    private function groupConsecutive(array $schedule): array
-    {
-        // Accumulate the completed runs
-        $groups = [];
-
-        // The run currently being extended, if any
-        $current = null;
-
-        // Walk the week in order so a run is genuinely consecutive
-        foreach (self::WEEK as $day) {
-            // A day with no hours ends any run in progress
-            if (! isset($schedule[$day])) {
-                // Close the open run before the gap
-                if ($current !== null) {
-                    // Bank the completed run
-                    $groups[] = $current;
-
-                    // Clear the run in progress
-                    $current = null;
-                }
-
-                // Move to the next day
-                continue;
-            }
-
-            // Read the copy for this day
-            $rows = $schedule[$day];
-
-            // Extend the run when this day continues it with identical copy
-            if ($current !== null && $current['rows'] === $rows) {
-                // Append the day to the run
-                $current['days'][] = $day;
-
-                // Move to the next day
-                continue;
-            }
-
-            // Bank a run that differs from this day before starting a new one
-            if ($current !== null) {
-                // Close the previous run
-                $groups[] = $current;
-            }
-
-            // Start a new run at this day
-            $current = ['days' => [$day], 'rows' => $rows];
-        }
-
-        // Bank a run still open at the end of the week
-        if ($current !== null) {
-            // Close the final run
-            $groups[] = $current;
-        }
-
-        return $groups;
-    }
-
-    /**
-     * Render a run of days as an escaped label, collapsing three or more into a
-     * range.
-     *
-     * @param  list<string>  $days
-     */
-    private function rangeLabel(array $days): string
-    {
-        // A single day needs no range
-        if (\count($days) === 1) {
-            // Return the one escaped label
-            return e(self::DAY_LABELS[$days[0]]);
-        }
-
-        // Two days read better listed than hyphenated ("Saturday and Sunday")
-        if (\count($days) === 2) {
-            // Return both labels joined by a conjunction
-            return e(self::DAY_LABELS[$days[0]]).' and '.e(self::DAY_LABELS[$days[1]]);
-        }
-
-        // WordPress's own label for the working week
-        if ($days === \array_slice(self::WEEK, 0, 5)) {
-            return 'Mon - Fri';
-        }
-
-        // Three or more collapse to first and last, joined by an en dash
-        return e(self::DAY_LABELS[$days[0]]).' &ndash; '.e(self::DAY_LABELS[$days[\count($days) - 1]]);
-    }
-
-    /**
      * Resolve a rule's selected day keys.
      *
      * @return list<string> Known day keys, in selection order; a repeated day repeats
@@ -441,13 +311,6 @@ class LocationRegularHours extends Tags
             // Keep a known day. A repeated day is kept again: the caller writes the
             // same copy to it twice, which leaves the schedule unchanged.
             //
-            // The `&&` cannot be killed, for a structural reason one function
-            // along. Loosening it admits an unrecognized key or a null into $keys,
-            // which reaches groupConsecutive() only as an extra $schedule key, and
-            // that function walks self::WEEK rather than the schedule, so a key
-            // outside the week is never read. No assertion on rendered output can
-            // distinguish the mutant.
-            // @pest-mutate-ignore: BooleanAndToBooleanOr
             if ($key !== null && isset(self::DAY_LABELS[$key])) {
                 // Append the day key
                 $keys[] = $key;

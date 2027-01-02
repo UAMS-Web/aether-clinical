@@ -256,7 +256,7 @@ tabs:
     sections:
       -
         display: 'Direct Provider & Location Attachments (Deprecated — Inferred Transitively)'
-        instructions: 'These direct Provider/Location attachments are superseded by the D9 transitive inference over shared specialties (UAMS-Web/uams-statamic-archive#1063): a Provider or Location that shares a specialty with this condition now implies the relationship automatically. The stored values are preserved for reference and audit, but no longer drive default rendering — author the specialty edges instead.'
+        instructions: 'These direct Provider/Location attachments are superseded by the D9 transitive inference over shared specialties (UAMS-Web/uams-statamic-archive#1063): a Provider that shares a specialty with this condition now implies the relationship automatically, and a location page lists what is chosen on the location itself. The stored values are preserved for reference and audit, but no longer drive default rendering: author the specialty edges instead.'
         fields:
           -
             handle: clinical_providers
@@ -271,7 +271,7 @@ tabs:
             field: aether-shared::uamsweb_common_fad.clinical_locations
             config:
               display: 'Clinical Locations (Deprecated — Inferred Transitively)'
-              instructions: 'Superseded by the transitive implied-locations set. Preserved for reference; no longer drives rendering.'
+              instructions: 'A location page lists what is chosen on the location itself. This list is kept for reference, and that page does not read it.'
   sidebar:
     display: Sidebar
     sections:
