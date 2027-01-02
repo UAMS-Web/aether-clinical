@@ -7,7 +7,7 @@
 	@param heading_locations  The locations heading, already escaped.
 	@param note_locations     The note under it, already escaped.
 #}}
-{{ eligible_providers = clinical_providers | clinical_provider_eligible | without_editors_only:name | sort:title }}
+{{ eligible_providers = clinical_providers | clinical_provider_eligible | without_editors_only:name }}
 {{ if eligible_providers }}
 	{{# A modifier and not a loop, which would build every field of every person. #}}
 	{{ $provider_regions = eligible_providers | provider_regions }}
@@ -25,7 +25,7 @@
 	</section>
 {{ /if }}
 
-{{ $listed_locations = clinical_locations | without_editors_only:title | sort:title }}
+{{ $listed_locations = clinical_locations | without_editors_only:title }}
 {{ if $listed_locations }}
 	{{ $location_regions = '' }}
 	{{ $located = $listed_locations | deferred_entries }}{{ $located scope="place" }}

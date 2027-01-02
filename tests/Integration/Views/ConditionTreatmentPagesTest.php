@@ -153,3 +153,14 @@ it('answers at the address of a published entry and not of an unpublished one', 
 
     File::deleteDirectory($directory);
 })->with([['clinical_conditions', 'condition'], ['clinical_services', 'treatment']]);
+
+it('lists locations and areas in title order whatever their letter case', function (string $view): void {
+    $named = static fn (string $title): array => ['title' => $title, 'slug' => str_replace(' ', '-', $title), 'url' => '/'.str_replace(' ', '-', $title)];
+    $html = conditionPageHtml($view, [
+        'clinical_locations' => [$named('Young Clinic'), $named('de Queen Clinic')],
+        'clinical_expertise' => [$named('Vein Care'), $named('eNT Care')],
+    ]);
+
+    expect(strpos($html, 'de Queen Clinic'))->toBeLessThan((int) strpos($html, 'Young Clinic'))
+        ->and(strpos($html, 'eNT Care'))->toBeLessThan((int) strpos($html, 'Vein Care'));
+})->with(['clinical_conditions/show', 'clinical_services/show']);

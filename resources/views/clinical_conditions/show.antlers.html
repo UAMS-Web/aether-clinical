@@ -37,7 +37,7 @@
 
 {{ partial:find_a_doc/entry_providers_locations heading_providers="Providers Diagnosing or Treating {title | sanitize}" note_providers="Note that every provider listed below may not perform or prescribe all treatments or procedures related to {title | sanitize}. Review each provider for availability." heading_locations="Locations Where Providers Treat {title | sanitize}" note_locations="Note that the treatment of {title | sanitize} may not be <em>performed</em> at every location listed below. The list may include locations where the treatment plan is developed during and after a patient visit." }}
 
-{{ $entry_areas = clinical_expertise | without_editors_only:title | sort:title }}
+{{ $entry_areas = clinical_expertise | without_editors_only:title }}
 {{ if $entry_areas }}
 	<section class="uams-module bg-auto" id="expertise" aria-labelledby="related-expertise-title">
 		<div class="container-fluid">

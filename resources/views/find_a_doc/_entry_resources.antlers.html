@@ -22,7 +22,7 @@
 					<div class="col-12 more">
 						<p class="lead">Want to find more resources related to {{ title | sanitize }}?</p>
 						<div class="cta-container">
-							<a href="{{ entry_resources_url | sanitize }}" class="btn btn-outline-primary" aria-label="View the full list of clinical resources related to {{ title | striptags | sanitize }}">View the Full List</a>
+							<a href="{{ entry_resources_url | sanitize }}" class="btn btn-outline-primary" target="_blank" rel="noopener" aria-label="View the full list of clinical resources related to {{ title | striptags | sanitize }}">View the Full List</a>
 						</div>
 					</div>
 				{{ /if }}
