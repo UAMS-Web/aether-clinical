@@ -16,8 +16,7 @@
 			<div class="container-fluid">
 				<div class="row">
 					<div class="col-12">
-						<h2 class="module-title" id="sub-location-title" data-jump-link="{{ fad_name:location_descendant fallback='Clinics Within This Location' format='[name] Within This Location' }}"><span class="title">{{ fad_name:location_descendant fallback='Additional Clinics Within [the Location Title]' format='[name] Within [the Location Title]' setting='location_descendant_fpage_title_location' }}</span></h2>
-						{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='location_descendant_fpage_intro_location'}" :fad_image="uams_fad_settings:location_descendant_fpage_featured_image_location" }}
+						<h2 class="module-title" id="sub-location-title" data-jump-link="Clinics Within This Location"><span class="title">{{ fad_name:heading fallback='Additional Clinics Within [the Location Title]' }}</span></h2>
 						<div class="card-list-container">
 							<div class="card-list">
 								{{ child_locations }}

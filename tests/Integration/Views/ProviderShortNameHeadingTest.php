@@ -52,7 +52,7 @@ function providerHeadings(string $shortName): array
 
     $found = mustBe(EntryObject::class, Entry::find('person'), 'the person');
     $source = (string) file_get_contents(servedResourcePath('views/people/provider/_profile.antlers.html'));
-    preg_match_all('/heading="\{(fad_name:(?:location|clinical_resource) [^}]+)\}"/', $source, $matches);
+    preg_match_all('/heading="\{(fad_name:heading [^}]+)\}"/', $source, $matches);
 
     /** @var array<string, mixed> $context */
     $context = $found->toDeferredAugmentedArray();
@@ -64,9 +64,19 @@ function providerHeadings(string $shortName): array
 }
 
 it('names the provider in the profile headings', function (): void {
-    expect(providerHeadings('Dr. Kirk'))->toBe(['Resources Related to Dr. Kirk', 'Locations Where Dr. Kirk Practices']);
+    expect(providerHeadings('Dr. Kirk'))->toBe([
+        'Resources Related to Dr. Kirk',
+        'Conditions Diagnosed or Treated by Dr. Kirk',
+        'Medical Treatments and Procedures Performed or Prescribed by Dr. Kirk',
+        'Locations Where Dr. Kirk Practices',
+    ]);
 });
 
 it('leaves no doubled or trailing space for a provider with no short name', function (): void {
-    expect(providerHeadings(''))->toBe(['Resources Related to', 'Locations Where Practices']);
+    expect(providerHeadings(''))->toBe([
+        'Resources Related to',
+        'Conditions Diagnosed or Treated by',
+        'Medical Treatments and Procedures Performed or Prescribed by',
+        'Locations Where Practices',
+    ]);
 });

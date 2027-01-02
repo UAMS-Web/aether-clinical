@@ -8,6 +8,7 @@ use Statamic\Facades\Antlers;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\JumpLinksStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeUrlStandIn;
+use UAMSWeb\Aether\Clinical\Tests\Support\FilledFadSettings;
 
 /**
  * An area of expertise page and a clinical resource page hand the site's page header the kind of
@@ -78,15 +79,15 @@ it('names neither for a content page under an area', function (string $blueprint
     ]))->toBe('[title=Our Team][type=][parent=][url=]');
 })->with(['landing_page', 'basic_page']);
 
-it('uses the names of the Find-a-Doc settings, unescaped', function (string $view, string $setting): void {
+it('names the kind of page as WordPress does, whatever the name settings hold', function (string $view, string $type): void {
     expect(handedToArticle($view, [
         'title' => 'Page',
         'blueprint' => 'article',
-        'uams_fad_settings' => [$setting => 'Care & Cure'],
-    ]))->toContain('[title=Page][type=Care & Cure]');
+        'uams_fad_settings' => FilledFadSettings::all(),
+    ]))->toContain("[title=Page][type={$type}]");
 })->with([
-    'area of expertise' => ['clinical_expertise/show', 'expertise_single_name'],
-    'clinical resource' => ['clinical_resources/show', 'clinical_resource_single_name'],
+    'area of expertise' => ['clinical_expertise/show', 'Area of Expertise'],
+    'clinical resource' => ['clinical_resources/show', 'Clinical Resource'],
 ]);
 
 it('names the kind of page of every type of clinical resource', function (string $blueprint, string $type): void {

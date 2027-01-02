@@ -7,14 +7,18 @@ use Statamic\Entries\Collection as CollectionInstance;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\AssetContainer;
+use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Taxonomy;
 use Statamic\Fields\LabeledValue;
+use Statamic\Structures\CollectionStructure;
+use Statamic\Structures\CollectionTree;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\FormatPhoneStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\JumpLinksStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeUrlStandIn;
+use UAMSWeb\Aether\Clinical\Tests\Support\FilledFadSettings;
 
 /**
  * The location profile's cards and the order of its sections, as on the WordPress location page
@@ -137,6 +141,64 @@ it('shows areas of expertise and clinical resources as cards under their heading
 
     expect($html)->toMatch('/<section [^>]*id="expertise"[^>]*>.*?<h2 [^>]*data-jump-link="Areas of Expertise"><span class="title">Areas of Expertise Represented at Heart Clinic<\/span><\/h2>.*?<article class="card expertise-card.*?<h3 class="card-title h5"><a href="\/expertise\/cardiology" itemprop="name"[^>]*>Cardiology<\/a><\/h3>/')
         ->toMatch('/<section [^>]*id="related-resources"[^>]*>.*?<h2 [^>]*data-jump-link="Resources"><span class="title">Resources Related to Heart Clinic<\/span><\/h2>.*?<div class="card-list">.*?Heart Tips/');
+});
+
+it('prints the headings and jump links of the WordPress page, whatever the settings hold', function (): void {
+    // Saved before the collection has a blueprint of its own, which changes the clinic's default one
+    $providers = profileProviders(1);
+
+    // A location card shows an image, and a clinic within this one is a saved entry whose parent it is
+    $images = mustBe(AssetContainerInstance::class, AssetContainer::make('images'), 'the asset container');
+    $images->disk('local');
+    $images->save();
+
+    $blueprint = Blueprint::make('location');
+    $blueprint->setNamespace('collections.clinical_locations');
+    $blueprint->save();
+
+    $locations = mustBe(CollectionInstance::class, Collection::findByHandle('clinical_locations'), 'the locations');
+    $locations->routes('location/{slug}');
+    $locations->structureContents(['root' => false]);
+    $locations->save();
+    foreach (['heart' => 'Heart Clinic', 'suite' => 'Suite'] as $id => $title) {
+        $location = mustBe(Entry::class, EntryFacade::make(), 'an entry');
+        $location->collection('clinical_locations');
+        $location->blueprint('location');
+        $location->id($id);
+        $location->slug($id);
+        $location->data(['title' => $title]);
+        $location->save();
+    }
+    $structure = mustBe(CollectionStructure::class, $locations->structure(), 'the structure');
+    $tree = mustBe(CollectionTree::class, $structure->in('default'), 'the tree');
+    $tree->tree([['entry' => 'heart', 'children' => [['entry' => 'suite']]]]);
+    $tree->save();
+
+    $entry = [['title' => 'One', 'url' => '/one']];
+    $context = [
+        'id' => 'heart',
+        'physician_locations' => $providers,
+        'implied_conditions' => $entry,
+        'implied_services' => $entry,
+        'expertise' => $entry,
+        'clinical_resources' => $entry,
+        'related_locations' => $entry,
+    ];
+    $html = locationProfile($context + ['uams_fad_settings' => FilledFadSettings::all()]);
+
+    preg_match_all('~data-jump-link="([^"]*)"><span class="title">([^<]*)</span>~', $html, $found);
+
+    expect(array_combine($found[1], $found[2]))->toBe([
+        'Providers' => 'Providers at Heart Clinic',
+        'Conditions' => 'Conditions Diagnosed or Treated at Heart Clinic',
+        'Treatments &amp; Procedures' => 'Medical Treatments and Procedures Performed or Prescribed at Heart Clinic',
+        'Areas of Expertise' => 'Areas of Expertise Represented at Heart Clinic',
+        'Clinics Within This Location' => 'Additional Clinics Within Heart Clinic',
+        'Resources' => 'Resources Related to Heart Clinic',
+    ])
+        ->and($html)->toContain('UAMS Health providers care for a broad range of conditions, some of which may not be listed below.')
+        ->toContain('UAMS Health providers perform and prescribe a broad range of treatments and procedures, some of which may not be listed below.')
+        ->not->toContain('Setting');
 });
 
 it('prints each list of cards in the section element of the WordPress page', function (string $id, array $context): void {

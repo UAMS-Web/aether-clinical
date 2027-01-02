@@ -11,18 +11,15 @@
 {{ $this_location_url = url }}
 {{ clinical_location_providers :providers="physician_locations | raw" :url="$this_location_url" }}
 	{{ if total }}
-		{{ $providers_name = {fad_name:provider fallback='Providers'} }}
-		{{ $provider_name = {fad_name:provider fallback='Provider' single='true'} }}
 		<section class="uams-module bg-auto" id="providers" aria-labelledby="location-providers-title">
 			<div class="container-fluid">
 				<div class="row">
 					<div class="col-12">
-						<h2 class="module-title" id="location-providers-title" data-jump-link="{{ fad_name:provider fallback='Providers' }}"><span class="title">{{ fad_name:provider fallback='Providers at [the Location Title]' format='[name] at [the Location Title]' setting='provider_fpage_title_location' }}</span></h2>
+						<h2 class="module-title" id="location-providers-title" data-jump-link="Providers"><span class="title">{{ fad_name:heading fallback='Providers at [the Location Title]' }}</span></h2>
 					</div>
-					{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='provider_fpage_intro_location'}" :fad_image="uams_fad_settings:provider_fpage_featured_image_location" }}
 					<div class="col-12">
 						{{ if clinical_titles }}
-							<form method="get" action="{{ $this_location_url }}#providers" class="ajax-filter" role="search" aria-label="Filter the {{ $providers_name }}">
+							<form method="get" action="{{ $this_location_url }}#providers" class="ajax-filter" role="search" aria-label="Filter the Providers">
 								<div class="form-row align-items-center justify-content-center">
 									<div class="col-12 mb-4 col-sm-auto mb-sm-0">
 										<label class="sr-only" for="location_provider_title">Clinical Title</label>
@@ -39,7 +36,7 @@
 									</div>
 								</div>
 							</form>
-							<p class="location-providers-status mt-4 text-center" role="status">{{ if total_pages > 1 }}{{ first_shown }}-{{ last_shown }} of {{ /if }}{{ total }} {{ total == 1 ? $provider_name : $providers_name }}</p>
+							<p class="location-providers-status mt-4 text-center" role="status">{{ if total_pages > 1 }}{{ first_shown }}-{{ last_shown }} of {{ /if }}{{ total }} {{ total == 1 ? 'Provider' : 'Providers' }}</p>
 						{{ /if }}
 						<div class="card-list-container">
 							<div class="card-list card-list-doctors">
@@ -47,7 +44,7 @@
 							</div>
 						</div>
 						{{ if total_pages > 1 }}
-							<nav class="location-providers-pagination mt-4" aria-label="{{ $providers_name }} pagination">
+							<nav class="location-providers-pagination mt-4" aria-label="Providers pagination">
 								<ul class="pagination">
 									{{ if previous_url }}<li class="page-item"><a class="page-link" href="{{ previous_url | entities }}" rel="prev">Previous</a></li>{{ /if }}
 									<li class="page-item active" aria-current="page"><span class="page-link">Page {{ current_page }} of {{ total_pages }}</span></li>

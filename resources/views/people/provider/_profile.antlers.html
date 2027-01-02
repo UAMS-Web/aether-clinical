@@ -283,7 +283,8 @@
 	resources block, and site search all render, rather than a provider-specific card.
 
 	The "more" CTA carries the provider into the resources archive as WordPress's does
-	(UAMS-Web/uams-statamic-archive#1692), now that `clinical_resources_for_provider` gives it somewhere to land.
+	(UAMS-Web/uams-statamic-archive#1692), in its words and only past the four cards
+	WordPress shows (UAMS-Web/aether-clinical#594), now that `clinical_resources_for_provider` gives it somewhere to land.
 	`provider_resources_url` reads the archive root from the collection's MOUNT rather
 	than hard-coding `/health/resources`, and resolves to '' when the collection is
 	unmounted or its landing unpublished - in which case no CTA renders at all, which
@@ -298,7 +299,10 @@
 #}}
 {{# Without the spotlights of "Editors Only" providers. #}}
 {{ $listed_resources = clinical_resources | without_hidden_spotlights }}
-{{ jump_heading label="{fad_name:clinical_resource fallback='Resources' raw='true'}" }}
+{{ $resource_count = $listed_resources | length }}
+{{ $shown_resources = $listed_resources | limit(4) }}
+{{ $resources_name = display_name_short_with_prefix.text | strip_tags | sanitize }}
+{{ jump_heading label="Resources" }}
 	{{
 		partial:page_builder/uamsweb_block
 		block_id="provider-resources"
@@ -308,25 +312,21 @@
 		{{ partial:page_builder/components/container_row }}
 			{{
 				partial:page_builder/components/block_header
-				heading="{fad_name:clinical_resource fallback='Resources Related to [Provider Short Name]' format='[name] Related to [Provider Short Name]' setting='clinical_resource_fpage_title_provider' raw='true'}"
+				heading="{fad_name:heading fallback='Resources Related to [Provider Short Name]' raw='true'}"
 				block_id="provider-resources"
 			}}
-			{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='clinical_resource_fpage_intro_provider'}" :fad_image="uams_fad_settings:clinical_resource_fpage_featured_image_provider" }}
 			<div class="col-12">
 				<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
-					{{ $listed_resources }}
+					{{ $shown_resources }}
 						{{ partial:clinical_resources/card card_align="left" }}
-					{{ /$listed_resources }}
+					{{ /$shown_resources }}
 				</div>
 			</div>
-			{{ if provider_resources_url }}
-				{{ $more_text = {fad_name:text setting='clinical_resource_fpage_more_text_provider'} }}
-				{{ $more_link = {fad_name:text setting='clinical_resource_fpage_more_link_text_provider'} }}
-				{{ $more_label = {fad_name:text setting='clinical_resource_fpage_more_link_descr_provider'} }}
+			{{ if $resource_count > 4 && provider_resources_url }}
 				<div class="col-12 more">
-					{{ if $more_text }}<p class="lead">{{ $more_text }}</p>{{ /if }}
+					<p class="lead">Want to find more resources related to {{ $resources_name }}?</p>
 					<div class="cta-container">
-						<a class="btn btn-primary provider-resources-more" href="{{ provider_resources_url | sanitize_url }}"{{ if $more_label }} aria-label="{{ $more_label }}"{{ /if }}>{{ if $more_link }}{{ $more_link }}{{ else }}More Resources From {{ display_name_short_with_prefix.text | strip_tags | sanitize }}{{ /if }}</a>
+						<a class="btn btn-outline-primary provider-resources-more" href="{{ provider_resources_url | sanitize_url }}" aria-label="View the full list of clinical resources related to {{ $resources_name }}">View the Full List</a>
 					</div>
 				</div>
 			{{ /if }}
@@ -396,24 +396,25 @@
     expression. #}}
 {{# The provider's related areas and locations, without the "Editors Only" entries. #}}
 {{ $listed_areas = expertise | without_editors_only }}
+{{ $areas_heading = {fad_name:heading fallback="[Provider Short Name's] Areas of Expertise" raw='true'} }}
 {{ $listed_locations = clinical_locations | without_editors_only }}
 
-{{ jump_heading label="{fad_name:conditions fallback='Conditions' raw='true'}" }}
+{{ jump_heading label="Conditions" }}
 	{{
 		partial:people/provider/ontology_list
-		heading="{fad_name:conditions fallback='Conditions Treated' format='[name] Treated' setting='conditions_fpage_title_provider'}"
-					fad_intro="{fad_name:text setting='conditions_fpage_intro_provider'}" fad_image=""
+		heading="{fad_name:heading fallback='Conditions Diagnosed or Treated by [Provider Short Name]' raw='true'}"
+		note="UAMS Health providers care for a broad range of conditions, some of which may not be listed below."
 		block_id="provider-conditions"
 		block_class="profile-conditions"
 		:entries_list="conditions"
 	}}
 {{ /jump_heading }}
 
-{{ jump_heading label="{fad_name:treatments fallback='Treatments & Procedures' raw='true'}" }}
+{{ jump_heading label="Treatments & Procedures" }}
 	{{
 		partial:people/provider/ontology_list
-		heading="{fad_name:treatments fallback='Treatments and Services' setting='treatments_fpage_title_provider'}"
-					fad_intro="{fad_name:text setting='treatments_fpage_intro_provider'}" fad_image=""
+		heading="{fad_name:heading fallback='Medical Treatments and Procedures Performed or Prescribed by [Provider Short Name]' raw='true'}"
+		note="UAMS Health providers perform and prescribe a broad range of treatments and procedures, some of which may not be listed below."
 		block_id="provider-treatments"
 		block_class="profile-treatments"
 		:entries_list="treatments"
@@ -421,7 +422,7 @@
 {{ /jump_heading }}
 
 {{ if !hide_medical_ontology }}
-	{{ jump_heading label="{fad_name:expertise fallback='Areas of Expertise' raw='true'}" }}
+	{{ jump_heading label="Areas of Expertise" }}
 		{{
 			partial:page_builder/uamsweb_block
 			block_id="provider-expertise"
@@ -431,10 +432,9 @@
 			{{ partial:page_builder/components/container_row }}
 				{{
 					partial:page_builder/components/block_header
-					heading="{fad_name:expertise fallback='Areas of Expertise' setting='expertise_fpage_title_provider'}"
+					:heading="$areas_heading"
 					block_id="provider-expertise"
 				}}
-				{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='expertise_fpage_intro_provider'}" :fad_image="uams_fad_settings:expertise_fpage_featured_image_provider" }}
 				<div class="col-12">
 					<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
 						{{ include:people/provider/cards :cards="$listed_areas" card="clinical_expertise/card" card_heading_level="h3" }}
@@ -457,7 +457,7 @@
 	both target for a multi-location provider, so it has to exist whenever the section
 	does.
 #}}
-{{ jump_heading label="{fad_name:location fallback='Locations' raw='true'}" }}
+{{ jump_heading label="Locations" }}
 	{{
 		partial:page_builder/uamsweb_block
 		block_id="locations"
@@ -467,10 +467,9 @@
 		{{ partial:page_builder/components/container_row }}
 			{{
 				partial:page_builder/components/block_header
-				heading="{fad_name:location fallback='Locations Where [Provider Short Name] Practices' format='[name] Where [Provider Short Name] Practices' setting='location_fpage_title_provider' raw='true'}"
+				heading="{fad_name:heading fallback='Locations Where [Provider Short Name] Practices' raw='true'}"
 				block_id="locations"
 			}}
-			{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='location_fpage_intro_provider'}" :fad_image="uams_fad_settings:location_fpage_featured_image_provider" }}
 			<div class="col-12">
 				<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
 					{{ include:people/provider/cards :cards="$listed_locations" card="clinical_locations/card" card_heading_level="h3" mark_primary="true" }}
