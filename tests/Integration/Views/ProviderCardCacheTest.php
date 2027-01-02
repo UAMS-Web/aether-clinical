@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\PendingCommand;
 use Illuminate\View\FileViewFinder;
@@ -19,6 +20,7 @@ use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
 use Statamic\Facades\Stache;
+use Statamic\Sites\Site as SiteModel;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\PassThroughStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeUrlStandIn;
@@ -156,13 +158,16 @@ it('renders the card again when a source changes', function (Closure $change, st
 ]);
 
 it('stores a new card once the portrait asset is saved', function (): void {
-    Storage::fake('portraits');
+    // A directory of this run's own, so no parallel worker shares it
+    $root = sys_get_temp_dir().'/provider-card-'.uniqid();
+    config()->set('filesystems.disks.portraits', ['driver' => 'local', 'root' => $root, 'url' => '/portraits']);
     $container = mustBe(AssetContainerInstance::class, AssetContainer::find('portraits'), 'the asset container');
     $container->disk('portraits');
     $container->save();
     Storage::disk('portraits')->put('jane.jpg', UploadedFile::fake()->image('jane.jpg', 60, 80)->getContent());
     $jane = mustBe(EntryInstance::class, Entry::find('jane'), 'the provider');
-    $jane->set('portrait', 'jane.jpg')->save();
+    $jane->set('portrait', 'jane.jpg');
+    $jane->save();
     storedCards();
     storedCards();
     $stored = storedCardCount();
@@ -175,6 +180,8 @@ it('stores a new card once the portrait asset is saved', function (): void {
 
     expect($stored)->toBe(1)
         ->and(storedCardCount())->toBe(2);
+
+    File::deleteDirectory($root);
 });
 
 it('renders the card again when a worked-out value changes with nothing saved on the person', function (string $handle, string $shown): void {
@@ -198,7 +205,11 @@ it('renders the card again when a worked-out value changes with nothing saved on
 it('stores another card for another site address', function (): void {
     storedCards();
 
-    Site::setSiteValue(Site::default()->handle(), 'url', 'https://clinical.example.org/');
+    $site = mustBe(SiteModel::class, Site::default(), 'the site');
+
+    /** @var string $handle */
+    $handle = $site->handle();
+    Site::setSiteValue($handle, 'url', 'https://clinical.example.org/');
     storedCards();
 
     expect(storedCardCount())->toBe(2);

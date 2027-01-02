@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Listeners;
 
+use Statamic\Assets\Asset;
 use Statamic\Events\AssetDeleted;
 use Statamic\Events\AssetReuploaded;
 use Statamic\Events\AssetSaved;
@@ -22,6 +23,12 @@ class RenewProviderCardPortrait
      */
     public function handle(AssetSaved|AssetReuploaded|AssetDeleted $event): void
     {
-        cache()->forever(ProviderCardCache::portraitKey((string) $event->asset->path()), bin2hex(random_bytes(8)));
+        /** @var Asset $asset */
+        $asset = $event->asset;
+        $path = $asset->path();
+
+        if (\is_string($path)) {
+            cache()->forever(ProviderCardCache::portraitKey($path), bin2hex(random_bytes(8)));
+        }
     }
 }
