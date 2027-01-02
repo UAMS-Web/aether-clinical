@@ -22,9 +22,11 @@ use Statamic\Facades\Site;
 use Statamic\Facades\Stache;
 use Statamic\Facades\Taxonomy;
 use Statamic\Facades\Term;
+use Statamic\Fields\Field;
 use Statamic\Sites\Site as SiteModel;
 use Statamic\Taxonomies\Taxonomy as TaxonomyInstance;
 use Statamic\Taxonomies\Term as TermInstance;
+use UAMSWeb\Aether\Clinical\Modifiers\ClinicalProviderEligible;
 use UAMSWeb\Aether\Clinical\Modifiers\ProviderRegions;
 use UAMSWeb\Aether\Clinical\Support\ProviderCardMark;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\PassThroughStandIn;
@@ -403,4 +405,25 @@ it('fills the store for each site that has a page listing providers', function (
 
     expect($filled)->toBeGreaterThan(0)
         ->and(storedCardCount())->toBe($filled);
+});
+
+it('lists no card for a provider unpublished with no save event', function (): void {
+    // The area's field augmented, as the page hands it over, and the real eligibility check
+    app('statamic.modifiers')->put('clinical_provider_eligible', ClinicalProviderEligible::class);
+    config()->set('clinical_provider_profile.base', []);
+    config()->set('clinical_provider_profile.paths', ['any' => []]);
+    mustBe(TaxonomyInstance::class, Taxonomy::make('regions'), 'the taxonomy')->save();
+    $jane = mustBe(EntryInstance::class, Entry::find('jane'), 'the provider');
+    $jane->save();
+    $shown = function (): string {
+        Blink::flush();
+
+        return (string) Antlers::parse('{{ partial:clinical_expertise/related }}', ['title' => 'Heart Care', 'url' => '/expertise/heart', 'clinical_providers' => (new Field('clinical_providers', ['type' => 'entries', 'collections' => ['people']]))->setValue(['jane'])->augment()->value()], true);
+    };
+    $before = $shown();
+    $jane->published(false);
+    $jane->saveQuietly();
+
+    expect($before)->toContain('Jane Doe, M.D.')
+        ->and($shown())->not->toContain('Jane Doe');
 });
