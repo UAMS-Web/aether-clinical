@@ -281,7 +281,7 @@ it('prints no specialties or primary care row, as WordPress does not', function 
     ]);
 
     expect($html)->toContain('Accepting New Patients')
-        ->not->toContain('rimary care')
+        ->not->toContain('Primary care')
         ->not->toContain('Orthopaedic Surgery');
 });
 
