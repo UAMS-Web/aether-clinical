@@ -79,6 +79,27 @@ final class LocationList
     }
 
     /**
+     * The ids of the locations in any of the given regions, by the regions that apply to each
+     * one and not by the ones it stores.
+     *
+     * @param  list<string>  $regions  Slugs, or `regions::slug` references.
+     * @return list<string>
+     */
+    public function idsInRegions(array $regions): array
+    {
+        $wanted = LocationListFilter::slugs($regions);
+
+        $ids = [];
+        foreach ($this->regions() as $id => $slugs) {
+            if (\array_intersect($slugs, $wanted) !== []) {
+                $ids[] = (string) $id;
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
      * Each location's region slugs, its own or the ones it takes from the facility or the
      * location it is inside.
      *

@@ -9,6 +9,7 @@ use Statamic\Query\Builder;
 use Statamic\Query\Scopes\Scope;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Tags\Parameters;
+use UAMSWeb\Aether\Clinical\Support\Locations\LocationList;
 
 /**
  * A query scope that narrows a Find-a-Doc list block to what its editor chose
@@ -135,9 +136,9 @@ class FadBlockChoices extends Scope
 
         foreach ($filters as $parameter => $ids) {
             match ($parameter) {
-                // Only a location stores its regions: elsewhere they come from the entry's locations
+                // A location's regions can come from its parent or its building, and another entry's come from its locations
                 'fad_regions' => $collection === 'clinical_locations'
-                    ? $lookup->whereJsonOverlaps('regions', $this->termCandidates($ids, 'regions'))
+                    ? $lookup->whereIn('id', app(LocationList::class)->idsInRegions($ids))
                     : (new OntologyOverlapRegions)->apply($lookup, ['regions' => $ids]),
                 'fad_types' => $lookup->whereJsonOverlaps('location_types', $this->termCandidates($ids, 'location_types')),
                 'fad_locations' => $lookup->whereJsonOverlaps('clinical_locations', $ids),
