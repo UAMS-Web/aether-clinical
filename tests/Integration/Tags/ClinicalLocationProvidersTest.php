@@ -228,3 +228,12 @@ it('builds only the people on the page, from indexes a warm builds', function (a
     'the second page' => [['provider_page' => '2'], ['p13', 'p14']],
     'a title' => [['provider_title' => 'nurse'], ['p05', 'p10']],
 ]);
+
+it('puts people in order of last name and then first name, whatever their titles say', function (): void {
+    $name = static fn (string $last, string $first): array => ['last_name' => ['text' => $last], 'first_name' => ['text' => $first]];
+    locationProvider(1, ['title' => 'Cooper, Robert', 'person_name' => $name('Cooper', 'Robert')]);
+    locationProvider(2, ['title' => 'Charles Barnes', 'person_name' => $name('Barnes', 'Charles')]);
+    locationProvider(3, ['title' => 'Zed Label', 'person_name' => $name('Barnes', 'Amy')]);
+
+    expect(locationProvidersPage(['p01', 'p02', 'p03'])['slugs'])->toBe('p03 p02 p01');
+});
