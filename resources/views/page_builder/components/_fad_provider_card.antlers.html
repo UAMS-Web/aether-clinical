@@ -72,7 +72,7 @@
 			{{# The CTA target: the caller-supplied lens URL when there is one, else the
 			    provider's own permalink. Both are app-generated paths, not editor text. #}}
 			<a href="{{ if profile_url }}{{ profile_url }}{{ else }}{{ url }}{{ /if }}" class="btn btn-primary stretched-link"
-				aria-label="View profile for {{ display_name_short_with_prefix.text | strip_tags | sanitize }}"
+				aria-label="View profile for {{ display_name_full_with_clinical_credentials.text | strip_tags | sanitize }}"
 				data-itemtitle="{{ display_name_full_with_clinical_credentials.text | strip_tags | sanitize }}">View Profile</a>
 		</div>
 	</div>

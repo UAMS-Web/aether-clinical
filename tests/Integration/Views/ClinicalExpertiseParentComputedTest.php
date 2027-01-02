@@ -112,7 +112,8 @@ it('renders "Part of {parent}" linking to the parent Area on the child card', fu
         ->toContain('Interventional Cardiology')
         ->toContain('Part of')
         // The parent name resolves to the parent entry's title, linked to its URL.
-        ->toContain('<a href="'.$parentUrl.'" data-categorytitle="Parent Name" data-itemtitle="Interventional Cardiology">Cardiology</a>');
+        ->toContain('<a href="'.$parentUrl.'" aria-label="Go to Area of Expertise page for Cardiology" data-categorytitle="Parent Name" data-itemtitle="Interventional Cardiology">Cardiology</a>')
+        ->toContain('aria-label="View Area of Expertise page for Interventional Cardiology" data-categorytitle="Name" data-itemtitle="Interventional Cardiology">Interventional Cardiology</a>');
 });
 
 it('renders no "Part of" subtitle for the top-level parent Area', function (): void {

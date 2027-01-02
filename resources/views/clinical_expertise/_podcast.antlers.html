@@ -29,7 +29,7 @@
 					</ul>
 					{{# Omitted unless a destination is configured, as on the provider profile. #}}
 					{{ if uams_fad_settings:health_talk_more_url }}
-						<a class="btn btn-primary aoe-podcast-more" href="{{ uams_fad_settings:health_talk_more_url | sanitize_url }}">Listen to More Episodes</a>
+						<a class="btn btn-primary aoe-podcast-more" href="{{ uams_fad_settings:health_talk_more_url | sanitize_url }}" aria-label="Listen to more episodes of the UAMS Health Talk podcast">Listen to More Episodes</a>
 					{{ /if }}
 				</div>
 			</div>
