@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use Statamic\Entries\Entry;
 use Statamic\Facades\Antlers;
+use Statamic\Facades\GlobalSet;
+use Statamic\Globals\GlobalSet as GlobalSetInstance;
+use Statamic\Globals\Variables;
 use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\AppointmentContextResolver;
 
 /**
@@ -11,6 +14,15 @@ use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\AppointmentContextResolver;
  *
  * @command  vendor/bin/pest tests/Integration/AppointmentModeTest.php
  */
+beforeEach(function (): void {
+    // A provider with no listed location is bookable only with a line to call
+    $set = mustBe(GlobalSetInstance::class, GlobalSet::make('uams_fad_settings'), 'the settings global');
+    $set->save();
+
+    $variables = mustBe(Variables::class, $set->makeLocalization('default'), 'the settings variables');
+    $variables->data(['appointment_phone_default' => '501-686-8000', 'appointment_phone_name_default' => 'the Starfleet line']);
+    $variables->save();
+});
 
 /**
  * The appointment context of a provider holding the values named, who would otherwise be bookable.

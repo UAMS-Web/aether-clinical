@@ -474,6 +474,8 @@ With `accepting`, or no answer, everything shows as it is filled in.
 
 A provider's profile follows the same rule. While every location listed on it is not open and not accepting appointments, it has no Make an Appointment button and no appointment section, the portal and the main appointment line included, and its location heading reads "Primary Location". A provider spotlight shows Learn More in place of Make an Appointment. One location that is open, or accepting, keeps all of it, whichever is listed first.
 
+The phone line in a provider's appointment section is the patient portal's own, when the portal has both a number and a name for it. Otherwise it is the **Default Appointment Line** and **Default Appointment Line Name** of the Find-a-Doc settings, or the defaults of those two fields when the settings have never been saved. With no number or no name, the section leaves the phone line out, and a provider with no listed location either has no appointment section.
+
 ## Validation rules
 
 The add-on registers two rules with the shared validation registry, so a blueprint field can name them in its `validate` list: `cms_specialty_code` (a Centers for Medicare & Medicaid Services specialty code: one digit or capital letter, then one digit) and `health_care_provider_taxonomy_code` (ten characters: three digits, two digits or capital letters, four digits, then `X`). Each reports its own message on a value that does not match.
