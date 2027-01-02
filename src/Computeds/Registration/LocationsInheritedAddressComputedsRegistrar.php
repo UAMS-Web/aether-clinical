@@ -115,6 +115,13 @@ final readonly class LocationsInheritedAddressComputedsRegistrar
             fn (Entry $entry, mixed $_stored): mixed => $service->resolveMap($entry)
         );
 
+        // Register the clinic's pin on the parking map, which a contained location has too (UAMS-Web/aether-clinical#628)
+        Collection::computed(
+            'clinical_locations',
+            'resolved_parking_clinic_map',
+            fn (Entry $entry, mixed $_stored): mixed => $service->resolveParkingClinicPoint($entry)
+        );
+
         // Register the region terms, which follow the street group (UAMS-Web/uams-statamic-archive#2608)
         Collection::computed(
             'clinical_locations',

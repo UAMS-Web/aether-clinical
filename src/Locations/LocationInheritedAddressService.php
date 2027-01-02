@@ -513,6 +513,28 @@ final readonly class LocationInheritedAddressService
     }
 
     /**
+     * The clinic's pin on a parking map, as Find-a-Doc plots it, or null (UAMS-Web/aether-clinical#628).
+     *
+     * `resolveMap()` answers first. A location contained within a facility has no entrance
+     * there, but Find-a-Doc still plots the pin it stores, or its parent's.
+     */
+    public function resolveParkingClinicPoint(
+        Entry $location
+    ): mixed {
+        // The entrance, where the location has one
+        $map = $this->resolveMap($location);
+
+        if ($this->hasValue($map)) {
+            return $map;
+        }
+
+        // The stored pin of whichever location owns the map group, contained or not
+        $point = $this->groupOwner($location, self::GROUP_MAP, [])?->get(self::MAP);
+
+        return $this->hasValue($point) ? $point : null;
+    }
+
+    /**
      * The point a place on a map or a route leads to, or null when the location has none (UAMS-Web/aether-clinical#340).
      *
      * A linked or standalone location answers with `resolveMap()`. A location contained within a
