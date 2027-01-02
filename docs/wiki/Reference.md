@@ -72,6 +72,10 @@ Each page prints, in this order and only where the entry has something for it: t
 
 The video, call to action bars, clinical trials and podcast of the WordPress page are not printed yet.
 
+## MedlinePlus code of a condition or treatment
+
+A clinical condition and a clinical service hold `medline_code_type` (`none`, the default, `icd`, `ndc` or `lonic`, which is LOINC) and `medline_code_id`, the two values WordPress holds under the same names (from the release after v0.28.0).
+
 ## Old condition and treatment addresses
 
 WordPress had a page for each condition and treatment, at `/condition/{slug}` and `/treatment/{slug}`. The add-on answers those addresses with a `301`, on the sites the `clinical_conditions` and `clinical_services` collections are on. The slug is the one in the entry's `original_wordpress_url`, or the entry's own slug when it has none.
