@@ -1,57 +1,22 @@
 {{#
 	@name Clinical Location Providers
-	@desc The providers at a location as cards, in order of last name
-	      (UAMS-Web/aether-clinical#486), as Find-a-Doc's `single-locations.php` lists them.
-	      A list of more than 12 gets a clinical title filter and pages of 12, both answered by
-	      the server through `clinical_location_providers`, because a location can list hundreds.
-	      Rendered within the location entry's scope by `clinical_locations/show`.
-	      The tag narrows the location's `physician_locations` to the people on the provider list
-	      who have a display name, and this prints nothing when nobody is left.
+	@desc The providers at a location as cards, in order of last name, every one on the page, with
+	      no list of their locations, the clinical title filter and the "Load All" button of Find-a-Doc's `single-locations.php`
+	      (UAMS-Web/aether-clinical#630). The site's `fadFilter` script runs the filter; without
+	      script every card shows. Rendered within the location entry's scope by
+	      `clinical_locations/show`. `clinical_location_providers` narrows the location's
+	      `physician_locations` to the people on the provider list who have a display name, and this
+	      prints nothing when nobody is left.
 #}}
-{{ $this_location_url = url }}
-{{ clinical_location_providers :providers="physician_locations | raw" :url="$this_location_url" }}
+{{ clinical_location_providers :providers="physician_locations | raw" }}
 	{{ if total }}
-		<section class="uams-module bg-auto" id="providers" aria-labelledby="location-providers-title">
+		<section class="uams-module bg-auto" id="providers" aria-labelledby="location-providers-title" x-data="fadFilter(['specialty'], 'provider', 'providers')" data-fad-namespace="provider">
 			<div class="container-fluid">
 				<div class="row">
 					<div class="col-12">
 						<h2 class="module-title" id="location-providers-title" data-jump-link="Providers"><span class="title">{{ fad_name:heading fallback='Providers at [the Location Title]' }}</span></h2>
-					</div>
-					<div class="col-12">
-						{{ if clinical_titles }}
-							<form method="get" action="{{ $this_location_url }}#providers" class="ajax-filter" role="search" aria-label="Filter the Providers">
-								<div class="form-row align-items-center justify-content-center">
-									<div class="col-12 mb-4 col-sm-auto mb-sm-0">
-										<label class="sr-only" for="location_provider_title">Clinical Title</label>
-										<select name="provider_title" id="location_provider_title" class="form-control">
-											<option value="">Any Clinical Title</option>
-											{{ clinical_titles }}
-												<option value="{{ slug }}"{{ if chosen }} selected{{ /if }}>{{ title | sanitize }}</option>
-											{{ /clinical_titles }}
-										</select>
-									</div>
-									<div class="col-auto">
-										<button type="submit" class="btn btn-primary">Apply</button>
-										{{ if filtering }}<a href="{{ $this_location_url }}#providers" class="btn btn-outline-primary">Reset</a>{{ /if }}
-									</div>
-								</div>
-							</form>
-							<p class="location-providers-status mt-4 text-center" role="status">{{ if total_pages > 1 }}{{ first_shown }}-{{ last_shown }} of {{ /if }}{{ total }} {{ total == 1 ? 'Provider' : 'Providers' }}</p>
-						{{ /if }}
-						<div class="card-list-container">
-							<div class="card-list card-list-doctors">
-								{{ include:clinical_resources/related_cards :cards="providers" card="page_builder/components/fad_provider_card" card_class="provider-card" }}
-							</div>
-						</div>
-						{{ if total_pages > 1 }}
-							<nav class="location-providers-pagination mt-4" aria-label="Providers pagination">
-								<ul class="pagination">
-									{{ if previous_url }}<li class="page-item"><a class="page-link" href="{{ previous_url | entities }}" rel="prev">Previous</a></li>{{ /if }}
-									<li class="page-item active" aria-current="page"><span class="page-link">Page {{ current_page }} of {{ total_pages }}</span></li>
-									{{ if next_url }}<li class="page-item"><a class="page-link" href="{{ next_url | entities }}" rel="next">Next</a></li>{{ /if }}
-								</ul>
-							</nav>
-						{{ /if }}
+						{{ partial:clinical_expertise/related_filter filter_kind="provider" filter_plural="Providers" :filter_titles="providers | clinical_titles_carried" without_region="true" }}
+						{{ include:find_a_doc/provider_cards :providers="providers" fad_facet="true" hide_locations="true" }}
 					</div>
 				</div>
 			</div>

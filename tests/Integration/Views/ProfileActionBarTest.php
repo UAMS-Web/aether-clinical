@@ -85,12 +85,15 @@ it('names the location in each accessible name, after the visible text', functio
 
 it('picks the Call number the way the location card does', function (): void {
     $shared = renderActionBar(actionBarData(['shared_phone_number' => true, 'shared_phone' => '5015550111', 'phone_appointment_new' => '5015550122']));
-    $appointment = renderActionBar(actionBarData(['shared_phone_number' => false, 'shared_phone' => '5015550111', 'phone_appointment_new' => '5015550122']));
+    $appointment = renderActionBar(actionBarData(['shared_phone_number' => false, 'shared_phone' => '5015550111', 'phone_appointment_new' => '5015550122', 'appointments_schedule_query' => true, 'phone_appointment_query' => true]));
+    // A stored number the location no longer says it has
+    $hidden = renderActionBar(actionBarData(['phone_appointment_new' => '5015550122', 'appointments_schedule_query' => true, 'phone_appointment_query' => false]));
     $general = renderActionBar(actionBarData(['phone_appointment_new' => '']));
 
     expect($shared)->toContain('tel:5015550111')
         ->and($appointment)->toContain('tel:5015550122')
-        ->and($general)->toContain('tel:5015550100');
+        ->and($general)->toContain('tel:5015550100')
+        ->and($hidden)->toContain('tel:5015550100');
 });
 
 it('leaves out Call when the location has no number, and Get Directions when it has no address', function (): void {

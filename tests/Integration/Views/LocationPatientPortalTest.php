@@ -12,11 +12,11 @@ use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeUrlStandIn;
 
 /*
 |--------------------------------------------------------------------------
-| The patient portal at the end of a location profile (UAMS-Web/uams-statamic#92)
+| The patient portal of a location profile (UAMS-Web/uams-statamic#92)
 |--------------------------------------------------------------------------
 |
-| Every location profile shows its portal last, after the related lists. A location without a portal, or
-| with the `_none` term, shows no section.
+| Every location profile shows its portal before the related lists, as WordPress does
+| (UAMS-Web/aether-clinical#630). A location without a portal, or with the `_none` term, shows no section.
 |
 | @command vendor/bin/pest tests/Integration/Views/LocationPatientPortalTest.php
 */
@@ -52,7 +52,7 @@ function renderLocationWithPortal(?array $portal): string
     ], true);
 }
 
-it('shows the portal last, after the related lists', function (): void {
+it('shows the portal after the location text and before the related lists', function (): void {
     $html = renderLocationWithPortal([
         'title' => 'Enterprise MyChart',
         'slug' => 'enterprise-mychart',
@@ -68,7 +68,7 @@ it('shows the portal last, after the related lists', function (): void {
         ->toContain('>Log in to MyChart</a>')
         ->and(strpos($html, 'id="portal-info"'))
         ->toBeGreaterThan((int) strpos($html, 'id="description"'))
-        ->toBeGreaterThan((int) strpos($html, '/expertise/cardiology'));
+        ->toBeLessThan((int) strpos($html, '/expertise/cardiology'));
 
     // Both earlier sections are on the page, so the order above compares real positions
     expect($html)->toContain('id="description"')->toContain('/expertise/cardiology');

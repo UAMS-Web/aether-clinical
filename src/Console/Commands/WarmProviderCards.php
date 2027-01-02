@@ -32,11 +32,13 @@ use UAMSWeb\Aether\Clinical\Support\ProviderCardMark;
 class WarmProviderCards extends Command
 {
     /**
-     * The two forms the cards are listed in: with the filter values of an area's page, and without.
+     * The forms the cards are listed in: plain, with the filter values of an area's page, and with
+     * those but no locations, as on a location's page.
      */
     private const array VARIANTS = [
         '{{ include:find_a_doc/provider_cards :providers="providers" }}',
         '{{ include:find_a_doc/provider_cards :providers="providers" fad_facet="true" }}',
+        '{{ include:find_a_doc/provider_cards :providers="providers" fad_facet="true" hide_locations="true" }}',
     ];
 
     /**
