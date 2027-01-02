@@ -51,10 +51,9 @@
 		    ENT_QUOTES) because Antlers output is raw by default — the parent name, the
 		    title, and the `excerpt` textarea are all stored verbatim. #}}
 		{{ $card_heading = card_heading_level == 'h3' ? 'h3' : 'h2' }}
-		<{{ $card_heading }} class="card-title h5"><a href="{{ $expertise_url }}" itemprop="name" aria-label="View Area of Expertise page for {{ $item_title }}" data-categorytitle="Name" data-itemtitle="{{ $item_title }}">{{ title | sanitize }}</a></{{ $card_heading }}>
-		{{ if parent_expertise_name && ! child_expertise_list }}
-			<p class="card-parent"><small>Part of {{ if parent_expertise_url }}<a href="{{ parent_expertise_url }}" aria-label="Go to Area of Expertise page for {{ parent_expertise_name | striptags | sanitize }}" data-categorytitle="Parent Name" data-itemtitle="{{ $item_title }}">{{ parent_expertise_name | sanitize }}</a>{{ else }}{{ parent_expertise_name | sanitize }}{{ /if }}</small></p>
-		{{ /if }}
+		<{{ $card_heading }} class="card-title h5"><a href="{{ $expertise_url }}" itemprop="name" aria-label="View Area of Expertise page for {{ $item_title }}" data-categorytitle="Name" data-itemtitle="{{ $item_title }}">{{ title | sanitize }}</a>{{ if parent_expertise_name && ! child_expertise_list }}
+			<span class="subtitle"><span class="sr-only">(</span>Part of {{ if parent_expertise_url }}<a href="{{ parent_expertise_url }}" aria-label="Go to Area of Expertise page for {{ parent_expertise_name | striptags | sanitize }}" data-categorytitle="Parent Name" data-itemtitle="{{ $item_title }}">{{ parent_expertise_name | sanitize }}</a>{{ else }}{{ parent_expertise_name | sanitize }}{{ /if }}<span class="sr-only">)</span></span>
+		{{ /if }}</{{ $card_heading }}>
 		{{ if excerpt }}
 			{{# As on the Find-a-Doc card, a description over 160 characters shows its first 23 words #}}
 			{{ $summary = excerpt | collapse_whitespace }}

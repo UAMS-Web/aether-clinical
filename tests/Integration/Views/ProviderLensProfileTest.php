@@ -174,52 +174,68 @@ function augmentedPeopleFieldValue(string $handle, mixed $value): mixed
     return $augmented->value();
 }
 
-it('states that a provider is accepting new patients', function (): void {
-    $html = renderProviderLensBody(providerIdentityScope() + [
-        'accepting_patients_query' => new LabeledValue(true, 'Yes'),
-    ]);
+/**
+ * The appointment context of a provider who takes appointments.
+ *
+ * @return array<string, mixed>
+ */
+function takesAppointments(bool $accepting = true, bool $referral = false): array
+{
+    return ['appointment_context' => ['eligible' => true, 'accepting_patients' => $accepting, 'referral_required' => $referral]];
+}
 
-    expect($html)->toContain('Accepting new patients')
-        ->and($html)->not->toContain('Not accepting new patients');
-});
+// The overview answers as Find-a-Doc's does (UAMS-Web/aether-clinical#633)
+it('answers whether the provider accepts new patients', function (bool $accepting, bool $referral, string $answer): void {
+    $html = renderProviderLensBody(providerIdentityScope() + takesAppointments($accepting, $referral));
 
-// The negative moved to the appointment CTA (UAMS-Web/uams-statamic-archive#1676), which opens with "This provider
-// is not currently accepting new patients." - the page must not say it twice, and
-// WordPress renders its Accepting-New-Patients row only for an appointment-eligible
-// provider anyway. `ProviderLensAppointmentCtaTest` owns the assertions on that
-// sentence; this pins that the facts list no longer duplicates it.
-it('leaves out the new-patients row, and a block holding nothing else, when there is no booking', function (): void {
-    $html = renderProviderLensBody(providerIdentityScope() + [
-        'accepting_patients_query' => new LabeledValue(true, 'Yes'),
-        'appointment_context' => ['no_booking' => true, 'eligible' => false, 'note' => ''],
-    ]);
-
-    expect($html)->not->toContain('Accepting new patients')
-        ->not->toContain('At a Glance');
-});
-
-it('prints the referral disclaimer from the mode where there is one, and from the field where not', function (bool $stored, mixed $mode, bool $shown): void {
-    $html = renderProviderLensBody(providerIdentityScope() + [
-        'referral_required' => new LabeledValue($stored, $stored ? 'Yes' : 'No'),
-        'appointment_context' => ['referral_field' => $mode],
-    ]);
-
-    expect(str_contains($html, 'does not require a referral'))->toBe($shown);
+    expect($html)->toContain('<h2 class="h3">Overview</h2>', '<dt>Accepting New Patients</dt>')
+        ->toContain('<dd class="provider-accepting-patients">'.$answer.'</dd>');
 })->with([
-    'no mode, no referral' => [false, null, true],
-    'no mode, referral' => [true, null, false],
-    'mode says referral or no booking' => [false, ['value' => true], false],
-    'mode says direct' => [true, ['value' => false], true],
+    'yes' => [true, false, 'Yes'],
+    'with a referral' => [true, true, 'Yes (Referral Required)'],
+    'no' => [false, false, 'No'],
+    'no, whatever the referral answer' => [false, true, 'No'],
 ]);
 
-it('leaves the not-accepting statement to the appointment CTA', function (): void {
+it('leaves out the new-patients row, and an overview holding nothing else, for a provider who takes no appointments', function (): void {
     $html = renderProviderLensBody(providerIdentityScope() + [
-        'accepting_patients_query' => new LabeledValue(false, 'No'),
+        'accepting_patients_query' => new LabeledValue(true, 'Yes'),
+        'appointment_context' => ['no_booking' => true, 'eligible' => false, 'accepting_patients' => true, 'note' => ''],
     ]);
 
-    expect($html)->not->toContain('Not accepting new patients')
-        ->and($html)->not->toContain('provider-accepting-patients');
+    expect($html)->not->toContain('Accepting New Patients')
+        ->not->toContain('Overview');
 });
+
+it('prints the overview after the primary location and before the list of contents', function (): void {
+    $html = renderProviderLensBody(providerIdentityScope() + takesAppointments() + [
+        'clinical_locations' => [['title' => 'Sickbay', 'url' => '/location/sickbay']],
+    ]);
+
+    expect($html)->toMatch('~profile-primary-location.*profile-overview.*<!--jump-links-->~s');
+});
+
+it('links the areas of expertise in the overview', function (): void {
+    $one = ['title' => 'Emergency <b>Medicine</b>', 'url' => '/expertise/emergency-medicine'];
+    $two = ['title' => 'Surgery', 'url' => 'javascript:alert(1)'];
+
+    $single = renderProviderLensBody(providerIdentityScope() + ['expertise' => [$one]]);
+    $several = renderProviderLensBody(providerIdentityScope() + ['expertise' => [$one, $two]]);
+
+    expect($single)->toContain('<dt>Area of Expertise</dt>')
+        ->toContain('<dd class="provider-area"><a href="/expertise/emergency-medicine" target="_self" data-sectiontitle="Overview" data-categorytitle="View Area of Expertise">Emergency &lt;b&gt;Medicine&lt;/b&gt;</a></dd>')
+        ->and($several)->toContain('<dt>Areas of Expertise</dt>')
+        ->not->toContain('href="javascript:alert(1)" target="_self"');
+});
+
+it('prints no referral line', function (bool $stored): void {
+    $html = renderProviderLensBody(providerIdentityScope() + [
+        'referral_required' => new LabeledValue($stored, $stored ? 'Yes' : 'No'),
+        'appointment_context' => ['referral_field' => ['value' => false]],
+    ]);
+
+    expect($html)->not->toContain('does not require a referral');
+})->with([[true], [false]]);
 
 // The clinical profile shows no contact email at all, whatever the person answered about showing it
 // on their other profiles (UAMS-Web/uams-statamic#272). Patients reach a provider through a location.
@@ -228,11 +244,11 @@ it('shows no contact email, whatever the person answered about it', function (ar
     $html = renderProviderLensBody($answer + providerIdentityScope() + [
         'email' => 'mccoy@example.test',
         'uams_email' => 'mccoy@uams.example.test',
-        'accepting_patients_query' => new LabeledValue(true, 'Yes'),
+        'appointment_context' => ['eligible' => true, 'accepting_patients' => true],
         'bio' => '<p>Chief medical officer aboard the Enterprise.</p>',
     ]);
 
-    expect($html)->toContain('Leonard McCoy, M.D.', 'Accepting new patients', 'Chief medical officer')
+    expect($html)->toContain('Leonard McCoy, M.D.', 'Accepting New Patients', 'Chief medical officer')
         ->not->toContain('@example.test')
         ->not->toContain('@uams.example.test')
         ->not->toContain('mailto:');
@@ -242,37 +258,31 @@ it('shows no contact email, whatever the person answered about it', function (ar
     'not answered' => [[]],
 ]);
 
-it('omits the appointments section entirely for a person with no scheduling facts', function (): void {
-    // An unset `true_false` is null, not false - a non-provider must show no
-    // appointments block at all rather than a block asserting "Not accepting".
-    $html = renderProviderLensBody(providerIdentityScope());
-
-    expect($html)->not->toContain('provider-at-a-glance')
-        ->and($html)->not->toContain('Accepting new patients')
-        ->and($html)->not->toContain('Not accepting new patients');
+it('omits the overview for a person with no facts', function (): void {
+    expect(renderProviderLensBody(providerIdentityScope()))->not->toContain('profile-overview')
+        ->not->toContain('Accepting New Patients');
 });
 
-it('shows primary-care and second-opinion facts only in the affirmative', function (): void {
-    $affirmative = renderProviderLensBody(providerIdentityScope() + [
+it('says that a provider gives second opinions, and nothing when not', function (): void {
+    $yes = renderProviderLensBody(providerIdentityScope() + ['second_opinions_query' => new LabeledValue(true, 'Yes')]);
+
+    // An eligible provider keeps the overview open, so a row for "No" would show
+    $no = renderProviderLensBody(providerIdentityScope() + takesAppointments() + ['second_opinions_query' => new LabeledValue(false, 'No')]);
+
+    expect($yes)->toContain('<dt>Provides Second Opinion</dt>', '<dd class="provider-second-opinions">Yes</dd>')
+        ->and($no)->toContain('Accepting New Patients')
+        ->not->toContain('Second Opinion');
+});
+
+it('prints no specialties or primary care row, as WordPress does not', function (): void {
+    $html = renderProviderLensBody(providerIdentityScope() + takesAppointments() + [
         'primary_care_query' => new LabeledValue(true, 'Yes'),
-        'second_opinions_query' => new LabeledValue(true, 'Yes'),
+        'clinical_specializations' => [['title' => 'Orthopaedic Surgery']],
     ]);
 
-    // An AFFIRMATIVE `accepting_patients_query` keeps the BLOCK alive. Without it an
-    // all-false fixture fails the block's own `:when` gate, nothing renders at all,
-    // and the two `not->toContain` assertions below pass for the wrong reason - they
-    // would stay green even if the row guards accepted an explicit "No".
-    $negative = renderProviderLensBody(providerIdentityScope() + [
-        'accepting_patients_query' => new LabeledValue(true, 'Yes'),
-        'primary_care_query' => new LabeledValue(false, 'No'),
-        'second_opinions_query' => new LabeledValue(false, 'No'),
-    ]);
-
-    expect($affirmative)->toContain('Provides primary care')
-        ->and($affirmative)->toContain('Offers second opinions')
-        ->and($negative)->toContain('Accepting new patients')
-        ->and($negative)->not->toContain('Provides primary care')
-        ->and($negative)->not->toContain('Offers second opinions');
+    expect($html)->toContain('Accepting New Patients')
+        ->not->toContain('Primary care')
+        ->not->toContain('Orthopaedic Surgery');
 });
 
 it('lists the patient types, escaping the entry title', function (): void {
@@ -283,7 +293,8 @@ it('lists the patient types, escaping the entry title', function (): void {
         ],
     ]);
 
-    expect($html)->toContain('Adults')
+    expect($html)->toContain('<dt>Patient Types</dt>')
+        ->and($html)->toContain('Adults')
         ->and($html)->toContain('Children')
         ->and($html)->not->toContain('<img');
 });
@@ -306,20 +317,31 @@ it('falls back to the general bio when no clinical bio is written', function ():
     expect($html)->toContain('General biography.');
 });
 
-// `block_header` pipes the heading through `widont`, which replaces the last space
-// with a non-breaking space - so a multi-word heading never appears verbatim in the
-// output. These assertions key off the block's stable `id` / `class` instead, which
-// is also what makes the negative cases meaningful rather than trivially true.
-it('renders the clinical focus section only when set', function (): void {
-    $withFocus = renderProviderLensBody(providerIdentityScope() + [
-        'clinical_focus' => '<p>Trauma surgery and xenobiology.</p>',
-    ]);
+it('prints the clinical focus inside the About section', function (): void {
+    $focus = ['clinical_focus' => '<p>Trauma surgery and xenobiology.</p>'];
+    $bio = ['bio_clinical' => '<p>Clinical biography.</p>'];
 
-    $withoutFocus = renderProviderLensBody(providerIdentityScope());
+    $both = renderProviderLensBody(providerIdentityScope() + $focus + $bio);
+    $alone = renderProviderLensBody(providerIdentityScope() + $focus);
+    $without = renderProviderLensBody(providerIdentityScope() + $bio);
 
-    expect($withFocus)->toContain('provider-clinical-focus')
-        ->and($withFocus)->toContain('Trauma surgery and xenobiology.')
-        ->and($withoutFocus)->not->toContain('provider-clinical-focus');
+    // Beside a biography, in two columns
+    expect($both)->toMatch('#id="provider-bio".*<h3 class="sr-only">Clinical Biography</h3>.*Clinical biography\..*<h3 class="h4">Clinical Focus</h3>.*xenobiology#s')
+        ->toContain('content-split-lg')
+        // With no section or place in the list of contents of its own
+        ->not->toContain('provider-clinical-focus')
+        ->not->toContain('data-jump-link="Clinical Focus"')
+        ->and(substr_count($both, '<div'))->toBe(substr_count($both, '</div>'));
+
+    // Alone, at full width
+    expect($alone)->toContain('provider-bio', 'data-jump-link="About"', '<h3 class="h4">Clinical Focus</h3>')
+        ->not->toContain('content-split-lg')
+        ->not->toContain('Clinical Biography')
+        ->and(substr_count($alone, '<div'))->toBe(substr_count($alone, '</div>'));
+
+    expect($without)->toContain('Clinical Biography')
+        ->not->toContain('content-split-lg')
+        ->not->toContain('Clinical Focus');
 });
 
 it('renders each clinical ontology section as linked, escaped entry titles', function (): void {
@@ -387,6 +409,7 @@ it('hides Areas of Expertise for a provider a removal rule matches', function ()
     ]);
 
     expect($html)->not->toContain('provider-expertise')
+        ->and($html)->not->toContain('provider-area')
         ->and($html)->not->toContain('Emergency Medicine')
         ->and($html)->not->toContain('/health/expertise/emergency-medicine');
 });
@@ -451,15 +474,6 @@ it('omits an ontology section whose augmented relation resolves to nothing', fun
 });
 
 // The credentials section renders through the host's `certifications_by_kind` modifier, so its test stays in the site.
-
-it('lists the clinical specializations as the provider specialties', function (): void {
-    $html = renderProviderLensBody(providerIdentityScope() + [
-        'clinical_specializations' => [['title' => 'Orthopaedic Surgery']],
-    ]);
-
-    expect($html)->toContain('provider-specialization')
-        ->and($html)->toContain('Orthopaedic Surgery');
-});
 
 // The block header emits `{{ heading | widont }}` with no escaping, so the name has to be
 // escaped at the call site or an editor/importer payload renders live on a public page.
@@ -708,11 +722,8 @@ it('shows a single non-English language as a visible row', function (): void {
 });
 
 it('hides an English-only language row visually but keeps it in the accessibility tree', function (): void {
-    // Another fact keeps the block open: `language` alone must NOT open it (below),
-    // so without this the `sr-only` assertion would have nothing to find and would
-    // fail for the wrong reason.
-    $html = renderProviderLensBody(providerIdentityScope() + [
-        'accepting_patients_query' => new LabeledValue(true, 'Yes'),
+    // An eligible provider keeps the overview open: `language` alone must not (below)
+    $html = renderProviderLensBody(providerIdentityScope() + takesAppointments() + [
         'language' => [['value' => 'en', 'label' => 'English']],
     ]);
 
@@ -721,32 +732,29 @@ it('hides an English-only language row visually but keeps it in the accessibilit
         ->and($html)->toContain('English');
 });
 
-it('does not open an At a Glance block for an English-only provider', function (): void {
-    // `language` defaults to `['en']` on the blueprint, so gating the block on the
-    // bare count would put an "At a Glance" heading over a visually empty list on
-    // nearly every provider.
+it('prints no overview for an English-only provider with no other fact', function (): void {
+    // `language` defaults to `['en']` on the blueprint, so the bare count would print a
+    // heading over a visually empty list
     $html = renderProviderLensBody(providerIdentityScope() + [
         'language' => [['value' => 'en', 'label' => 'English']],
     ]);
 
-    expect($html)->not->toContain('provider-at-a-glance');
+    expect($html)->not->toContain('profile-overview');
 });
 
-it('opens an At a Glance block for a provider whose only fact is a non-English language', function (): void {
+it('prints the overview for a provider whose only fact is a non-English language', function (): void {
     $html = renderProviderLensBody(providerIdentityScope() + [
         'language' => [['value' => 'es', 'label' => 'Spanish']],
     ]);
 
-    expect($html)->toContain('provider-at-a-glance')
+    expect($html)->toContain('profile-overview')
         ->and($html)->toContain('Spanish');
 });
 
 it('leaves no language row for a provider with none set', function (): void {
-    $html = renderProviderLensBody(providerIdentityScope() + [
-        'accepting_patients_query' => new LabeledValue(true, 'Yes'),
-    ]);
+    $html = renderProviderLensBody(providerIdentityScope() + takesAppointments());
 
-    expect($html)->toContain('provider-at-a-glance')
+    expect($html)->toContain('profile-overview')
         ->and($html)->not->toContain('provider-language')
         ->and($html)->not->toContain('>Language<');
 });
