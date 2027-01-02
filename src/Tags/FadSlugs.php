@@ -11,6 +11,7 @@ use Statamic\Fields\Fieldtype;
 use Statamic\Fields\Value;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Tags\Tags;
+use UAMSWeb\Aether\Clinical\Modifiers\EntrySlugs;
 
 /**
  * The slugs of the entries a card's field holds, space separated, as `{{ fad_slugs:expertise }}`
@@ -52,6 +53,11 @@ final class FadSlugs extends Tags
      */
     private function fromItems(mixed $items): string
     {
+        // A field that reaches the card raw holds ids or slugs (UAMS-Web/aether-clinical#585)
+        if (\is_string($items) || (\is_array($items) && \array_any($items, static fn (mixed $item): bool => \is_string($item)))) {
+            return \implode(' ', (new EntrySlugs)->index($items));
+        }
+
         if (\is_object($items) && \method_exists($items, 'get')) {
             $items = $items->get();
         }
