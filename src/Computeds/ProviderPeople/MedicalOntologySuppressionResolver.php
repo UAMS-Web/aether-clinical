@@ -7,6 +7,7 @@ namespace UAMSWeb\Aether\Clinical\Computeds\ProviderPeople;
 use Statamic\Entries\Entry;
 use Statamic\Facades\GlobalSet;
 use Statamic\Globals\Variables;
+use UAMSWeb\Aether\Clinical\Modifiers\RegionSlugs;
 
 /**
  * Whether a provider's medical-ontology sections are suppressed by an editor-configured
@@ -151,8 +152,7 @@ final readonly class MedicalOntologySuppressionResolver
      * called directly.
      *
      * `computeRegions()` returns one flat list of slugs, whichever of the field's two stored
-     * shapes each location holds. The criterion is a stored value, so it still goes through
-     * the normalizer.
+     * shapes each location holds. The criterion loses any `regions::` prefix the same way.
      *
      * A provider with no regions at all is normal rather than exceptional: a location
      * contained within a facility resolves no region, and a child location inherits its
@@ -161,10 +161,10 @@ final readonly class MedicalOntologySuppressionResolver
      */
     private function matchesRegion(Entry $entry, string $region): bool
     {
-        return array_any(
-            $this->listingComputed->computeRegions($entry),
-            fn (mixed $value): bool => $this->singleValue($value) === $region
-        );
+        return array_intersect(
+            (new RegionSlugs)->index($region, [], []),
+            $this->listingComputed->computeRegions($entry)
+        ) !== [];
     }
 
     /**
