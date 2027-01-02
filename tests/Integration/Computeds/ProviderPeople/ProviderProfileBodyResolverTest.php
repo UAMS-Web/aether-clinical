@@ -314,9 +314,9 @@ it('reports nothing rendered for the podcast toggle alone, with no episode', fun
 
 // --- Ontology suppression (UAMS-Web/uams-statamic-archive#1687) --------------------------------------------
 
-it('does not count a suppressed Areas of Expertise as a rendered section', function (): void {
-    // UAMS-Web/uams-statamic-archive#1687 hides the expertise section for a provider matching a removal rule. A
-    // provider whose ONLY body content was that section then has nothing between the two
+it('does not count a section a removal rule hides as rendered', function (string $handle, string $collection): void {
+    // A removal rule hides the three medical-ontology sections (UAMS-Web/aether-clinical#653). A
+    // provider whose ONLY body content was one of them then has nothing between the two
     // appointment CTAs, so counting it here would put UAMS-Web/uams-statamic-archive#1695's back-to-back CTA straight
     // back - and the template drift guard cannot see it, because the partial call is
     // still present inside its new `{{ if }}`.
@@ -328,9 +328,13 @@ it('does not count a suppressed Areas of Expertise as a rendered section', funct
 
     expect(resolvesProfileBody([
         'service_line' => 'surgical-specialties',
-        'expertise' => [profileBodyRelated('clinical_expertise', 'cardiology')],
+        $handle => [profileBodyRelated($collection, 'cardiology')],
     ]))->toBeFalse();
-});
+})->with([
+    'areas of expertise' => ['expertise', 'clinical_expertise'],
+    'conditions' => ['conditions', 'clinical_conditions'],
+    'treatments' => ['treatments', 'clinical_services'],
+]);
 
 it('still counts Areas of Expertise for a provider no removal rule matches', function (): void {
     // Bounds the case above: suppression is the exception, and an unmatched provider's
@@ -347,9 +351,9 @@ it('still counts Areas of Expertise for a provider no removal rule matches', fun
     ]))->toBeTrue();
 });
 
-it('still counts conditions and treatments for a suppressed provider', function (): void {
-    // Only the routable Areas of Expertise is suppressed (UAMS-Web/uams-statamic-archive#1687). A suppressed provider
-    // who also has conditions keeps a rendered body, so the foot CTA still repeats,
+it('still counts the locations and resources of a suppressed provider', function (string $handle): void {
+    // A rule hides the medical ontology alone. A suppressed provider with a location or a
+    // resource keeps a rendered body, so the foot CTA still repeats:
     // under-reporting here would DROP a real CTA, the regression the class docblock
     // names as the one it must never cause.
     profileBodySettings([
@@ -361,9 +365,9 @@ it('still counts conditions and treatments for a suppressed provider', function 
     expect(resolvesProfileBody([
         'service_line' => 'surgical-specialties',
         'expertise' => [profileBodyRelated('clinical_expertise', 'cardiology')],
-        'conditions' => [profileBodyRelated('clinical_conditions', 'arrhythmia')],
+        $handle => [profileBodyRelated($handle, 'arrhythmia')],
     ]))->toBeTrue();
-});
+})->with(['clinical_locations', 'clinical_resources']);
 
 // --- Edge branches (mutation hardening) --------------------------------------
 

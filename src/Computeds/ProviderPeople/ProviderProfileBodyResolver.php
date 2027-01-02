@@ -90,7 +90,7 @@ final readonly class ProviderProfileBodyResolver
 
     /**
      * @param  StacheEntryRepository  $entries  Statamic Stache entry repository (`find`).
-     * @param  MedicalOntologySuppressionResolver  $ontologySuppression  Whether a removal rule hides Areas of Expertise (UAMS-Web/uams-statamic-archive#1687).
+     * @param  MedicalOntologySuppressionResolver  $ontologySuppression  Whether a removal rule hides the medical-ontology sections (UAMS-Web/uams-statamic-archive#1687).
      * @param  HealthTalkEpisodesResolver  $healthTalkEpisodes  The UAMS Health Talk episodes the podcast section lists.
      */
     public function __construct(
@@ -186,19 +186,18 @@ final readonly class ProviderProfileBodyResolver
      *
      * A suppressed section does not render, so counting it here would report a body
      * that is not there and put UAMS-Web/uams-statamic-archive#1695's back-to-back CTA straight back for a provider
-     * whose Areas of Expertise was the only thing between the two. The other relation
+     * whose medical ontology was the only thing between the two. The other relation
      * handles still cover a provider with locations or resources, and `CONTENT_HANDLES`
      * covers a bio, focus, credentials, or awards.
      *
-     * `remove_ontology_criteria` names three ontology collections, but only the routable
-     * Areas of Expertise is suppressed here (UAMS-Web/uams-statamic-archive#1687), so `conditions` and `treatments`
-     * keep counting. When the excluded surfaces are revisited this list grows with them.
+     * A matching rule hides the conditions, the treatments and the areas of expertise
+     * (UAMS-Web/aether-clinical#653).
      *
      * @return list<string>
      */
     private function suppressedRelationHandles(Entry $entry): array
     {
-        return $this->ontologySuppression->resolve($entry) ? ['expertise'] : [];
+        return $this->ontologySuppression->resolve($entry) ? ['expertise', 'conditions', 'treatments'] : [];
     }
 
     /**

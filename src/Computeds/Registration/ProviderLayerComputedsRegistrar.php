@@ -121,7 +121,7 @@ final readonly class ProviderLayerComputedsRegistrar
         );
 
         // Register hide_medical_ontology: whether an editor-configured removal rule suppresses this
-        // provider's Areas of Expertise section on the profile
+        // provider's conditions, treatments and areas of expertise on the profile
         Collection::computed(
             PeopleCollection::handle(),
             'hide_medical_ontology',

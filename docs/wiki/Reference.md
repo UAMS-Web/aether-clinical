@@ -268,6 +268,8 @@ A provider profile shows its areas of expertise and its locations as cards: an a
 
 Its conditions and its treatments are the same centered rows of names as on the area of expertise, location and clinical resource pages, in title order and without Editors Only entries. On all four pages a name is a link when its entry has an address, and plain text when it has none, so giving the `clinical_conditions` or `clinical_services` collection a route turns the links on and taking it away turns them off ([#647](https://github.com/UAMS-Web/aether-clinical/issues/647)). The same holds for the names in a row of the clinical resources list.
 
+A provider that a "Remove Medical Ontology" rule of the Find-a-Doc settings matches shows no conditions, no treatments and no areas of expertise ([#653](https://github.com/UAMS-Web/aether-clinical/issues/653)).
+
 The Overview box stands after the primary location and before "On this page", with the rows WordPress prints ([#633](https://github.com/UAMS-Web/aether-clinical/issues/633)). A row with no answer is left out, and a box with no rows is not printed.
 
 | Row | Prints |
