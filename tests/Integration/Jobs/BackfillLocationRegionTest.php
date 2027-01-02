@@ -14,6 +14,7 @@ use Statamic\Fields\Field;
 use UAMSWeb\Aether\Clinical\Jobs\BackfillLocationRegion;
 use UAMSWeb\Aether\Clinical\Locations\LocationRegionBackfiller;
 use UAMSWeb\Aether\Clinical\Locations\LocationRegionResolver;
+use UAMSWeb\Aether\Clinical\Support\ProviderCardMark;
 
 covers(BackfillLocationRegion::class);
 
@@ -77,7 +78,12 @@ it('re-loads the entry and fills its region through the backfiller', function ()
     $resolver->shouldReceive('regionsForCoordinate')->once()->with(34.7465, -92.2896)
         ->andReturn(['central-arkansas']);
 
+    $version = ProviderCardMark::version();
+
     new BackfillLocationRegion('loc-1')->handle(new LocationRegionBackfiller($resolver));
+
+    // The write is quiet, so the stored provider cards are told here
+    expect(ProviderCardMark::version())->not->toBe($version);
 });
 
 it('no-ops when the entry no longer exists', function (): void {

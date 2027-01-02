@@ -142,7 +142,11 @@ On the provider, locations and resources lists, choosing **Apply**, **Sort**, **
 
 The HTML of each provider card is stored in the site's default cache, one for each provider and form of the card, and read by every page that shows it. Which providers a page lists is decided on each request, never from the store.
 
-A card is rendered again, with nothing to clear, when anything it prints changes: the person, an assigned location, a specialization or area of expertise, the card's template, the site, or the add-on version. With no stored card the page prints the same HTML, only slower.
+A card is rendered again, with nothing to clear, when the stored values of the person, of an assigned location, or of a linked specialization or area of expertise change, and so does a change to the site or the add-on version. With no stored card the page prints the same HTML, only slower.
+
+Some of what a card prints is worked out from somewhere else: a degree or credential term, a parent location or facility, a global setting. Saving or deleting one of those in the site leaves every stored card unused. A change that reaches the files with no save (a deploy, or an import that saves quietly), or a template the site overrides, leaves the old text in a card until the command below runs or `provider_card_cache_days` runs out. A person or location that is unpublished, dated ahead or "Editors Only" is never shown from the store.
+
+In a provider list, a stored card is printed without building the person, through the `provider_card_list` tag.
 
 Fill the store in the deploy steps and after an import, so the first visitor of a page does not render its cards:
 
@@ -150,7 +154,7 @@ Fill the store in the deploy steps and after an import, so the first visitor of 
 php artisan clinical:warm-provider-cards
 ```
 
-A stored card is not rendered again, so an interrupted run is run again as it was. `--offset` and `--limit` do the providers in parts. `php artisan cache:clear` empties the store; run the command after it.
+The command first leaves every stored card unused, then stores the cards again, once for each site that has a page listing providers. To resume an interrupted run, add `--keep`, so a card already stored is not rendered again. `--offset` and `--limit` do the providers in parts; a run that skips providers keeps what is stored. `php artisan cache:clear` empties the store; run the command after it.
 
 ## Provider list
 

@@ -6,6 +6,7 @@ namespace UAMSWeb\Aether\Clinical\Modifiers;
 
 use Statamic\Entries\Entry;
 use Statamic\Modifiers\Modifier;
+use UAMSWeb\Aether\Clinical\Support\ProviderCardMark;
 
 /**
  * The region slugs the listed provider cards carry, for the "Any Region" filter.
@@ -26,18 +27,40 @@ class ProviderRegions extends Modifier
     public function index($value, array $params = [], array $context = []): string
     {
         $slugs = [];
-        $reader = new RegionSlugs;
+        $days = ProviderCardMark::days();
 
         foreach (is_iterable($value) ? $value : [] as $person) {
-            // A person with no display name has no card
-            if (in_array(data_get($this->read($person, 'display_name_full_with_clinical_credentials'), 'text'), [null, ''], true)) {
+            if ($days === null || ! $person instanceof Entry) {
+                array_push($slugs, ...$this->regionsOf($person));
+
                 continue;
             }
 
-            array_push($slugs, ...$reader->index($this->read($person, 'regions')));
+            // Kept beside the stored card, under the same mark, so the person is not built again
+            /** @var list<string> $stored */
+            $stored = cache()->remember(
+                'aether-clinical::provider-regions::'.hash('sha256', serialize(ProviderCardMark::of($person))),
+                now()->addDays($days),
+                fn (): array => $this->regionsOf($person),
+            );
+            array_push($slugs, ...$stored);
         }
 
         return implode(' ', array_unique($slugs));
+    }
+
+    /**
+     * The region slugs of one person's card: none for a person with no display name, who has none.
+     *
+     * @return list<string>
+     */
+    private function regionsOf(mixed $person): array
+    {
+        if (in_array(data_get($this->read($person, 'display_name_full_with_clinical_credentials'), 'text'), [null, ''], true)) {
+            return [];
+        }
+
+        return (new RegionSlugs)->index($this->read($person, 'regions'));
     }
 
     /**

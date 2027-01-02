@@ -12,6 +12,7 @@ use Statamic\Entries\Entry as EntryModel;
 use Statamic\Facades\Entry;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use UAMSWeb\Aether\Clinical\Locations\LocationInheritedAddressService;
+use UAMSWeb\Aether\Clinical\Support\ProviderCardMark;
 
 /**
  * One-shot migration for UAMS-Web/uams-statamic-archive#2608: turns on all four address-group toggles for every
@@ -69,6 +70,7 @@ class SplitLocationAddressOverride extends Command
                 }
 
                 $entry->saveQuietly();
+                ProviderCardMark::renew();
             }
 
             $id = $entry->id();
