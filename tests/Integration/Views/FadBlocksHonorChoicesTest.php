@@ -233,6 +233,14 @@ it('lists every location when the block names no choice', function (string $layo
     expect(fadChoicesListed('uamsweb_block_fad_locations', [], FAD_CHOICES_LOCATIONS, $layout))->toBe(FAD_CHOICES_LOCATIONS);
 })->with(['cards' => ['cards'], 'table' => ['table']]);
 
+it('shows a chosen location that is kept out of the locations list', function (string $layout): void {
+    // The setting is about the list: WordPress's block shows such a location too
+    fadChoicesLocation('elm', 'Elm', ['location_types' => ['clinic'], 'hidden_query' => true]);
+
+    expect(fadChoicesListed('uamsweb_block_fad_locations', ['location_types' => ['location_types::clinic']], [...FAD_CHOICES_LOCATIONS, 'Elm'], $layout))
+        ->toBe(['Alder', 'Birch', 'Elm']);
+})->with(['cards' => ['cards'], 'table' => ['table']]);
+
 it('lists the locations the locations block selects', function (array $choices, array $expected, string $layout): void {
     expect(fadChoicesListed('uamsweb_block_fad_locations', $choices, FAD_CHOICES_LOCATIONS, $layout))->toBe($expected);
 })->with(function (): Generator {

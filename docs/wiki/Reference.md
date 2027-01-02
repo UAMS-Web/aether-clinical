@@ -290,6 +290,8 @@ The locations list shows its filters beside the results. On a phone the filters 
 
 All given filters must match. Each location type and region shows how many locations it has among those matching the other filters. The line above the results gives the range and the total, and each chosen filter has its own link that removes it.
 
+A location with **Exclude this location from the primary location list?** (`hidden_query`) set to "Yes" is in neither the list nor its numbers, and is not among the clinics within its parent location. It keeps its page, and a Locations block, a provider's profile and the related locations of other pages still show it, as on WordPress.
+
 Each card shows the image, the name (linked), the parent location, an alert for a closure or a temporary change of hours, the address, the phone number, and the **View Location** and **Get Directions** links. [Every location card](#cards-and-headings-that-follow-wordpress) prints the same.
 
 A request loads the locations on its page and the parents those cards name. The filters, their numbers and the regions a location takes from its parent or its facility come from the Stache's indexes ([#513](https://github.com/UAMS-Web/aether-clinical/issues/513)), which a warm builds; see [What one request loads](#what-one-request-loads).

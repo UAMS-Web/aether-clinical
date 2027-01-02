@@ -377,3 +377,26 @@ it('finds a title typed with an apostrophe or an ampersand, which arrives encode
     'an apostrophe' => ["Women's Clinic", "women's"],
     'an ampersand' => ['Ear & Nose', 'ear & nose'],
 ]);
+
+it('leaves out a location whose list setting is on, and counts only what it lists', function (): void {
+    locationListEntry('clinical_locations', 'dogwood', ['location_types' => ['pharmacy', 'clinic'], 'regions' => 'central', 'expertise' => ['pharmacy-id', 'heart-id'], 'hidden_query' => true]);
+    locationListEntry('clinical_expertise', 'pharmacy', [], 'pharmacy-id');
+    Stache::refresh();
+
+    foreach ([[], ['sort' => 'title_desc'], ['list' => 'all'], ['q' => 'dogwood'], ['type' => ['pharmacy']], ['region' => 'central'], ['expertise' => 'heart']] as $get) {
+        expect(locationList($get))->not->toContain('/dogwood')
+            ->not->toContain('>Dogwood<');
+    }
+
+    expect(locationList())->toContain('<span class="result-count locations-result-count">3 Locations</span>')
+        ->and(locationListFacets([]))->toContain('types:2,1,0;')
+        ->toContain('regions:2,1;')
+        ->toContain('areas:heart skin ;');
+
+    // Saved as "No", it is listed
+    locationListEntry('clinical_locations', 'dogwood', ['location_types' => ['pharmacy'], 'hidden_query' => false]);
+    Stache::refresh();
+
+    expect(locationList())->toContain('>Dogwood<')
+        ->and(locationListFacets([]))->toContain('types:2,1,1;');
+});
