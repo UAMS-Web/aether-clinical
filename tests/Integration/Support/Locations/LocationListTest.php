@@ -61,6 +61,8 @@ beforeEach(function (): void {
         'grandchild' => $own,
         // Inside a location that is in a facility
         'tower-child' => $own,
+        'shed-child' => ['regions' => ['child']],
+        'child-in-shed' => ['parent_address_override_query' => true, 'parent_address_override_facility_query' => true, ...$facility, ...$own, 'facility' => 'shed'],
         // A page on another blueprint gives nothing and takes nothing
         'page' => ['regions' => ['page']],
         'page-child' => $own,
@@ -76,14 +78,14 @@ beforeEach(function (): void {
             ['entry' => 'child', 'children' => [['entry' => 'grandchild']]],
             ['entry' => 'child-in-tower'], ['entry' => 'child-street'], ['entry' => 'child-street-only'],
             ['entry' => 'child-master-only'], ['entry' => 'child-facility'], ['entry' => 'child-facility-only'],
-            ['entry' => 'child-facility-none'], ['entry' => 'page', 'children' => [['entry' => 'page-child']]],
+            ['entry' => 'child-facility-none'], ['entry' => 'child-in-shed'], ['entry' => 'page', 'children' => [['entry' => 'page-child']]],
         ]],
         ['entry' => 'in-tower', 'children' => [['entry' => 'tower-child']]],
         ['entry' => 'campus-draft', 'children' => [['entry' => 'draft-child']]],
         ['entry' => 'toggles-alone', 'children' => []],
         ['entry' => 'no-regions', 'children' => []],
         ['entry' => 'gone-parent', 'children' => [['entry' => 'facility-off']]],
-        ['entry' => 'in-shed', 'children' => []],
+        ['entry' => 'in-shed', 'children' => [['entry' => 'shed-child']]],
     ]);
     // Quietly, because the editor allows one level and an imported tree may hold more
     $tree->saveQuietly();
@@ -142,9 +144,11 @@ it("gives each location its own regions, its facility's or its parent's", functi
     "a facility's" => ['in-tower', ['delta', 'ozarks']],
     'the first facility of a list' => ['in-tower-list', ['delta', 'ozarks']],
     'a facility with a numeric id' => ['in-numbered', ['river']],
-    'a facility with none' => ['in-shed', []],
-    'a facility that is gone' => ['in-missing', []],
-    'no facility chosen' => ['in-none', []],
+    'its own, in a facility with none' => ['in-shed', ['own']],
+    'its own, in a facility that is gone' => ['in-missing', ['own']],
+    'its own, with no facility chosen' => ['in-none', ['own']],
+    "its parent's own, when the parent's facility has none" => ['shed-child', ['own']],
+    "its parent's, when its own facility has none" => ['child-in-shed', ['central', 'north']],
     'a facility switched off' => ['facility-off', ['own']],
     'no parent, whatever the toggles' => ['toggles-alone', ['own']],
     "the parent's" => ['child', ['central', 'north']],
@@ -175,7 +179,7 @@ it('agrees with the address service about every location', function (): void {
     ksort($expected);
     ksort($regions);
 
-    expect($regions)->toBe($expected)->toHaveCount(24);
+    expect($regions)->toBe($expected)->toHaveCount(26);
 });
 
 it('gives the values the filters read, in the order of the query', function (): void {

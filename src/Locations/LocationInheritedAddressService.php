@@ -27,6 +27,7 @@ use UAMSWeb\Aether\Campus\Contracts\ResolvesFacilityParking;
  *      names, resolved by the facilities service: which may itself inherit from a building.
  *      Where that facility has no street address, or none is named, the location answers as
  *      a standalone one does, so its own address is printed whole (UAMS-Web/aether-clinical#596).
+ *      Its own regions apply the same way where the facility has none (UAMS-Web/aether-clinical#605).
  *   3. A STANDALONE location uses the `street_address` subfield of its own `address` value.
  *
  * Since UAMS-Web/uams-statamic-archive#2608 a child overrides its parent's address one GROUP at a time, matching
@@ -575,7 +576,8 @@ final readonly class LocationInheritedAddressService
      * The stored region terms that apply to a location, or null (UAMS-Web/uams-statamic-archive#2608).
      *
      * Part of the street group: the region follows the street address, so a location
-     * contained within a facility takes the facility's regions, as it takes its street.
+     * contained within a facility takes the facility's regions, as it takes its street. Where
+     * the facility has none, the location answers as a standalone one does.
      */
     public function resolveRegions(
         Entry $location
@@ -585,8 +587,9 @@ final readonly class LocationInheritedAddressService
             $location,
             [],
             self::GROUP_STREET,
-            fn (Entry $facility): mixed => $this->hasValue($facility->get(self::REGIONS)) ? $facility->get(self::REGIONS) : null,
-            fn (Entry $owner): mixed => $this->hasValue($owner->get(self::REGIONS)) ? $owner->get(self::REGIONS) : null
+            fn (Entry $facility): mixed => $facility->get(self::REGIONS),
+            fn (Entry $owner): mixed => $this->hasValue($owner->get(self::REGIONS)) ? $owner->get(self::REGIONS) : null,
+            fn (Entry $facility): bool => $this->regionSlugs($facility->get(self::REGIONS)) !== []
         );
     }
 
@@ -602,8 +605,18 @@ final readonly class LocationInheritedAddressService
     public function resolveRegionSlugs(
         Entry $location
     ): array {
-        // Read the regions value, and wrap a bare slug as a one-item list
-        $regions = $this->resolveRegions($location);
+        return $this->regionSlugs($this->resolveRegions($location));
+    }
+
+    /**
+     * The slugs in a stored regions value, each once.
+     *
+     * @return list<string>
+     */
+    private function regionSlugs(
+        mixed $regions
+    ): array {
+        // Wrap a bare slug as a one-item list
         $values = is_array($regions) ? $regions : [$regions];
 
         // Keep each non-empty string, without any taxonomy prefix, once
@@ -656,7 +669,7 @@ final readonly class LocationInheritedAddressService
         callable $fromOwner
     ): ?string {
         // Walk the street group and narrow the result to a string
-        $value = $this->walkGroup($location, $seen, self::GROUP_STREET, $fromFacility, $fromOwner, true);
+        $value = $this->walkGroup($location, $seen, self::GROUP_STREET, $fromFacility, $fromOwner, fn (Entry $facility): bool => $this->facilityInheritedAddress->resolveStreetAddress($facility) !== null);
 
         return is_string($value) ? $value : null;
     }
@@ -671,7 +684,7 @@ final readonly class LocationInheritedAddressService
      * @param  array<string, true>  $seen  Ids already visited, guarding against a cycle in the tree
      * @param  callable(Entry): mixed  $fromFacility  Resolves the value from a containing facility
      * @param  callable(Entry): mixed  $fromOwner  Resolves the value from the location that owns the group
-     * @param  bool  $facilityNeedsStreet  Whether a facility counts only when it has a street address
+     * @param  (callable(Entry): bool)|null  $facilityCounts  Whether a facility answers for the group. Where it does not, or none is named, the location answers as if it were in no facility. Null lets every facility answer
      */
     private function walkGroup(
         Entry $location,
@@ -679,7 +692,7 @@ final readonly class LocationInheritedAddressService
         string $group,
         callable $fromFacility,
         callable $fromOwner,
-        bool $facilityNeedsStreet = false
+        ?callable $facilityCounts = null
     ): mixed {
         // Stop on a structural cycle, which would otherwise recurse without end
         if (! $this->visit($location, $seen)) {
@@ -695,12 +708,12 @@ final readonly class LocationInheritedAddressService
             $facility = $this->loadSingleEntry($location, self::FACILITY);
 
             // Delegate to the facility, which may itself inherit from a building
-            if ($facility instanceof Entry && (! $facilityNeedsStreet || $this->facilityInheritedAddress->resolveStreetAddress($facility) !== null)) {
+            if ($facility instanceof Entry && ($facilityCounts === null || $facilityCounts($facility))) {
                 return $fromFacility($facility);
             }
 
-            // Only an address goes on to the location itself
-            if (! $facilityNeedsStreet) {
+            // A map point goes no further: a contained location has no entrance pin of its own
+            if ($facilityCounts === null) {
                 return null;
             }
         }
@@ -717,7 +730,7 @@ final readonly class LocationInheritedAddressService
         // so the null branch below is unreachable.
         // @pest-mutate-ignore: InstanceOfToTrue
         return $parent instanceof Entry
-            ? $this->walkGroup($parent, $seen, $group, $fromFacility, $fromOwner, $facilityNeedsStreet)
+            ? $this->walkGroup($parent, $seen, $group, $fromFacility, $fromOwner, $facilityCounts)
             : null;
     }
 
