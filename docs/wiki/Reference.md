@@ -300,6 +300,8 @@ The page follows the WordPress location page: the same sections, elements and cl
 4. Providers, conditions, treatments, areas of expertise, the clinics within the location, clinical resources, related locations and related news.
 5. The patient portal.
 
+**The address**, here, on a location's card and for a provider's primary location, comes from the building a location is inside. Where that building has no street address, or the location names none, the location's own address is printed, whole. The building's name (its `name`, or its title where it has no name), the floor and the suite are printed whenever the location stores them, also when it is not marked as contained within a larger facility ([#596](https://github.com/UAMS-Web/aether-clinical/issues/596)).
+
 A section with nothing to show is left out. The page shows no map of the location's own address and does not print its short description, as on WordPress. When the location's `prepend_the` is on, "the" goes before its name in a heading or a sentence, and before a parent's name in "Part of" when the parent's is on.
 
 Parking Information comes from the parking area (`parking_facility` or `parking_division`) the location resolves to: the one it chose, or the one its building uses. The location can write its own instructions and directions in place of the area's. A child location shows its parent's parking information, text the parent wrote itself included, unless `parent_parking_override_query` is on. When the parking area has a `map` point, the section shows a map beside the text, with a numbered pin and directions link for the clinic and for the parking. A mobile unit's own point is left out.

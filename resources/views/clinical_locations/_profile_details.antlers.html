@@ -57,10 +57,10 @@
 					the three routes (own, facility, parent location) that UAMS-Web/uams-statamic-archive#1269, UAMS-Web/uams-statamic-archive#1225 and this ticket
 					built, so the template does not need to know which case it is in.
 
-					A location contained within a facility shows WHERE IN THE BUILDING: the facility, the
-					level, and the suite. Each comes from whichever location owns its address group (UAMS-Web/uams-statamic-archive#2608),
+					A location that names a facility, a level or a suite shows WHERE IN THE BUILDING, whether
+					or not it is marked as contained (UAMS-Web/aether-clinical#596). Each comes from whichever location owns its address group (UAMS-Web/uams-statamic-archive#2608),
 					so a child that overrides only its floor and suite shows its own unit inside the parent's
-					facility. `resolved_facility_name` is the facility's title, and `resolved_facility_level`
+					facility. `resolved_facility_name` is the facility's name, and `resolved_facility_level`
 					is already the option's label rather than its key.
 
 					`sanitize` on every value: these are editor-entered and Antlers is raw by default. #}}

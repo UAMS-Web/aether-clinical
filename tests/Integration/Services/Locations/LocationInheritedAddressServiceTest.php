@@ -259,7 +259,7 @@ it('takes the facility city when the location is contained within one', function
 
     $facility = Mockery::mock(Entry::class);
     $facility->shouldReceive('blueprint')->andReturn($facilityBlueprint);
-    $facility->shouldReceive('get')->with('address')->andReturn(['city' => 'Fort Smith']);
+    $facility->shouldReceive('get')->with('address')->andReturn(['street_address' => '1 Building Way', 'city' => 'Fort Smith']);
 
     EntryFacade::shouldReceive('find')->with('fac1')->andReturn($facility);
 
@@ -351,7 +351,7 @@ it('takes the facility state and postal code when the location is contained with
 
     $facility = Mockery::mock(Entry::class);
     $facility->shouldReceive('blueprint')->andReturn($facilityBlueprint);
-    $facility->shouldReceive('get')->with('address')->andReturn(['state_province_region' => 'AR', 'postal_code' => '72205']);
+    $facility->shouldReceive('get')->with('address')->andReturn(['street_address' => '1 Building Way', 'state_province_region' => 'AR', 'postal_code' => '72205']);
 
     EntryFacade::shouldReceive('find')->with('fac1')->andReturn($facility);
 
@@ -406,7 +406,7 @@ it('reads the canonical state handle the Address fieldtype stores', function ():
 /**
  * A facility entry the facilities resolver can answer for, registered with the Entry facade.
  */
-function locationGroupsFacility(string $id, string $street): Entry&MockInterface
+function locationGroupsFacility(string $id, ?string $street, ?string $name = null, ?string $title = null): Entry&MockInterface
 {
     $facilityBlueprint = Mockery::mock(Blueprint::class);
     $facilityBlueprint->shouldReceive('handle')->andReturn('building');
@@ -414,10 +414,14 @@ function locationGroupsFacility(string $id, string $street): Entry&MockInterface
     $facility = Mockery::mock(Entry::class);
     $facility->shouldReceive('id')->andReturn($id);
     $facility->shouldReceive('blueprint')->andReturn($facilityBlueprint);
-    $facility->shouldReceive('get')->with('address')->andReturn(['street_address' => $street]);
+    $facility->shouldReceive('get')->with('address')->andReturn($street === null ? null : ['street_address' => $street, 'city' => $id.'-city']);
+    $facility->shouldReceive('get')->with('name')->andReturn($name);
+    $facility->shouldReceive('get')->with('title')->andReturn($title);
+    $facility->shouldReceive('parent')->andReturn(null);
     $facility->shouldReceive('get')->with('regions')->andReturn($id.'-region');
 
     EntryFacade::shouldReceive('find')->with($id)->andReturn($facility);
+    EntryFacade::shouldReceive('findOrFail')->with($id)->andReturn($facility);
 
     return $facility;
 }
@@ -573,11 +577,10 @@ it('resolves a child with every group overridden exactly as a top-level location
         ->and($resolver->resolveUnitLocation($topLevel)?->id())->toBe('top1');
 });
 
-it('gives a top-level standalone location no facility and no unit, whatever is stored', function (): void {
+it('gives a location that is not marked as contained no containing facility, whatever is stored', function (): void {
     $location = makeLocationEntry('top1', null, [
         'facility_query' => false,
         'facility' => ['fac1'],
-        'suite' => 'Suite 1',
         'map' => ['lat' => 34.75, 'lng' => -92.32],
         'regions' => ['central'],
     ]);
@@ -585,10 +588,136 @@ it('gives a top-level standalone location no facility and no unit, whatever is s
     $resolver = locationAddressResolver();
 
     expect($resolver->resolveFacilityId($location))->toBeNull()
-        ->and($resolver->resolveUnitLocation($location)?->id())->toBeNull()
         ->and($resolver->resolveMap($location))->toBe(['lat' => 34.75, 'lng' => -92.32])
         ->and($resolver->resolveRegions($location))->toBe(['central']);
 });
+
+/*
+ * What WordPress prints (UAMS-Web/aether-clinical#596): the location's own address where its
+ * facility has none, and the facility's name, the level and the suite whatever the mark says.
+ */
+
+it('names the facility, level and suite of a location that is not marked as contained', function (): void {
+    locationGroupsFacility('fac1', '1 Building Way', 'Stephens Building');
+    $location = makeLocationEntry('top1', null, [
+        'facility_query' => false,
+        'facility' => ['fac1'],
+        'facility_level' => '1',
+        'suite' => 'Suite 103',
+        'address' => ['street_address' => '1125 N. College Ave.'],
+    ]);
+    $location->shouldReceive('augmentedValue')->with('facility_level')
+        ->andReturn(new Value(new LabeledValue('1', 'First Floor')));
+
+    $resolver = locationAddressResolver();
+
+    // The mark still decides where the address comes from
+    expect($resolver->resolveFacilityName($location))->toBe('Stephens Building')
+        ->and($resolver->resolveFacilityLevel($location))->toBe('First Floor')
+        ->and($resolver->resolveSuite($location))->toBe('Suite 103')
+        ->and($resolver->resolveStreetAddress($location))->toBe('1125 N. College Ave.')
+        ->and($resolver->resolveFacility($location))->toBeNull();
+});
+
+/**
+ * A whole stored address, for a location whose facility supplies none.
+ *
+ * @return array<string, string>
+ */
+function locationOwnAddress(): array
+{
+    return [
+        'street_address' => '2 Own St.',
+        'address_line_2' => 'Annex',
+        'city' => 'Rogers',
+        'state_province_region' => 'AR',
+        'postal_code' => '72758',
+    ];
+}
+
+/**
+ * Every printed component of a location's address, in order.
+ *
+ * @return list<string|null>
+ */
+function locationPrintedAddress(Entry $location): array
+{
+    $resolver = locationAddressResolver();
+
+    return [
+        $resolver->resolveStreetAddress($location),
+        $resolver->resolveAddressLine2($location),
+        $resolver->resolveCity($location),
+        $resolver->resolveState($location),
+        $resolver->resolvePostalCode($location),
+    ];
+}
+
+it('prints the location own address when its facility has no street address', function (): void {
+    locationGroupsFacility('fac1', null, 'Outpatient Center');
+    $location = makeLocationEntry('loc1', null, [
+        'facility_query' => true,
+        'facility' => ['fac1'],
+        'address' => locationOwnAddress(),
+        'map' => ['lat' => 1, 'lng' => 1],
+        'regions' => ['STORED-REGION'],
+    ]);
+
+    $resolver = locationAddressResolver();
+
+    // Only the address moves: the name, the map point and the regions follow the facility
+    expect(locationPrintedAddress($location))->toBe(['2 Own St.', 'Annex', 'Rogers', 'AR', '72758'])
+        ->and($resolver->resolveFacilityName($location))->toBe('Outpatient Center')
+        ->and($resolver->resolveMap($location))->toBeNull()
+        ->and($resolver->resolveRegions($location))->toBe('fac1-region');
+});
+
+it('prints the location own address when the facility is not named or cannot be loaded', function (mixed $facility): void {
+    EntryFacade::shouldReceive('find')->with('missing')->andReturn(null);
+
+    $location = makeLocationEntry('loc1', null, [
+        'facility_query' => true,
+        'facility' => $facility,
+        'address' => locationOwnAddress(),
+        'map' => ['lat' => 1, 'lng' => 1],
+    ]);
+
+    expect(locationPrintedAddress($location))->toBe(['2 Own St.', 'Annex', 'Rogers', 'AR', '72758'])
+        ->and(locationAddressResolver()->resolveMap($location))->toBeNull();
+})->with([
+    'not named' => [null],
+    'not loadable' => [['missing']],
+]);
+
+it('mixes none of its own address into the address of its facility', function (): void {
+    locationGroupsFacility('fac1', '1 Building Way');
+    $location = makeLocationEntry('loc1', null, [
+        'facility_query' => true,
+        'facility' => ['fac1'],
+        'address' => locationOwnAddress(),
+    ]);
+
+    expect(locationPrintedAddress($location))->toBe(['1 Building Way', null, 'fac1-city', null, null]);
+});
+
+it('gives a child the own address of a parent whose facility has none', function (bool $namesFacility): void {
+    locationGroupsFacility('fac1', null);
+    $parent = makeLocationEntry('parent1', null, [
+        'facility_query' => true,
+        'facility' => ['fac1'],
+        'address' => locationOwnAddress(),
+    ]);
+    EntryFacade::shouldReceive('find')->with('parent1')->andReturn($parent);
+
+    $child = $namesFacility
+        ? locationGroupsChild(['facility'], ['facility_query' => true, 'facility' => ['fac1']])
+        : locationGroupsChild([]);
+
+    expect(locationPrintedAddress($child))->toBe(['2 Own St.', 'Annex', 'Rogers', 'AR', '72758']);
+})->with([
+    'inheriting everything' => [false],
+    'naming the facility itself' => [true],
+]);
 
 /**
  * An unsaved, real `clinical_locations` entry on the `location` blueprint.
@@ -639,16 +768,16 @@ it('takes the level and suite from the parent for a child that does not own the 
         ->and($resolver->resolveSuite($child))->toBe('Suite 300');
 });
 
-it('names the containing facility, and names nothing for a location that is not contained', function (): void {
-    locationGroupsFacility('fac1', '4301 W. Markham St.')->shouldReceive('get')->with('title')->andReturn('Outpatient Center');
+it('names the facility a child takes from its parent, and nothing for a location that names none', function (): void {
+    // The title carries a number that keeps two facilities of one name apart
+    locationGroupsFacility('fac1', '4301 W. Markham St.', 'Outpatient Center', 'Outpatient Center (2)');
     $parent = makeLocationEntry('parent1', null, ['facility_query' => true, 'facility' => ['fac1']]);
     EntryFacade::shouldReceive('find')->with('parent1')->andReturn($parent);
 
     $resolver = locationAddressResolver();
 
     expect($resolver->resolveFacilityName(locationGroupsChild(['unit'])))->toBe('Outpatient Center')
-        ->and($resolver->resolveFacilityName(makeLocationEntry('top1')))->toBeNull()
-        ->and($resolver->resolveSuite(makeLocationEntry('top1', null, ['suite' => 'Suite 1'])))->toBeNull();
+        ->and($resolver->resolveFacilityName(makeLocationEntry('top1')))->toBeNull();
 });
 
 it('carries the second address line with the street group', function (): void {
@@ -731,13 +860,17 @@ it('does not load the named facility when the location is not contained within i
     expect(locationAddressResolver()->resolveFacility($location))->toBeNull();
 });
 
-it('names no facility when the facility title is blank', function (): void {
-    locationGroupsFacility('fac1', '1 Main St.')->shouldReceive('get')->with('title')->andReturn('   ');
+it('falls back to the facility title, and names nothing when both are blank', function (?string $name, string $title, ?string $expected): void {
+    locationGroupsFacility('fac1', '1 Main St.', $name, $title);
 
     $location = makeLocationEntry('loc1', null, ['facility_query' => true, 'facility' => ['fac1']]);
 
-    expect(locationAddressResolver()->resolveFacilityName($location))->toBeNull();
-});
+    expect(locationAddressResolver()->resolveFacilityName($location))->toBe($expected);
+})->with([
+    'no name' => [null, 'Café, Central Building', 'Café, Central Building'],
+    'a blank name' => ['   ', 'Café, Central Building', 'Café, Central Building'],
+    'both blank' => ['   ', '   ', null],
+]);
 
 it('gives a contained location with no level and no suite no unit location', function (): void {
     locationGroupsFacility('fac1', '1 Main St.');
@@ -745,13 +878,6 @@ it('gives a contained location with no level and no suite no unit location', fun
     $location = makeLocationEntry('loc1', null, ['facility_query' => true, 'facility' => ['fac1']]);
 
     expect(locationAddressResolver()->resolveUnitLocation($location))->toBeNull();
-});
-
-it('gives a top-level standalone location no facility level, whatever is stored', function (): void {
-    // Owns its facility group and is not contained, so no unit applies; the stored level is never read through augmentation.
-    $location = makeLocationEntry('loc1', null, ['facility_level' => '2', 'suite' => 'Suite 2']);
-
-    expect(locationAddressResolver()->resolveFacilityLevel($location))->toBeNull();
 });
 
 it('resolves no level, without reading the augmented value, when no level is stored', function (mixed $stored): void {
