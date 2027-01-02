@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\Clinical\Computeds\ProviderPeople;
 
 use Statamic\Entries\Entry;
+use Statamic\Facades\Blueprint;
 use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Term;
+use Statamic\Fields\Field;
 use Statamic\Globals\Variables;
 use Statamic\Stache\Repositories\EntryRepository as StacheEntryRepository;
 use Statamic\Taxonomies\LocalizedTerm;
@@ -115,9 +117,13 @@ final readonly class AppointmentContextResolver
 
         $phone = $this->appointmentLine($portal);
 
+        // The template reads "by calling {name} at {number}", so half a line is no line
+        $hasLine = $phone['tel'] !== '' && $phone['name'] !== '';
+
         return [
-            // No appointment is offered while no listed location takes bookings
-            'eligible' => $this->isEligible($entry) && ! $this->allBookingClosed($published) && ! AppointmentMode::hasNoBooking($entry),
+            // No appointment is offered while no listed location takes bookings, or where the
+            // page has neither a location nor a number to send the reader to
+            'eligible' => $this->isEligible($entry) && ($primary instanceof Entry || $hasLine) && ! $this->allBookingClosed($published) && ! AppointmentMode::hasNoBooking($entry),
             'location_valid' => $primary instanceof Entry,
             'location_count' => $count,
             'primary_location_id' => $primary instanceof Entry ? ($this->stringValue($primary->id()) ?: null) : null,
@@ -140,7 +146,7 @@ final readonly class AppointmentContextResolver
 
             'referral_required' => AppointmentMode::referral($entry, $this->truthy($entry->get('referral_required'))),
             'accepting_patients' => $this->truthy($entry->get('accepting_patients_query')),
-            'main_line_enabled' => $this->mainLineEnabled(),
+            'main_line_enabled' => $hasLine && $this->mainLineEnabled(),
 
             'phone_tel' => $phone['tel'],
             'phone_display' => $phone['display'],
@@ -336,8 +342,8 @@ final readonly class AppointmentContextResolver
         $name = $portal instanceof LocalizedTerm ? $this->stringValue($portal->get('appointment_phone_name')) : '';
 
         if ($number === '' || $name === '') {
-            $number = $this->stringValue($this->settingValue('appointment_phone_default'));
-            $name = $this->stringValue($this->settingValue('appointment_phone_name_default'));
+            $number = $this->settingOrDefault('appointment_phone_default');
+            $name = $this->settingOrDefault('appointment_phone_name_default');
         }
 
         return [
@@ -374,6 +380,25 @@ final readonly class AppointmentContextResolver
         $variables = GlobalSet::findByHandle(self::SETTINGS_GLOBAL)?->inDefaultSite();
 
         return $variables instanceof Variables ? $variables->get($handle) : null;
+    }
+
+    /**
+     * One Find-a-Doc setting as text, or the default its blueprint field names when none is
+     * saved. A blueprint default reaches the stored settings only when somebody saves them in
+     * the Control Panel, and the importer does not write these two fields
+     * (UAMS-Web/aether-clinical#624).
+     */
+    private function settingOrDefault(string $handle): string
+    {
+        $saved = $this->stringValue($this->settingValue($handle));
+
+        if ($saved !== '') {
+            return $saved;
+        }
+
+        $field = Blueprint::find('globals.'.self::SETTINGS_GLOBAL)?->field($handle);
+
+        return $field instanceof Field ? $this->stringValue($field->defaultValue()) : '';
     }
 
     /**

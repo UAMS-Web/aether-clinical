@@ -7,16 +7,11 @@
 #}}
 {{ $item_title = title_short ? title_short : title }}
 {{ $item_type = blueprint | replace('_', ' ') | title }}
-{{# The description, as text: over 160 characters it shows its first 23 words. #}}
-{{ $item_excerpt = intro ? intro : ( documents_description ? documents_description : ( infographic_description ? infographic_description : ( spotlight_auto_excerpt ? spotlight_auto_excerpt : '' ) ) ) }}
-{{ $item_summary = $item_excerpt | strip_tags | decode | collapse_whitespace }}
-{{ if ($item_summary | length) > 160 }}
-	{{ $item_words = $item_summary | explode:' ' }}
-	{{ if ($item_words | count) > 23 }}{{ $item_summary = ($item_words | limit:23 | join:' ') + ' …' }}{{ /if }}
-{{ /if }}
+{{# The entry's excerpt first, as on Find-a-Doc (UAMS-Web/aether-clinical#626) #}}
+{{ $item_excerpt = excerpt ? excerpt : ( intro ? intro : ( documents_description ? documents_description : ( infographic_description ? infographic_description : ( spotlight_auto_excerpt ? spotlight_auto_excerpt : '' ) ) ) ) }}
 <li class="item">
 	<div class="text-container">
 		<h3 class="h5"><a href="{{ url }}" aria-label="View Clinical Resource page for {{ $item_title | strip_tags | sanitize }}">{{ $item_title | sanitize }}</a> <span class="subtitle"><span class="sr-only">(</span>{{ $item_type }}<span class="sr-only">)</span></span></h3>
-		{{ if $item_summary }}<p>{{ $item_summary | sanitize }}</p>{{ /if }}
+		{{ partial:clinical_resources/excerpt_text :text="$item_excerpt" in_card="" }}
 	</div>
 </li>

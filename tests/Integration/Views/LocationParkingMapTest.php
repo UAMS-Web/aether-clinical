@@ -36,7 +36,7 @@ const CLINIC_POINT = ['lat' => 34.75, 'lng' => -92.5];
  */
 function parkingSection(array $context): string
 {
-    $html = (string) Antlers::parse('{{ partial:clinical_locations/profile_details }}', ['title' => 'Heart "A" Clinic', 'resolved_map' => CLINIC_POINT, 'config' => ['maps' => config('maps')], ...$context], true);
+    $html = (string) Antlers::parse('{{ partial:clinical_locations/profile_details }}', ['title' => 'Heart "A" Clinic', 'resolved_parking_clinic_map' => CLINIC_POINT, 'config' => ['maps' => config('maps')], ...$context], true);
     $html = (string) preg_replace(['/\s+/', '/> </'], [' ', '><'], $html);
 
     return preg_match('~<section class="uams-module bg-auto" id="parking-info">.*?</section>~', $html, $found) === 1 ? $found[0] : '';
@@ -104,8 +104,8 @@ it('leaves the clinic out for a mobile unit, and when it has no point', function
         ->and($section)->not->toContain('34.75');
 })->with([
     'mobile unit' => [['is_mobile_unit' => true]],
-    'no point' => [['resolved_map' => null]],
-    'half a point' => [['resolved_map' => ['lat' => 34.75]]],
+    'no point' => [['resolved_parking_clinic_map' => null]],
+    'half a point' => [['resolved_parking_clinic_map' => ['lat' => 34.75]]],
 ]);
 
 it('keeps one column, with no map, legend or button, without a parking map', function (mixed $map): void {

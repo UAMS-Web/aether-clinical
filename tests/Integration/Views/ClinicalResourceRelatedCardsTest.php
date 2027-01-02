@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Statamic\Assets\AssetContainer as AssetContainerInstance;
+use Statamic\Entries\Collection;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Collection as CollectionFacade;
@@ -104,5 +105,42 @@ it("shows each card its own values and none of the page's", function (string $co
 })->with([
     'areas of expertise' => ['clinical_expertise', 'excerpt'],
     'related resources' => ['clinical_resources', 'intro'],
+    'related resources, excerpt' => ['clinical_resources', 'excerpt'],
     'locations' => ['clinical_locations', 'generic_name'],
 ]);
+
+it('prints the excerpt of a resource as text, before its introduction', function (int $count): void {
+    $words = implode(' ', array_map(static fn (int $number): string => 'number'.$number, range(1, 30)));
+    relatedCardsEntry('clinical_resources', 'first', ['excerpt' => 'Salt & water', 'intro' => 'Own introduction']);
+    relatedCardsEntry('clinical_resources', 'second', ['excerpt' => $words]);
+    relatedCardsEntry('clinical_resources', 'third', ['intro' => 'Only introduction']);
+    foreach (range(4, $count) as $number) {
+        relatedCardsEntry('clinical_resources', "more-{$number}", []);
+    }
+
+    $html = (string) preg_replace('/\s*\n\s*/', '', relatedCardsHtml('clinical_resources'));
+
+    expect($html)->toContain('>Salt &amp; water</')
+        ->toContain(' number23 …</')
+        ->toContain('Only introduction')
+        ->not->toContain('number24')
+        ->not->toContain('Own introduction')
+        ->not->toContain('Page text')
+        ->and(substr_count($html, $count > 4 ? '<li class="item">' : 'class="card-title h5"'))->toBe($count);
+})->with(['cards' => [4], 'list' => [5]]);
+
+it('lists the related resources from the newest to the oldest', function (): void {
+    $collection = mustBe(Collection::class, CollectionFacade::find('clinical_resources'), 'the collection');
+    $collection->dated(true);
+    $collection->save();
+    foreach (['older' => '2024-03-01', 'newest' => '2026-05-01', 'oldest' => '2020-01-01'] as $slug => $date) {
+        relatedCardsEntry('clinical_resources', $slug, []);
+        $entry = mustBe(Statamic\Entries\Entry::class, Entry::find($slug), 'the entry');
+        $entry->date($date);
+        $entry->saveQuietly();
+    }
+
+    preg_match_all('/<span itemprop="https:\/\/schema.org\/name">Title (\w+)</', relatedCardsHtml('clinical_resources'), $titles);
+
+    expect($titles[1])->toBe(['newest', 'older', 'oldest']);
+});

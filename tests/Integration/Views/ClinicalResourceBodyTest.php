@@ -99,3 +99,24 @@ it('names the segment in each transcript heading when there are several', functi
         ->and($html)->toContain('<h4>Transcript<span class="sr-only"> of Knee Care</span></h4><p>Third words.</p>')
         ->and(substr_count($html, 'Transcript'))->toBe(2);
 });
+
+it('prints neither the excerpt under the title nor the source of a syndicated resource', function (): void {
+    $values = ['excerpt' => 'About knees.', 'excerpt_display_query' => true];
+    $header = (string) Antlers::parse('{{ partial:layout/article }}{{ /partial:layout/article }}', $values, true);
+    $html = resourceBody([
+        'blueprint' => 'article',
+        'article' => '<p>The body.</p>',
+        'syndication_query' => true,
+        'syndication_source' => 'nci',
+        'syndication_url' => 'https://source.example.org/knees',
+        'nci_embed' => '<div id="embed">The embed.</div>',
+        ...$values,
+    ]);
+
+    // The site's header would print it
+    expect($header)->toContain('<p class="entry-summary">About knees.</p>')
+        ->and($html)->toContain('<div id="embed">The embed.</div>')
+        ->not->toContain('About knees.')
+        ->not->toContain('Source:')
+        ->not->toContain('source.example.org');
+});

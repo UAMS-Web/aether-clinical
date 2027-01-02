@@ -77,6 +77,18 @@ WordPress had a page for each condition and treatment, at `/condition/{slug}` an
 
 It acts only on a request that would otherwise be a 404, so a live page at the address wins, and so does a redirect rule an editor adds for it in the Control Panel. The target carries `utm_source`, `utm_medium`, `utm_campaign`, `utm_content` and, for one entry, `utm_specs`. Without a published list page the address stays a 404. Letter case is ignored. Where two entries hold the same old address, a published one answers, and then the first by slug. A page cache keeps no 404 for an address the add-on redirects, so a redirect rule written later takes effect on the next request.
 
+## Old list addresses
+
+WordPress's Find-a-Doc lists named their filters differently. A list address with one of those names is answered with a `301` to the same path under the names the list reads, so a saved or shared address keeps its selection. It acts on an address whose last segment is `provider`, `location` or `clinical-resource`.
+
+| List | WordPress name to the name here |
+| --- | --- |
+| Providers | `_alpha` to `alpha`, `_primary_care` to `primary_care`, `_physician_areas_of_expertise` to `expertise`, `_conditions` to `conditions`, `_treatments_procedures` to `treatments`, `_patient_types` to `patient_types`, `_physician_gender` to `gender`, `_physician_language` to `language`, `_locations` to `location`, `_provider_region` to `region` |
+| Locations | `_location_type` to `type`, `_location_region` to `region`, `_location_aoe` to `expertise` |
+| Resources | `_resource_provider` to `provider`, `_resource_locations` to `location`, `_resource_type` to `type`, `_resource_aoe` to `expertise`, `_resource_conditions` to `condition`, `_resource_treatments` to `treatment` |
+
+`_paged` becomes `page` on all three, and `_sort` and `_per_page` are dropped. Several values joined by commas become several values. A WordPress post id is looked up in the `wordpress_source` an imported entry holds and becomes the entry's slug, and a resource list's provider value (`last-first-middle`) becomes the slug of the person with that title. A value that names nothing here is dropped, so the list shows more and never an error. Every other parameter is kept.
+
 ## Antlers tags and modifiers
 
 | Handle | Kind | What it does |
@@ -99,6 +111,7 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 | `fad_name:<kind>` | tag | The configured name of a kind of item, or the `fallback` text; see Item names. |
 | `fad_section_pages` | tag | Whether `expertise_section_pages` is on. |
 | `ap_style_time` | modifier | Formats a time in AP style. |
+| `deferred_entries` | modifier | Passes a list of entries on so that a loop with `scope` works out only the fields the template reads: `{{ $locations = clinical_locations \| deferred_entries }}`. |
 | `clinical_provider_eligible` | modifier | Filters a list of `people` entries to those eligible for a clinical profile, currently searchable, and not marked "Editors Only". |
 | `without_editors_only` | modifier | Filters a list of related entries to those not marked "Editors Only". `without_editors_only:title` also puts them in title order, and `without_editors_only:name` puts people in order of last name and then first name. |
 | `provider_regions` | modifier | The region slugs of the listed providers who have a card, with spaces between them, for the "Any Region" filter. |
@@ -455,6 +468,8 @@ While the date is ahead and the answer is `not_accepting`, the booking details a
 With `accepting`, or no answer, everything shows as it is filled in.
 
 A provider's profile follows the same rule. While every location listed on it is not open and not accepting appointments, it has no Make an Appointment button and no appointment section, the portal and the main appointment line included, and its location heading reads "Primary Location". A provider spotlight shows Learn More in place of Make an Appointment. One location that is open, or accepting, keeps all of it, whichever is listed first.
+
+The phone line in a provider's appointment section is the patient portal's own, when the portal has both a number and a name for it. Otherwise it is the **Default Appointment Line** and **Default Appointment Line Name** of the Find-a-Doc settings, or the defaults of those two fields when the settings have never been saved. With no number or no name, the section leaves the phone line out, and a provider with no listed location either has no appointment section.
 
 ## Validation rules
 
