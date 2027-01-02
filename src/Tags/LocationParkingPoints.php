@@ -47,7 +47,7 @@ class LocationParkingPoints extends Tags
 
         $clinic = $this->context->value('is_mobile_unit')
             ? null
-            : $this->point('resolved_map', 'Clinic', \is_string($name) ? $name : 'the clinic', 'the clinic');
+            : $this->point('resolved_parking_clinic_map', 'Clinic', \is_string($name) ? $name : 'the clinic', 'the clinic');
 
         return $clinic === null ? [$parking] : [$clinic, $parking];
     }

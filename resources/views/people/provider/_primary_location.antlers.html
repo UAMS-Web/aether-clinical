@@ -16,12 +16,10 @@
 	      "View All Locations" appears only when the provider has more than one
 	      published location; "View Location" always does.
 
-	      The address, parent ("Part of …"), and contact-number precedence mirror
-	      `clinical_locations/card` (UAMS-Web/uams-statamic-archive#1465 / UAMS-Web/uams-statamic-archive#1185 / UAMS-Web/uams-statamic-archive#1167) - the shared number wins,
-	      then the dedicated appointment number, then the general-information line. This
-	      is the LOCATION's own number (without the appointment number while the location is not
-	      open and not accepting appointments, UAMS-Web/aether-clinical#431), unlike the system appointment line in the CTA
-	      above it.
+	      The address, the parent ("Part of …") and the numbers with their labels follow
+	      `clinical_locations/card` (UAMS-Web/uams-statamic-archive#1465, UAMS-Web/aether-clinical#627), so change
+	      the two together. The elements are Find-a-Doc's `single-physicians`. These are the
+	      LOCATION's own numbers, unlike the system appointment line in the CTA above.
 
 	      Antlers is raw by default, so every editor-controlled string here is
 	      `sanitize`d and every href `sanitize_url`ed (the UAMS-Web/uams-statamic-archive#1500 pattern).
@@ -43,9 +41,17 @@
 					    child location shows the address groups it inherits (UAMS-Web/uams-statamic-archive#2608). #}}
 					{{ $primary_region = resolved_state }}
 
-					{{ $primary_shared_number = shared_phone_number ? shared_phone : '' }}
-					{{ $primary_appointment_number = {location_opening:booking_closed} ? '' : phone_appointment_new }}
-					{{ $primary_phone = $primary_shared_number ? $primary_shared_number : ( $primary_appointment_number ? $primary_appointment_number : phone ) }}
+					{{# The number rules of `clinical_locations/card` (UAMS-Web/aether-clinical#593). #}}
+					{{ $primary_shared = shared_phone_number ? shared_phone : '' }}
+					{{ $primary_for_appointments = ! {location_opening:booking_closed} && (appointments_schedule_query || $primary_shared) }}
+					{{ $primary_appointment = ( $primary_for_appointments && phone_appointment_query ) ? phone_appointment_new : '' }}
+					{{ $primary_phone = $primary_shared ? $primary_shared : ( $primary_appointment ? $primary_appointment : phone ) }}
+					{{ $primary_returning = '' }}
+					{{ if ! $primary_shared && $primary_appointment && phone_appointment_return_query }}
+						{{ $primary_returning = phone_appointment_return }}
+					{{ /if }}
+					{{ $primary_care_numbers = $primary_for_appointments && ! $primary_shared && ac_appointments_query && (ac_appointments_primary || ac_appointments_specialty) }}
+					{{ $primary_item_title = title | striptags | sanitize }}
 
 					<p class="primary-location-address"{{ if ! is_mobile_unit }} itemscope itemtype="https://schema.org/PostalAddress"{{ /if }}>
 						<strong class="primary-location-name">{{ $primary_location_name | sanitize }}</strong><br>
@@ -56,12 +62,30 @@
 						{{ if ! is_mobile_unit }}
 						{{ if resolved_street_address }}<span itemprop="https://schema.org/streetAddress">{{ resolved_street_address | sanitize }}</span><br>{{ /if }}
 						{{ if resolved_address_line_2 }}<span class="primary-location-address-2">{{ resolved_address_line_2 | sanitize }}</span><br>{{ /if }}
+						{{ if resolved_facility_name }}<span class="primary-location-facility">{{ resolved_facility_name | sanitize }}</span><br>{{ /if }}
+						{{ if resolved_facility_level || resolved_suite }}<span class="primary-location-unit">{{ resolved_facility_level | sanitize }}{{ if resolved_facility_level && resolved_suite }}, {{ /if }}{{ resolved_suite | sanitize }}</span><br>{{ /if }}
 						{{ if resolved_city }}<span itemprop="https://schema.org/addressLocality">{{ resolved_city | sanitize }}</span>{{ /if }}{{ if resolved_city && $primary_region }}, {{ /if }}{{ if $primary_region }}<span itemprop="https://schema.org/addressRegion">{{ $primary_region | sanitize }}</span>{{ /if }}{{ if resolved_postal_code }} <span itemprop="https://schema.org/postalCode">{{ resolved_postal_code | sanitize }}</span>{{ /if }}
 						{{ /if }}
 					</p>
 
-					{{ if $primary_phone }}
-						<p class="primary-location-phone"><a href="tel:{{ $primary_phone | sanitize }}" itemprop="https://schema.org/telephone">{{ $primary_phone | format_phone | sanitize }}</a></p>
+					{{ if $primary_care_numbers }}
+						<dl class="primary-location-phone" data-categorytitle="Telephone Number">
+							<dt>Appointment Phone Numbers</dt>
+							{{ if ac_appointments_primary }}
+								<dd><a href="tel:{{ ac_appointments_primary | sanitize }}" class="icon-phone" itemprop="https://schema.org/telephone" data-categorytitle="Telephone Number" data-itemtitle="{{ $primary_item_title }}" data-typetitle="Arkansas Children's Primary Care Appointments Phone Number">{{ ac_appointments_primary | format_phone | sanitize }}</a><br><span class="subtitle">Primary Care</span></dd>
+							{{ /if }}
+							{{ if ac_appointments_specialty }}
+								<dd><a href="tel:{{ ac_appointments_specialty | sanitize }}" class="icon-phone" itemprop="https://schema.org/telephone" data-categorytitle="Telephone Number" data-itemtitle="{{ $primary_item_title }}" data-typetitle="Arkansas Children's Specialty Care Appointments Phone Number">{{ ac_appointments_specialty | format_phone | sanitize }}</a><br><span class="subtitle">Specialty Care</span></dd>
+							{{ /if }}
+						</dl>
+					{{ elseif $primary_phone }}
+						<dl class="primary-location-phone" data-categorytitle="Telephone Number">
+							<dt>{{ $primary_for_appointments ? 'Appointment Phone Number' : 'General Information' }}{{ if $primary_returning }}s{{ /if }}</dt>
+							<dd><a href="tel:{{ $primary_phone | sanitize }}" class="icon-phone" itemprop="https://schema.org/telephone" data-categorytitle="Telephone Number" data-itemtitle="{{ $primary_item_title }}" data-typetitle="{{ $primary_for_appointments ? 'Appointment Phone Number for New and Returning Patients' : 'Clinic Phone Number' }}">{{ $primary_phone | format_phone | sanitize }}</a>{{ if $primary_for_appointments }}<br><span class="subtitle">{{ $primary_returning ? 'New Patients' : 'New and Returning Patients' }}</span>{{ /if }}</dd>
+							{{ if $primary_returning }}
+								<dd><a href="tel:{{ $primary_returning | sanitize }}" class="icon-phone" itemprop="https://schema.org/telephone" data-categorytitle="Telephone Number" data-itemtitle="{{ $primary_item_title }}" data-typetitle="Appointment Phone Number for Returning Patients">{{ $primary_returning | format_phone | sanitize }}</a><br><span class="subtitle">Returning Patients</span></dd>
+							{{ /if }}
+						</dl>
 					{{ /if }}
 
 					<div class="btn-container">

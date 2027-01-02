@@ -57,7 +57,7 @@ it('registers every effective address computed on the clinical_locations collect
 
     $captured = [];
     Collection::shouldReceive('computed')
-        ->times(12)
+        ->times(13)
         ->withArgs(function ($collection, $key, $callback) use (&$captured): bool {
             $captured[is_string($key) ? $key : ''] = $callback;
 
@@ -80,6 +80,7 @@ it('registers every effective address computed on the clinical_locations collect
         'resolved_facility_level',
         'resolved_suite',
         'resolved_map',
+        'resolved_parking_clinic_map',
         'resolved_regions',
     ]);
 
