@@ -180,7 +180,12 @@ final class LocationList
             if ((! $inherits || ($location['override'] && $location['own_facility'])) && $location['in_facility']) {
                 $facility = \is_array($location['facility']) ? ($location['facility'][0] ?? null) : $location['facility'];
 
-                return $this->unique(\is_string($facility) ? ($facilities[$facility] ?? null) : null);
+                $slugs = $this->unique(\is_string($facility) ? ($facilities[$facility] ?? null) : null);
+
+                // A facility with no region leaves the question to the location
+                if ($slugs !== []) {
+                    return $slugs;
+                }
             }
 
             if (! $inherits || ($location['override'] && $location['street'])) {
