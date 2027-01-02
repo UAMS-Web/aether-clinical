@@ -74,7 +74,7 @@ class OntologyOverlapRegions extends Scope
      * dropping the optional `regions::` prefix and empty segments.
      *
      * @param  array<string, mixed>  $values
-     * @return array<int, string>
+     * @return list<string>
      */
     private function regionSlugsFromValues(array $values): array
     {

@@ -243,6 +243,7 @@ it('finds an entry by the region its location takes from its parent or keeps in 
     $locations = mustBe(Statamic\Entries\Collection::class, CollectionFacade::findByHandle('clinical_locations'), 'the locations');
     $locations->structureContents(['root' => false]);
     $locations->save();
+
     $tree = mustBe(CollectionTree::class, mustBe(CollectionStructure::class, $locations->structure(), 'the structure')->in('default'), 'the tree');
     $tree->tree([['entry' => 'parent', 'children' => [['entry' => 'child']]], ['entry' => 'in-building'], ['entry' => 'elsewhere']]);
     $tree->saveQuietly();
@@ -257,7 +258,9 @@ it('finds an entry by the region its location takes from its parent or keeps in 
     $query->where('collection', $collection);
     (new OntologyOverlapRegions)->apply($query, ['regions' => 'delta']);
 
-    expect($query->pluck('id')->sort()->values()->all())->toBe(['at-building', 'at-child']);
+    $ids = mustBe(Collection::class, $query->pluck('id'), 'the ids');
+
+    expect($ids->sort()->values()->all())->toBe(['at-building', 'at-child']);
 })->with(['providers' => 'people', 'areas of expertise' => 'clinical_expertise']);
 
 it('returns the query it was given', function (): void {
