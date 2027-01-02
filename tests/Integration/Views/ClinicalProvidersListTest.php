@@ -441,3 +441,13 @@ it('leaves the query narrowed to an id no entry has when nothing matches', funct
 
     app(ClinicalProvidersArchiveFilter::class)->apply($query, ['chosen' => ['q' => 'nobody at all']]);
 });
+
+it('heads the filter column as WordPress does', function (): void {
+    preg_match_all('#<(h[1-6]) class="([^"]*)">([^<]*)</h[1-6]>#', providerListHtml([]), $headings, PREG_SET_ORDER);
+
+    expect(array_map(static fn (array $heading): array => array_slice($heading, 1), array_slice($headings, 0, 3)))->toBe([
+        ['h2', 'h3', 'Filters'],
+        ['h3', 'h6', 'Search Providers'],
+        ['h2', 'sr-only', 'List of Providers'],
+    ]);
+});

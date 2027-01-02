@@ -41,7 +41,7 @@ final class ListIndexes
             'data->facility_query', 'data->location_types',
             'data->parent_address_override_facility_query', 'data->parent_address_override_query',
             'data->parent_address_override_street_query', 'data->regions', 'data->title', 'date',
-            'editors_only', 'published', 'redirect', 'title',
+            'editors_only', 'hidden_query', 'published', 'redirect', 'title',
         ],
         'clinical_resources' => [
             'blueprint', 'data->clinical_conditions', 'data->clinical_expertise',

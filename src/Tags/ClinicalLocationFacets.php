@@ -50,7 +50,12 @@ final class ClinicalLocationFacets extends Tags
         $regionCounts = [];
         $listedIds = [];
         $listedAreaIds = [];
-        foreach (app(LocationList::class)->rows($this->listed(...)) as $row) {
+        // The list also leaves out a location kept out of it by its own setting
+        $listed = function (EntryQueryBuilder $query): void {
+            $this->listed($query);
+            $query->where('hidden_query', '!=', true);
+        };
+        foreach (app(LocationList::class)->rows($listed) as $row) {
             $listedIds[] = $row['id'];
             $listedAreaIds = [...$listedAreaIds, ...$row['expertise']];
 
