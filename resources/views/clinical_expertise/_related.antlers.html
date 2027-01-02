@@ -85,7 +85,7 @@
 	{{ $provider_regions = '' }}
 	{{ eligible_providers scope="person" }}
 		{{# A person with no display name has no card. #}}
-		{{ if person:display_name_full_with_clinical_credentials.text }}{{ $provider_regions = $provider_regions + ' ' + ( person:regions | pluck('slug') | join(' ') ) }}{{ /if }}
+		{{ if person:display_name_full_with_clinical_credentials.text }}{{ $provider_regions = $provider_regions + ' ' + ( person:regions | region_slugs | join(' ') ) }}{{ /if }}
 	{{ /eligible_providers }}
 	<section class="uams-module bg-auto" id="providers" aria-labelledby="related-providers-title" x-data="fadFilter(['specialty', 'region'], 'provider', 'providers')" data-fad-namespace="provider" data-fad-shared-region>
 		<div class="container-fluid">

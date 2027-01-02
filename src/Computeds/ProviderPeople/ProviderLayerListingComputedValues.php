@@ -70,10 +70,10 @@ class ProviderLayerListingComputedValues
     }
 
     /**
-     * Distinct region values from linked location entries.
+     * Distinct region slugs from linked location entries.
      *
      * @param  Entry  $entry  Provider or people entry with `clinical_locations` IDs
-     * @return array<array-key, mixed> Non-empty region values
+     * @return list<string> Region slugs, whichever shape each location stores
      */
     public function computeRegions(
         Entry $entry
@@ -95,15 +95,20 @@ class ProviderLayerListingComputedValues
             foreach ($locations as $location) {
                 $id = $location instanceof Entry ? $location->id() : null;
                 if (is_string($id)) {
-                    $known->put($id, $this->locationAddress->resolveRegions($location));
+                    $known->put($id, $this->locationAddress->resolveRegionSlugs($location));
                 }
             }
         }
 
         // Return each region once, in the order of the linked locations
-        $regions = array_map(static fn (string $id): mixed => $known->get($id), $locationIds);
+        $regions = [];
+        foreach ($locationIds as $id) {
+            /** @var list<string> $slugs */
+            $slugs = $known->get($id) ?? [];
+            array_push($regions, ...$slugs);
+        }
 
-        return array_values(array_unique(array_filter($regions), SORT_REGULAR));
+        return array_values(array_unique($regions));
     }
 
     /**
