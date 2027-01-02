@@ -115,8 +115,12 @@
 				{{ $booking_closed = {location_opening:booking_closed} }}
 				{{ $shared_number = shared_phone_number ? shared_phone : '' }}
 				{{ $display_info_phone = $shared_number ? $shared_number : phone }}
-				{{ $display_appointment_phone = $booking_closed ? '' : ($shared_number ? $shared_number : phone_appointment_new) }}
-				{{ $display_return_phone = $booking_closed || $shared_number ? '' : phone_appointment_return }}
+				{{# As Find-a-Doc, an appointment number of its own counts only where patients can schedule and
+					the location says it has one; an Arkansas Children's location needs no such answer. #}}
+				{{ $arkansas_childrens = brand_organization_query && (brand_organization | raw) == 'b4446161-809f-48fd-8a58-a9c488e8ce67' }}
+				{{ $separate_number = appointments_schedule_query && (phone_appointment_query || $arkansas_childrens) }}
+				{{ $display_appointment_phone = $booking_closed ? '' : ($shared_number ? $shared_number : ($separate_number ? phone_appointment_new : '')) }}
+				{{ $display_return_phone = $booking_closed || $shared_number || ! $separate_number || $arkansas_childrens ? '' : phone_appointment_return }}
 				{{ if $display_return_phone && ($display_return_phone | format_phone) == ($display_appointment_phone | format_phone) }}
 					{{ $display_return_phone = '' }}
 				{{ /if }}
@@ -124,7 +128,7 @@
 					<h2>Contact Information</h2>
 					<dl data-categorytitle="Telephone Number">
 						{{ if $display_info_phone }}
-							<dt>General Information</dt>
+							<dt>General Information{{ if appointments_schedule_query && ! $separate_number && ! $shared_number && ! $booking_closed }} and Appointments{{ /if }}</dt>
 							<dd><a href="tel:{{ $display_info_phone }}" class="icon-phone" data-categorytitle="Telephone Number" data-typetitle="Clinic Phone Number">{{ $display_info_phone | format_phone }}</a></dd>
 						{{ /if }}
 						{{ if $display_appointment_phone || $display_return_phone }}
@@ -136,10 +140,8 @@
 								<dd><a href="tel:{{ $display_return_phone }}" class="icon-phone" data-categorytitle="Telephone Number" data-typetitle="Appointment Phone Number for Returning Patients">{{ $display_return_phone | format_phone }}</a><br><span class="subtitle">Returning Patients</span></dd>
 							{{ /if }}
 						{{ /if }}
-						{{# The label says what the fax is for: referrals when `takes_referrals` is on, otherwise
-							medical records (UAMS-Web/uams-statamic-archive#1187). #}}
 						{{ if fax }}
-							<dt>{{ takes_referrals ? 'Referrals Fax' : 'Records Fax' }}</dt>
+							<dt>Fax Number</dt>
 							<dd>{{ fax | format_phone }}</dd>
 						{{ /if }}
 						{{# The rows are scoped, so a row without a number or a note does not read the
@@ -162,13 +164,8 @@
 					Two mutually exclusive shapes, mirroring the blueprint's own `if` conditions: a
 					location whose hours vary or follow an irregular schedule describes them in prose
 					and stores no rules, and every other location stores `regular_hours` rules, which
-					`location_regular_hours` expands per day and regroups into consecutive ranges.
-
-					Telemedicine-mode rules render as their own labeled group inside the same section
-					(UAMS-Web/uams-statamic-archive#2405), so the two are read together rather than in separate places -- the blueprint
-					asks for a telemedicine rule only where those hours DIFFER, which makes the contrast
-					the point of storing one. A location with in-person hours alone is unlabeled and
-					renders exactly as it did before, so nothing here changes for most locations.
+					`location_regular_hours` prints one day to a line. The telemedicine rules print in the
+					Telemedicine Information section, as on WordPress (UAMS-Web/aether-clinical#630).
 
 					The modified-hours notice below renders IN ADDITION to this, never instead of it,
 					so an exception is read against the regular hours it modifies (UAMS-Web/uams-statamic-archive#1328). #}}
@@ -428,8 +425,8 @@
 			<div class="row">
 				<div class="col-12">
 					<h2 class="module-title" data-jump-link="Telemedicine"><span class="title">Telemedicine Information</span></h2>
-					<div class="module-body">
-						{{ if $closing_display && ! ($closing_temporary && closing_telemed_available_query) }}
+					{{ if $closing_display && ! ($closing_temporary && closing_telemed_available_query) }}
+						<div class="module-body">
 							<p class="text-center"><strong>
 								{{ if $closing_closed_now }}
 									Telemedicine is not available while this location is {{ $closing_temporary ? 'temporarily' : 'permanently' }} closed.
@@ -437,25 +434,36 @@
 									Telemedicine will not be available after this location closes {{ $closing_temporary ? 'temporarily beginning' : 'permanently' }} on {{ closing_date | format_civil_date('F j, Y') }}.
 								{{ /if }}
 							</strong></p>
-						{{ else }}
-							{{ uams_fad_settings:location_telemed_description }}
-							{{ $telemed_phone = $display_appointment_phone ? $display_appointment_phone : $display_info_phone }}
-							{{ if telemed_patients || $telemed_phone }}
-								<p>
-									{{ if telemed_patients == 'all' }}This service is available to both new and existing patients.{{ /if }}
-									{{ if telemed_patients == 'new' }}This service is available to new patients only.{{ /if }}
-									{{ if telemed_patients == 'existing' }}This service is available to existing patients only.{{ /if }}
-									{{ if $display_appointment_phone && $display_return_phone && telemed_patients == 'all' }}
-										New patients should call <a href="tel:{{ $display_appointment_phone }}" class="icon-phone">{{ $display_appointment_phone | format_phone }}</a> to schedule a telemedicine appointment, while existing patients should call <a href="tel:{{ $display_return_phone }}" class="icon-phone">{{ $display_return_phone | format_phone }}</a>.
-									{{ elseif $display_return_phone && telemed_patients == 'existing' }}
-										Patients should call <a href="tel:{{ $display_return_phone }}" class="icon-phone">{{ $display_return_phone | format_phone }}</a> to schedule a telemedicine appointment.
-									{{ elseif $telemed_phone }}
-										Patients should call <a href="tel:{{ $telemed_phone }}" class="icon-phone">{{ $telemed_phone | format_phone }}</a> to schedule a telemedicine appointment.
+						</div>
+					{{ else }}
+						<div class="row content-split-lg">
+							<div class="col-xs-12 col-lg-7">
+								<div class="content-width">
+									{{ uams_fad_settings:location_telemed_description }}
+									{{ $telemed_phone = $display_appointment_phone ? $display_appointment_phone : $display_info_phone }}
+									{{ if telemed_patients || $telemed_phone }}
+										<p>
+											{{ if telemed_patients == 'all' }}This service is available to both new and existing patients.{{ /if }}
+											{{ if telemed_patients == 'new' }}This service is available to new patients only.{{ /if }}
+											{{ if telemed_patients == 'existing' }}This service is available to existing patients only.{{ /if }}
+											{{ if $display_appointment_phone && $display_return_phone && telemed_patients == 'all' }}
+												New patients should call <a href="tel:{{ $display_appointment_phone }}" class="icon-phone">{{ $display_appointment_phone | format_phone }}</a> to schedule a telemedicine appointment, while existing patients should call <a href="tel:{{ $display_return_phone }}" class="icon-phone">{{ $display_return_phone | format_phone }}</a>.
+											{{ elseif $display_return_phone && telemed_patients == 'existing' }}
+												Patients should call <a href="tel:{{ $display_return_phone }}" class="icon-phone">{{ $display_return_phone | format_phone }}</a> to schedule a telemedicine appointment.
+											{{ elseif $telemed_phone }}
+												Patients should call <a href="tel:{{ $telemed_phone }}" class="icon-phone">{{ $telemed_phone | format_phone }}</a> to schedule a telemedicine appointment.
+											{{ /if }}
+										</p>
 									{{ /if }}
-								</p>
-							{{ /if }}
-						{{ /if }}
-					</div>
+								</div>
+							</div>
+							<div class="col-xs-12 col-lg-5">
+								<div class="content-width">
+									{{ location_regular_hours :regular_hours="regular_hours" mode="telemedicine" }}
+								</div>
+							</div>
+						</div>
+					{{ /if }}
 				</div>
 			</div>
 		</div>

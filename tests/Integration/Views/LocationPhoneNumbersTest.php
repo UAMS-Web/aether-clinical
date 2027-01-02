@@ -39,6 +39,8 @@ function contactSection(array $location): string
     $html = (string) Antlers::parse('{{ partial:clinical_locations/profile_details }}', [
         'title' => 'Downtown Clinic',
         'phone' => null,
+        'appointments_schedule_query' => true,
+        'phone_appointment_query' => true,
         'phone_appointment_new' => null,
         'phone_appointment_return' => null,
         'phone_additional' => [],
@@ -123,7 +125,7 @@ it('lists each enabled additional number under its own label, after the fax', fu
         ]),
     ]);
 
-    expect($html)->toEndWith('<dt>Records Fax</dt><dd>501-555-0100</dd>'
+    expect($html)->toEndWith('<dt>Fax Number</dt><dd>501-555-0100</dd>'
         .'<dt>Referral &lt;Fax&gt;</dt><dd><a href="tel:+15015550144" data-typetitle="Additional Phone Number: Referral ">501-555-0144</a></dd>'
         .'<dt>Nurse Line</dt><dd><a href="tel:+15015550166" data-typetitle="Additional Phone Number: Nurse Line">501-555-0166</a><br><span class="subtitle">After 5 p.m.</span></dd>'
         .'</dl>');
@@ -139,3 +141,16 @@ it('shows an additional number alone, and never the general number in place of a
         ->and($html)->not->toContain('No Number')
         ->and(contactSection([]))->toBe('');
 });
+
+it('says the information number takes appointments when there is no number of their own', function (array $location, bool $says): void {
+    /** @var array<string, mixed> $location */
+    $html = contactSection(['phone' => '+15015550100', 'phone_appointment_new' => '+15015550111', ...$location]);
+
+    expect(str_contains($html, '<dt>General Information and Appointments</dt>'))->toBe($says)
+        ->and(str_contains($html, '501-555-0111'))->toBe(! $says && ($location['appointments_schedule_query'] ?? true));
+})->with([
+    'no separate number' => [['phone_appointment_query' => false], true],
+    'a separate number' => [[], false],
+    'no scheduling' => [['appointments_schedule_query' => false, 'phone_appointment_query' => false], false],
+    "Arkansas Children's" => [['phone_appointment_query' => false, 'brand_organization_query' => true, 'brand_organization' => 'b4446161-809f-48fd-8a58-a9c488e8ce67'], false],
+]);

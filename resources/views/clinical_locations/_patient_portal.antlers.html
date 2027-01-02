@@ -2,8 +2,7 @@
 	@name Clinical Location Patient Portal
 	@desc The patient portal of a `clinical_locations` profile (UAMS-Web/uams-statamic#92),
 	      ported from Find-a-Doc's portal section: the portal's name, its description, and
-	      its login link. It is the last section of the profile for every location, because
-	      it serves existing patients. Rendered within the location entry's scope by
+	      its login link. It comes before the providers, as on WordPress. Rendered within the location entry's scope by
 	      `clinical_locations/show`. The `_none` term means the location has no portal.
 #}}
 {{ if portals:title && portals:slug != '_none' }}

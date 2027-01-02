@@ -81,7 +81,7 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 
 | Handle | Kind | What it does |
 | --- | --- | --- |
-| `location_regular_hours` | tag | Renders a location's regular hours, merging runs of consecutive days with identical copy into one row. Where two rules name the same day, the later rule wins. It prints nothing when no day resolves. Takes `regular_hours`, and `typical` for the heading "Typical Hours" in place of "Hours". |
+| `location_regular_hours` | tag | Renders a location's regular hours, one line to a day, Sunday first. Where two rules name the same day, the later rule wins. It prints nothing when no day resolves. Takes `regular_hours`; `mode="telemedicine"` for the telemedicine hours in place of the in-person ones; and `typical` for the heading "Typical Hours" in place of "Hours". |
 | `location_regular_hours:always_open` | tag | Whether every day of the week is open around the clock. Takes `regular_hours`. |
 | `location_modified_hours_notice` | tag | Renders the notice for active modified hours, including closures from the Find a Doc Settings global. Takes `special_hours`. |
 | `location_modified_hours_notice:card` | tag | The sentence a location card shows for a temporary change of the location's own hours that has started or starts within 30 days, or nothing. Takes `special_hours`. |
@@ -89,7 +89,7 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 | `clinical_resource_filter:provider_name` | tag | Names the provider the clinical resources archive is filtered to, for the notice above the results. Empty when no provider is requested, the slug names nobody, or that person is unpublished. |
 | `clinical_resource_facets` | tag | For the resources list's filter column: each resource type with its count, the providers, locations, areas of expertise, conditions and treatments that a listed resource has, and the chosen filters with the address that removes each. Takes `url`. |
 | `clinical_provider_facets` | tag | For the provider list's filter form: the number beside each checkbox, the options no listed provider has, the letters last names start with, and the chosen filters with the address that removes each. |
-| `clinical_location_providers` | tag | For the provider cards on a location's profile: one page of 12 providers in order of last name, the clinical titles to filter by when there are more, and the addresses of the pages before and after. Takes the stored `physician_locations` ids as `providers`, and `url`. It leaves out a person who is not on the provider list or has no display name, and `total` is 0 when nobody is left. Reads `provider_title` and `provider_page` from the query string. |
+| `clinical_location_providers` | tag | For the provider cards on a location's profile: the listed providers in order of last name as `providers`, and how many as `total`. Takes the stored `physician_locations` ids as `providers`. It leaves out a person who is not on the provider list or has no display name. |
 | `clinical_resource_facets:locations`, `clinical_resource_facets:expertise` | tag | The `slug` and `title` of the published locations or areas of expertise, in title order, for the archive's facets. |
 | `clinical_entry_options` | tag | The `slug`, `title` and `alternate_name` of one collection's entries, for a filter list, without loading them. Takes `from`, `site` and `hide_editors_only`. |
 | `location_opening:ahead`, `location_opening:booking_closed` | tag | Whether the location in scope is announced for a later date, and whether its booking details are hidden until then. |
@@ -314,11 +314,11 @@ A request loads the resources on its page and the entries their rows name. The f
 
 The page follows the WordPress location page: the same sections, elements and classes, edge to edge. It runs in this order:
 
-1. The header: the name, the parent location, the closing and opening notices, restricted access, the address, the action buttons, the website link, the places a mobile unit serves, the contact information, the modified hours, the hours and the after-hours text. The photos are beside it.
+1. The header: the name, the parent location, the closing and opening notices, restricted access, the address, the action buttons, the website link, the places a mobile unit serves, the contact information, the modified hours, the hours and the after-hours text. The photos are beside it. The hours are one line to a day, Sunday first, with closed days stated. The fax is labeled "Fax Number". The general number is labeled "General Information and Appointments" where patients can schedule and the location has no separate appointment number.
 2. The jump links and the location alert.
-3. Closing Information, Opening Information, About, Prescription Information, Schedule, Parking Information, Appointment Information, what follows an appointment, Telemedicine Information and interior wayfinding.
-4. Providers, conditions, treatments, areas of expertise, the clinics within the location, clinical resources, related locations and related news.
-5. The patient portal.
+3. Closing Information, Opening Information, About, Prescription Information, Schedule, Parking Information, Appointment Information, what follows an appointment, Telemedicine Information (which carries the telemedicine hours) and interior wayfinding.
+4. The patient portal.
+5. Providers, conditions, treatments, areas of expertise, the clinics within the location, clinical resources, related locations and related news.
 
 **The address**, here, on a location's card and for a provider's primary location, comes from the building a location is inside. Where that building has no street address, or the location names none, the location's own address is printed, whole. The building's name (its `name`, or its title where it has no name), the floor and the suite are printed whenever the location stores them, also when it is not marked as contained within a larger facility ([#596](https://github.com/UAMS-Web/aether-clinical/issues/596)).
 
@@ -328,12 +328,7 @@ Parking Information comes from the parking area (`parking_facility` or `parking_
 
 The photos are the location's wayfinding photo (`wayfinding_image`) and then its gallery (`gallery_image`). Several photos show as a carousel. A child location shows its parent's, unless it overrides its parent's images and that one field.
 
-Providers, areas of expertise and clinical resources show as cards. Conditions and treatments are a centered row of names in title order, each a button when the entry has a page of its own. Related locations and news are lists of linked names. The provider cards are in order of last name. A location with more than 12 providers shows 12 to a page with a clinical title menu above them. The server answers both, through two query parameters of the profile's address:
-
-| Parameter | Value |
-| --- | --- |
-| `provider_title` | the slug of a clinical title a listed provider has; any other value is ignored |
-| `provider_page` | the page number; a number past the last page shows the last page |
+Providers, areas of expertise and clinical resources show as cards. Conditions and treatments are a centered row of names in title order, each a button when the entry has a page of its own. Related locations and news are lists of linked names. The provider cards are in order of last name, and every one is on the page. A clinical title menu and a **Reset** button above them filter the cards in the browser, and with the site's script a list longer than one row shows its first row and a **Load All** button. Without script every card shows.
 
 ## Related locations
 
@@ -491,7 +486,7 @@ This returns one `NpiTaxonomyCode` (`code`, `description`, `primary`) for each c
 
 ## Patient portal on a location profile
 
-A location profile ends with its patient portal, after the related lists. The section prints the portal chosen in the location's `portals` field: the term's title, its `content`, and a link to its `official_website` that opens in a new tab. The link reads `link_text`, or "Log in to" and the title when that is empty. A location without a portal, or with the `_none` term, shows no section and no "On this page" link.
+A location profile shows its patient portal before its providers and the related lists. The section prints the portal chosen in the location's `portals` field: the term's title, its `content`, and a link to its `official_website` that opens in a new tab. The link reads `link_text`, or "Log in to" and the title when that is empty. A location without a portal, or with the `_none` term, shows no section and no "On this page" link.
 
 ## Commands
 
