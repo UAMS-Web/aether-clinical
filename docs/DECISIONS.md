@@ -201,3 +201,13 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Rejected.** Leaving the profile as it is, because it contradicts the location's page. Keeping the section with the opening date in it, because it is more work and needs new copy.
 
 **Companion.** [UAMS-Web/aether-clinical#433](https://github.com/UAMS-Web/aether-clinical/issues/433); built in UAMS-Web/aether-clinical#435.
+
+## 2027-01-02: A removal rule hides a provider's conditions and treatments too (UAMS-Web/aether-clinical#653)
+
+**Decision.** A "Remove Medical Ontology" rule that matches a provider hides the conditions, the treatments and the areas of expertise on the provider's page. This replaces the first point of the site's decision on UAMS-Web/uams-statamic-archive#1687, which hid the areas of expertise alone. Its other points stand: only the page reads the rules, and a rule's region matches any of the provider's regions.
+
+**Why.** It is what the WordPress page does. The earlier reason was that conditions and treatments had no addresses, so there was no link to remove. They keep public pages through launch (UAMS-Web/uams-statamic#2995), so that reason is gone. A location page already hides all three (UAMS-Web/aether-clinical#643).
+
+**Rejected.** Keeping the two lists on the page, because it prints content the WordPress page does not. Hiding them only while their collections have a route, because the same rule would then act differently from site to site.
+
+**Companion.** [UAMS-Web/aether-clinical#653](https://github.com/UAMS-Web/aether-clinical/issues/653).

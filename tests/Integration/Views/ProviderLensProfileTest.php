@@ -428,22 +428,21 @@ it('hides Areas of Expertise for a provider a removal rule matches', function ()
         ->and($html)->not->toContain('/health/expertise/emergency-medicine');
 });
 
-it('keeps conditions and treatments visible for a suppressed provider', function (): void {
-    // Only the Areas of Expertise are suppressed. Without this case, widening the
-    // gate to all three sections would pass every other test in the file.
+it('hides or shows all three medical-ontology sections by the removal rules, as WordPress does (UAMS-Web/aether-clinical#653)', function (bool $hidden): void {
     $html = renderProviderLensBody(providerIdentityScope() + [
-        'hide_medical_ontology' => true,
+        'hide_medical_ontology' => $hidden,
+        'bio' => '<p>Biography.</p>',
         'expertise' => [['title' => 'Emergency Medicine', 'url' => '/health/expertise/emergency-medicine']],
         'conditions' => [['title' => 'Vulcan Neuropressure']],
         'treatments' => [['title' => 'Cordrazine Therapy']],
     ]);
 
-    expect($html)->not->toContain('provider-expertise')
-        ->and($html)->toContain('id="conditions"')
-        ->and($html)->toContain('Vulcan Neuropressure')
-        ->and($html)->toContain('id="treatments"')
-        ->and($html)->toContain('Cordrazine Therapy');
-});
+    preg_match_all('/<h2\b[^>]* data-jump-link="([^"]*)"/', $html, $sections);
+
+    expect($sections[1])->toBe($hidden ? ['About'] : ['About', 'Conditions', 'Treatments &amp; Procedures', 'Areas of Expertise'])
+        ->and(str_contains($html, 'Vulcan Neuropressure'))->toBe(! $hidden)
+        ->and(str_contains($html, 'Cordrazine Therapy'))->toBe(! $hidden);
+})->with(['a rule matches' => true, 'no rule matches' => false]);
 
 it('renders Areas of Expertise for a provider no removal rule matches', function (): void {
     $html = renderProviderLensBody(providerIdentityScope() + [

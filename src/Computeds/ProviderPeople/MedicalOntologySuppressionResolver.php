@@ -21,24 +21,20 @@ use UAMSWeb\Aether\Clinical\Modifiers\RegionSlugs;
  * EVERY non-empty criterion in a row matches; an all-empty row matches nothing; the first
  * matching row wins. Those semantics are ported faithfully.
  *
- * Two things are deliberately NOT ported, both recorded in `docs/DECISIONS.md`:
- *
- * 1. **On a provider, only the routable section honors this.** WordPress hid links to three ontology
- *    collections. Here `clinical_expertise` is routable while `clinical_conditions` and
- *    `clinical_services` are not, so conditions and treatments render as plain text with
- *    nothing to link away from. Only Areas of Expertise is suppressed.
- * 2. **Region matching is ANY, not sole.** WordPress compares
- *    `in_array(implode('', $provider_region), $remove_region)`, concatenating a provider's
- *    region ids into one string - so a provider in two regions becomes `"6566"` and can
- *    never match a removal list of `["65"]`. That is a string-concatenation accident, not
- *    a rule. A provider matches here when ANY of their regions is the row's region.
+ * One thing is deliberately NOT ported, as the site's decision log records
+ * (UAMS-Web/uams-statamic-archive#1687): region matching is ANY, not sole. WordPress compares
+ * `in_array(implode('', $provider_region), $remove_region)`, concatenating a provider's
+ * region ids into one string - so a provider in two regions becomes `"6566"` and can
+ * never match a removal list of `["65"]`. That is a string-concatenation accident, not
+ * a rule. A provider matches here when ANY of their regions is the row's region.
  *
  * The flag is computed once per provider and honored only on the profile render, so a
  * suppressed provider still appears in Find-a-Doc listings and on Areas-of-Expertise
  * pages. That boundary is deliberate and its residue is tracked separately.
  *
- * A location's conditions, treatments and areas of expertise all honor the rules, as on the WordPress location
- * page (UAMS-Web/aether-clinical#643): see {@see resolveForLocation()}.
+ * A matching rule hides the conditions, the treatments and the areas of expertise, as on the
+ * WordPress pages, on a provider (UAMS-Web/aether-clinical#653) and on a location
+ * (UAMS-Web/aether-clinical#643): see {@see resolveForLocation()}.
  */
 final readonly class MedicalOntologySuppressionResolver
 {
