@@ -54,3 +54,27 @@ it('sorts by title, ignoring case, when asked to', function (): void {
 
     expect(array_column($listed, 'title'))->toBe(['eConsult', 'Zoology']);
 });
+
+it('sorts people by last name, and not by title, when asked to', function (): void {
+    $entry = Mockery::mock(Entry::class);
+    $entry->shouldReceive('value')->with('editors_only')->andReturn(null);
+    $entry->shouldReceive('value')->with('title')->andReturn('Ann Mills');
+    $entry->shouldReceive('value')->with('person_name')->andReturn(['last_name' => ['text' => 'Mills'], 'first_name' => ['text' => 'Ann']]);
+    $mills = mustBe(Entry::class, $entry, 'the entry double');
+
+    $person = static fn (string $title, string $last, string $first): array => [
+        'title' => $title, 'person_name' => ['last_name' => ['text' => $last], 'first_name' => ['text' => $first]],
+    ];
+    $zoe = $person('Adams, Zoe', 'adams', 'Zoe');
+    $bea = $person('Zed Label', 'Adams', 'Bea');
+    $unnamed = ['title' => 'Somebody'];
+
+    expect((new WithoutEditorsOnly)->index([$mills, $zoe, $bea, $unnamed], ['name'], []))->toBe([$unnamed, $bea, $zoe, $mills])
+        ->and((new WithoutEditorsOnly)->index([$mills, $zoe, $bea], ['title'], []))->toBe([$zoe, $mills, $bea]);
+});
+
+it('orders the related providers of an area of expertise and a clinical resource by name', function (): void {
+    $view = (string) file_get_contents(dirname(__DIR__, 3).'/resources/views/clinical_expertise/_related.antlers.html');
+
+    expect($view)->toContain('{{ eligible_providers = clinical_providers | clinical_provider_eligible | without_editors_only:name }}');
+});

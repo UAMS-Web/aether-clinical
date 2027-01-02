@@ -7,6 +7,7 @@ namespace UAMSWeb\Aether\Clinical\Modifiers;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Compare;
 use Statamic\Modifiers\Modifier;
+use UAMSWeb\Aether\Clinical\Support\Providers\NameOrder;
 use UAMSWeb\Aether\People\Support\ListNormalizer;
 
 /**
@@ -17,15 +18,15 @@ use UAMSWeb\Aether\People\Support\ListNormalizer;
  * the list's heading on the result:
  *   {{ $listed = clinical_locations | without_editors_only }}
  * `without_editors_only:title` also puts them in title order, ignoring case, as a query's
- * `sort="title:asc"` does.
+ * `sort="title:asc"` does, and `without_editors_only:name` puts people in order of last name.
  */
 class WithoutEditorsOnly extends Modifier
 {
     /**
-     * The entries that are not "Editors Only", in their stored order unless `title` is asked for.
+     * The entries that are not "Editors Only", in their stored order unless `title` or `name` is asked for.
      *
      * @param  mixed  $value  A list-like value of entries (augmented `entries` field, collection, lazy query, or array)
-     * @param  array<int|string, mixed>  $params  `title` to sort by title
+     * @param  array<int|string, mixed>  $params  `title` to sort by title, `name` to sort people by last name
      * @param  array<string, mixed>  $context  Unused
      * @return list<mixed> The entries to list
      */
@@ -43,7 +44,23 @@ class WithoutEditorsOnly extends Modifier
             \usort($listed, fn (mixed $a, mixed $b): int => Compare::values($this->title($a), $this->title($b)));
         }
 
+        if (($params[0] ?? null) === 'name') {
+            \usort($listed, fn (mixed $a, mixed $b): int => NameOrder::compare($this->name($a), $this->name($b)));
+        }
+
         return $listed;
+    }
+
+    /**
+     * What a listed person sorts by.
+     *
+     * @return array{string, string, string}
+     */
+    private function name(mixed $item): array
+    {
+        $name = $item instanceof Entry ? $item->value('person_name') : (\is_array($item) ? ($item['person_name'] ?? null) : null);
+
+        return NameOrder::parts($name, $this->title($item));
     }
 
     /**
