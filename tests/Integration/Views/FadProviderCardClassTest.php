@@ -92,10 +92,10 @@ it('lists no locations on a card that hides them, and does on the providers list
     expect($render(''))->toContain('<ul class="card-locations">')->toContain('East Clinic')
         ->and($render('hide_locations="true"'))->not->toContain('card-locations')->not->toContain('East Clinic');
 
-    // The providers list page passes no such argument; the block on a page passes it in both lists
+    // The shared card list hides them only where its caller asks; the block on a page passes it in both lists
     expect(providerCardCaller('resources/views/find_a_doc/_provider_cards.antlers.html'))
         ->toContain('partial:page_builder/components/fad_provider_card')
-        ->not->toContain('hide_locations')
+        ->not->toContain('hide_locations="true"')
         ->and(substr_count(providerCardCaller('resources/views/page_builder/_uamsweb_block_fad_providers.antlers.html'), 'hide_locations="true"'))->toBe(2);
 });
 

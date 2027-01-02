@@ -137,8 +137,6 @@ it('prints no line for a day with no rule', function (): void {
     expect($html)->not->toContain('Tuesday');
 });
 
-
-
 it('states a closed day rather than omitting it', function (): void {
     $html = renderLocationRegularHours([
         openRule(['monday', 'tuesday', 'wednesday', 'thursday', 'friday']),
@@ -226,7 +224,6 @@ it('prints the telemedicine hours only when asked for them', function (): void {
         ->and(renderTelemedicineHours([openRule(['monday'])]))->toBe('');
 });
 
-
 it('keeps the two modes apart, so one day can carry both', function (): void {
     $rules = [openRule(['monday'], '08:00', '17:00'), telemedicineRule(['monday'], '20:00', '22:00')];
 
@@ -256,8 +253,6 @@ it('states a closed telemedicine day rather than omitting it', function (): void
         ->toContain('<dt>Tuesday</dt>')
         ->toContain('<dd>Closed</dd>');
 });
-
-
 
 it('treats an absent service mode as in-person', function (): void {
     // The blueprint defaults the field to in_person and requires it, but stored

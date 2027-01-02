@@ -120,9 +120,11 @@
 				{{ $arkansas_childrens = brand_organization_query && (brand_organization | raw) == 'b4446161-809f-48fd-8a58-a9c488e8ce67' }}
 				{{ $separate_number = appointments_schedule_query && (phone_appointment_query || $arkansas_childrens) }}
 				{{ $display_appointment_phone = $booking_closed ? '' : ($shared_number ? $shared_number : ($separate_number ? phone_appointment_new : '')) }}
-				{{ $display_return_phone = $booking_closed || $shared_number || ! $separate_number || $arkansas_childrens ? '' : phone_appointment_return }}
-				{{ if $display_return_phone && ($display_return_phone | format_phone) == ($display_appointment_phone | format_phone) }}
-					{{ $display_return_phone = '' }}
+				{{ $display_return_phone = ($booking_closed || $shared_number || ! $separate_number || $arkansas_childrens) ? '' : phone_appointment_return }}
+				{{ if $display_return_phone }}
+					{{ if ($display_return_phone | format_phone) == ($display_appointment_phone | format_phone) }}
+						{{ $display_return_phone = '' }}
+					{{ /if }}
 				{{ /if }}
 				{{ if $display_info_phone || $display_appointment_phone || $display_return_phone || fax || (phone_additional | length) }}
 					<h2>Contact Information</h2>

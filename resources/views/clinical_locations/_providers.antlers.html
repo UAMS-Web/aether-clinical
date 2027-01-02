@@ -1,7 +1,7 @@
 {{#
 	@name Clinical Location Providers
 	@desc The providers at a location as cards, in order of last name, every one on the page, with
-	      the clinical title filter and the "Load All" button of Find-a-Doc's `single-locations.php`
+	      no list of their locations, the clinical title filter and the "Load All" button of Find-a-Doc's `single-locations.php`
 	      (UAMS-Web/aether-clinical#630). The site's `fadFilter` script runs the filter; without
 	      script every card shows. Rendered within the location entry's scope by
 	      `clinical_locations/show`. `clinical_location_providers` narrows the location's
@@ -16,7 +16,7 @@
 					<div class="col-12">
 						<h2 class="module-title" id="location-providers-title" data-jump-link="Providers"><span class="title">{{ fad_name:heading fallback='Providers at [the Location Title]' }}</span></h2>
 						{{ partial:clinical_expertise/related_filter filter_kind="provider" filter_plural="Providers" :filter_titles="providers | clinical_titles_carried" without_region="true" }}
-						{{ include:find_a_doc/provider_cards :providers="providers" fad_facet="true" }}
+						{{ include:find_a_doc/provider_cards :providers="providers" fad_facet="true" hide_locations="true" }}
 					</div>
 				</div>
 			</div>
