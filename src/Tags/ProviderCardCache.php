@@ -69,16 +69,12 @@ final class ProviderCardCache extends Tags
             return null;
         }
 
-        /** @var SiteModel $site */
-        $site = Site::current();
-
         $parts = [
             // The code and the template that print the card
             InstalledVersions::getReference('uams-web/aether-clinical'),
             $this->content,
             // Where it is printed, and what decides the image addresses
-            $site->handle(),
-            $site->absoluteUrl(),
+            $this->site(),
             config('app.key'),
             config('statamic.assets.image_manipulation'),
             // How the caller asked for it
@@ -103,6 +99,23 @@ final class ProviderCardCache extends Tags
         ];
 
         return self::PREFIX.\hash('sha256', \serialize($parts));
+    }
+
+    /**
+     * The current site's handle and address, asked once for a request: with no current site set,
+     * finding it tests the request's address against every site.
+     *
+     * @return array{mixed, mixed}
+     */
+    private function site(): array
+    {
+        /** @var array{mixed, mixed} */
+        return Blink::once(self::PREFIX.'site', static function (): array {
+            /** @var SiteModel $site */
+            $site = Site::current();
+
+            return [$site->handle(), $site->absoluteUrl()];
+        });
     }
 
     /**
@@ -149,7 +162,7 @@ final class ProviderCardCache extends Tags
 
     private function computed(EntryModel $entry, string $handle): mixed
     {
-        return $this->plain($entry->augmentedValue($handle));
+        return $this->plain($entry->value($handle));
     }
 
     private function plain(mixed $value): mixed
