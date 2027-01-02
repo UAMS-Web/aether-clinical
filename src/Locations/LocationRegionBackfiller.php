@@ -9,6 +9,7 @@ use Statamic\Entries\Entry;
 use Statamic\Fields\Blueprint;
 use Statamic\Fields\Field;
 use UAMSWeb\Aether\Clinical\Jobs\BackfillLocationRegion;
+use UAMSWeb\Aether\Clinical\Support\ProviderCardMark;
 
 /**
  * Fills a location's Arkansas `regions` from its coordinate, off the synchronous
@@ -90,6 +91,8 @@ final class LocationRegionBackfiller
 
         $entry->set(self::REGIONS_FIELD, $this->shapeRegions($entry, $regions));
         $entry->saveQuietly();
+        // No event tells the stored provider cards, which can take a region from a parent location
+        ProviderCardMark::renew();
 
         return true;
     }

@@ -83,7 +83,7 @@ final class ProviderCardMark
             // The person and what the person links to, as stored
             $person->id(),
             $person->slug(),
-            $person->published(),
+            $person->status(),
             $person->data(),
             \array_map(static fn (string $path): mixed => cache()->get(self::portraitKey($path)), self::ids($person->get('portrait'))),
             \array_map(self::linked(...), self::ids($person->get('clinical_locations'))),
@@ -110,7 +110,7 @@ final class ProviderCardMark
     }
 
     /**
-     * The stored values of a linked entry, read once for a request however many people link to it.
+     * The state and stored values of a linked entry (a dated one goes public with no save), read once for a request however many people link to it.
      *
      * @return list<mixed>
      */
@@ -120,7 +120,7 @@ final class ProviderCardMark
         return Blink::once('aether-clinical::provider-card-linked::'.$id, static function () use ($id): array {
             $entry = Entry::find($id);
 
-            return $entry instanceof EntryModel ? [$id, $entry->slug(), $entry->published(), $entry->data()] : [$id];
+            return $entry instanceof EntryModel ? [$id, $entry->slug(), $entry->status(), $entry->data()] : [$id];
         });
     }
 

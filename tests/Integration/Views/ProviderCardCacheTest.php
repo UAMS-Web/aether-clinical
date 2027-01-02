@@ -360,3 +360,47 @@ it('lists no card for a person marked Editors Only with no save event', function
     expect($before)->toContain('Jane Doe, M.D.')
         ->and($shown())->not->toContain('Jane Doe');
 });
+
+it('drops a location from a stored card while its date is ahead, with no save event', function (): void {
+    $locations = mustBe(CollectionInstance::class, Collection::find('clinical_locations'), 'the collection');
+    $locations->dated(true);
+    $locations->futureDateBehavior('private');
+    $locations->save();
+
+    $north = saveCardSource('clinical_locations', 'north', ['title' => 'North Clinic']);
+    $north->date(now()->subDay());
+    $north->saveQuietly();
+    Blink::flush();
+    $before = storedCards();
+    $north->date(now()->addWeek());
+    $north->saveQuietly();
+
+    expect($before)->toContain('North Clinic')
+        ->and(storedCards())->not->toContain('North Clinic');
+});
+
+it('fills the store for each site that has a page listing providers', function (): void {
+    config()->set('statamic.system.multisite', true);
+    Site::setSites([
+        'default' => ['name' => 'Default', 'url' => '/', 'locale' => 'en_US'],
+        'health' => ['name' => 'Health', 'url' => '/health/', 'locale' => 'en_US'],
+    ]);
+    $areas = mustBe(CollectionInstance::class, Collection::find('clinical_expertise'), 'the collection');
+    $areas->sites(['health']);
+    $areas->save();
+    Site::setCurrent('default');
+    config()->set('clinical_provider_profile.base', []);
+    config()->set('clinical_provider_profile.paths', ['any' => []]);
+
+    mustBe(EntryInstance::class, Entry::find('jane'), 'the provider')->save();
+
+    mustBe(PendingCommand::class, test()->artisan('clinical:warm-provider-cards'), 'the command')->assertSuccessful();
+
+    expect(mustBe(SiteModel::class, Site::current(), 'the current site')->handle())->toBe('default');
+    Site::setCurrent('health');
+    $filled = storedCardCount();
+    storedCards();
+
+    expect($filled)->toBeGreaterThan(0)
+        ->and(storedCardCount())->toBe($filled);
+});
