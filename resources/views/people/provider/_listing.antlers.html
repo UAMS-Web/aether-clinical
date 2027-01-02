@@ -16,13 +16,14 @@
 
 {{ $provider_name = {fad_name:provider fallback='Provider' single='true'} }}
 {{ $providers_name = {fad_name:provider fallback='Providers'} }}
-{{ $filters_heading = 'Search ' + $providers_name }}
+{{# The column is headed "Filters" and the search box is a part of it, as on WordPress #}}
+{{ $search_heading = 'Search ' + $providers_name }}
 {{ $results_heading = 'List of ' + $providers_name }}
 
 {{ clinical_provider_facets :url="$archive_url" }}
-	{{ partial:find_a_doc/list_layout list_class="person-list" :filters_heading="$filters_heading" :results_heading="$results_heading" }}
+	{{ partial:find_a_doc/list_layout list_class="person-list" filters_heading="Filters" filters_heading_class="h3" :results_heading="$results_heading" }}
 		{{ slot:filters }}
-			{{ partial:people/provider/directory_filters :archive_url="$archive_url" }}
+			{{ partial:people/provider/directory_filters :archive_url="$archive_url" :search_heading="$search_heading" }}
 		{{ /slot:filters }}
 		{{ slot:results }}
 			{{# Patient-safety 911 disclaimer above the provider directory listing (UAMS-Web/uams-statamic-archive#1466). #}}
