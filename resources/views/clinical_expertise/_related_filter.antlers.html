@@ -14,6 +14,7 @@
 	@param filter_plural   The plural name in the hidden heading.
 	@param filter_titles   The clinical specialization ids to offer. Leave out for no title list.
 	@param filter_regions  The region slugs the cards carry, with spaces between them.
+	@param without_region  `true` to offer no region list, as on a location profile.
 #}}
 <div class="ajax-filter" id="{{ filter_kind }}-ajax-filter">
 	<h3 class="sr-only">Filter the {{ filter_plural }}</h3>
@@ -32,6 +33,7 @@
 					</select>
 				</div>
 			{{ /if }}
+			{{ unless without_region }}
 			<div class="col-12 mb-4 col-sm-auto mb-sm-0">
 				<label class="sr-only" for="{{ filter_kind }}_region">Region</label>
 				<select name="{{ filter_kind }}_region" id="{{ filter_kind }}_region" class="form-control" data-fad-facet="region" x-model="filters.region">
@@ -42,6 +44,7 @@
 					{{ /taxonomy:regions }}
 				</select>
 			</div>
+			{{ /unless }}
 			<div class="col-auto">
 				<input type="button" id="{{ filter_kind }}_clear" name="{{ filter_kind }}_clear" value="Reset" class="btn btn-outline-primary" @click="reset()">
 			</div>

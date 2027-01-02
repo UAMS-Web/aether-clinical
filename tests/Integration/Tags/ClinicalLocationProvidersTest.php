@@ -2,19 +2,16 @@
 
 declare(strict_types=1);
 
-use Illuminate\Cache\Events\CacheHit;
-use Illuminate\Support\Facades\Event;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Antlers;
-use Statamic\Facades\Blink;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Value;
 use UAMSWeb\Aether\Clinical\Tags\ClinicalLocationProviders;
 
 /**
- * One page of a location's provider cards, filtered by clinical title on the server
- * (UAMS-Web/aether-clinical#486).
+ * The providers of a location profile, in the order their cards print
+ * (UAMS-Web/aether-clinical#486, UAMS-Web/aether-clinical#630).
  *
  * @command  vendor/bin/pest tests/Integration/Tags/ClinicalLocationProvidersTest.php
  */
@@ -27,11 +24,6 @@ beforeEach(function (): void {
     Collection::make('clinical_locations')->save();
     locationProviderEntry('clinical_locations', 'clinic', ['title' => 'Clinic'])->save();
 
-    foreach (['surgeon' => 'Surgeon', 'nurse' => 'Nurse', 'retired' => 'Retired Title', 'unused' => 'Unused'] as $slug => $title) {
-        $entry = locationProviderEntry('clinical_specializations', $slug, ['title' => $title]);
-        $entry->published($slug !== 'retired');
-        $entry->save();
-    }
 });
 
 /**
@@ -58,7 +50,6 @@ function locationProvider(int $i, array $data = []): string
     $id = sprintf('p%02d', $i);
     locationProviderEntry('people', $id, [
         'title' => sprintf('Person %02d', $i),
-        'clinical_specializations' => $i % 5 === 0 ? ['nurse', 'retired'] : ['surgeon'],
         'display_name_full_with_clinical_credentials' => ['text' => sprintf('Name %02d, M.D.', $i)],
         'uams_worker_query' => true,
         'uams_worker_subtype' => 'employee',
@@ -77,7 +68,7 @@ function locationProvider(int $i, array $data = []): string
 }
 
 /**
- * The ids of providers 01 to `$count`, last first; every fifth is a nurse, the others surgeons.
+ * The ids of providers 01 to `$count`, last first.
  *
  * @return list<string>
  */
@@ -87,91 +78,38 @@ function locationProviders(int $count): array
 }
 
 /**
- * The tag's output for these providers and query string, one part to a line.
+ * The slugs the tag lists for these providers, and its count.
  *
  * @param  mixed  $providers  The ids, or a field value holding them.
- * @param  array<string, mixed>  $get
- * @return array{slugs: string, titles: string, state: string, links: string}
+ * @return array{slugs: string, total: string}
  */
-function locationProvidersPage(mixed $providers, array $get = []): array
+function locationProviderList(mixed $providers): array
 {
     $html = (string) Antlers::parse(
-        '{{ clinical_location_providers :providers="list" url="/location/clinic" }}'
-        .'{{ providers }}{{ slug }} {{ /providers }}|'
-        .'{{ clinical_titles }}{{ slug }}={{ title }}{{ if chosen }}*{{ /if }} {{ /clinical_titles }}|'
-        .'{{ first_shown }}-{{ last_shown }} of {{ total }}, page {{ current_page }} of {{ total_pages }}{{ if filtering }}, filtered{{ /if }}|'
-        .'{{ previous_url }} {{ next_url }}'
-        .'{{ /clinical_location_providers }}',
-        ['list' => $providers, 'get' => $get],
+        '{{ clinical_location_providers :providers="list" }}{{ providers }}{{ slug }} {{ /providers }}|{{ total }}{{ /clinical_location_providers }}',
+        ['list' => $providers],
         true
     );
-    [$slugs, $titles, $state, $links] = array_map(trim(...), explode('|', $html));
+    [$slugs, $total] = array_map(trim(...), explode('|', $html));
 
-    return ['slugs' => $slugs, 'titles' => $titles, 'state' => $state, 'links' => $links];
+    return ['slugs' => $slugs, 'total' => $total];
 }
 
-it('shows a list of up to 12 whole, by title, with no filter', function (): void {
-    expect(locationProvidersPage(locationProviders(12), ['provider_title' => 'nurse']))->toBe([
-        'slugs' => 'p01 p02 p03 p04 p05 p06 p07 p08 p09 p10 p11 p12',
-        'titles' => '',
-        'state' => '1-12 of 12, page 1 of 1',
-        'links' => '',
-    ]);
+it('lists every provider, however many', function (): void {
+    $list = locationProviderList(locationProviders(26));
+
+    expect($list['total'])->toBe('26')
+        ->and(explode(' ', $list['slugs']))->toBe(array_map(static fn (int $i): string => sprintf('p%02d', $i), range(1, 26)))
+        ->and(undeclaredListIndexes())->toBe([]);
 });
-
-it('pages a longer list and offers the published titles its providers carry', function (mixed $page, string $slugs, string $state, string $links): void {
-    expect(locationProvidersPage(locationProviders(26), ['provider_page' => $page]))->toBe([
-        'slugs' => $slugs,
-        'titles' => 'nurse=Nurse surgeon=Surgeon',
-        'state' => $state,
-        'links' => $links,
-    ]);
-})->with(function (): array {
-    $first = 'p01 p02 p03 p04 p05 p06 p07 p08 p09 p10 p11 p12';
-    $next = '/location/clinic?provider_page=2#providers';
-
-    return [
-        'no page' => [null, $first, '1-12 of 26, page 1 of 3', $next],
-        'the second page' => ['2', 'p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24', '13-24 of 26, page 2 of 3', '/location/clinic#providers /location/clinic?provider_page=3#providers'],
-        'past the end' => ['99', 'p25 p26', '25-26 of 26, page 3 of 3', '/location/clinic?provider_page=2#providers'],
-        'before the start' => ['-4', $first, '1-12 of 26, page 1 of 3', $next],
-        'not a number' => ['x', $first, '1-12 of 26, page 1 of 3', $next],
-        'a list' => [['2'], $first, '1-12 of 26, page 1 of 3', $next],
-    ];
-});
-
-it('narrows the list to the chosen title and keeps it in the page links', function (): void {
-    expect(locationProvidersPage(locationProviders(26), ['provider_title' => 'nurse']))->toBe([
-        'slugs' => 'p05 p10 p15 p20 p25',
-        'titles' => 'nurse=Nurse* surgeon=Surgeon',
-        'state' => '1-5 of 5, page 1 of 1, filtered',
-        'links' => '',
-    ])->and(locationProvidersPage(locationProviders(26), ['provider_title' => 'surgeon', 'provider_page' => '2']))->toMatchArray([
-        'state' => '13-21 of 21, page 2 of 2, filtered',
-        'links' => '/location/clinic?provider_title=surgeon#providers',
-    ]);
-});
-
-it('ignores a title that no listed provider has', function (mixed $title): void {
-    expect(locationProvidersPage(locationProviders(13), ['provider_title' => $title]))->toMatchArray([
-        'titles' => 'nurse=Nurse surgeon=Surgeon',
-        'state' => '1-12 of 13, page 1 of 2',
-    ]);
-})->with(['unused', 'retired', '"><script>', '', [['x' => ['nurse']]]]);
 
 it('leaves out an id that names nobody, and a person listed twice', function (): void {
-    expect(locationProvidersPage(['stray', 'p01', ...locationProviders(12)]))->toMatchArray([
-        'state' => '1-12 of 12, page 1 of 1',
-        'titles' => '',
-    ]);
+    expect(locationProviderList(['stray', 'p01', ...locationProviders(2)]))->toBe(['slugs' => 'p01 p02', 'total' => '2']);
 });
 
 it('leaves out and does not count a person who is not a listed provider', function (array $data): void {
     /** @var array<string, mixed> $data */
-    expect(locationProvidersPage([...locationProviders(2), locationProvider(3, $data)]))->toMatchArray([
-        'slugs' => 'p01 p02',
-        'state' => '1-2 of 2, page 1 of 1',
-    ]);
+    expect(locationProviderList([...locationProviders(2), locationProvider(3, $data)]))->toBe(['slugs' => 'p01 p02', 'total' => '2']);
 })->with([
     'hidden' => [['searchable' => false]],
     'not eligible' => [['direct_patient_care_query' => false, 'clinical_role_query' => false]],
@@ -193,41 +131,14 @@ it('keeps the linked order of people with one title', function (): void {
         locationProvider($i, ['title' => 'Same']);
     }
 
-    expect(locationProvidersPage(['p03', 'p01', 'p02'])['slugs'])->toBe('p03 p01 p02');
+    expect(locationProviderList(['p03', 'p01', 'p02'])['slugs'])->toBe('p03 p01 p02');
 });
 
 it('reads the stored ids of a field value', function (): void {
     $ids = locationProviders(2);
 
-    expect(locationProvidersPage(new Value($ids, 'physician_locations'))['slugs'])->toBe('p01 p02');
+    expect(locationProviderList(new Value($ids, 'physician_locations'))['slugs'])->toBe('p01 p02');
 });
-
-it('builds only the people on the page, from indexes a warm builds', function (array $get, array $listed): void {
-    $ids = locationProviders(14);
-    /** @var array<string, mixed> $get */
-    /** @var list<string> $listed */
-    // Build the indexes, which reads every person once
-    locationProvidersPage($ids, $get);
-
-    // A person is built when the Stache reads their entry from its cache
-    $built = [];
-    Event::listen(CacheHit::class, static function (CacheHit $event) use (&$built): void {
-        if (preg_match('/^stache::items::entries::people::(.+)$/', $event->key, $matches) === 1) {
-            $built[$matches[1]] = true;
-        }
-    });
-    Blink::flush();
-
-    $slugs = locationProvidersPage($ids, $get)['slugs'];
-
-    ksort($built);
-    expect($slugs)->toBe(implode(' ', $listed))
-        ->and(array_keys($built))->toBe($listed)
-        ->and(undeclaredListIndexes())->toBe([]);
-})->with([
-    'the second page' => [['provider_page' => '2'], ['p13', 'p14']],
-    'a title' => [['provider_title' => 'nurse'], ['p05', 'p10']],
-]);
 
 it('puts people in order of last name and then first name, whatever their titles say', function (): void {
     $name = static fn (string $last, string $first): array => ['last_name' => ['text' => $last], 'first_name' => ['text' => $first]];
@@ -235,5 +146,5 @@ it('puts people in order of last name and then first name, whatever their titles
     locationProvider(2, ['title' => 'Charles Barnes', 'person_name' => $name('Barnes', 'Charles')]);
     locationProvider(3, ['title' => 'Zed Label', 'person_name' => $name('Barnes', 'Amy')]);
 
-    expect(locationProvidersPage(['p01', 'p02', 'p03'])['slugs'])->toBe('p03 p02 p01');
+    expect(locationProviderList(['p01', 'p02', 'p03'])['slugs'])->toBe('p03 p02 p01');
 });

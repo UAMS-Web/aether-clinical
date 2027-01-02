@@ -236,32 +236,25 @@ it('shows a short provider list as cards with no filter or pager', function (): 
     $html = locationProfile(['physician_locations' => profileProviders(2)], 'providers');
 
     expect($html)->toContain('<h2 class="module-title" id="location-providers-title" data-jump-link="Providers"><span class="title">Providers at Heart Clinic</span></h2>')
-        ->toMatch('/<div class="card provider-card">.*<span class="name">Name 1, M\.D\.<\/span> <span class="subtitle">Surgeon &lt;i&gt;<\/span>.*Name 2, M\.D\./')
+        ->toMatch('/<div class="card provider-card" data-fad-card.*<span class="name">Name 1, M\.D\.<\/span> <span class="subtitle">Surgeon &lt;i&gt;<\/span>.*Name 2, M\.D\./')
         ->not->toContain('Person 0')
-        ->not->toContain('<form')
         ->not->toContain('pagination')
         ->and(preg_match_all('/<a href="([^"]+)" class="btn btn-primary stretched-link"/', $html, $links))->toBe(2)
         ->and($links[1])->toBe(['/people/p1', '/people/p2']);
 });
 
-it('filters and pages a long provider list', function (): void {
-    $providers = profileProviders(13);
-    $html = locationProfile(['physician_locations' => $providers], 'providers');
-    $filtered = locationProfile(['physician_locations' => $providers, 'get' => ['provider_title' => 'surgeon', 'provider_page' => '2']], 'providers');
+it('prints every provider of a long list, with the clinical title filter and Load All', function (): void {
+    $html = locationProfile(['physician_locations' => profileProviders(13)], 'providers');
 
-    expect(substr_count($html, '<div class="card provider-card">'))->toBe(12)
-        ->and($html)->toContain('<form method="get" action="/location/heart#providers"')
+    expect(substr_count($html, 'class="card provider-card"'))->toBe(13)
+        ->and($html)->not->toContain('card-locations')
+        ->and($html)->toContain('x-data="fadFilter([\'specialty\'], \'provider\', \'providers\')"')
+        ->toContain('<option value="">Any Clinical Title</option>')
         ->toContain('<option value="surgeon">Surgeon &lt;i&gt;</option>')
-        ->toContain('role="status">1-12 of 13 Providers</p>')
-        ->toContain('Page 1 of 2')
-        ->toContain('href="/location/heart?provider_page=2#providers" rel="next"')
-        ->not->toContain('rel="prev"')
-        ->not->toContain('>Reset</a>')
-        ->and(substr_count($filtered, '<div class="card provider-card">'))->toBe(1)
-        ->and($filtered)->toContain('<option value="surgeon" selected>')
-        ->toContain('href="/location/heart?provider_title=surgeon#providers" rel="prev"')
-        ->toContain('<a href="/location/heart#providers" class="btn btn-outline-primary">Reset</a>')
-        ->not->toContain('rel="next"');
+        ->toContain('value="Reset"')
+        ->toContain('>Load All</button>')
+        ->not->toContain('provider_region')
+        ->not->toContain('pagination');
 });
 
 it('lists conditions and treatments in title order, without the Editors Only ones', function (): void {
@@ -350,3 +343,11 @@ it('marks Affiliation and Prescription Information to be listed under About', fu
     'an affiliation' => [true, '', ['affiliation']],
     'neither' => [false, '', []],
 ]);
+
+it('does not reuse a stored card that lists locations, as on an area of expertise page', function (): void {
+    $providers = profileProviders(1);
+    $elsewhere = (string) Antlers::parse('{{ include:find_a_doc/provider_cards :providers="list" fad_facet="true" }}', ['list' => array_map(static fn (string $id): mixed => EntryFacade::find($id), $providers)], true);
+
+    expect($elsewhere)->toContain('card-locations')
+        ->and(locationProfile(['physician_locations' => $providers], 'providers'))->not->toContain('card-locations');
+});

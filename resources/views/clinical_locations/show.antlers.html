@@ -45,6 +45,9 @@
 		{{# Without the spotlights that are hidden from the public, newest first. #}}
 		{{ $listed_resources = clinical_resources | without_hidden_spotlights:newest }}
 
+		{{# The patient portal, before the providers as on WordPress (UAMS-Web/aether-clinical#630). #}}
+		{{ partial:clinical_locations/patient_portal }}
+
 		{{# In the order of the WordPress location page, then the two lists it does not have. The
 			headings, jump links and notes are the words of the WordPress page whatever the heading,
 			introduction and name settings hold: WordPress prints none of those settings, and until
@@ -110,9 +113,6 @@
 				</div>
 			</section>
 		{{ /if }}
-
-		{{# The patient portal, always last (UAMS-Web/uams-statamic#92). #}}
-		{{ partial:clinical_locations/patient_portal }}
 		{{ /jump_links }}
 	{{ /partial:layout/entry-content }}
 {{ /partial:layout/article }}
