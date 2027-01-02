@@ -34,6 +34,32 @@ tabs:
         fields:
           -
             import: aether-page-builder::page_builder
+      -
+        display: 'MedlinePlus'
+        collapsible: true
+        fields:
+          -
+            handle: medline_code_type
+            field:
+              type: button_group
+              display: 'Code Type for MedlinePlus'
+              instructions: 'Choose the kind of code to look up in MedlinePlus. With None, the page prints no MedlinePlus text.'
+              options:
+                none: None
+                icd: 'ICD-10-CM (Conditions)'
+                ndc: 'NDC (Drug Codes)'
+                lonic: 'LOINC (Lab Tests)'
+              default: none
+              localizable: false
+          -
+            handle: medline_code_id
+            field:
+              type: text
+              display: 'MedlinePlus Code'
+              instructions: 'The code whose MedlinePlus text this page prints. Find codes: [ICD-10](https://icd10cmtool.cdc.gov/), [NDC](https://ndclist.com/), [LOINC](https://search.loinc.org/searchLOINC/).'
+              localizable: false
+              if:
+                medline_code_type: 'contains_any icd, ndc, lonic'
   schema:
     display: 'Schema Data'
     sections:
