@@ -305,7 +305,7 @@ tabs:
             field: aether-shared::uamsweb_common_fad.clinical_locations
             config:
               display: 'Clinical Locations (Deprecated — Inferred Transitively)'
-              instructions: 'A location page lists what is chosen on the location itself. This list is kept for reference, and no page reads it.'
+              instructions: 'A location page lists what is chosen on the location itself. This list is kept for reference, and that page does not read it.'
           -
             handle: clinical_providers
             field: aether-clinical::uamsweb_common_fad.providers
