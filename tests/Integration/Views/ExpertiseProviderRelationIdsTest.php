@@ -9,6 +9,7 @@ use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Stache;
 use UAMSWeb\Aether\Clinical\Modifiers\EntrySlugs;
+use UAMSWeb\Aether\Clinical\Modifiers\LoadedEntries;
 
 /**
  * A provider or location field that reaches a page as stored ids gives its filter the entries'
@@ -39,6 +40,13 @@ it('reads a slug for each id of a published entry, and keeps a term slug', funct
     'nothing' => [null, []],
 ]);
 
+it('does not look up a slug read from a loaded term or entry', function (): void {
+    $entry = mustBe(EntryInstance::class, Entry::find('id-heart'), 'the entry');
+    Entry::shouldReceive('find')->never();
+
+    expect((new EntrySlugs)->index([$entry, ['slug' => 'adult']]))->toBe(['heart', 'adult']);
+});
+
 it('prints the slugs in a list on a section page for fields held as ids', function (string $list): void {
     $source = (string) file_get_contents(dirname(__DIR__, 3).'/resources/views/clinical_expertise/section.antlers.html');
     $start = (int) strpos($source, '<ul class="aoe-section-list aoe-section-'.$list.'">');
@@ -58,4 +66,11 @@ it('gives the card tag the slugs of ids', function (): void {
     $html = (string) Antlers::parse('{{ fad_slugs:expertise }}', ['expertise' => ['id-heart', 'id-draft']], true);
 
     expect($html)->toBe('heart');
+});
+
+it('loads the entries behind ids for a filter list', function (): void {
+    $items = (new LoadedEntries)->index(['id-heart', 'id-draft', 'id-gone']);
+
+    expect($items)->toHaveCount(1)
+        ->and(mustBe(EntryInstance::class, $items[0], 'the entry')->slug())->toBe('heart');
 });

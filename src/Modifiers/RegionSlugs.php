@@ -6,6 +6,7 @@ namespace UAMSWeb\Aether\Clinical\Modifiers;
 
 use Illuminate\Contracts\Support\Arrayable;
 use Statamic\Contracts\Query\Builder;
+use Statamic\Entries\Entry;
 use Statamic\Fields\Value;
 use Statamic\Modifiers\Modifier;
 use Statamic\Taxonomies\LocalizedTerm;
@@ -48,6 +49,27 @@ class RegionSlugs extends Modifier
     }
 
     /**
+     * A slug read from a loaded item, which is never looked up again.
+     *
+     * @return list<string>
+     */
+    private function slugRead(mixed $slug): array
+    {
+        if ($slug instanceof Value) {
+            $slug = $slug->value();
+        }
+
+        $slug = is_string($slug) ? $this->withoutPrefix($slug) : '';
+
+        return $slug === '' ? [] : [$slug];
+    }
+
+    private function withoutPrefix(string $value): string
+    {
+        return trim(str_contains($value, '::') ? substr($value, strrpos($value, '::') + 2) : $value);
+    }
+
+    /**
      * The slugs one value holds.
      *
      * @return list<string>
@@ -62,12 +84,13 @@ class RegionSlugs extends Modifier
             $value = $value->get();
         }
 
-        if ($value instanceof Term || $value instanceof LocalizedTerm) {
-            $value = $value->slug();
+        // A loaded term or entry states its own slug
+        if ($value instanceof Term || $value instanceof LocalizedTerm || $value instanceof Entry) {
+            return $this->slugRead($value->slug());
         }
 
         if (is_string($value)) {
-            $slug = trim(str_contains($value, '::') ? substr($value, strrpos($value, '::') + 2) : $value);
+            $slug = $this->withoutPrefix($value);
 
             return $slug === '' ? [] : $this->slugsOfString($slug);
         }
@@ -81,7 +104,7 @@ class RegionSlugs extends Modifier
         }
 
         if (array_key_exists('slug', $value)) {
-            return $this->slugsOf($value['slug']);
+            return $this->slugRead($value['slug']);
         }
 
         $slugs = [];

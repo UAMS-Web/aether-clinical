@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Modifiers;
 
+use Statamic\Facades\Blink;
 use Statamic\Facades\Entry;
 
 /**
@@ -25,15 +26,18 @@ class EntrySlugs extends RegionSlugs
      */
     protected function slugsOfString(string $value): array
     {
-        // Statamic keeps each id it has looked up for the request
-        $entry = Entry::find($value);
+        // A string that is no id costs a search of every collection, so ask once a request
+        /** @var list<string> */
+        return Blink::once('aether-clinical::entry-slugs::'.$value, function () use ($value): array {
+            $entry = Entry::find($value);
 
-        if (! $entry instanceof \Statamic\Entries\Entry) {
-            return [$value];
-        }
+            if (! $entry instanceof \Statamic\Entries\Entry) {
+                return [$value];
+            }
 
-        $slug = $entry->slug();
+            $slug = $entry->slug();
 
-        return $entry->published() && is_string($slug) ? [$slug] : [];
+            return $entry->published() && is_string($slug) ? [$slug] : [];
+        });
     }
 }
