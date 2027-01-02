@@ -62,7 +62,7 @@ dataset('sections', [
     'expertise page locations' => ['clinical_expertise/related', 'location', 'expertise', ['clinical_locations' => 'entries']],
 ]);
 
-it('prints the title, introduction and image of a section', function (string $partial, string $kind, string $page, array $context): void {
+it('prints the title, introduction and image of a section, except the title on an area of expertise page', function (string $partial, string $kind, string $page, array $context): void {
     $context = array_fill_keys(array_keys($context), oneEntry());
 
     $html = renderSection($partial, [
@@ -71,8 +71,9 @@ it('prints the title, introduction and image of a section', function (string $pa
         "{$kind}_fpage_featured_image_{$page}" => ['url' => '/assets/s.jpg'],
     ], $context);
 
-    expect($html)->toMatch('~Ours &lt;b&gt;(</span>)?</h2>~')
-        ->toContain('Read &lt;this&gt;</p>')
+    // The heading of an area of expertise page is WordPress's own (UAMS-Web/aether-clinical#593)
+    expect(preg_match('~Ours &lt;b&gt;(</span>)?</h2>~', $html))->toBe($page === 'expertise' ? 0 : 1)
+        ->and($html)->toContain('Read &lt;this&gt;</p>')
         ->toContain('src="/assets/s.jpg"');
 })->with('sections');
 
