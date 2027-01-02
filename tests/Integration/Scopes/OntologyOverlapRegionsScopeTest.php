@@ -229,6 +229,11 @@ it('finds an entry by the region its location takes from its parent or keeps in 
     $save = static function (string $in, string $id, array $data): void {
         $entry = mustBe(Statamic\Entries\Entry::class, Entry::make(), 'an entry');
         $entry->collection($in);
+        // Only a location inherits, and which blueprint is the default depends on the platform
+        if ($in === 'clinical_locations') {
+            $entry->blueprint('location');
+        }
+
         $entry->id($id);
         $entry->slug($id);
         $entry->data(['title' => $id, ...$data]);
