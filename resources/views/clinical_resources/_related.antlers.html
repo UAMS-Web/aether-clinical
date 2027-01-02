@@ -31,7 +31,8 @@
 {{ $listed_services = clinical_services | without_editors_only:title }}
 {{ $location_total = $listed_locations | length }}
 {{ $expertise_total = $listed_areas | length }}
-{{ $listed_resources = clinical_resources | without_hidden_spotlights }}
+{{# Newest first, as `single-clinical-resource.php` orders them (UAMS-Web/aether-clinical#625) #}}
+{{ $listed_resources = clinical_resources | without_hidden_spotlights:newest }}
 {{ $resource_total = $listed_resources | length }}
 
 {{# The cards are rendered by an isolated `include` (`_related_cards`), so none takes a value

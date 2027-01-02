@@ -77,6 +77,18 @@ WordPress had a page for each condition and treatment, at `/condition/{slug}` an
 
 It acts only on a request that would otherwise be a 404, so a live page at the address wins, and so does a redirect rule an editor adds for it in the Control Panel. The target carries `utm_source`, `utm_medium`, `utm_campaign`, `utm_content` and, for one entry, `utm_specs`. Without a published list page the address stays a 404. Letter case is ignored. Where two entries hold the same old address, a published one answers, and then the first by slug. A page cache keeps no 404 for an address the add-on redirects, so a redirect rule written later takes effect on the next request.
 
+## Old list addresses
+
+WordPress's Find-a-Doc lists named their filters differently. A list address with one of those names is answered with a `301` to the same path under the names the list reads, so a saved or shared address keeps its selection. It acts on an address whose last segment is `provider`, `location` or `clinical-resource`.
+
+| List | WordPress name to the name here |
+| --- | --- |
+| Providers | `_alpha` to `alpha`, `_primary_care` to `primary_care`, `_physician_areas_of_expertise` to `expertise`, `_conditions` to `conditions`, `_treatments_procedures` to `treatments`, `_patient_types` to `patient_types`, `_physician_gender` to `gender`, `_physician_language` to `language`, `_locations` to `location`, `_provider_region` to `region` |
+| Locations | `_location_type` to `type`, `_location_region` to `region`, `_location_aoe` to `expertise` |
+| Resources | `_resource_provider` to `provider`, `_resource_locations` to `location`, `_resource_type` to `type`, `_resource_aoe` to `expertise`, `_resource_conditions` to `condition`, `_resource_treatments` to `treatment` |
+
+`_paged` becomes `page` on all three, and `_sort` and `_per_page` are dropped. Several values joined by commas become several values. A WordPress post id is looked up in the `wordpress_source` an imported entry holds and becomes the entry's slug, and a resource list's provider value (`last-first-middle`) becomes the slug of the person with that title. A value that names nothing here is dropped, so the list shows more and never an error. Every other parameter is kept.
+
 ## Antlers tags and modifiers
 
 | Handle | Kind | What it does |

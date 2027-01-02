@@ -99,7 +99,7 @@ it('keeps the profile directions block from counting a mobile unit address', fun
 });
 
 it('prints the provider primary-location address for a location, and only the name for a mobile unit', function (): void {
-    $fragment = mobileUnitViewFragment('people/provider/_primary_location', '<p class="primary-location-address"', '{{ if $primary_phone }}');
+    $fragment = mobileUnitViewFragment('people/provider/_primary_location', '<p class="primary-location-address"', '{{ if $primary_care_numbers }}');
 
     $location = renderMobileUnitSource($fragment, mobileUnitAddressData(false));
     $mobile = renderMobileUnitSource($fragment, mobileUnitAddressData(true));

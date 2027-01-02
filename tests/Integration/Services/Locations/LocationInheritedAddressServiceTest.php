@@ -1173,3 +1173,21 @@ it('leads a standalone location to its own pin, and to nothing without one', fun
     expect($resolver->resolvePlacePoint($pinned))->toBe(['lat' => 9.0, 'lng' => 8.0])
         ->and($resolver->resolvePlacePoint($bare))->toBeNull();
 });
+
+it("plots the clinic on a parking map by its own pin or its parent's, even inside a facility", function (): void {
+    coterminousBuilding('bld1', ['lat' => 34.7, 'lng' => -92.3], ['lat' => 1.0, 'lng' => 1.0]);
+    $resolver = locationAddressResolver();
+    $contained = ['facility_query' => true, 'facility' => ['bld1']];
+
+    $own = makeLocationEntry('loc1', null, [...$contained, 'map' => ['lat' => 9.0, 'lng' => 8.0]]);
+    $parent = makeLocationParentPage('loc1');
+    EntryFacade::shouldReceive('find')->with('loc1')->andReturn($own);
+    $child = makeLocationEntry('loc2', $parent, ['map' => ['lat' => 5.0, 'lng' => 5.0]]);
+    $bare = makeLocationEntry('loc3', null, $contained);
+    $linked = makeLocationEntry('loc4', null, ['coterminous_facility' => ['bld1'], 'map' => ['lat' => 9.0, 'lng' => 8.0]]);
+
+    expect($resolver->resolveParkingClinicPoint($own))->toBe(['lat' => 9.0, 'lng' => 8.0])
+        ->and($resolver->resolveParkingClinicPoint($child))->toBe(['lat' => 9.0, 'lng' => 8.0])
+        ->and($resolver->resolveParkingClinicPoint($bare))->toBeNull()
+        ->and($resolver->resolveParkingClinicPoint($linked))->toBe(['lat' => 34.7, 'lng' => -92.3]);
+});

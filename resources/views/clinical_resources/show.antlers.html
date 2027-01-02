@@ -19,9 +19,13 @@
 {{ if blueprint != 'provider_spotlight' }}
 	{{ $heading_supertitle = 'Clinical Resource' }}
 {{ /if }}
+{{# Find-a-Doc prints neither the excerpt under the title nor a line naming the source of a
+	syndicated resource, and until launch this page matches it (UAMS-Web/aether-clinical#625). The
+	canonical link still names the source. #}}
 {{ partial:layout/article
 	article_class="single-clinical-resource"
 	:heading_supertitle="$heading_supertitle"
+	:excerpt_display_query="false"
 	:cover_image="cover_image"
 	:cover_image_alt_text_override="cover_image_alt_text_override"
 	:cover_image_caption_override="cover_image_caption_override"
@@ -107,13 +111,6 @@
 					</ul>
 				{{ /if }}
 			{{ /if }}
-		{{ /if }}
-
-		{{# Source link for syndicated / externally-hosted resources. #}}
-		{{ if syndication_url }}
-			<p class="clinical-resource-source">
-				Source: <a href="{{ syndication_url }}" rel="noopener noreferrer">{{ syndication_source ? syndication_source : syndication_url }}</a>
-			</p>
 		{{ /if }}
 	{{ /partial:layout/entry-content }}
 	{{ /if }}
