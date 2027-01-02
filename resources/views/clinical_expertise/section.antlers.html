@@ -83,7 +83,7 @@
 							<li data-fad-card
 								data-name="{{ display_name_full_with_clinical_credentials.text | lower | strip_tags | sanitize }}"
 								data-specialty="{{ clinical_specializations | pluck:'slug' | join:' ' }}"
-								data-region="{{ regions | pluck:'slug' | join:' ' }}"
+								data-region="{{ regions | region_slugs | join:' ' | sanitize }}"
 								data-expertise="{{ expertise | pluck:'slug' | join:' ' }}"
 								data-patient_types="{{ patient_types | pluck:'slug' | join:' ' }}"
 								data-gender="{{ gender | lower | sanitize }}"

@@ -486,3 +486,9 @@ it('reads an empty-string criterion as unset rather than as a value', function (
         'clinical_locations' => [ontologySuppressionLocation('northwest-clinic', 'northwest-arkansas')],
     ]))->toBeTrue();
 });
+
+it('matches a region criterion and a stored value that carry the taxonomy prefix', function (): void {
+    ontologySuppressionSettings([ontologySuppressionRow(region: 'regions::central')]);
+
+    expect(ontologySuppressionResolves(['clinical_locations' => [ontologySuppressionLocation('prefixed', 'regions::central')]]))->toBeTrue();
+});
