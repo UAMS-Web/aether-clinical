@@ -8,8 +8,8 @@ use Statamic\Facades\Antlers;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\FormatPhoneStandIn;
 
 /**
- * The card the Find-a-Doc locations block prints, as against the card elsewhere
- * (UAMS-Web/aether-clinical#558).
+ * Every location card prints what WordPress's card prints, wherever it is listed
+ * (UAMS-Web/aether-clinical#558, UAMS-Web/aether-clinical#593).
  *
  * @command  vendor/bin/pest tests/Integration/Views/LocationBlockCardTest.php
  */
@@ -19,7 +19,7 @@ beforeEach(function (): void {
 });
 
 /**
- * Render the card of a location that stores everything the block adds.
+ * Render the card of a location that stores everything a card can print.
  *
  * @param  string  $arguments  Partial arguments, as written in a template.
  * @param  array<string, mixed>  $location  Values over the defaults.
@@ -36,6 +36,8 @@ function blockCardHtml(string $arguments, array $location = []): string
         'resolved_facility_level' => 'First Floor',
         'resolved_suite' => 'Suite E',
         'phone' => '+15015550100',
+        'appointments_schedule_query' => true,
+        'phone_appointment_query' => true,
         'phone_appointment_new' => '+15015550101',
         'phone_appointment_return_query' => true,
         'phone_appointment_return' => '+15015550102',
@@ -44,21 +46,25 @@ function blockCardHtml(string $arguments, array $location = []): string
     return (string) preg_replace('/>\s+</', '><', $html);
 }
 
-it('prints in the block what the WordPress block prints', function (): void {
-    expect(blockCardHtml('block_card="true" card_align="center" card_heading_level="h3"'))
-        ->toContain('<h3 class="card-title h5"><a href="/location/east" itemprop="https://schema.org/name" data-categorytitle="Name" data-itemtitle="East Clinic">')
-        ->toContain('<div class="card h-100">')
+it('prints what the WordPress card prints, in the block and elsewhere', function (string $arguments, string $tag, string $class): void {
+    expect(blockCardHtml($arguments))
+        ->toContain('<'.$tag.' class="card-title h5"><a href="/location/east" itemprop="https://schema.org/name" data-categorytitle="Name" data-itemtitle="East Clinic">')
+        ->toContain('<div class="'.$class.'">')
         ->toContain('<span class="card-address-facility">Tower</span>')
         ->toContain('<span class="card-address-unit">First Floor, Suite E</span>')
         ->toContain('<dt>Appointment Phone Numbers</dt>')
         ->toContain('>New Patients</small>')
         ->toContain('data-typetitle="Appointment Phone Number for Returning Patients"')
         ->toContain('data-categorytitle="View Location" data-itemtitle="East Clinic">View Location</a>')
+        ->toContain('aria-label="View location page for East Clinic"')
         ->toContain('data-categorytitle="Get Directions" data-itemtitle="East Clinic"');
-});
+})->with([
+    'in the locations block' => ['card_align="center" card_heading_level="h3"', 'h3', 'card h-100'],
+    'in a list' => ['card_align="left"', 'h2', 'card h-100 card-align-left'],
+]);
 
 it('names one number for new and returning patients where no other is stored', function (): void {
-    expect(blockCardHtml('block_card="true"', ['phone_appointment_return_query' => false]))
+    expect(blockCardHtml('', ['phone_appointment_return_query' => false]))
         ->toContain('<dt>Appointment Phone Number</dt>')
         ->toContain('>New and Returning Patients</small>')
         ->not->toContain('+15015550102');
@@ -67,27 +73,42 @@ it('names one number for new and returning patients where no other is stored', f
 it("lists an Arkansas Children's location's primary and specialty care numbers", function (): void {
     $numbers = ['ac_appointments_query' => true, 'ac_appointments_primary' => '+15015550103', 'ac_appointments_specialty' => '+15015550104'];
 
-    expect(blockCardHtml('block_card="true"', $numbers))
+    expect(blockCardHtml('', $numbers))
         ->toContain('>Primary Care</small>')
         ->toContain('>Specialty Care</small>')
         ->toContain('+15015550104')
-        ->not->toContain('+15015550101')
-        ->and(blockCardHtml('card_align="left"', $numbers))
-        ->not->toContain('+15015550103');
+        ->not->toContain('+15015550101');
 });
 
-it('leaves the card elsewhere as it was', function (): void {
-    expect(blockCardHtml('card_align="left"'))
-        ->toContain('<h2 class="card-title h5">')
-        ->toContain('View location</a>')
-        ->not->toContain('data-categorytitle')
-        ->not->toContain('Tower')
-        ->not->toContain('Suite E')
-        ->not->toContain('+15015550102');
-});
+it('labels the number by whether patients can schedule at the location', function (array $location, string $label, string $number, ?string $patients): void {
+    /** @var array<string, mixed> $location */
+    $html = blockCardHtml('', $location);
 
-it('passes the block arguments from both of the block lists', function (): void {
-    $block = (string) file_get_contents(dirname(__DIR__, 3).'/resources/views/page_builder/_uamsweb_block_fad_locations.antlers.html');
+    expect($html)->toContain('<dt>'.$label.'</dt>')
+        ->toContain('href="tel:'.$number.'"')
+        ->and(substr_count($html, 'href="tel:'))->toBe(1)
+        ->and(str_contains($html, '>New and Returning Patients</small>'))->toBe($patients !== null);
+})->with([
+    'the general number takes appointments' => [
+        ['phone_appointment_query' => false, 'phone_appointment_new' => null],
+        'Appointment Phone Number', '+15015550100', 'New and Returning Patients',
+    ],
+    'a stored separate number is switched off' => [
+        ['phone_appointment_query' => false],
+        'Appointment Phone Number', '+15015550100', 'New and Returning Patients',
+    ],
+    'no scheduling at the location' => [
+        ['appointments_schedule_query' => false],
+        'General Information', '+15015550100', null,
+    ],
+    "no scheduling, whatever Arkansas Children's numbers are stored" => [
+        ['appointments_schedule_query' => false, 'ac_appointments_query' => true, 'ac_appointments_primary' => '+15015550103'],
+        'General Information', '+15015550100', null,
+    ],
+]);
 
-    expect(substr_count($block, 'block_card="true" card_align="center" card_heading_level="h3"'))->toBe(2);
+it('prints no building or unit line for a location without them', function (): void {
+    expect(blockCardHtml('', ['resolved_facility_name' => null, 'resolved_facility_level' => null, 'resolved_suite' => null]))
+        ->not->toContain('card-address-facility')
+        ->not->toContain('card-address-unit');
 });

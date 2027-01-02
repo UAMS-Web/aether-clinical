@@ -112,7 +112,7 @@ it('renders "Part of {parent}" linking to the parent Area on the child card', fu
         ->toContain('Interventional Cardiology')
         ->toContain('Part of')
         // The parent name resolves to the parent entry's title, linked to its URL.
-        ->toContain('<a href="'.$parentUrl.'">Cardiology</a>');
+        ->toContain('<a href="'.$parentUrl.'" data-categorytitle="Parent Name" data-itemtitle="Interventional Cardiology">Cardiology</a>');
 });
 
 it('renders no "Part of" subtitle for the top-level parent Area', function (): void {
@@ -159,7 +159,7 @@ it('loads only the areas on the page (UAMS-Web/aether-clinical#514)', function (
     Blink::flush();
 
     $html = renderExpertiseListingWithParent($get);
-    preg_match_all('#itemprop="name">([^<]+)</a>#', $html, $names);
+    preg_match_all('#itemprop="name"[^>]*>([^<]+)</a>#', $html, $names);
 
     $loaded = array_keys($loaded);
     sort($loaded);

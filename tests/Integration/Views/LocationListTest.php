@@ -174,7 +174,7 @@ it('loads only the locations on the page, and the parents they name', function (
     Blink::flush();
 
     $html = $list();
-    preg_match_all('#<a href="[^"]*" itemprop="https://schema.org/name">([^<]+)</a>#', $html, $names);
+    preg_match_all('#<a href="[^"]*" itemprop="https://schema.org/name"[^>]*>([^<]+)</a>#', $html, $names);
 
     $seen = array_keys($seen);
     sort($seen);
@@ -240,7 +240,7 @@ it('shows the second address line under the street', function (): void {
 });
 
 it('labels an appointment number and a general one', function (): void {
-    expect(locationListCard(['phone_appointment_new' => '+15015550100', 'phone' => '+15015550199']))
+    expect(locationListCard(['appointments_schedule_query' => true, 'phone_appointment_query' => true, 'phone_appointment_new' => '+15015550100', 'phone' => '+15015550199']))
         ->toContain('<dt>Appointment Phone Number</dt>')
         ->toContain('New and Returning Patients')
         ->toContain('tel:+15015550100')
@@ -265,7 +265,7 @@ it('alerts for a closure or a temporary change of hours', function (array $data,
 
     expect($html)->toContain('<div class="alert alert-warning" role="note">')
         ->toContain($sentence)
-        ->toContain('class="alert-link" aria-label="Learn more about Ash Clinic">Learn more</a>');
+        ->toContain('class="alert-link" aria-label="Learn more about Ash Clinic" data-categorytitle="Alert" data-itemtitle="Ash Clinic">Learn more</a>');
 })->with('card alerts');
 
 dataset('no card alert', [

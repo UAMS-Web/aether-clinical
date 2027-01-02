@@ -20,10 +20,14 @@
 	        own `h2` heading passes `h3`.
 	      - `card_align="left"` left-aligns the card's text through its own `card-align-left`
 	        class (UAMS-Web/uams-statamic#1604), as the left-aligned listings do. Without it the card takes the list's alignment, centered by default.
+
+	      The links and the image carry the `data-` attributes of Find-a-Doc's `expertise-card.php`
+	      (UAMS-Web/aether-clinical#593).
 #}}
 
 {{# Capture the entry's own url first: the featured-image asset pair rebinds `url`. #}}
 {{ $expertise_url = url }}
+{{ $item_title = title | striptags | sanitize }}
 
 <article class="card expertise-card h-100{{ if card_align == 'left' }} card-align-left{{ /if }}" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
 	{{# Image-forward card: the entry's 16:9 featured image when one is set, else the
@@ -36,7 +40,7 @@
 		{{ featured_image_16_9 }}
 			{{ $card_alt = cover_image_alt_text_override ? cover_image_alt_text_override : alt }}
 			<div class="card-img-top">
-				<picture>{{ partial:find_a_doc/sized_image :image_alt="$card_alt" image_sizes="(min-width: 1200px) 33vw, (min-width: 992px) 50vw, 100vw" image_itemprop="image" image_lazy="true" }}</picture>
+				<picture>{{ partial:find_a_doc/sized_image :image_alt="$card_alt" image_sizes="(min-width: 1200px) 33vw, (min-width: 992px) 50vw, 100vw" image_itemprop="image" image_lazy="true" :image_item_title="$item_title" }}</picture>
 			</div>
 		{{ /featured_image_16_9 }}
 	{{ else }}
@@ -47,9 +51,9 @@
 		    ENT_QUOTES) because Antlers output is raw by default — the parent name, the
 		    title, and the `excerpt` textarea are all stored verbatim. #}}
 		{{ $card_heading = card_heading_level == 'h3' ? 'h3' : 'h2' }}
-		<{{ $card_heading }} class="card-title h5"><a href="{{ $expertise_url }}" itemprop="name">{{ title | sanitize }}</a></{{ $card_heading }}>
+		<{{ $card_heading }} class="card-title h5"><a href="{{ $expertise_url }}" itemprop="name" data-categorytitle="Name" data-itemtitle="{{ $item_title }}">{{ title | sanitize }}</a></{{ $card_heading }}>
 		{{ if parent_expertise_name && ! child_expertise_list }}
-			<p class="card-parent"><small>Part of {{ if parent_expertise_url }}<a href="{{ parent_expertise_url }}">{{ parent_expertise_name | sanitize }}</a>{{ else }}{{ parent_expertise_name | sanitize }}{{ /if }}</small></p>
+			<p class="card-parent"><small>Part of {{ if parent_expertise_url }}<a href="{{ parent_expertise_url }}" data-categorytitle="Parent Name" data-itemtitle="{{ $item_title }}">{{ parent_expertise_name | sanitize }}</a>{{ else }}{{ parent_expertise_name | sanitize }}{{ /if }}</small></p>
 		{{ /if }}
 		{{ if excerpt }}
 			{{# As on the Find-a-Doc card, a description over 160 characters shows its first 23 words #}}
@@ -65,7 +69,7 @@
 	</div>
 	<div class="btn-container pb-3">
 		<div class="inner-container">
-			<a href="{{ $expertise_url }}" class="btn btn-primary" itemprop="url" aria-label="View Area of Expertise: {{ title | striptags | sanitize }}">View Area of Expertise</a>
+			<a href="{{ $expertise_url }}" class="btn btn-primary" itemprop="url" aria-label="View Area of Expertise page for {{ $item_title }}" data-categorytitle="View Area of Expertise" data-itemtitle="{{ $item_title }}">View Area of Expertise</a>
 		</div>
 	</div>
 </article>
