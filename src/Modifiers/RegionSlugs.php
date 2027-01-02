@@ -32,9 +32,19 @@ class RegionSlugs extends Modifier
      * @param  array<string, mixed>  $context  Unused
      * @return list<string> The slugs, in first-seen order.
      */
-    public function index($value, array $params, array $context): array
+    public function index($value, array $params = [], array $context = []): array
     {
         return array_values(array_unique($this->slugsOf($value)));
+    }
+
+    /**
+     * The slugs one plain string stands for. A region is stored as its slug.
+     *
+     * @return list<string>
+     */
+    protected function slugsOfString(string $value): array
+    {
+        return [$value];
     }
 
     /**
@@ -59,7 +69,7 @@ class RegionSlugs extends Modifier
         if (is_string($value)) {
             $slug = trim(str_contains($value, '::') ? substr($value, strrpos($value, '::') + 2) : $value);
 
-            return $slug === '' ? [] : [$slug];
+            return $slug === '' ? [] : $this->slugsOfString($slug);
         }
 
         if ($value instanceof Arrayable) {
