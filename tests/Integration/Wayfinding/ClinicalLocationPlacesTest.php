@@ -84,7 +84,7 @@ function placesEntry(string $collection, string $id, array $data = [], bool $pub
 /**
  * The places keyed by id.
  *
- * @return array<string, array{id: string, title: string, url: string|null, lat: float|null, lng: float|null, coterminousBuilding: string|null}>
+ * @return array<string, array{id: string, title: string, url: string|null, lat: float|null, lng: float|null, coterminousBuilding: string|null, keywords: list<string>}>
  */
 function suppliedPlaces(): array
 {
@@ -189,6 +189,65 @@ it('reads the building main entrance the campus add-on computes, ahead of the bu
 
     expect($place['lat'])->toBe(5.5)
         ->and($place['lng'])->toBe(6.5);
+});
+
+it("supplies a location's other names as search words, without blanks, repeats, its title or a row turned off", function (): void {
+    placesEntry('clinical_locations', 'heart', [
+        'title' => 'Heart Clinic',
+        'generic_name' => ' Cardiology ',
+        'alternate_name' => [
+            ['text' => 'Cardiac Care', 'enabled' => true],
+            ['text' => 'Old Heart Unit', 'enabled' => false],
+            ['text' => 'Cardiology'],
+            ['text' => 'Heart Clinic'],
+            ['text' => '  '],
+        ],
+    ]);
+    placesEntry('clinical_locations', 'plain');
+
+    $places = suppliedPlaces();
+
+    expect($places['heart']['keywords'])->toBe(['Cardiology', 'Cardiac Care'])
+        ->and($places['plain']['keywords'])->toBe([]);
+});
+
+it("supplies the names of a location's services as search words, leaving out an Editors Only one", function (): void {
+    $services = CollectionFacade::make('clinical_services');
+    $services->save();
+
+    placesEntry('clinical_services', 'casting', ['title' => 'Casting', 'clinical_expertise' => ['bones']]);
+    placesEntry('clinical_services', 'staff-only', ['title' => 'Staff Review', 'clinical_expertise' => ['bones'], 'editors_only' => true]);
+    placesEntry('clinical_services', 'draft', ['title' => 'Draft Service', 'clinical_expertise' => ['bones']], false);
+    placesEntry('clinical_services', 'x-ray', ['title' => 'X-Ray']);
+    placesEntry('clinical_services', 'other', ['title' => 'Unrelated', 'clinical_expertise' => ['skin']]);
+    placesEntry('clinical_locations', 'ortho', ['expertise' => ['bones'], 'special_interest_clinical_services' => ['x-ray']]);
+
+    expect(suppliedPlaces()['ortho']['keywords'])->toEqualCanonicalizing(['Casting', 'X-Ray']);
+});
+
+it('passes the search words only to a supplied place that takes them', function (): void {
+    require_once __DIR__.'/../../Fixtures/Wayfinding/WayfindingStubs.php';
+
+    placesEntry('clinical_locations', 'heart', ['generic_name' => 'Cardiology']);
+
+    // The shape of a wayfinding release that predates the search words
+    $old = (new class('id', 'title')
+    {
+        public function __construct(
+            public string $id,
+            public string $title,
+            public ?string $url = null,
+            public ?float $lat = null,
+            public ?float $lng = null,
+            public ?string $coterminousBuilding = null,
+        ) {}
+    })::class;
+
+    $places = app(ClinicalLocationPlaces::class);
+
+    expect($places->suppliedAs($old))->toHaveCount(1)
+        ->and($places->suppliedAs($old)[0]->id)->toBe('heart')
+        ->and($places->suppliedAs(SuppliedPlace::class)[0]->keywords)->toBe(['Cardiology']);
 });
 
 it('registers the places with campus wayfinding as supplied places when that add-on resolves its sources', function (): void {

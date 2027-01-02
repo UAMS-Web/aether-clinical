@@ -10,6 +10,7 @@ use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Site;
 use Statamic\Sites\Site as SiteContract;
 use Statamic\Stache\Query\EntryQueryBuilder;
+use UAMSWeb\Aether\Clinical\Computeds\Ontology\ImpliedOntologyComputedValues;
 use UAMSWeb\Aether\Clinical\Locations\LocationInheritedAddressService;
 
 /**
@@ -23,20 +24,51 @@ use UAMSWeb\Aether\Clinical\Locations\LocationInheritedAddressService;
  * - **Point:** the location's entrance, from `LocationInheritedAddressService::resolvePlacePoint()`. A
  *   mobile unit has none, because its profile shows no pin. A location with no building and no pin has none either.
  * - **Link:** `coterminousBuilding` is the linked building's id, given only by the location that names it.
+ * - **Search words:** the location's generic name, its alternate names that are not turned off, and the names
+ *   of its services that are not "Editors Only" (UAMS-Web/aether-clinical#348).
  */
 final readonly class ClinicalLocationPlaces
 {
     /**
      * @param  LocationInheritedAddressService  $addresses  Resolves each location's point and building link.
+     * @param  ImpliedOntologyComputedValues  $ontology  Resolves each location's services.
      */
     public function __construct(
-        private LocationInheritedAddressService $addresses
+        private LocationInheritedAddressService $addresses,
+        private ImpliedOntologyComputedValues $ontology
     ) {}
+
+    /**
+     * The places of the current site as instances of the wayfinding add-on's `SuppliedPlace`.
+     *
+     * The search words are passed only to a `SuppliedPlace` that takes them: an unknown named argument
+     * is an error, and the wayfinding add-on would then list none of this source's places.
+     *
+     * @template T of object
+     *
+     * @param  class-string<T>  $class  The installed `SuppliedPlace`.
+     * @return list<T>
+     */
+    public function suppliedAs(string $class): array
+    {
+        $takesKeywords = property_exists($class, 'keywords');
+        $supplied = [];
+
+        foreach ($this->places() as $arguments) {
+            if (! $takesKeywords) {
+                unset($arguments['keywords']);
+            }
+
+            $supplied[] = new $class(...$arguments);
+        }
+
+        return $supplied;
+    }
 
     /**
      * The places of the current site.
      *
-     * @return list<array{id: string, title: string, url: string|null, lat: float|null, lng: float|null, coterminousBuilding: string|null}>
+     * @return list<array{id: string, title: string, url: string|null, lat: float|null, lng: float|null, coterminousBuilding: string|null, keywords: list<string>}>
      */
     public function places(): array
     {
@@ -70,7 +102,7 @@ final readonly class ClinicalLocationPlaces
     /**
      * One location as a place, or null when it is not listed.
      *
-     * @return array{id: string, title: string, url: string|null, lat: float|null, lng: float|null, coterminousBuilding: string|null}|null
+     * @return array{id: string, title: string, url: string|null, lat: float|null, lng: float|null, coterminousBuilding: string|null, keywords: list<string>}|null
      */
     private function place(Entry $location): ?array
     {
@@ -103,7 +135,46 @@ final readonly class ClinicalLocationPlaces
             'coterminousBuilding' => $this->addresses->ownsCoterminousLink($location)
                 ? $this->addresses->resolveCoterminousFacilityId($location)
                 : null,
+            'keywords' => $this->keywords($location, trim($title)),
         ];
+    }
+
+    /**
+     * The other words a visitor may find a location by: its generic name, its alternate names and the
+     * names of its services, without blanks, repeats or its own title.
+     *
+     * @return list<string>
+     */
+    private function keywords(
+        Entry $location,
+        string $title
+    ): array {
+        $words = [$location->get('generic_name')];
+
+        // An alternate name turned off in the Control Panel is not searched
+        $alternates = $location->get('alternate_name');
+        foreach (is_array($alternates) ? $alternates : [] as $row) {
+            if (is_array($row) && ($row['enabled'] ?? true) !== false) {
+                $words[] = $row['text'] ?? null;
+            }
+        }
+
+        foreach ($this->ontology->resolveImpliedServices($location) as $service) {
+            if ($service->get('editors_only') !== true) {
+                $words[] = $service->get('title');
+            }
+        }
+
+        $kept = [];
+        foreach ($words as $word) {
+            $word = is_string($word) ? trim($word) : '';
+
+            if ($word !== '' && $word !== $title && ! in_array($word, $kept, true)) {
+                $kept[] = $word;
+            }
+        }
+
+        return $kept;
     }
 
     /**

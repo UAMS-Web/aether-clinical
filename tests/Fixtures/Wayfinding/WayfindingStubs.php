@@ -6,7 +6,7 @@ namespace UAMSWeb\Aether\CampusWayfinding\Places;
 
 /**
  * Stand-ins for the two types of `uams-web/aether-campus-wayfinding` the clinical add-on reaches by name
- * (UAMS-Web/aether-clinical#340), with the shapes its `#135` interface documents. The real package is not installed here.
+ * (UAMS-Web/aether-clinical#340), with the shapes its `#135` interface and the search words of `#136` document. The real package is not installed here.
  */
 if (! class_exists(SuppliedPlace::class, false)) {
     final readonly class SuppliedPlace
@@ -18,6 +18,8 @@ if (! class_exists(SuppliedPlace::class, false)) {
             public ?float $lat = null,
             public ?float $lng = null,
             public ?string $coterminousBuilding = null,
+            /** @var array<mixed> */
+            public array $keywords = [],
         ) {}
     }
 
