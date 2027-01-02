@@ -33,10 +33,10 @@
 		{{# Related Find-a-Doc entities. Providers, areas of expertise and clinical resources
 			are cards, as on the WordPress location page (UAMS-Web/aether-clinical#486), rendered
 			by an isolated `include` so no card takes a value from the location; the
-			others are linked names through `clinical_resources/related_list`. Related
-			Conditions/Services are the D9 transitive sets (`implied_conditions` /
-			`implied_services`), inferred from the location's specialties, not the
-			deprecated direct `conditions` / `treatments` edges. #}}
+			others are linked names through `clinical_resources/related_list`. The
+			conditions and treatments are the location's own, and none where a removal rule of
+			the settings matches it: `listed_conditions` and `listed_treatments`
+			(UAMS-Web/aether-clinical#643). Such a rule hides the areas of expertise as well. #}}
 		{{ $listed_areas = expertise | without_editors_only }}
 		{{# The locations an editor chose on this entry, in title order (UAMS-Web/uams-statamic#94). #}}
 		{{ $listed_locations = related_locations | without_editors_only:title }}
@@ -50,9 +50,9 @@
 			introduction and name settings hold: WordPress prints none of those settings, and until
 			launch this page matches it (UAMS-Web/aether-clinical#594). #}}
 		{{ partial:clinical_locations/providers }}
-		{{ include:find_a_doc/condition_treatment_list :entries="implied_conditions" kind="Condition" section_id="conditions" heading="{fad_name:heading fallback='Conditions Diagnosed or Treated at [the Location Title]'}" jump_link="Conditions" note="UAMS Health providers care for a broad range of conditions, some of which may not be listed below." }}
-		{{ include:find_a_doc/condition_treatment_list :entries="implied_services" kind="Treatment" section_id="treatments" heading="{fad_name:heading fallback='Medical Treatments and Procedures Performed or Prescribed at [the Location Title]'}" jump_link="Treatments & Procedures" note="UAMS Health providers perform and prescribe a broad range of treatments and procedures, some of which may not be listed below." }}
-		{{ if $listed_areas | length }}
+		{{ include:find_a_doc/condition_treatment_list :entries="listed_conditions" kind="Condition" section_id="conditions" heading="{fad_name:heading fallback='Conditions Diagnosed or Treated at [the Location Title]'}" jump_link="Conditions" note="UAMS Health providers care for a broad range of conditions, some of which may not be listed below." }}
+		{{ include:find_a_doc/condition_treatment_list :entries="listed_treatments" kind="Treatment" section_id="treatments" heading="{fad_name:heading fallback='Medical Treatments and Procedures Performed or Prescribed at [the Location Title]'}" jump_link="Treatments & Procedures" note="UAMS Health providers perform and prescribe a broad range of treatments and procedures, some of which may not be listed below." }}
+		{{ if !hide_medical_ontology && ($listed_areas | length) }}
 			<section class="uams-module expertise-list bg-auto" id="expertise" aria-labelledby="location-expertise-title">
 				<div class="container-fluid">
 					<div class="row">
