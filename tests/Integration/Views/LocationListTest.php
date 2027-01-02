@@ -327,6 +327,16 @@ it('renders the filters with their counts and the total', function (): void {
         ->not->toContain('locations-selections');
 });
 
+it('heads the filter column as WordPress does', function (): void {
+    preg_match_all('#<(h[1-6]) class="([^"]*)">([^<]*)</h[1-6]>#', locationList(), $headings, PREG_SET_ORDER);
+
+    expect(array_map(static fn (array $heading): array => array_slice($heading, 1), array_slice($headings, 0, 3)))->toBe([
+        ['h2', 'h4', 'Search Locations'],
+        ['h2', 'h4', 'Filters'],
+        ['h2', 'sr-only', 'List of Locations'],
+    ]);
+});
+
 it('marks the chosen filters and lists each with the address that removes it', function (): void {
     $html = locationList(['type' => ['clinic'], 'region' => 'northwest', 'sort' => 'title_desc']);
 

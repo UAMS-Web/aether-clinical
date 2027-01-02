@@ -5,7 +5,7 @@
 	      closed until the toggle opens them; without JavaScript they stay open, because the
 	      classes that hide them are added by Alpine. Expressions stay within Alpine's CSP build.
 	      Pass `list_class` (`location-list`, `person-list` or `resource-list`), `filters_heading`,
-	      `results_heading`, and the `filters` and `results` slots.
+	      `results_heading`, optionally `filters_heading_class` (`h4` when not given), and the `filters` and `results` slots.
 
 	      The `list_updates` script changes the filter form and the `data-clinical-results` column in
 	      place when a choice is made (UAMS-Web/aether-clinical#500).
@@ -19,7 +19,7 @@
 	</div>
 	<div class="row">
 		<div class="col-12 col-sm filter-col" id="list-filters" x-bind:class="{ 'collapse': true, 'show': filtersOpen }">
-			<h2 class="h4">{{ filters_heading }}</h2>
+			<h2 class="{{ filters_heading_class ?? 'h4' }}">{{ filters_heading }}</h2>
 			<button type="button" class="close d-sm-none" aria-label="Close filters" x-on:click="filtersOpen = false" x-on:click.prevent="$refs.toggle.focus()">
 				<span aria-hidden="true">&times;</span>
 			</button>
