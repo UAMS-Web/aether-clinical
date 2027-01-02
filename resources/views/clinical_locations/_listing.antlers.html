@@ -11,7 +11,8 @@
 	      orders it by `?sort=`, so every filtered view is a link. The filters run
 	      through the `clinical_locations_archive_filter` scope, and their counts and
 	      chosen values come from the `clinical_location_facets` tag
-	      (UAMS-Web/aether-clinical#457). Every value reflected from the query string
+	      (UAMS-Web/aether-clinical#457). A location whose `hidden_query` is on is in
+	      neither, as on WordPress. Every value reflected from the query string
 	      is escaped with `sanitize` (Antlers output is raw by default).
 
 	      The Find-a-Doc locations page-builder block (UAMS-Web/uams-statamic-archive#63)
@@ -50,7 +51,7 @@
 						<button type="submit" class="btn btn-primary" aria-label="Search"><span class="fas fa-search" aria-hidden="true"></span></button>
 					</div>
 				</div>
-				<h3 class="h4">Filters</h3>
+				<h2 class="h4">Filters</h2>
 				<fieldset class="filter-group">
 					<legend class="h6">{{ $type_label }}</legend>
 					{{ taxonomy:location_types sort="title:asc" }}
@@ -95,6 +96,7 @@
 				collection:clinical_locations
 				query_scope="clinical_locations_archive_filter"
 				editors_only:isnt="true"
+				hidden_query:isnt="true"
 				:q="get:q"
 				:type="get:type"
 				:region="get:region"

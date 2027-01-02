@@ -491,3 +491,13 @@ it('finds a title typed with an apostrophe, which arrives encoded', function ():
         ->and(array_column($facets['type_options'], 'total', 'slug'))->toMatchArray(['article' => 1])
         ->and(array_column($facets['selections'], 'text'))->toBe(["women's"]);
 });
+
+it('heads the filter column as WordPress does', function (): void {
+    preg_match_all('#<(h[1-6]) class="([^"]*)">([^<]*)</h[1-6]>#', resourceListHtml([]), $headings, PREG_SET_ORDER);
+
+    expect(array_map(static fn (array $heading): array => array_slice($heading, 1), array_slice($headings, 0, 3)))->toBe([
+        ['h2', 'h4', 'Search Clinical Resources'],
+        ['h2', 'h4', 'Filters'],
+        ['h2', 'sr-only', 'List of Clinical Resources'],
+    ]);
+});

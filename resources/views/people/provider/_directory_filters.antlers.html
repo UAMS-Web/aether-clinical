@@ -4,10 +4,12 @@
 	      UAMS-Web/aether-clinical#458): a `GET` form, so the server filters and the address
 	      holds the choices. The numbers, the chosen values and the options no provider has
 	      come from `clinical_provider_facets`. Option labels are `sanitize`d because Antlers
-	      output is raw by default.
+	      output is raw by default. Pass `archive_url`, the form's address, and
+	      `search_heading`, already escaped.
 #}}
 
 <form method="get" action="{{ archive_url }}" id="providers-filter" role="search" class="providers-filter" aria-label="Search and filter providers">
+	<h3 class="h6">{{ search_heading }}</h3>
 	<div class="input-group mb-4">
 		<label class="sr-only" for="provider_directory_search">Search providers by name</label>
 		<input type="search" id="provider_directory_search" name="q" class="form-control"
@@ -16,7 +18,6 @@
 			<button type="submit" class="btn btn-primary" aria-label="Search"><span class="fas fa-search" aria-hidden="true"></span></button>
 		</div>
 	</div>
-	<h3 class="h4">Filters</h3>
 
 	<div class="filter-group">
 		<label class="h6" for="provider_directory_alpha">Last name starts with</label>
