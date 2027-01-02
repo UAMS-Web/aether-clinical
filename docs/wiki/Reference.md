@@ -252,7 +252,7 @@ A provider profile and a location profile each show one row of the main actions 
 | Action | Location profile | Provider profile |
 | --- | --- | --- |
 | Make an Appointment | not shown | jumps to the first appointment section, when the provider is eligible for appointments and [a listed location takes bookings](#locations-that-have-not-opened-yet) |
-| Call | the location's number: `shared_phone` when the shared number is on, then `phone_appointment_new`, then `phone`; `phone_appointment_new` is skipped while the location [is not open and not accepting appointments](#locations-that-have-not-opened-yet) | the same number from the provider's first listed location that is not "Editors Only" |
+| Call | the location's number: `shared_phone` when the shared number is on, then `phone_appointment_new` where patients can schedule and the location says it has a separate number, then `phone`; `phone_appointment_new` is skipped while the location [is not open and not accepting appointments](#locations-that-have-not-opened-yet) | the same number from the provider's first listed location that is not "Editors Only" |
 | Get Directions | the location's stored coordinates, or its resolved address when it has none | the same location's |
 | Parking Instructions | when the page has a Parking Information section | not shown |
 
@@ -327,7 +327,7 @@ A request loads the resources on its page and the entries their rows name. The f
 
 The page follows the WordPress location page: the same sections, elements and classes, edge to edge. It runs in this order:
 
-1. The header: the name, the parent location, the closing and opening notices, restricted access, the address, the action buttons, the website link, the places a mobile unit serves, the contact information, the modified hours, the hours and the after-hours text. The photos are beside it. The hours are one line to a day, Sunday first, with closed days stated. The fax is labeled "Fax Number". The general number is labeled "General Information and Appointments" where patients can schedule and the location has no separate appointment number.
+1. The header: the name, the parent location, the closing and opening notices, restricted access, the address, the action buttons, the website link, the places a mobile unit serves, the contact information, the modified hours, the hours and the after-hours text. The photos are beside it. The hours are one line to a day, Sunday first, with closed days stated. The fax is labeled "Fax Number". The general number is labeled "General Information and Appointments" where patients can schedule and the location has no separate appointment number. A separate appointment number counts only where patients can schedule and the location says it has one (`phone_appointment_query`), and a returning-patient number only while `phone_appointment_return_query` is on. An Arkansas Children's location needs no `phone_appointment_query` answer; it lists its primary and specialty care numbers, where it has them, in place of the appointment number, and lists no fax or additional numbers.
 2. The jump links and the location alert.
 3. Closing Information, Opening Information, About, Prescription Information, Schedule, Parking Information, Appointment Information, what follows an appointment, Telemedicine Information (which carries the telemedicine hours) and interior wayfinding.
 4. The patient portal.

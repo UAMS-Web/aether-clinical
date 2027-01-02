@@ -119,22 +119,34 @@
 					the location says it has one; an Arkansas Children's location needs no such answer. #}}
 				{{ $arkansas_childrens = brand_organization_query && (brand_organization | raw) == 'b4446161-809f-48fd-8a58-a9c488e8ce67' }}
 				{{ $separate_number = appointments_schedule_query && (phone_appointment_query || $arkansas_childrens) }}
-				{{ $display_appointment_phone = $booking_closed ? '' : ($shared_number ? $shared_number : ($separate_number ? phone_appointment_new : '')) }}
-				{{ $display_return_phone = ($booking_closed || $shared_number || ! $separate_number || $arkansas_childrens) ? '' : phone_appointment_return }}
+				{{# An Arkansas Children's location may list primary and specialty care numbers in place of the
+					one appointment number, and lists no fax or additional numbers. #}}
+				{{ $care_numbers = $arkansas_childrens && appointments_schedule_query && ac_appointments_query && ! $shared_number && ! $booking_closed }}
+				{{ $primary_care = $care_numbers ? ac_appointments_primary : '' }}
+				{{ $specialty_care = $care_numbers ? ac_appointments_specialty : '' }}
+				{{ $display_appointment_phone = $booking_closed ? '' : ($shared_number ? $shared_number : (($separate_number && ! $care_numbers) ? phone_appointment_new : '')) }}
+				{{ $display_return_phone = ($booking_closed || $shared_number || ! $separate_number || $arkansas_childrens || ! phone_appointment_return_query) ? '' : phone_appointment_return }}
+				{{ $display_fax = $arkansas_childrens ? '' : fax }}
 				{{ if $display_return_phone }}
 					{{ if ($display_return_phone | format_phone) == ($display_appointment_phone | format_phone) }}
 						{{ $display_return_phone = '' }}
 					{{ /if }}
 				{{ /if }}
-				{{ if $display_info_phone || $display_appointment_phone || $display_return_phone || fax || (phone_additional | length) }}
+				{{ if $display_info_phone || $display_appointment_phone || $display_return_phone || $primary_care || $specialty_care || $display_fax || (! $arkansas_childrens && (phone_additional | length)) }}
 					<h2>Contact Information</h2>
 					<dl data-categorytitle="Telephone Number">
 						{{ if $display_info_phone }}
 							<dt>General Information{{ if appointments_schedule_query && ! $separate_number && ! $shared_number && ! $booking_closed }} and Appointments{{ /if }}</dt>
 							<dd><a href="tel:{{ $display_info_phone }}" class="icon-phone" data-categorytitle="Telephone Number" data-typetitle="Clinic Phone Number">{{ $display_info_phone | format_phone }}</a></dd>
 						{{ /if }}
-						{{ if $display_appointment_phone || $display_return_phone }}
+						{{ if $display_appointment_phone || $display_return_phone || $primary_care || $specialty_care }}
 							<dt>Appointments</dt>
+							{{ if $primary_care }}
+								<dd><a href="tel:{{ $primary_care | sanitize }}" class="icon-phone" data-categorytitle="Telephone Number" data-typetitle="Arkansas Children's Primary Care Appointments Phone Number">{{ $primary_care | format_phone | sanitize }}</a><br><span class="subtitle">Primary Care</span></dd>
+							{{ /if }}
+							{{ if $specialty_care }}
+								<dd><a href="tel:{{ $specialty_care | sanitize }}" class="icon-phone" data-categorytitle="Telephone Number" data-typetitle="Arkansas Children's Specialty Care Appointments Phone Number">{{ $specialty_care | format_phone | sanitize }}</a><br><span class="subtitle">Specialty Care</span></dd>
+							{{ /if }}
 							{{ if $display_appointment_phone }}
 								<dd><a href="tel:{{ $display_appointment_phone }}" class="icon-phone" data-categorytitle="Telephone Number" data-typetitle="Appointment Phone Number for New and Returning Patients">{{ $display_appointment_phone | format_phone }}</a>{{ if $display_return_phone }}<br><span class="subtitle">New Patients</span>{{ /if }}</dd>
 							{{ /if }}
@@ -142,14 +154,14 @@
 								<dd><a href="tel:{{ $display_return_phone }}" class="icon-phone" data-categorytitle="Telephone Number" data-typetitle="Appointment Phone Number for Returning Patients">{{ $display_return_phone | format_phone }}</a><br><span class="subtitle">Returning Patients</span></dd>
 							{{ /if }}
 						{{ /if }}
-						{{ if fax }}
+						{{ if $display_fax }}
 							<dt>Fax Number</dt>
-							<dd>{{ fax | format_phone }}</dd>
+							<dd>{{ $display_fax | format_phone }}</dd>
 						{{ /if }}
 						{{# The rows are scoped, so a row without a number or a note does not read the
 							location's own field of that name. #}}
 						{{ phone_additional scope="row" }}
-							{{ if row:phone }}
+							{{ if row:phone && ! $arkansas_childrens }}
 								<dt>{{ row:text | sanitize }}</dt>
 								<dd><a href="tel:{{ row:phone }}" data-typetitle="Additional Phone Number: {{ row:text | strip_tags | sanitize }}">{{ row:phone | format_phone }}</a>{{ if row:description }}<br><span class="subtitle">{{ row:description | sanitize }}</span>{{ /if }}</dd>
 							{{ /if }}

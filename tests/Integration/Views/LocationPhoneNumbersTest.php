@@ -42,6 +42,7 @@ function contactSection(array $location): string
         'appointments_schedule_query' => true,
         'phone_appointment_query' => true,
         'phone_appointment_new' => null,
+        'phone_appointment_return_query' => true,
         'phone_appointment_return' => null,
         'phone_additional' => [],
         'shared_phone_number' => false,
@@ -154,3 +155,31 @@ it('says the information number takes appointments when there is no number of th
     'no scheduling' => [['appointments_schedule_query' => false, 'phone_appointment_query' => false], false],
     "Arkansas Children's" => [['phone_appointment_query' => false, 'brand_organization_query' => true, 'brand_organization' => 'b4446161-809f-48fd-8a58-a9c488e8ce67'], false],
 ]);
+
+it('shows no returning-patient number that the location no longer says it has', function (): void {
+    $html = contactSection(['phone_appointment_new' => '+15015550111', 'phone_appointment_return' => '+15015550122', 'phone_appointment_return_query' => false]);
+
+    expect($html)->toContain('501-555-0111')->not->toContain('501-555-0122')->not->toContain('Patients</span>');
+});
+
+it("lists the care numbers of an Arkansas Children's location, and no fax or additional numbers", function (): void {
+    $location = [
+        'phone' => '+15015550100',
+        'brand_organization_query' => true,
+        'brand_organization' => 'b4446161-809f-48fd-8a58-a9c488e8ce67',
+        'phone_appointment_new' => '+15015550111',
+        'ac_appointments_query' => true,
+        'ac_appointments_primary' => '+15015550133',
+        'ac_appointments_specialty' => '+15015550144',
+        'fax' => '+15015550155',
+        'phone_additional' => additionalNumbers([['type' => 'new_set', 'text' => 'Nurse Line', 'phone' => '+15015550166']]),
+    ];
+    $html = contactSection($location);
+
+    expect($html)->toContain('<dt>Appointments</dt>')->toContain('501-555-0133')->toContain('Primary Care</span>')
+        ->toContain('501-555-0144')->toContain('Specialty Care</span>')
+        ->not->toContain('501-555-0111')->not->toContain('501-555-0155')->not->toContain('Nurse Line')
+        // Elsewhere the same answers print as any location's do
+        ->and(contactSection([...$location, 'brand_organization_query' => false]))->toContain('501-555-0111')
+        ->toContain('501-555-0155')->toContain('Nurse Line')->not->toContain('Primary Care');
+});
