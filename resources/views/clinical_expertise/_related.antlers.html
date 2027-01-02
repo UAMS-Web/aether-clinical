@@ -29,6 +29,10 @@
 	      The headings and jump link labels are that page's own words, whatever the heading and name
 	      settings hold: WordPress prints none of those settings on this page, and until launch this
 	      page matches it (UAMS-Web/aether-clinical#593).
+
+      A scoped loop over entries works out every field of every entry, computed ones included,
+      so each list looped with `scope` is passed through `deferred_entries` first
+      (UAMS-Web/aether-clinical#609).
 #}}
 
 {{# Capture the entry's own url and title: the relationship loops below rebind both. #}}
@@ -99,9 +103,9 @@
 
 {{ if $listed_locations }}
 	{{ $location_regions = '' }}
-	{{ $listed_locations scope="place" }}
+	{{ $located = $listed_locations | deferred_entries }}{{ $located scope="place" }}
 		{{ $location_regions = $location_regions + ' ' + ( place:resolved_regions | join(' ') ) }}
-	{{ /$listed_locations }}
+	{{ /$located }}
 	{{# `id="locations"` is the target of the default appointment band's "contacting a clinic directly" link (UAMS-Web/uams-statamic#1584). #}}
 	<section class="uams-module location-list bg-auto" id="locations" aria-labelledby="related-locations-title" x-data="fadFilter(['region'], 'location', 'locations')" data-fad-namespace="location" data-fad-shared-region>
 		<div class="container-fluid">
@@ -133,7 +137,7 @@
 				<div class="col-12 col-md-6 list">
 					<ul>
 						{{# Scoped, so an area with no excerpt does not take this page's. #}}
-						{{ $listed_areas scope="area" }}
+						{{ $described_areas = $listed_areas | deferred_entries }}{{ $described_areas scope="area" }}
 							{{# The excerpt is capped at 160 characters by the blueprint, shorter than
 								Find-a-Doc's 30-word trim, so it renders whole. Editor text is escaped. #}}
 							<li class="item">
@@ -142,7 +146,7 @@
 									{{ if area:excerpt }}<p>{{ area:excerpt | sanitize }}</p>{{ /if }}
 								</div>
 							</li>
-						{{ /$listed_areas }}
+						{{ /$described_areas }}
 					</ul>
 				</div>
 			</div>
@@ -165,13 +169,13 @@
 				</div>
 				<div class="col-12 col-md-6 list">
 					<ul>
-						{{ $listed_news scope="story" }}
+						{{ $dated_news = $listed_news | deferred_entries }}{{ $dated_news scope="story" }}
 							<li class="item">
 								<div class="text-container">
 									<h3 class="h5">{{ if story:url }}<a href="{{ story:url }}">{{ story:title | sanitize }}</a>{{ else }}{{ story:title | sanitize }}{{ /if }}</h3>
 								</div>
 							</li>
-						{{ /$listed_news }}
+						{{ /$dated_news }}
 					</ul>
 				</div>
 			</div>
