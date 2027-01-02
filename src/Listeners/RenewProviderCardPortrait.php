@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Listeners;
 
+use Illuminate\Support\Str;
 use Statamic\Assets\Asset;
 use Statamic\Events\AssetDeleted;
 use Statamic\Events\AssetReuploaded;
@@ -28,7 +29,7 @@ class RenewProviderCardPortrait
         $path = $asset->path();
 
         if (\is_string($path)) {
-            cache()->forever(ProviderCardCache::portraitKey($path), bin2hex(random_bytes(8)));
+            cache()->forever(ProviderCardCache::portraitKey($path), Str::random(16));
         }
     }
 }
