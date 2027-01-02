@@ -11,6 +11,7 @@ The add-on's own settings. Publish the file with `php artisan vendor:publish --t
 | Key | Values | Default | Effect |
 | --- | --- | --- | --- |
 | `expertise_section_pages` | boolean | `false` | Gives each section of an area of expertise a page of its own (see Routes). Off, an area is one page: the section addresses answer 404, no menu or link points at them, search holds no section results, and the area page's **View the Full List** link under its four resource cards leads to the clinical resources list filtered to the area (`?expertise=<slug>`) instead of to a section page; it is left out where that list has no published page. The `*_fpage_*` fields that only serve section pages still show in the Control Panel and keep their values. After changing the setting, update the search indexes (`php please search:update`). |
+| `provider_card_cache_days` | integer | `30` | How long the stored HTML of a provider card is kept. `0` stores none. See Stored provider cards. |
 
 ### `find_a_doc_api`
 
@@ -135,6 +136,20 @@ On the provider, locations and resources lists, choosing **Apply**, **Sort**, **
 - A request that fails, or takes more than 60 seconds, opens the address as an ordinary page load. With JavaScript off, every choice is a page load.
 - The list dispatches an `aether-clinical:list-updated` event, whose `detail.url` is the address shown, for the site's own scripts.
 - The script is published to `public/vendor/aether-clinical/frontend/list-updates.js` with the add-on's other public files (`php artisan vendor:publish --tag=aether-clinical`).
+
+## Stored provider cards
+
+The HTML of each provider card is stored in the site's default cache, one for each provider and form of the card, and read by every page that shows it. Which providers a page lists is decided on each request, never from the store.
+
+A card is rendered again, with nothing to clear, when anything it prints changes: the person, an assigned location, a specialization or area of expertise, the card's template, the site, or the add-on version. With no stored card the page prints the same HTML, only slower.
+
+Fill the store in the deploy steps and after an import, so the first visitor of a page does not render its cards:
+
+```bash
+php artisan clinical:warm-provider-cards
+```
+
+A stored card is not rendered again, so an interrupted run is run again as it was. `--offset` and `--limit` do the providers in parts. `php artisan cache:clear` empties the store; run the command after it.
 
 ## Provider list
 
@@ -482,6 +497,7 @@ php artisan content:split-location-address-override --dry-run
 A one-time migration. It turns on the four address-group toggles (street, facility, unit and map) for each `clinical_locations` child that had the single `parent_address_override_query` toggle on, so each keeps rendering as it did. An entry an editor already split is left alone and a second run changes nothing. `--dry-run` lists the entries without changing them.
 
 ```bash
+php artisan clinical:warm-provider-cards
 php artisan content:backfill-location-regions --dry-run
 ```
 
