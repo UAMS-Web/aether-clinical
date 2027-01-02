@@ -11,6 +11,7 @@ use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\JumpLinksStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\PassThroughStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeUrlStandIn;
+use UAMSWeb\Aether\Clinical\Tests\Support\FilledFadSettings;
 
 /**
  * An area of expertise page shows its providers and locations as cards, and every related list in
@@ -281,13 +282,9 @@ it('prints the sections after the article, and none on a provider spotlight', fu
 ]);
 
 it('prints the headings and jump links of the WordPress page, whatever the settings hold', function (): void {
-    $settings = [];
-    foreach (['provider', 'location', 'expertise', 'expertise_descendant', 'clinical_resource', 'conditions', 'treatments'] as $kind) {
-        $settings += [$kind.'_single_name' => 'Ours', $kind.'_plural_name' => 'Ours', $kind.'_fpage_title_expertise' => 'Ours'];
-    }
     $entry = [['title' => 'One', 'url' => '/one']];
     $html = areaRelatedHtml([
-        'uams_fad_settings' => $settings,
+        'uams_fad_settings' => FilledFadSettings::all(),
         'clinical_providers' => areaProviders(1),
         'clinical_locations' => $entry,
         'clinical_expertise_related' => $entry,
@@ -305,8 +302,36 @@ it('prints the headings and jump links of the WordPress page, whatever the setti
         'Providers' => 'Providers',
         'Locations' => 'Locations',
         'Related Areas' => 'Related Areas of Expertise',
-    ]);
+    ])
+        ->and($html)->not->toContain('Setting');
 });
+
+it('prints the headings and jump links of the WordPress resource page, whatever the settings hold', function (int $resources): void {
+    $entry = [['title' => 'One', 'url' => '/one']];
+    $html = areaRelatedHtml([
+        'uams_fad_settings' => FilledFadSettings::all(),
+        'clinical_resources' => array_fill(0, $resources, $entry[0]),
+        'clinical_conditions' => $entry,
+        'clinical_services' => $entry,
+        'clinical_providers' => areaProviders(1),
+        'clinical_locations' => $entry,
+        'clinical_expertise' => $entry,
+    ], 'clinical_resources/related');
+
+    preg_match_all('~data-jump-link="([^"]*)"><span class="title">([^<]*)</span>~', $html, $found);
+
+    expect(array_combine($found[1], $found[2]))->toBe([
+        'Resources' => 'Related Resources',
+        'Conditions' => 'Related Conditions',
+        'Treatments &amp; Procedures' => 'Related Medical Treatments and Procedures',
+        'Providers' => 'Related Providers',
+        'Locations' => 'Related Locations',
+        'Areas of Expertise' => 'Related Areas of Expertise',
+    ])
+        ->and($html)->not->toContain('Setting')
+        // The notes on conditions and treatments are not on the WordPress page
+        ->not->toContain('some of which may not be listed below');
+})->with(['as cards' => [1], 'as a list' => [5]]);
 
 it('words the button of a resource card by its type, and puts the type after the title', function (string $blueprint, string $button, string $type): void {
     $html = (string) preg_replace('/>\s+</', '><', (string) Antlers::parse('{{ partial:clinical_resources/card }}', [

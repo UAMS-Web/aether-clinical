@@ -45,22 +45,20 @@
 		{{# Without the spotlights that are hidden from the public, newest first. #}}
 		{{ $listed_resources = clinical_resources | without_hidden_spotlights:newest }}
 
-		{{# In the order of the WordPress location page, then the two lists it does not have. #}}
+		{{# In the order of the WordPress location page, then the two lists it does not have. The
+			headings, jump links and notes are the words of the WordPress page whatever the heading,
+			introduction and name settings hold: WordPress prints none of those settings, and until
+			launch this page matches it (UAMS-Web/aether-clinical#594). #}}
 		{{ partial:clinical_locations/providers }}
-		{{ $conditions_note = {fad_name:text setting='conditions_fpage_intro_location'} }}
-		{{ $conditions_note = $conditions_note ? $conditions_note : 'UAMS Health providers care for a broad range of conditions, some of which may not be listed below.' }}
-		{{ include:find_a_doc/condition_treatment_list :entries="implied_conditions" kind="Condition" section_id="conditions" heading="{fad_name:conditions fallback='Conditions Diagnosed or Treated at [the Location Title]' format='[name] Diagnosed or Treated at [the Location Title]' setting='conditions_fpage_title_location'}" jump_link="{fad_name:conditions fallback='Conditions' raw='true'}" :note="$conditions_note" }}
-		{{ $treatments_note = {fad_name:text setting='treatments_fpage_intro_location'} }}
-		{{ $treatments_note = $treatments_note ? $treatments_note : 'UAMS Health providers perform and prescribe a broad range of treatments and procedures, some of which may not be listed below.' }}
-		{{ include:find_a_doc/condition_treatment_list :entries="implied_services" kind="Treatment" section_id="treatments" heading="{fad_name:treatments fallback='Medical Treatments and Procedures Performed or Prescribed at [the Location Title]' format='[name] Performed or Prescribed at [the Location Title]' setting='treatments_fpage_title_location'}" jump_link="{fad_name:treatments fallback='Treatments & Procedures' raw='true'}" :note="$treatments_note" }}
+		{{ include:find_a_doc/condition_treatment_list :entries="implied_conditions" kind="Condition" section_id="conditions" heading="{fad_name:heading fallback='Conditions Diagnosed or Treated at [the Location Title]'}" jump_link="Conditions" note="UAMS Health providers care for a broad range of conditions, some of which may not be listed below." }}
+		{{ include:find_a_doc/condition_treatment_list :entries="implied_services" kind="Treatment" section_id="treatments" heading="{fad_name:heading fallback='Medical Treatments and Procedures Performed or Prescribed at [the Location Title]'}" jump_link="Treatments & Procedures" note="UAMS Health providers perform and prescribe a broad range of treatments and procedures, some of which may not be listed below." }}
 		{{ if $listed_areas | length }}
 			<section class="uams-module expertise-list bg-auto" id="expertise" aria-labelledby="location-expertise-title">
 				<div class="container-fluid">
 					<div class="row">
 						<div class="col-12">
-							<h2 class="module-title" id="location-expertise-title" data-jump-link="{{ fad_name:expertise fallback='Areas of Expertise' }}"><span class="title">{{ fad_name:expertise fallback='Areas of Expertise Represented at [the Location Title]' format='[name] Represented at [the Location Title]' setting='expertise_fpage_title_location' }}</span></h2>
+							<h2 class="module-title" id="location-expertise-title" data-jump-link="Areas of Expertise"><span class="title">{{ fad_name:heading fallback='Areas of Expertise Represented at [the Location Title]' }}</span></h2>
 						</div>
-						{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='expertise_fpage_intro_location'}" :fad_image="uams_fad_settings:expertise_fpage_featured_image_location" }}
 						<div class="col-12">
 							<div class="card-list" itemscope itemtype="https://schema.org/ItemList">
 								{{ include:clinical_resources/related_cards :cards="$listed_areas" card="clinical_expertise/card" card_heading_level="h3" }}
@@ -77,9 +75,8 @@
 				<div class="container-fluid">
 					<div class="row">
 						<div class="col-12">
-							<h2 class="module-title" id="related-resources-title" data-jump-link="{{ fad_name:clinical_resource fallback='Resources' }}"><span class="title">{{ fad_name:clinical_resource fallback='Resources Related to [the Location Title]' format='[name] Related to [the Location Title]' setting='clinical_resource_fpage_title_location' }}</span></h2>
+							<h2 class="module-title" id="related-resources-title" data-jump-link="Resources"><span class="title">{{ fad_name:heading fallback='Resources Related to [the Location Title]' }}</span></h2>
 						</div>
-						{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='clinical_resource_fpage_intro_location'}" :fad_image="uams_fad_settings:clinical_resource_fpage_featured_image_location" }}
 						<div class="col-12">
 							<div class="card-list">
 								{{ include:clinical_resources/related_cards :cards="$listed_resources" card="clinical_resources/card" card_heading_level="h3" card_align="left" }}
@@ -94,7 +91,7 @@
 				<div class="container-fluid">
 					<div class="row">
 						<div class="col-12">
-							{{ partial:clinical_resources/related_list :entries="$listed_locations" heading="{fad_name:location fallback='Related Locations' format='Related [name]' setting='location_fpage_title_general'}" jump_link="{fad_name:location fallback='Related Locations' format='Related [name]' raw='true'}" fad_intro="{fad_name:text setting='location_fpage_intro_general'}" :fad_image="uams_fad_settings:location_fpage_featured_image_general" }}
+							{{ partial:clinical_resources/related_list :entries="$listed_locations" heading="Related Locations" jump_link="Related Locations" fad_intro="" fad_image="" }}
 						</div>
 					</div>
 				</div>

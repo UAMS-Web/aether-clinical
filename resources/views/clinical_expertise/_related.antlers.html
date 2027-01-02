@@ -58,7 +58,6 @@
 				<div class="col-12">
 					<h2 class="module-title" id="related-resources-title" data-jump-link="Resources"><span class="title">Related Resources</span></h2>
 				</div>
-				{{ partial:find_a_doc/section_lede fad_intro="{fad_name:text setting='clinical_resource_fpage_intro_expertise'}" :fad_image="uams_fad_settings:clinical_resource_fpage_featured_image_expertise" }}
 				<div class="col-12">
 					<div class="card-list card-list-left">
 						{{ $shown_resources = $listed_resources | limit(4) }}
@@ -66,13 +65,10 @@
 					</div>
 				</div>
 				{{ if $resource_count > 4 && $more_url }}
-					{{ $more_text = {fad_name:text setting='clinical_resource_fpage_more_text_expertise'} }}
-					{{ $more_link = {fad_name:text setting='clinical_resource_fpage_more_link_text_expertise'} }}
-					{{ $more_label = {fad_name:text setting='clinical_resource_fpage_more_link_descr_expertise'} }}
 					<div class="col-12 more">
-						<p class="lead">{{ $more_text ? $more_text : 'Want to find more resources related to ' + ($aoe_title | sanitize) + '?' }}</p>
+						<p class="lead">Want to find more resources related to {{ $aoe_title | sanitize }}?</p>
 						<div class="cta-container">
-							<a href="{{ $more_url | sanitize }}" class="btn btn-outline-primary" aria-label="{{ $more_label ? $more_label : 'View the full list of clinical resources related to ' + ($aoe_title | striptags | sanitize) }}">{{ $more_link ? $more_link : 'View the Full List' }}</a>
+							<a href="{{ $more_url | sanitize }}" class="btn btn-outline-primary" aria-label="View the full list of clinical resources related to {{ $aoe_title | striptags | sanitize }}">View the Full List</a>
 						</div>
 					</div>
 				{{ /if }}
@@ -81,13 +77,9 @@
 	</section>
 {{ /if }}
 
-{{ $conditions_note = {fad_name:text setting='conditions_fpage_intro_expertise'} }}
-{{ $conditions_note = $conditions_note ? $conditions_note : 'UAMS Health providers care for a broad range of conditions, some of which may not be listed below.' }}
-{{ include:find_a_doc/condition_treatment_list :entries="$listed_conditions" kind="Condition" section_id="conditions" heading="Related Conditions" jump_link="Conditions" :note="$conditions_note" }}
+{{ include:find_a_doc/condition_treatment_list :entries="$listed_conditions" kind="Condition" section_id="conditions" heading="Related Conditions" jump_link="Conditions" note="UAMS Health providers care for a broad range of conditions, some of which may not be listed below." }}
 
-{{ $treatments_note = {fad_name:text setting='treatments_fpage_intro_expertise'} }}
-{{ $treatments_note = $treatments_note ? $treatments_note : 'UAMS Health providers perform and prescribe a broad range of treatments and procedures, some of which may not be listed below.' }}
-{{ include:find_a_doc/condition_treatment_list :entries="$listed_services" kind="Treatment" section_id="treatments" heading="Related Medical Treatments and Procedures" jump_link="Treatments & Procedures" :note="$treatments_note" }}
+{{ include:find_a_doc/condition_treatment_list :entries="$listed_services" kind="Treatment" section_id="treatments" heading="Related Medical Treatments and Procedures" jump_link="Treatments & Procedures" note="UAMS Health providers perform and prescribe a broad range of treatments and procedures, some of which may not be listed below." }}
 
 {{ if eligible_providers }}
 	{{ $provider_regions = '' }}
@@ -100,8 +92,7 @@
 			<div class="row">
 				<div class="col-12">
 					<h2 class="module-title" id="related-providers-title" data-jump-link="Providers"><span class="title">Providers</span></h2>
-					{{ partial:find_a_doc/section_lede lede_inside="true" fad_intro="{fad_name:text setting='provider_fpage_intro_expertise'}" :fad_image="uams_fad_settings:provider_fpage_featured_image_expertise" }}
-					{{ partial:clinical_expertise/related_filter filter_kind="provider" filter_plural="{fad_name:provider fallback='Providers'}" :filter_titles="eligible_providers | clinical_titles_carried" :filter_regions="$provider_regions" }}
+					{{ partial:clinical_expertise/related_filter filter_kind="provider" filter_plural="Providers" :filter_titles="eligible_providers | clinical_titles_carried" :filter_regions="$provider_regions" }}
 					{{ include:find_a_doc/provider_cards :providers="eligible_providers" fad_facet="true" }}
 				</div>
 			</div>
@@ -120,8 +111,7 @@
 			<div class="row">
 				<div class="col-12">
 					<h2 class="module-title" id="related-locations-title" data-jump-link="Locations"><span class="title">Locations</span></h2>
-					{{ partial:find_a_doc/section_lede lede_inside="true" fad_intro="{fad_name:text setting='location_fpage_intro_expertise'}" :fad_image="uams_fad_settings:location_fpage_featured_image_expertise" }}
-					{{ partial:clinical_expertise/related_filter filter_kind="location" filter_plural="{fad_name:location fallback='Locations'}" :filter_regions="$location_regions" }}
+					{{ partial:clinical_expertise/related_filter filter_kind="location" filter_plural="Locations" :filter_regions="$location_regions" }}
 					<div class="card-list-container location-card-list-container">
 						<div class="card-list card-list-locations">
 							{{ include:clinical_resources/related_cards :cards="$listed_locations" card="clinical_locations/card" card_heading_level="h3" card_class="location-card" fad_filterable="true" }}
@@ -141,7 +131,6 @@
 				<div class="col-12 col-md-6 heading">
 					<div class="text-container">
 						<h2 class="module-title" id="related-expertise-title" data-jump-link="Related Areas"><span class="title">Related Areas of Expertise</span></h2>
-						{{ partial:find_a_doc/section_lede lede_inside="true" fad_intro="{fad_name:text setting='expertise_fpage_intro_expertise'}" :fad_image="uams_fad_settings:expertise_fpage_featured_image_expertise" }}
 					</div>
 				</div>
 				<div class="col-12 col-md-6 list">
@@ -152,7 +141,7 @@
 								Find-a-Doc's 30-word trim, so it renders whole. Editor text is escaped. #}}
 							<li class="item">
 								<div class="text-container">
-									<h3 class="h5"><a href="{{ area:url }}" aria-label="Go to {{ fad_name:expertise fallback='Area of Expertise' single='true' }} page for {{ area:title | striptags | sanitize }}">{{ area:title | sanitize }}</a></h3>
+									<h3 class="h5"><a href="{{ area:url }}" aria-label="Go to Area of Expertise page for {{ area:title | striptags | sanitize }}">{{ area:title | sanitize }}</a></h3>
 									{{ if area:excerpt }}<p>{{ area:excerpt | sanitize }}</p>{{ /if }}
 								</div>
 							</li>

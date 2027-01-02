@@ -195,7 +195,7 @@ The Locations block has the same **Layout** field (`Cards`, the default, or `Tab
 
 A card in the Locations block is centered under an `h3` heading. What it prints is on [every location card](#cards-and-headings-that-follow-wordpress).
 
-With **Enable reader filtering** on (off by default), the Locations block shows a **Location Type** and a **Region** menu above its cards, the two of the choices the locations archive offers. Choosing a value narrows the cards in the browser without reloading the page, only values a listed location carries are offered, and a message with a reset button shows when nothing matches. A child location that inherits its address is filtered by its parent's region. The filter can only narrow what is in the page, so the block then lists every location it selects instead of twelve a page, and it always renders cards: the **Layout** field shows only while filtering is off. The host supplies the `fadFilter` Alpine component, as it does for the Providers block. Without JavaScript the full list shows.
+With **Enable reader filtering** on (off by default), the Locations block shows a **Location Type** and a **Region** menu above its cards, the two of the choices the locations archive offers. Choosing a value narrows the cards in the browser without reloading the page, only values a listed location carries are offered, and a message with a reset button shows when nothing matches. A child location that inherits its address is filtered by its parent's region. The block lists every location it selects, whether the switch is on or off, and a region chosen in the block selects a location by the region its card shows, including one it takes from its parent or its building. With the switch on, the block always renders cards: the **Layout** field shows only while filtering is off. The host supplies the `fadFilter` Alpine component, as it does for the Providers block. Without JavaScript the full list shows.
 
 The Area of Expertise list in the reader filtering of the Providers block, and in the provider list's filters, shows an area's first alternate name in parentheses after its title, for example "Digestive Health (Gastroenterology)". The name is the first filled-in row of the area's **Alternate Names for This Area of Expertise** field. An area with none shows its title alone. Only these lists change: the area's own page title and heading stay as entered.
 
@@ -315,6 +315,8 @@ The page follows the WordPress location page: the same sections, elements and cl
 4. Providers, conditions, treatments, areas of expertise, the clinics within the location, clinical resources, related locations and related news.
 5. The patient portal.
 
+**The address**, here, on a location's card and for a provider's primary location, comes from the building a location is inside. Where that building has no street address, or the location names none, the location's own address is printed, whole. The building's name (its `name`, or its title where it has no name), the floor and the suite are printed whenever the location stores them, also when it is not marked as contained within a larger facility ([#596](https://github.com/UAMS-Web/aether-clinical/issues/596)).
+
 A section with nothing to show is left out. The page shows no map of the location's own address and does not print its short description, as on WordPress. When the location's `prepend_the` is on, "the" goes before its name in a heading or a sentence, and before a parent's name in "Part of" when the parent's is on.
 
 Parking Information comes from the parking area (`parking_facility` or `parking_division`) the location resolves to: the one it chose, or the one its building uses. The location can write its own instructions and directions in place of the area's. A child location shows its parent's parking information, text the parent wrote itself included, unless `parent_parking_override_query` is on. When the parking area has a `map` point, the section shows a map beside the text, with a numbered pin and directions link for the clinic and for the parking. A mobile unit's own point is left out.
@@ -357,22 +359,13 @@ On the providers and locations archives the headline replaces the page's own tit
 
 ## Section titles, introductions and images
 
-A `<kind>_fpage_*` setting of the `uams_fad_settings` global replaces the built-in heading of the `<kind>` section on a `<page>`: `<kind>_fpage_title_<page>`, `<kind>_fpage_intro_<page>` and `<kind>_fpage_featured_image_<page>`. An empty title keeps the built-in words; an empty introduction or image prints nothing. The main page of an area of expertise [does not use the titles](#cards-and-headings-that-follow-wordpress) until launch.
+The `uams_fad_settings` global holds a title, an introduction, an image and, for resources, a "more resources" text, link text and link description for each section of a clinical page: `<kind>_fpage_title_<page>`, `<kind>_fpage_intro_<page>`, `<kind>_fpage_featured_image_<page>` and `clinical_resource_fpage_more_*_<page>`. **Until launch, the provider, location, clinical resource and area of expertise pages print none of them**, because WordPress prints none of them: [the words are fixed](#cards-and-headings-that-follow-wordpress), and filling in a setting changes nothing.
 
-| Page (`<page>`) | Sections (`<kind>`) |
-| --- | --- |
-| Provider profile (`provider`) | `expertise`, `location`, `clinical_resource` with title, introduction and image; `conditions`, `treatments` with title and introduction |
-| Location (`location`) | `provider`, `expertise`, `clinical_resource`, `location_descendant` (child locations); `conditions`, `treatments` with title and introduction. The related locations list reads `location_fpage_*_general` |
-| Area of expertise and its subpages (`expertise`) | `provider`, `location`, `expertise`, `expertise_descendant`, `clinical_resource`; `conditions`, `treatments` with title and introduction on the main page |
-| Clinical resource (`clinical_resource`) | `provider`, `location`, `expertise`, `clinical_resource`; `conditions`, `treatments` with title and introduction |
+The section pages of an area of expertise, which are off until after launch (`expertise_section_pages`), still read the `expertise` settings. An area of expertise's own introduction and image win over them there. A title or introduction may use `[Provider Short Name]`, `[Provider Short Name's]`, `[Area of Expertise Title]`, `[the Location Title]` and `[Providers]` (the providers name). A value with a placeholder the page cannot fill is not shown.
 
-The "more resources" text, link text and link description come from `clinical_resource_fpage_more_text_*`, `more_link_text_*` and `more_link_descr_*` on the provider profile and the area of expertise page. An area of expertise's own introduction and image win over the settings on its subpages.
+On the location page, the related locations list is printed by the site's `related_list` partial, which is handed an empty `fad_intro` and `fad_image`.
 
-On the location page, the related locations list is printed by the site's `related_list` partial, which is handed `fad_intro` (already escaped) and `fad_image`; a site copy that does not print them shows no introduction or image there. On the area of expertise and clinical resource pages every section prints its own.
-
-A title or introduction may use `[Provider Short Name]`, `[Provider Short Name's]` (provider profile), `[Area of Expertise Title]`, `[the Location Title]` (the title of an area of expertise or location page, respectively) and `[Providers]` (the providers name). A value with a placeholder the page cannot fill is not shown.
-
-These settings have no place yet: every `ref_main_*` and `ref_top_*` setting, the `*_general` settings other than the related locations list, the `condition_treatment` settings, the `provider` images on sections that do not exist here, and the settings a page above does not list.
+These settings have no place yet: every `ref_main_*` and `ref_top_*` setting, the `*_general` settings, the `condition_treatment` settings, the `provider` images on sections that do not exist here, and the settings a page above does not list.
 
 ## Section order of an area of expertise page
 
@@ -384,7 +377,10 @@ An area's own call to action bars (its `cta` field) come right after its text, b
 
 Until launch, these parts match the pages of uamshealth.com word for word:
 
-- **The section headings of an area of expertise page:** "Areas Within" and the area's title, "Related Resources", "Related Conditions", "Related Medical Treatments and Procedures", "Providers", "Locations" and "Related Areas of Expertise". Its jump links read "Resources", "Conditions", "Treatments & Procedures", "Providers", "Locations" and "Related Areas". WordPress holds heading and name settings for this page and prints none of them, so a filled-in setting changes nothing there either.
+- **The section headings of an area of expertise page:** "Areas Within" and the area's title, "Related Resources", "Related Conditions", "Related Medical Treatments and Procedures", "Providers", "Locations" and "Related Areas of Expertise". Its jump links read "Resources", "Conditions", "Treatments & Procedures", "Providers", "Locations" and "Related Areas". The conditions and treatments sections open with a note that some may not be listed.
+- **The section headings of a location page:** "Providers at", "Conditions Diagnosed or Treated at", "Medical Treatments and Procedures Performed or Prescribed at", "Areas of Expertise Represented at", "Additional Clinics Within" and "Resources Related to", each with the location's title. The same two notes show.
+- **The section headings of a provider profile:** "Resources Related to", "Conditions Diagnosed or Treated by" and "Medical Treatments and Procedures Performed or Prescribed by" with the provider's short name, then "Dr. Kirk's Areas of Expertise" and "Locations Where Dr. Kirk Practices". The same two notes show. Resources show four cards, with "View the Full List" when there are more.
+- **The section headings of a clinical resource page:** "Related" and "Resources", "Conditions", "Medical Treatments and Procedures", "Providers", "Locations" or "Areas of Expertise", with no note.
 - **Every location card**, in a list, a block or a related section: the building, then the floor and suite, under the street. Where patients can schedule at the location (`appointments_schedule_query`), its number is labeled "Appointment Phone Number", with the patients it is for: the appointment number when the location has a separate one (`phone_appointment_query`), otherwise the general number. A number of its own for returning patients, or an Arkansas Children's location's primary and specialty care numbers, makes the label "Appointment Phone Numbers". At any other location the general number is labeled "General Information".
 - **The button of a clinical resource card**, by type: "Read the Article", "Watch the Video", "View the Infographic", "Read the Document" or "Read the Q&A". Audio, which WordPress does not have, reads "View the Clinical Resource". The type follows the title, as on WordPress.
 - **The `data-` attributes the site's analytics reads** (the kind of link and the name of the entry) on the links and images of location and area of expertise cards.
@@ -401,26 +397,25 @@ The providers of an area of expertise page can be narrowed by clinical title and
 
 ## Page headings
 
-The heading of an area of expertise page has the kind of page above the title and, for an area with a parent, "Part of" with a link to the parent below it. A landing page or basic page under an area has neither. A clinical resource page has the kind of page above the title; for a provider spotlight that is "Provider Spotlight". The words come from `expertise_single_name` and `clinical_resource_single_name`; empty, they are "Area of Expertise" and "Clinical Resource".
+The heading of an area of expertise page has the kind of page above the title and, for an area with a parent, "Part of" with a link to the parent below it. A landing page or basic page under an area has neither. A clinical resource page has the kind of page above the title; for a provider spotlight that is "Provider Spotlight". Otherwise it is "Area of Expertise" or "Clinical Resource", whatever `expertise_single_name` and `clinical_resource_single_name` hold, until launch.
 
 The site's page header prints the heading. The page templates hand the site's `layout/article` partial `heading_supertitle`, `heading_parent_name` and `heading_parent_url` as plain text, for the header to escape. A header that does not read them shows the title alone.
 
 ## Item names
 
-The name settings of the `uams_fad_settings` global rename a kind of item where the clinical templates name it: headings, jump links, filter labels and counts. One item takes `<kind>_single_name`, otherwise `<kind>_plural_name`. An empty setting keeps the built-in words. The headings and jump links of an area of expertise page [do not use them](#cards-and-headings-that-follow-wordpress) until launch.
+The name settings of the `uams_fad_settings` global rename a kind of item where the clinical templates name it: headings, jump links, filter labels and counts. One item takes `<kind>_single_name`, otherwise `<kind>_plural_name`. An empty setting keeps the built-in words. The provider, location, clinical resource and area of expertise pages [do not use them](#cards-and-headings-that-follow-wordpress) in their headings, jump links, filters and counts until launch.
 
 | Kind | Where it appears |
 | --- | --- |
-| `provider` | Related provider headings on location and resource pages, and on an area of expertise's section pages; the provider list's filter heading and count; area of expertise provider filters; the Providers block |
-| `location` | Related location headings; the profile's locations and primary location headings; location, location type and region menus' labels; area of expertise location filters; the Locations block |
-| `location_descendant` | The child locations heading on a location page |
-| `expertise` | Area of expertise headings, filter labels and the archive's default headline; the profile's areas list; the Areas of Expertise block |
+| `provider` | Related provider headings on an area of expertise's section pages; the provider list's filter heading and count; the Providers block |
+| `location` | Related location headings on an area of expertise's section pages; location, location type and region menus' labels; the Locations block |
+| `expertise` | Area of expertise filter labels and the archive's default headline; the Areas of Expertise block |
 | `expertise_descendant` | The child areas heading on an area of expertise's Sub-specialties section page |
-| `clinical_resource` | Related resource headings, the profile's resources heading, the archive's default headline, area of expertise resource filters and the resources block |
+| `clinical_resource` | Related resource headings on an area of expertise's section pages, the archive's default headline and the resources block |
 | `clinical_resource_type` | The resource type menus' labels |
-| `conditions`, `treatments` | Their headings, jump links and filter labels |
+| `conditions`, `treatments` | Their filter labels |
 
-The `condition_treatment` names have no place yet. Card buttons, empty-list messages and the appointment text keep their built-in words.
+The `condition_treatment` and `location_descendant` names have no place yet. Card buttons, empty-list messages and the appointment text keep their built-in words.
 
 ## Drug fields
 

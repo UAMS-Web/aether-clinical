@@ -7,6 +7,7 @@ use Statamic\Entries\Collection;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\AssetContainer;
+use Statamic\Facades\Blink;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Site;
@@ -18,6 +19,8 @@ use Statamic\Fields\FieldsetRepository;
 use Statamic\Fields\Fieldtype;
 use Statamic\Fields\Value;
 use Statamic\Query\StatusQueryBuilder;
+use Statamic\Structures\CollectionStructure;
+use Statamic\Structures\CollectionTree;
 use Symfony\Component\Yaml\Yaml;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\FormatPhoneStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
@@ -218,6 +221,52 @@ it('lists the locations the locations block selects', function (array $choices, 
     }
 });
 
+it('selects a location by the region it takes from its parent or its building', function (array $choices, array $expected, string $layout): void {
+    /** @var Collection $buildings */
+    $buildings = CollectionFacade::make('points_of_interest');
+    $buildings->save();
+
+    /** @var Entry $tower */
+    $tower = EntryFacade::make();
+    $tower->collection('points_of_interest');
+    $tower->id('tower');
+    $tower->slug('tower');
+    $tower->data(['title' => 'Tower', 'regions' => ['north']]);
+    $tower->saveQuietly();
+
+    // Elm and Fir are inside Alder (north), and Fir stores a region that does not apply. Gum is in the building
+    fadChoicesLocation('elm', 'Elm', ['location_types' => ['clinic']]);
+    fadChoicesLocation('fir', 'Fir', ['location_types' => ['hospital'], 'regions' => ['south']]);
+    fadChoicesLocation('gum', 'Gum', ['facility_query' => true, 'facility' => ['tower'], 'regions' => ['south']]);
+
+    foreach (['alder', 'elm', 'fir', 'gum'] as $slug) {
+        $entry = mustBe(Entry::class, EntryFacade::find('location-'.$slug), $slug);
+        $entry->blueprint('location');
+        $entry->saveQuietly();
+    }
+
+    $collection = mustBe(Collection::class, CollectionFacade::findByHandle('clinical_locations'), 'the locations');
+    $collection->structureContents(['root' => false]);
+    $collection->save();
+
+    $tree = mustBe(CollectionTree::class, mustBe(CollectionStructure::class, $collection->structure(), 'the structure')->in('default'), 'the tree');
+    $tree->tree([
+        ['entry' => 'location-alder', 'children' => [['entry' => 'location-elm'], ['entry' => 'location-fir']]],
+        ['entry' => 'location-birch'], ['entry' => 'location-cedar'], ['entry' => 'location-dogwood'], ['entry' => 'location-gum'],
+    ]);
+    $tree->saveQuietly();
+    Blink::flush();
+
+    expect(fadChoicesListed('uamsweb_block_fad_locations', $choices, [...FAD_CHOICES_LOCATIONS, 'Elm', 'Fir', 'Gum'], $layout))->toBe($expected);
+})->with(function (): Generator {
+    foreach (['cards', 'table'] as $layout) {
+        yield "$layout, the region they take" => [['regions' => ['regions::north']], ['Alder', 'Cedar', 'Elm', 'Fir', 'Gum'], $layout];
+        yield "$layout, the region they only store" => [['regions' => ['regions::south']], ['Birch'], $layout];
+        yield "$layout, a region and a type" => [['regions' => ['regions::north'], 'location_types' => ['location_types::clinic']], ['Alder', 'Elm'], $layout];
+        yield "$layout, a region and a chosen location" => [['regions' => ['regions::south'], 'clinical_locations' => ['location-gum']], ['Birch', 'Gum'], $layout];
+    }
+});
+
 /**
  * Render the Locations block with reader filtering on or off.
  *
@@ -311,14 +360,15 @@ describe('reader filtering on the locations block (UAMS-Web/uams-statamic#140)',
         ]);
     });
 
-    it('lists every location when it is on, and twelve a page when it is off', function (): void {
+    it('lists every location whether it is on or off', function (): void {
         // Add twelve to the four the fixture holds
         foreach (range(1, 12) as $number) {
             fadChoicesLocation('extra-'.$number, 'Extra '.$number, []);
         }
 
         expect(substr_count(fadChoicesFilterBlock(), 'data-id="location-'))->toBe(16)
-            ->and(substr_count(fadChoicesFilterBlock(['enable_filtering' => false]), 'data-id="location-'))->toBe(12);
+            ->and($html = fadChoicesFilterBlock(['enable_filtering' => false]))->not->toContain('locations-pagination')
+            ->and(substr_count($html, 'data-id="location-'))->toBe(16);
     });
 
     it('shows cards when a table layout was saved before the switch was turned on', function (): void {
@@ -830,10 +880,10 @@ describe('a block whose choices cannot be shown lists nothing (UAMS-Web/aether-c
         'clinical resources' => ['uamsweb_block_fad_clinical_resources', 'clinical_resources', 'No clinical resources found.'],
     ]);
 
-    it('keeps the block on a page past the end of the chosen locations', function (): void {
+    it('lists the locations whatever page the address asks for', function (): void {
         request()->merge(['page' => 2]);
 
-        expect(fadChoicesRendered('uamsweb_block_fad_locations', ['clinical_locations' => fadChoicesStored('clinical_locations', 'clinical_locations', ['location-alder'])]))->toContain('No locations found.');
+        expect(fadChoicesRendered('uamsweb_block_fad_locations', ['clinical_locations' => fadChoicesStored('clinical_locations', 'clinical_locations', ['location-alder'])]))->toContain('Alder');
     });
 
     it('names the ids the editor chose', function (mixed $field, string $expected): void {

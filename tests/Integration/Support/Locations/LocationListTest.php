@@ -120,6 +120,20 @@ function indexedRegions(): array
     return array_column(app(LocationList::class)->rows(), 'regions', 'id');
 }
 
+it('gives the locations in any of the given regions, as slugs or references', function (array $regions): void {
+    // The same as reading every row's regions
+    $expected = array_keys(array_filter(indexedRegions(), static fn (array $slugs): bool => array_intersect($slugs, ['delta', 'river']) !== []));
+
+    expect(app(LocationList::class)->idsInRegions(array_values(array_filter($regions, is_string(...)))))->toBe($expected)
+        ->toContain('in-tower', 'in-numbered', 'tower-child')
+        ->not->toContain('campus', 'child', 'child-street');
+})->with(['slugs' => [['delta', 'river']], 'references' => [['regions::delta', 'regions::river']]]);
+
+it('gives no location for a region none is in, or for none', function (): void {
+    expect(app(LocationList::class)->idsInRegions(['nowhere']))->toBe([])
+        ->and(app(LocationList::class)->idsInRegions([]))->toBe([]);
+});
+
 it("gives each location its own regions, its facility's or its parent's", function (string $id, array $regions): void {
     expect(indexedRegions()[$id])->toBe($regions);
 })->with([
