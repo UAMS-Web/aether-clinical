@@ -22,6 +22,7 @@ use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalExpertiseCollectionCo
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalExpertiseStructureComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalLocationsStructureComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalResourcesProviderSpotlightComputedsRegistrar;
+use UAMSWeb\Aether\Clinical\Computeds\Registration\ConditionTreatmentComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\ImpliedOntologyCollectionComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\LocationsAlertWindowComputedsRegistrar;
 use UAMSWeb\Aether\Clinical\Computeds\Registration\LocationsInheritedAddressComputedsRegistrar;
@@ -116,6 +117,7 @@ class ServiceProvider extends AddonServiceProvider
         ClinicalExpertiseStructureComputedsRegistrar::class,
         ClinicalLocationsStructureComputedsRegistrar::class,
         ClinicalResourcesProviderSpotlightComputedsRegistrar::class,
+        ConditionTreatmentComputedsRegistrar::class,
         ImpliedOntologyCollectionComputedsRegistrar::class,
         LocationsAlertWindowComputedsRegistrar::class,
         LocationsInheritedAddressComputedsRegistrar::class,

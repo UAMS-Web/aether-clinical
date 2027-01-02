@@ -1,0 +1,32 @@
+{{#
+	@name Resources of a condition or treatment
+	@desc The four newest clinical resources of the entry, as cards, with Find-a-Doc's heading and,
+	      for more than four, its link to the resources list filtered to the entry
+	      (`templates/blocks/clinical-resources.php`, UAMS-Web/aether-clinical#645).
+#}}
+{{ $entry_resources = clinical_resources | without_hidden_spotlights:newest }}
+{{ if $entry_resources }}
+	<section class="uams-module stacked-image-text bg-auto" id="related-resources" aria-labelledby="related-resources-title">
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-12">
+					<h2 class="module-title" id="related-resources-title" data-jump-link="Resources"><span class="title">Resources Related to {{ title | sanitize }}</span></h2>
+				</div>
+				<div class="col-12">
+					<div class="card-list card-list-left">
+						{{ $shown_resources = $entry_resources | limit(4) }}
+						{{ include:clinical_resources/related_cards :cards="$shown_resources" card="clinical_resources/card" card_heading_level="h3" card_align="left" }}
+					</div>
+				</div>
+				{{ if ($entry_resources | length) > 4 && entry_resources_url }}
+					<div class="col-12 more">
+						<p class="lead">Want to find more resources related to {{ title | sanitize }}?</p>
+						<div class="cta-container">
+							<a href="{{ entry_resources_url | sanitize }}" class="btn btn-outline-primary" target="_blank" rel="noopener" aria-label="View the full list of clinical resources related to {{ title | striptags | sanitize }}">View the Full List</a>
+						</div>
+					</div>
+				{{ /if }}
+			</div>
+		</div>
+	</section>
+{{ /if }}

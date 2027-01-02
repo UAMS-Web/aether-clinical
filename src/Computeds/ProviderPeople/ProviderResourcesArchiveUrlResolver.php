@@ -42,6 +42,16 @@ final readonly class ProviderResourcesArchiveUrlResolver
     private const string EXPERTISE_PARAM = 'expertise';
 
     /**
+     * Query parameter the archive's condition filter reads.
+     */
+    private const string CONDITION_PARAM = 'condition';
+
+    /**
+     * Query parameter the archive's treatment filter reads.
+     */
+    private const string TREATMENT_PARAM = 'treatment';
+
+    /**
      * The filtered archive URL for one provider, or '' when there is nowhere to
      * link.
      */
@@ -57,6 +67,24 @@ final readonly class ProviderResourcesArchiveUrlResolver
     public function resolveForArea(Entry $entry): string
     {
         return $this->filtered(self::EXPERTISE_PARAM, $entry);
+    }
+
+    /**
+     * The archive filtered to one condition (UAMS-Web/aether-clinical#645), or '' when there is
+     * nowhere to link.
+     */
+    public function resolveForCondition(Entry $entry): string
+    {
+        return $this->filtered(self::CONDITION_PARAM, $entry);
+    }
+
+    /**
+     * The archive filtered to one treatment (UAMS-Web/aether-clinical#645), or '' when there is
+     * nowhere to link.
+     */
+    public function resolveForTreatment(Entry $entry): string
+    {
+        return $this->filtered(self::TREATMENT_PARAM, $entry);
     }
 
     /**
