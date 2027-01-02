@@ -165,7 +165,7 @@ The provider list (`/providers`) shows its filters beside the results, ten provi
 | `q` | Search by name | Part of a name |
 | `alpha` | Last name starts with | A letter |
 | `primary_care` | Primary care | `yes` |
-| `accepting_patients` | New patients | `yes` |
+| `accepting_patients` | New patients | `yes`. A provider whose appointment mode is `workflow_referred` or `not_bookable` is not matched or counted |
 | `expertise`, `conditions`, `treatments`, `location` | The related entry | An entry slug |
 | `patient_types`, `gender`, `language`, `region` | Checkboxes, any of which may match | Slugs, `female`, `male` or `other`, and language codes |
 | `sort` | Sort by | `name-asc` (the default) or `name-desc`, by last name |

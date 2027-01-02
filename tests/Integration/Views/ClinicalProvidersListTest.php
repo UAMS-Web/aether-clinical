@@ -214,6 +214,21 @@ it('narrows the list by each filter', function (array $get, array $names): void 
     'two filters at once' => [['language' => 'en', 'gender' => 'male'], ['Bob Young']],
 ]);
 
+it('leaves a provider nobody can book out of the new patients filter', function (string $mode): void {
+    providerListPerson('cal', 'Cal', 'Xu', ['accepting_patients_query' => true, 'appointment_mode' => $mode]);
+
+    expect(providerListNames(providerListHtml(['accepting_patients' => 'yes'])))->toBe(['Ann Zimmer'])
+        ->and(providerListFacets([])['counts']['accepting_patients'])->toBe(['yes' => 1])
+        ->and(providerListNames(providerListHtml([])))->toContain('Cal Xu');
+})->with(['workflow_referred', 'not_bookable']);
+
+it('keeps a bookable provider in the new patients filter', function (?string $mode): void {
+    providerListPerson('cal', 'Cal', 'Xu', ['accepting_patients_query' => true, 'appointment_mode' => $mode]);
+
+    expect(providerListNames(providerListHtml(['accepting_patients' => 'yes'])))->toBe(['Cal Xu', 'Ann Zimmer'])
+        ->and(providerListFacets([])['counts']['accepting_patients'])->toBe(['yes' => 2]);
+})->with([null, 'direct_booking', 'referral_required']);
+
 it('shows the filtered empty state for a choice nobody matches', function (array $get): void {
     /** @var array<string, mixed> $get */
     $html = providerListHtml($get);

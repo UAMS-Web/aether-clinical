@@ -7,6 +7,7 @@ namespace UAMSWeb\Aether\Clinical\Support\Providers;
 use Illuminate\Support\Collection;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Stache\Query\EntryQueryBuilder;
+use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\AppointmentMode;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
 
 /**
@@ -59,6 +60,7 @@ final class ProviderList
             'region' => 'regions',
             'primary_care' => 'data->primary_care_query',
             'accepting_patients' => 'data->accepting_patients_query',
+            'appointment_mode' => 'data->appointment_mode',
         ] as $name => $column) {
             /** @var Collection<array-key, mixed> $values */
             $values = $query->pluck($column, 'id');
@@ -84,6 +86,12 @@ final class ProviderList
             );
             foreach (['primary_care', 'accepting_patients'] as $toggle) {
                 $values[$toggle] = $columns[$toggle]->get($key) === true ? ['yes'] : [];
+            }
+
+            // A provider nobody can book is not offered as accepting new patients
+            $mode = $columns['appointment_mode']->get($key);
+            if (\is_string($mode) && AppointmentMode::tryFrom($mode)?->offersNoBooking() === true) {
+                $values['accepting_patients'] = [];
             }
 
             $title = $columns['title']->get($key);
