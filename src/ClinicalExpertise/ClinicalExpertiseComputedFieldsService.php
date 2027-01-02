@@ -157,8 +157,8 @@ class ClinicalExpertiseComputedFieldsService
 
         $sections = $this->sections->populatedSections($root);
 
-        // An area with no section page needs no menu of them, not even its own Overview
-        if ($sections === []) {
+        // A site without section pages needs no menu of them, not even the area's Overview
+        if ($sections === [] && ! $this->sections->enabled()) {
             return [];
         }
 

@@ -97,6 +97,14 @@ class ClinicalExpertiseSectionResolver implements SectionStrategy
     public function __construct(private readonly bool $enabled = true) {}
 
     /**
+     * Whether the site has section pages.
+     */
+    public function enabled(): bool
+    {
+        return $this->enabled;
+    }
+
+    /**
      * The routed section tokens, in display order.
      *
      * @return list<string>
