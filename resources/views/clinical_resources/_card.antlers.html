@@ -30,8 +30,14 @@
 	the auto summary derived from the featured provider. #}}
 {{ $card_excerpt = intro ? intro : ( documents_description ? documents_description : ( infographic_description ? infographic_description : ( spotlight_auto_excerpt ? spotlight_auto_excerpt : null ) ) ) }}
 
-{{# The card CTA label: spotlights invite the reader into the Q&A. #}}
-{{ $card_cta = blueprint == 'provider_spotlight' ? 'Read the Q&A' : 'View resource' }}
+{{# The button's words are those of Find-a-Doc's `resource-card.php`, by type (UAMS-Web/aether-clinical#593).
+	WordPress has no audio type, so audio takes its words for a type it does not know. #}}
+{{ $card_cta = 'View the Clinical Resource' }}
+{{ if blueprint == 'article' }}{{ $card_cta = 'Read the Article' }}{{ /if }}
+{{ if blueprint == 'infographic' }}{{ $card_cta = 'View the Infographic' }}{{ /if }}
+{{ if blueprint == 'video' }}{{ $card_cta = 'Watch the Video' }}{{ /if }}
+{{ if blueprint == 'document' }}{{ $card_cta = 'Read the Document' }}{{ /if }}
+{{ if blueprint == 'provider_spotlight' }}{{ $card_cta = 'Read the Q&A' }}{{ /if }}
 
 <div class="item d-flex mw-100" itemscope itemtype="https://schema.org/CreativeWork"{{ if fad_facet }} data-fad-card data-type="{{ blueprint }}"{{ /if }}>
 	<div class="card h-100{{ if card_align == 'left' }} card-align-left{{ /if }}">
@@ -63,18 +69,15 @@
 			{{ /featured_image_16_9 }}
 		{{ /if }}
 		<div class="card-body">
-			{{ if $type_label }}
-				<p class="resource-card-type text-uppercase mb-1"><small>{{ $type_label }}</small></p>
-			{{ /if }}
 			{{# Title/short-title are editor/import free-text → escape (Antlers is raw by
 			    default). `$card_excerpt` is a Bard field (intended HTML) and stays raw. #}}
 			{{# A caller that nests the card under its own h2 passes `card_heading_level="h3"`. #}}
 			{{ $card_heading = card_heading_level == 'h3' ? 'h3' : 'h2' }}
-			<{{ $card_heading }} class="card-title h5" itemprop="https://schema.org/name">{{ $card_title | sanitize }}</{{ $card_heading }}>
+			<{{ $card_heading }} class="card-title h5"><span itemprop="https://schema.org/name">{{ $card_title | sanitize }}</span>{{ if $type_label }} <span class="subtitle"><span class="sr-only">(</span>{{ $type_label }}<span class="sr-only">)</span></span>{{ /if }}</{{ $card_heading }}>
 			{{ if $card_excerpt }}
 				<div class="card-text" itemprop="https://schema.org/description">{{ $card_excerpt }}</div>
 			{{ /if }}
-			<a href="{{ $resource_url }}" class="btn btn-primary stretched-link" itemprop="https://schema.org/url" aria-label="{{ $card_cta }}: {{ $card_title | striptags | sanitize }}">{{ $card_cta }}</a>
+			<a href="{{ $resource_url }}" class="btn btn-primary stretched-link" itemprop="https://schema.org/url" aria-label="{{ $card_cta | sanitize }}, {{ $card_title | striptags | sanitize }}" data-itemtitle="{{ $card_title | striptags | sanitize }}">{{ $card_cta | sanitize }}</a>
 		</div>
 	</div>
 </div>

@@ -135,7 +135,7 @@ it('shows areas of expertise and clinical resources as cards under their heading
         'clinical_resources' => [['title' => 'Heart Tips', 'url' => '/resource/tips']],
     ]);
 
-    expect($html)->toMatch('/<section [^>]*id="expertise"[^>]*>.*?<h2 [^>]*data-jump-link="Areas of Expertise"><span class="title">Areas of Expertise Represented at Heart Clinic<\/span><\/h2>.*?<article class="card expertise-card.*?<h3 class="card-title h5"><a href="\/expertise\/cardiology" itemprop="name">Cardiology<\/a><\/h3>/')
+    expect($html)->toMatch('/<section [^>]*id="expertise"[^>]*>.*?<h2 [^>]*data-jump-link="Areas of Expertise"><span class="title">Areas of Expertise Represented at Heart Clinic<\/span><\/h2>.*?<article class="card expertise-card.*?<h3 class="card-title h5"><a href="\/expertise\/cardiology" itemprop="name"[^>]*>Cardiology<\/a><\/h3>/')
         ->toMatch('/<section [^>]*id="related-resources"[^>]*>.*?<h2 [^>]*data-jump-link="Resources"><span class="title">Resources Related to Heart Clinic<\/span><\/h2>.*?<div class="card-list">.*?Heart Tips/');
 });
 

@@ -279,3 +279,60 @@ it('prints the sections after the article, and none on a provider spotlight', fu
     'resource' => ['clinical_resources/show', 'article', true],
     'spotlight' => ['clinical_resources/show', 'provider_spotlight', false],
 ]);
+
+it('prints the headings and jump links of the WordPress page, whatever the settings hold', function (): void {
+    $settings = [];
+    foreach (['provider', 'location', 'expertise', 'expertise_descendant', 'clinical_resource', 'conditions', 'treatments'] as $kind) {
+        $settings += [$kind.'_single_name' => 'Ours', $kind.'_plural_name' => 'Ours', $kind.'_fpage_title_expertise' => 'Ours'];
+    }
+    $entry = [['title' => 'One', 'url' => '/one']];
+    $html = areaRelatedHtml([
+        'uams_fad_settings' => $settings,
+        'clinical_providers' => areaProviders(1),
+        'clinical_locations' => $entry,
+        'clinical_expertise_related' => $entry,
+        'clinical_conditions' => $entry,
+        'clinical_services' => $entry,
+        'clinical_resources' => $entry,
+    ]);
+
+    preg_match_all('~data-jump-link="([^"]*)"><span class="title">([^<]*)</span>~', $html, $found);
+
+    expect(array_combine($found[1], $found[2]))->toBe([
+        'Resources' => 'Related Resources',
+        'Conditions' => 'Related Conditions',
+        'Treatments &amp; Procedures' => 'Related Medical Treatments and Procedures',
+        'Providers' => 'Providers',
+        'Locations' => 'Locations',
+        'Related Areas' => 'Related Areas of Expertise',
+    ]);
+});
+
+it('words the button of a resource card by its type, and puts the type after the title', function (string $blueprint, string $button, string $type): void {
+    $html = (string) preg_replace('/>\s+</', '><', (string) Antlers::parse('{{ partial:clinical_resources/card }}', [
+        'title' => 'Vein Facts', 'url' => '/resource/vein', 'blueprint' => $blueprint,
+    ], true));
+
+    expect($html)
+        ->toContain('<span itemprop="https://schema.org/name">Vein Facts</span><span class="subtitle"><span class="sr-only">(</span>'.$type.'<span class="sr-only">)</span></span></')
+        ->toContain('aria-label="'.$button.', Vein Facts" data-itemtitle="Vein Facts">'.$button.'</a>');
+})->with([
+    ['article', 'Read the Article', 'Article'],
+    ['infographic', 'View the Infographic', 'Infographic'],
+    ['video', 'Watch the Video', 'Video'],
+    ['document', 'Read the Document', 'Document'],
+    ['provider_spotlight', 'Read the Q&amp;A', 'Provider Spotlight'],
+    ['audio', 'View the Clinical Resource', 'Audio'],
+]);
+
+it('names the area of a card in the attributes the analytics reads', function (): void {
+    $html = (string) Antlers::parse('{{ partial:clinical_expertise/card }}', [
+        'title' => 'Vein <Care>', 'url' => '/expertise/vein', 'parent_expertise_name' => 'Heart', 'parent_expertise_url' => '/expertise/heart',
+    ], true);
+
+    preg_match_all('~data-categorytitle="([^"]*)" data-itemtitle="([^"]*)"~', $html, $found);
+
+    expect($found[1])->toBe(['Name', 'Parent Name', 'View Area of Expertise'])
+        ->and(array_unique($found[2]))->toHaveCount(1)
+        ->and($html)->toContain('aria-label="View Area of Expertise page for ');
+});

@@ -21,7 +21,7 @@
             // not prose in the add-on's own source.
             "filename": "tests/**",
             "words": [
-                "authorable", "categorytitle", "chekov", "cordrazine", "creds", "hikaru", "killable", "mitel", "neuropressure",
+                "authorable", "categorytitle", "chekov", "cordrazine", "creds", "hikaru", "itemtitle", "killable", "mitel", "neuropressure",
                 "nonced", "nyota", "optout", "orcid", "pavel", "pmid", "pubmed", "radiomd", "researcherid",
                 "renée", "routeless", "rxcui", "scopus", "scotty", "slugless", "starfleet", "streetaddress", "subspec", "typetitle",
                 "uhura", "unasserted", "unrouted", "unstored", "unstubbed", "widont", "wingutzenheimerschmidt"
