@@ -20,7 +20,13 @@ use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
 use Statamic\Facades\Stache;
+use Statamic\Facades\Taxonomy;
+use Statamic\Facades\Term;
 use Statamic\Sites\Site as SiteModel;
+use Statamic\Taxonomies\Taxonomy as TaxonomyInstance;
+use Statamic\Taxonomies\Term as TermInstance;
+use UAMSWeb\Aether\Clinical\Modifiers\ProviderRegions;
+use UAMSWeb\Aether\Clinical\Support\ProviderCardMark;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\PassThroughStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeUrlStandIn;
@@ -184,22 +190,93 @@ it('stores a new card once the portrait asset is saved', function (): void {
     File::deleteDirectory($root);
 });
 
-it('renders the card again when a worked-out value changes with nothing saved on the person', function (string $handle, string $shown): void {
-    $value = 'Before';
-    Collection::computed('people', $handle, function () use (&$value): array {
+it('renders the card again once a term is saved, for a value worked out from elsewhere', function (): void {
+    $value = 'Jane Doe, M.D.';
+    Collection::computed('people', 'display_name_full_with_clinical_credentials', function () use (&$value): array {
         return ['text' => $value];
     });
     // An entry keeps the computed callbacks it first read, so the provider is made again
     mustBe(EntryInstance::class, Entry::find('jane'), 'the provider')->delete();
     saveCardProvider('jane', 'Jane Doe, M.D.');
+    storedCards();
+    $value = 'Jane Doe, D.O.';
+
+    expect(storedCards())->not->toContain('D.O.');
+
+    mustBe(TaxonomyInstance::class, Taxonomy::make('degrees'), 'the taxonomy')->save();
+    $term = mustBe(TermInstance::class, Term::make('do'), 'a term');
+    $term->taxonomy('degrees');
+    $term->dataForLocale('default', ['title' => 'D.O.']);
+    $term->save();
+    Blink::flush();
+
+    expect(storedCards())->toContain('Jane Doe, D.O.');
+});
+
+it('drops a hidden location from a stored card with no save event', function (string $field, bool $value): void {
     $before = storedCards();
+    $north = mustBe(EntryInstance::class, Entry::find('north'), 'the location');
+    $field === 'published' ? $north->published($value) : $north->set($field, $value);
+    $north->saveQuietly();
 
-    $value = $shown;
-
-    expect($before)->not->toContain($shown)
-        ->and(storedCards())->toContain($shown);
+    expect($before)->toContain('North Clinic')
+        ->and(storedCards())->not->toContain('North Clinic');
 })->with([
-    'the credentials' => ['display_name_full_with_clinical_credentials', 'Jane Doe, D.O.'],
+    'unpublished' => ['published', false],
+    'Editors Only' => ['editors_only', true],
+]);
+
+it('renders the card again when a person is saved quietly', function (): void {
+    storedCards();
+    $jane = mustBe(EntryInstance::class, Entry::find('jane'), 'the provider');
+    $jane->set('display_name_full_with_clinical_credentials', ['text' => 'Jane Imported, M.D.']);
+    $jane->saveQuietly();
+
+    expect(storedCards())->toContain('Jane Imported');
+});
+
+it('prints a stored card without reading a worked-out value of the person', function (): void {
+    $reads = 0;
+    Collection::computed('people', 'display_name_full_with_clinical_credentials', function () use (&$reads): array {
+        $reads++;
+
+        return ['text' => 'Jane Doe, M.D.'];
+    });
+    mustBe(EntryInstance::class, Entry::find('jane'), 'the provider')->delete();
+    saveCardProvider('jane', 'Jane Doe, M.D.');
+    storedCards();
+    (new ProviderRegions)->index([Entry::find('jane')]);
+    $filled = $reads;
+
+    storedCards();
+    (new ProviderRegions)->index([Entry::find('jane')]);
+
+    expect($filled)->toBeGreaterThan(0)
+        ->and($reads)->toBe($filled);
+});
+
+it('uses nothing stored before once the shared version is lost', function (): void {
+    storedCards();
+    Cache::forget('aether-clinical::provider-card::version');
+    storedCards();
+
+    expect(storedCardCount())->toBe(2);
+});
+
+it('replaces the shared version for what a card reads through, and not for other entries', function (string $collection, bool $replaced): void {
+    if (Collection::findByHandle($collection) === null) {
+        mustBe(CollectionInstance::class, Collection::make($collection), 'the collection')->save();
+    }
+    $before = ProviderCardMark::version();
+
+    saveCardSource($collection, "{$collection}-entry", ['title' => 'Changed']);
+
+    expect(ProviderCardMark::version() !== $before)->toBe($replaced);
+})->with([
+    'a facility' => ['points_of_interest', true],
+    'a location' => ['clinical_locations', true],
+    'a person' => ['people', false],
+    'a news item' => ['news', false],
 ]);
 
 it('stores another card for another site address', function (): void {
@@ -223,23 +300,29 @@ it('drops a location that becomes Editors Only from a stored card', function ():
         ->and(storedCards())->not->toContain('North Clinic');
 });
 
-it('fills the store from the command, which a page then reads', function (): void {
+it('fills the store from the command, which a page then reads', function (array $options, bool $kept): void {
     $jane = mustBe(EntryInstance::class, Entry::find('jane'), 'the provider');
     config()->set('clinical_provider_profile.base', []);
     config()->set('clinical_provider_profile.paths', ['any' => []]);
 
     $jane->save();
+    $version = ProviderCardMark::version();
 
-    mustBe(PendingCommand::class, test()->artisan('clinical:warm-provider-cards'), 'the command')->assertSuccessful();
+    mustBe(PendingCommand::class, test()->artisan('clinical:warm-provider-cards', $options), 'the command')->assertSuccessful();
+    Blink::flush();
     $filled = storedCardCount();
     storedCards();
     storedCards(['jane'], false);
 
     expect($filled)->toBeGreaterThan(0)
-        ->and(storedCardCount())->toBe($filled);
-});
+        ->and(storedCardCount())->toBe($filled)
+        ->and(ProviderCardMark::version() === $version)->toBe($kept);
+})->with([
+    'a full run' => [[], false],
+    'a resumed run' => [['--keep' => true], true],
+]);
 
-it('reads a shared location once for a page of stored cards, however many they are', function (int $count): void {
+it('reads nothing worked out for a location on a page of stored cards, however many they are', function (int $count): void {
     $reads = 0;
     Collection::computed('clinical_locations', 'resolved_city', function () use (&$reads): string {
         $reads++;
@@ -259,5 +342,21 @@ it('reads a shared location once for a page of stored cards, however many they a
 
     storedCards($ids);
 
-    expect($reads)->toBe(1);
+    expect($reads)->toBe(0);
 })->with(['one card' => 1, 'six cards' => 6]);
+
+it('lists no card for a person marked Editors Only with no save event', function (): void {
+    mustBe(TaxonomyInstance::class, Taxonomy::make('regions'), 'the taxonomy')->save();
+    $shown = function (): string {
+        Blink::flush();
+
+        return (string) Antlers::parse('{{ partial:clinical_expertise/related }}', ['title' => 'Heart Care', 'url' => '/expertise/heart', 'clinical_providers' => [Entry::find('jane')]], true);
+    };
+    $before = $shown();
+    $jane = mustBe(EntryInstance::class, Entry::find('jane'), 'the provider');
+    $jane->set('editors_only', true);
+    $jane->saveQuietly();
+
+    expect($before)->toContain('Jane Doe, M.D.')
+        ->and($shown())->not->toContain('Jane Doe');
+});

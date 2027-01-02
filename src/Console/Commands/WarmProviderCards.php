@@ -13,14 +13,18 @@ use Statamic\Facades\Antlers;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Entry;
 use Statamic\Stache\Query\EntryQueryBuilder;
+use UAMSWeb\Aether\Clinical\Modifiers\ProviderRegions;
+use UAMSWeb\Aether\Clinical\Support\ProviderCardMark;
 
 /**
  * Renders the card of each provider who can be listed, so the first visitor of a page finds it stored
- * (UAMS-Web/aether-clinical#591). Run it in the deploy steps and after an import. A card already
- * stored is not rendered again, so an interrupted run is simply run again.
+ * (UAMS-Web/aether-clinical#591). Run it in the deploy steps and after an import, which can change
+ * what a card reads with no save: it first leaves the stored cards unused
+ * (UAMS-Web/aether-clinical#609). With `--keep`, or when it skips providers, a card already stored is
+ * not rendered again, which is how an interrupted run is resumed.
  */
 #[Description('Store the HTML of each provider card before a visitor asks for it')]
-#[Signature('clinical:warm-provider-cards {--offset=0 : Providers to skip} {--limit=0 : Providers to do, 0 for all}')]
+#[Signature('clinical:warm-provider-cards {--offset=0 : Providers to skip} {--limit=0 : Providers to do, 0 for all} {--keep : Keep the cards already stored, as when resuming an interrupted run}')]
 class WarmProviderCards extends Command
 {
     /**
@@ -33,6 +37,10 @@ class WarmProviderCards extends Command
 
     public function handle(): int
     {
+        if (! $this->option('keep') && (int) $this->option('offset') === 0) {
+            ProviderCardMark::renew();
+        }
+
         /** @var EntryQueryBuilder $query */
         $query = Entry::query();
         $query->where('collection', 'people');
@@ -50,6 +58,8 @@ class WarmProviderCards extends Command
             foreach (self::VARIANTS as $template) {
                 Antlers::parse($template, ['providers' => $chunk->values()->all()], true);
             }
+
+            (new ProviderRegions)->index($chunk->values()->all());
 
             // What was read for these cards is not needed for the next ones
             Blink::flush();

@@ -9,7 +9,7 @@ use Statamic\Assets\Asset;
 use Statamic\Events\AssetDeleted;
 use Statamic\Events\AssetReuploaded;
 use Statamic\Events\AssetSaved;
-use UAMSWeb\Aether\Clinical\Tags\ProviderCardCache;
+use UAMSWeb\Aether\Clinical\Support\ProviderCardMark;
 
 /**
  * Give a changed asset a new mark in the stored provider cards' keys (UAMS-Web/aether-clinical#591).
@@ -29,7 +29,7 @@ class RenewProviderCardPortrait
         $path = $asset->path();
 
         if (\is_string($path)) {
-            cache()->forever(ProviderCardCache::portraitKey($path), Str::random(16));
+            cache()->forever(ProviderCardMark::portraitKey($path), Str::random(16));
         }
     }
 }

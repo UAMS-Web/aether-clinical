@@ -18,11 +18,12 @@
 	ItemList scope gives it one. #}}
 <div class="card-list-container">
 	<div class="card-list card-list-doctors" itemscope itemtype="https://schema.org/ItemList">
-		{{ providers }}
+		{{# A tag and not a loop, which would build every person before a stored card was looked for. #}}
+		{{ provider_card_list :providers="providers" }}
 			{{ if display_name_full_with_clinical_credentials.text }}
 				{{ partial:page_builder/components/fad_provider_card profile_url="{{ people_lens_url lens='provider' }}" card_class="provider-card" }}
 			{{ /if }}
-		{{ /providers }}
+		{{ /provider_card_list }}
 		{{ if fad_facet }}{{ partial:clinical_expertise/related_filter_status filter_kind="provider" }}{{ /if }}
 	</div>
 </div>
