@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Computeds\ProviderPeople;
 
+use Closure;
 use Statamic\Entries\Entry;
 use Statamic\Facades\GlobalSet;
 use Statamic\Globals\Variables;
+use UAMSWeb\Aether\Clinical\Locations\LocationInheritedAddressService;
 use UAMSWeb\Aether\Clinical\Modifiers\RegionSlugs;
 
 /**
- * Whether a provider's medical-ontology sections are suppressed by an editor-configured
- * removal rule (UAMS-Web/uams-statamic-archive#1687).
+ * Whether a provider's or a location's medical-ontology sections are suppressed by an
+ * editor-configured removal rule (UAMS-Web/uams-statamic-archive#1687).
  *
  * WordPress computes `$hide_medical_ontology` on the provider profile from the
  * **Remove Medical Ontology** tab of the Find-a-Doc settings: a replicator of rows, each
@@ -21,7 +23,7 @@ use UAMSWeb\Aether\Clinical\Modifiers\RegionSlugs;
  *
  * Two things are deliberately NOT ported, both recorded in `docs/DECISIONS.md`:
  *
- * 1. **Only the routable section honors this.** WordPress hid links to three ontology
+ * 1. **On a provider, only the routable section honors this.** WordPress hid links to three ontology
  *    collections. Here `clinical_expertise` is routable while `clinical_conditions` and
  *    `clinical_services` are not, so conditions and treatments render as plain text with
  *    nothing to link away from. Only Areas of Expertise is suppressed.
@@ -34,6 +36,9 @@ use UAMSWeb\Aether\Clinical\Modifiers\RegionSlugs;
  * The flag is computed once per provider and honored only on the profile render, so a
  * suppressed provider still appears in Find-a-Doc listings and on Areas-of-Expertise
  * pages. That boundary is deliberate and its residue is tracked separately.
+ *
+ * A location's conditions, treatments and areas of expertise all honor the rules, as on the WordPress location
+ * page (UAMS-Web/aether-clinical#643): see {@see resolveForLocation()}.
  */
 final readonly class MedicalOntologySuppressionResolver
 {
@@ -49,15 +54,38 @@ final readonly class MedicalOntologySuppressionResolver
 
     /**
      * @param  ProviderLayerListingComputedValues  $listingComputed  Supplies the provider's regions.
+     * @param  LocationInheritedAddressService  $addresses  Supplies a location's regions.
      */
     public function __construct(
-        private ProviderLayerListingComputedValues $listingComputed
+        private ProviderLayerListingComputedValues $listingComputed,
+        private LocationInheritedAddressService $addresses
     ) {}
 
     /**
      * Whether this provider's Areas of Expertise section is suppressed.
      */
     public function resolve(Entry $entry): bool
+    {
+        return $this->matchesAnyRow($entry, $this->listingComputed->computeRegions(...));
+    }
+
+    /**
+     * Whether this location's conditions, treatments and areas of expertise are suppressed.
+     *
+     * A location stores any number of service lines and matches on any of them. Its region is
+     * the one of its address, which a child location may take from its parent.
+     */
+    public function resolveForLocation(Entry $location): bool
+    {
+        return $this->matchesAnyRow($location, $this->addresses->resolveRegionSlugs(...));
+    }
+
+    /**
+     * Whether any configured row matches the entry.
+     *
+     * @param  Closure(Entry): list<string>  $regions  Works out the entry's region slugs, called only for a row with a region.
+     */
+    private function matchesAnyRow(Entry $entry, Closure $regions): bool
     {
         foreach ($this->criteriaRows() as $row) {
             $serviceLine = $this->singleValue($row['remove_service_lines'] ?? null);
@@ -74,7 +102,7 @@ final readonly class MedicalOntologySuppressionResolver
                 continue;
             }
 
-            if ($region !== null && ! $this->matchesRegion($entry, $region)) {
+            if ($region !== null && ! $this->matchesRegion($regions($entry), $region)) {
                 continue;
             }
 
@@ -133,7 +161,7 @@ final readonly class MedicalOntologySuppressionResolver
     }
 
     /**
-     * Whether the provider's service line is the one this row names.
+     * Whether the row names the provider's service line, or one of the location's.
      *
      * `service_line` is a stored blueprint field, so it is read directly. A provider
      * without one (the field is conditional, and `required_unless` leaves real gaps)
@@ -141,11 +169,11 @@ final readonly class MedicalOntologySuppressionResolver
      */
     private function matchesServiceLine(Entry $entry, string $serviceLine): bool
     {
-        return $this->singleValue($entry->get('service_line')) === $serviceLine;
+        return in_array($serviceLine, (array) $entry->get('service_line'), true);
     }
 
     /**
-     * Whether ANY of the provider's regions is the one this row names.
+     * Whether ANY of the entry's regions is the one this row names.
      *
      * A provider's `regions` is a computed-only aggregate of their locations' regions and
      * is never stored, so `Entry::get('regions')` returns null - the derivation has to be
@@ -158,19 +186,21 @@ final readonly class MedicalOntologySuppressionResolver
      * contained within a facility resolves no region, and a child location inherits its
      * parent's, which may be empty. Such a provider matches no region criterion, which is
      * the correct reading of "providers in this region".
+     *
+     * @param  list<string>  $regions  The entry's region slugs.
      */
-    private function matchesRegion(Entry $entry, string $region): bool
+    private function matchesRegion(array $regions, string $region): bool
     {
         return array_intersect(
             (new RegionSlugs)->index($region, [], []),
-            $this->listingComputed->computeRegions($entry)
+            $regions
         ) !== [];
     }
 
     /**
      * Normalize a `max_items: 1` relation or terms value to a single non-empty string.
      *
-     * Both criterion fields and the provider's `service_line` are `max_items: 1`, and that
+     * Both criterion fields are `max_items: 1`, and that
      * does NOT give them one storage shape in this repo: a value saved through the CP is a
      * bare scalar, while one written programmatically (the importer, a factory, a test
      * fixture) is a single-element array. Both shapes are present in real content, so a
