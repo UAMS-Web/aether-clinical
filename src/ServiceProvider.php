@@ -197,16 +197,7 @@ class ServiceProvider extends AddonServiceProvider
                 return;
             }
 
-            $register('clinical-locations', function () use ($place): array {
-                // Build one place from each set of arguments
-                $supplied = [];
-
-                foreach ($this->app->make(ClinicalLocationPlaces::class)->places() as $arguments) {
-                    $supplied[] = new $place(...$arguments);
-                }
-
-                return $supplied;
-            });
+            $register('clinical-locations', fn (): array => $this->app->make(ClinicalLocationPlaces::class)->suppliedAs($place));
         });
     }
 
