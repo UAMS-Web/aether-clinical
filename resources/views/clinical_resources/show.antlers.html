@@ -13,10 +13,11 @@
 
 {{# The kind of page, for the site's page header to print above the title as on Find-a-Doc
 	(UAMS-Web/aether-clinical#490). Plain text: the header escapes it. A provider spotlight
-	names its type there (UAMS-Web/aether-clinical#531). #}}
+	names its type there (UAMS-Web/aether-clinical#531). The words are WordPress's whatever the
+	name settings hold, until launch (UAMS-Web/aether-clinical#594). #}}
 {{ $heading_supertitle = 'Provider Spotlight' }}
 {{ if blueprint != 'provider_spotlight' }}
-	{{ $heading_supertitle = {fad_name:clinical_resource fallback='Clinical Resource' single='true' raw='true'} }}
+	{{ $heading_supertitle = 'Clinical Resource' }}
 {{ /if }}
 {{ partial:layout/article
 	article_class="single-clinical-resource"

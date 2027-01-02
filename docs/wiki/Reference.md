@@ -380,7 +380,7 @@ The providers of an area of expertise page can be narrowed by clinical title and
 
 ## Page headings
 
-The heading of an area of expertise page has the kind of page above the title and, for an area with a parent, "Part of" with a link to the parent below it. A landing page or basic page under an area has neither. A clinical resource page has the kind of page above the title; for a provider spotlight that is "Provider Spotlight". The words come from `expertise_single_name` and `clinical_resource_single_name`; empty, they are "Area of Expertise" and "Clinical Resource".
+The heading of an area of expertise page has the kind of page above the title and, for an area with a parent, "Part of" with a link to the parent below it. A landing page or basic page under an area has neither. A clinical resource page has the kind of page above the title; for a provider spotlight that is "Provider Spotlight". Otherwise it is "Area of Expertise" or "Clinical Resource", whatever `expertise_single_name` and `clinical_resource_single_name` hold, until launch.
 
 The site's page header prints the heading. The page templates hand the site's `layout/article` partial `heading_supertitle`, `heading_parent_name` and `heading_parent_url` as plain text, for the header to escape. A header that does not read them shows the title alone.
 
