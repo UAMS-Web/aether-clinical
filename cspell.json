@@ -37,6 +37,11 @@
             ]
         },
         {
+            // The PHP constant the HTML cleaner passes to `htmlspecialchars()`.
+            "filename": "src/MedlinePlus/SummaryHtml.php",
+            "words": ["noquotes"]
+        },
+        {
             // Tool and PHP parser token names the repository guard scripts quote.
             "filename": "scripts/**",
             "words": ["encapsed", "heredocs", "nparatest", "nullsafe", "paratest's", "reroots", "sitemapamic", "vararg"]
@@ -85,7 +90,9 @@
         "**/*.lock",
         "package-lock.json",
         "composer.lock",
-        "project-words.txt"
+        "project-words.txt",
+        // Answers recorded from MedlinePlus Connect: another service's text, kept as it was sent.
+        "tests/Fixtures/MedlinePlus/**"
     ],
     "ignoreRegExpList": []
 }

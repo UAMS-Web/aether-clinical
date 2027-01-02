@@ -64,6 +64,12 @@ An area, condition or treatment that is switched off for search is not matched b
 
 A request loads the areas on its page and, for a search, the areas its results are part of. Which areas are inside another one comes from the collection's tree ([#514](https://github.com/UAMS-Web/aether-clinical/issues/514)), and the matching from the Stache's indexes; see [What one request loads](#what-one-request-loads).
 
+## MedlinePlus text on a condition or treatment page
+
+The partial `find_a_doc/medlineplus` prints the text MedlinePlus Connect gives for an entry's `medline_code_type` and `medline_code_id`, with the credit WordPress prints (from the release after v0.28.0). An entry with the type `none` or no code makes no request.
+
+The server asks the service, never the visitor's browser, and only after the page has been sent, so the first view of a code prints no text. The answer is kept in the application cache and asked for again once it is a day old. When the service fails, the last good answer stays, and the next request waits ten minutes. The partial is outside the static cache. Clearing the application cache drops the kept answers.
+
 ## Old condition and treatment addresses
 
 WordPress had a page for each condition and treatment, at `/condition/{slug}` and `/treatment/{slug}`. The add-on answers those addresses with a `301`, on the sites the `clinical_conditions` and `clinical_services` collections are on. The slug is the one in the entry's `original_wordpress_url`, or the entry's own slug when it has none.

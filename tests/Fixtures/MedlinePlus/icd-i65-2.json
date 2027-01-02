@@ -1,0 +1,71 @@
+{
+    "feed": {
+        "base": "https://medlineplus.gov/",
+        "lang": "en",
+        "xsi": "http://www.w3.org/2001/XMLSchema-instance",
+        "title": {
+            "type": "text",
+            "_value": "MedlinePlus Connect"
+        },
+        "updated": {
+            "_value": "2027-01-02T16:46:34Z"
+        },
+        "id": {
+            "_value": ""
+        },
+        "author": {
+            "name": {
+                "_value": "U.S. National Library of Medicine"
+            },
+            "uri": {
+                "_value": "https://www.nlm.nih.gov"
+            }
+        },
+        "subtitle": {
+            "type": "text",
+            "_value": "MedlinePlus Connect results for ICD-10-CM I65.2"
+        },
+        "category": [
+            {
+                "scheme": "mainSearchCriteria.v.c",
+                "term": "I65.2"
+            },
+            {
+                "scheme": "mainSearchCriteria.v.cs",
+                "term": "ICD10CM"
+            },
+            {
+                "scheme": "mainSearchCriteria.v.dn",
+                "term": ""
+            },
+            {
+                "scheme": "informationRecipient",
+                "term": "PAT"
+            }
+        ],
+        "entry": [
+            {
+                "title": {
+                    "_value": "Carotid Artery Disease",
+                    "type": "text"
+                },
+                "link": [
+                    {
+                        "href": "https://medlineplus.gov/carotidarterydisease.html?utm_source=mplusconnect&utm_medium=service",
+                        "rel": "alternate"
+                    }
+                ],
+                "id": {
+                    "_value": "tag: medlineplus.gov, 2027-02-01:/carotidarterydisease.html?utm_source=mplusconnect&utm_medium=application"
+                },
+                "summary": {
+                    "type": "html",
+                    "_value": "<p>Your carotid arteries are two large blood vessels in your neck. They supply your brain and head with blood.  If you have carotid artery disease, the arteries become narrow or blocked, usually because of <a href=\"https://medlineplus.gov/atherosclerosis.html?utm_source=mplusconnect\">atherosclerosis</a>. Atherosclerosis is the buildup of plaque, which is made up of fat, <a href=\"https://medlineplus.gov/cholesterol.html?utm_source=mplusconnect\">cholesterol</a>, calcium, and other substances found in the blood.</p> \n\n<p>Carotid artery disease is serious because it can block the blood flow to your brain, causing a <a href=\"https://medlineplus.gov/ischemicstroke.html?utm_source=mplusconnect\">stroke</a>. Too much plaque in the artery can cause a blockage. You can also have a blockage when a piece of plaque or a <a href=\"https://medlineplus.gov/bloodclots.html?utm_source=mplusconnect\">blood clot</a> breaks off the wall of an artery. The plaque or clot can travel through the bloodstream and get stuck in one of your brain's smaller arteries.</p>\n\n<p>Carotid artery disease often does not cause symptoms until the blockage or narrowing is severe.  One sign may be a bruit (whooshing sound) that your doctor hears when listening to your artery with a stethoscope. Another sign is a <a href=\"https://medlineplus.gov/transientischemicattack.html?utm_source=mplusconnect\">transient ischemic attack</a> (TIA), a \"mini-stroke.\" A TIA is like a stroke, but it only lasts a few minutes, and the symptoms usually go away within an hour. Stroke is another sign.</p> \n\n<p>Imaging tests can confirm whether you have carotid artery disease.</p>\n\n<p>Treatments may include:</p><ul>\n<li><a href=\"https://medlineplus.gov/healthyliving.html?utm_source=mplusconnect\">Healthy lifestyle changes</a></li>\n<li>Medicines</li>\n<li>Carotid endarterectomy, surgery to remove the plaque</li>\n<li><a href=\"https://medlineplus.gov/angioplasty.html?utm_source=mplusconnect\">Angioplasty</a>, a procedure to place a balloon and stent into the artery to open it and hold it open</li>\n</ul>\n\n<p class=\"NLMattribution\">  NIH: National Heart, Lung, and Blood Institute</p>"
+                },
+                "updated": {
+                    "_value": "2027-01-02T16:46:34Z"
+                }
+            }
+        ]
+    }
+}

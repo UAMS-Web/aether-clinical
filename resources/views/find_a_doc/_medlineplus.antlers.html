@@ -1,0 +1,21 @@
+{{#
+	@name MedlinePlus text
+	@desc The MedlinePlus text and credit of a condition or treatment, after Find-a-Doc's
+	      `display_medline_api_data()` (UAMS-Web/aether-clinical#648). It is outside the static cache,
+	      as the text is first fetched after a page has been sent.
+	@set find_a_doc.medlineplus
+#}}
+{{ nocache }}
+	{{ medlineplus_topics :type="medline_code_type" :code="medline_code_id" }}
+		{{ if !no_results }}
+			{{ if !first }}<h2>{{ title | sanitize }}</h2>{{ /if }}
+			{{ summary }}
+			<div class="cite">
+				<p><em>Courtesy of <a href="https://medlineplus.gov/">MedlinePlus</a> from the <a href="https://www.nlm.nih.gov/">National Library of Medicine</a>.</em></p>
+				<p><strong>Syndicated Content Details:</strong><br />
+				Source URL: <a href="{{ url | sanitize }}">{{ url | sanitize }}</a><br />
+				Source Agency: <a href="https://www.nlm.nih.gov/">National Library of Medicine</a></p>
+			</div>
+		{{ /if }}
+	{{ /medlineplus_topics }}
+{{ /nocache }}
