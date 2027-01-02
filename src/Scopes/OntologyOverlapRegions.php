@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Clinical\Scopes;
 
-use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Query\Builder;
 use Statamic\Query\Scopes\Scope;
-use Statamic\Stache\Query\EntryQueryBuilder;
+use UAMSWeb\Aether\Clinical\Support\Locations\LocationList;
 
 /**
  * A query scope for filtering UAMS Health Find-a-Doc ontology collection entries
@@ -17,11 +16,11 @@ use Statamic\Stache\Query\EntryQueryBuilder;
  * A page-builder block (e.g., `uamsweb_block_fad_providers`) supplies a set of
  * region term slugs via a Terms field with handle `regions`. Because a provider's
  * own `regions` is a *computed-only* aggregate (derived from its locations, never
- * stored) it cannot be a `where` target, so the scope routes through the
- * authoritative `regions` on `clinical_locations`:
+ * stored) it cannot be a `where` target, so the scope routes through its locations:
  *
- *   1. resolve the block's region slugs to the ids of `clinical_locations` entries
- *      whose stored `regions` overlap them (one bounded lookup query), then
+ *   1. resolve the block's region slugs to the ids of the `clinical_locations` entries in
+ *      them, by the regions that apply to each location, which can come from its parent or
+ *      its building (UAMS-Web/aether-clinical#606), then
  *   2. constrain the ontology query IN PLACE with
  *      `whereJsonOverlaps('clinical_locations', $ids)`.
  *
@@ -57,7 +56,7 @@ class OntologyOverlapRegions extends Scope
         }
 
         // Resolve the requested regions to the ids of the locations that sit in them.
-        $locationIds = $this->locationIdsInRegions($regionSlugs);
+        $locationIds = app(LocationList::class)->idsInRegions($regionSlugs);
 
         // Constrain the ontology query IN PLACE to entries related to those
         // locations. An empty id list overlaps nothing, so no locations in the
@@ -75,7 +74,7 @@ class OntologyOverlapRegions extends Scope
      * dropping the optional `regions::` prefix and empty segments.
      *
      * @param  array<string, mixed>  $values
-     * @return array<int, string>
+     * @return list<string>
      */
     private function regionSlugsFromValues(array $values): array
     {
@@ -110,48 +109,5 @@ class OntologyOverlapRegions extends Scope
         // either call changes no entry the scope returns
         // @pest-mutate-ignore: UnwrapArrayUnique, UnwrapArrayValues
         return \array_values(\array_unique($slugs));
-    }
-
-    /**
-     * Query `clinical_locations` for the ids of entries whose stored `regions`
-     * overlap the requested slugs.
-     *
-     * Matches both stored formats: the bare slug and the `regions::slug` term
-     * reference: so the lookup is robust to how the Terms field persisted.
-     *
-     * @param  array<int, string>  $regionSlugs
-     * @return array<int, string>
-     */
-    private function locationIdsInRegions(array $regionSlugs): array
-    {
-        // Build both stored representations of each region for the overlap check.
-        $candidates = [];
-
-        foreach ($regionSlugs as $slug) {
-            $candidates[] = $slug;
-            $candidates[] = 'regions::'.$slug;
-        }
-
-        // One bounded lookup: locations whose authoritative `regions` overlap.
-        /** @var EntryQueryBuilder $query */
-        $query = EntryFacade::query();
-        $query->where('collection', 'clinical_locations');
-        $query->whereJsonOverlaps('regions', $candidates);
-
-        // Collect the matching location ids from the index, so no entry is loaded.
-        $locationIds = [];
-
-        /** @var iterable<int, mixed> $passing */
-        $passing = $query->pluck('id');
-
-        foreach ($passing as $id) {
-            if (is_int($id) || is_string($id)) {
-                // A Stache entry id is a string, so the cast changes nothing a test can observe
-                // @pest-mutate-ignore: RemoveStringCast
-                $locationIds[] = (string) $id;
-            }
-        }
-
-        return $locationIds;
     }
 }

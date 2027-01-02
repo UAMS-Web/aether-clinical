@@ -3,12 +3,15 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Collection;
+use Statamic\Facades\Blink;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Taxonomy;
 use Statamic\Facades\Term;
 use Statamic\Stache\Query\EntryQueryBuilder;
+use Statamic\Structures\CollectionStructure;
+use Statamic\Structures\CollectionTree;
 use Statamic\Taxonomies\LocalizedTerm;
 use UAMSWeb\Aether\Clinical\Scopes\OntologyOverlapRegions;
 
@@ -181,6 +184,10 @@ it('leaves the query unfiltered when no region is provided', function (): void {
     expect(ontologyRegionSlugs(''))->toBe(['provider-central', 'provider-nw']);
 });
 
+it('leaves the query unfiltered for a region reference that names no region', function (): void {
+    expect(ontologyRegionSlugs('regions::'))->toBe(['provider-central', 'provider-nw']);
+});
+
 it('leaves the query unfiltered for a region value that is neither a string nor a list', function (): void {
     expect(ontologyRegionSlugs(7))->toBe(['provider-central', 'provider-nw']);
 });
@@ -216,6 +223,54 @@ it('matches a location whose stored region is a prefixed term reference', functi
 
     expect(ontologyRegionSlugs('southeast-arkansas'))->toBe(['provider-se']);
 });
+
+it('finds an entry by the region its location takes from its parent or keeps in a building with none (UAMS-Web/aether-clinical#606)', function (string $collection): void {
+    if (CollectionFacade::findByHandle($collection) === null) {
+        $made = mustBe(Statamic\Entries\Collection::class, CollectionFacade::make($collection), 'the collection');
+        $made->save();
+    }
+
+    $save = static function (string $in, string $id, array $data): void {
+        $entry = mustBe(Statamic\Entries\Entry::class, Entry::make(), 'an entry');
+        $entry->collection($in);
+        // Only a location inherits, and which blueprint is the default depends on the platform
+        if ($in === 'clinical_locations') {
+            $entry->blueprint('location');
+        }
+
+        $entry->id($id);
+        $entry->slug($id);
+        $entry->data(['title' => $id, ...$data]);
+        $entry->saveQuietly();
+    };
+    $save('points_of_interest', 'plain-building', []);
+    $save('clinical_locations', 'parent', ['regions' => ['delta']]);
+    $save('clinical_locations', 'child', []);
+    $save('clinical_locations', 'in-building', ['facility_query' => true, 'facility' => 'plain-building', 'regions' => ['delta']]);
+    $save('clinical_locations', 'elsewhere', ['regions' => ['ozarks']]);
+
+    $locations = mustBe(Statamic\Entries\Collection::class, CollectionFacade::findByHandle('clinical_locations'), 'the locations');
+    $locations->structureContents(['root' => false]);
+    $locations->save();
+
+    $tree = mustBe(CollectionTree::class, mustBe(CollectionStructure::class, $locations->structure(), 'the structure')->in('default'), 'the tree');
+    $tree->tree([['entry' => 'parent', 'children' => [['entry' => 'child']]], ['entry' => 'in-building'], ['entry' => 'elsewhere']]);
+    $tree->saveQuietly();
+    Blink::flush();
+
+    $save($collection, 'at-child', ['clinical_locations' => ['child']]);
+    $save($collection, 'at-building', ['clinical_locations' => ['in-building']]);
+    $save($collection, 'at-elsewhere', ['clinical_locations' => ['elsewhere']]);
+
+    /** @var EntryQueryBuilder $query */
+    $query = Entry::query();
+    $query->where('collection', $collection);
+    (new OntologyOverlapRegions)->apply($query, ['regions' => 'delta']);
+
+    $ids = mustBe(Collection::class, $query->pluck('id'), 'the ids');
+
+    expect($ids->sort()->values()->all())->toBe(['at-building', 'at-child']);
+})->with(['providers' => 'people', 'areas of expertise' => 'clinical_expertise']);
 
 it('returns the query it was given', function (): void {
     /** @var EntryQueryBuilder $query */
