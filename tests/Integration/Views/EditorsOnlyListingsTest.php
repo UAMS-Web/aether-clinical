@@ -13,6 +13,7 @@ use Statamic\Facades\Stache;
 use Statamic\Facades\Taxonomy;
 use Statamic\Fields\FieldsetRepository;
 use UAMSWeb\Aether\Clinical\Tests\Fixtures\HostStandIns\SanitizeStandIn;
+use UAMSWeb\Aether\PageBuilder\Modifiers\LinkContactDetails;
 use UAMSWeb\Aether\People\Fieldtypes\PersonName;
 
 /**
@@ -32,6 +33,8 @@ beforeEach(function (): void {
     app('view')->addLocation(dirname(__DIR__, 3).'/vendor/uams-web/aether-page-builder/resources/views');
     app(FieldsetRepository::class)->setDirectory(dirname(__DIR__, 2).'/Fixtures/HostFieldsets');
     app('statamic.modifiers')->put('sanitize', SanitizeStandIn::class);
+    // The page builder's block header passes its description through this
+    app('statamic.modifiers')->put('link_contact_details', LinkContactDetails::class);
 
     foreach (['clinical_locations', 'clinical_expertise'] as $handle) {
         /** @var Collection $collection */
