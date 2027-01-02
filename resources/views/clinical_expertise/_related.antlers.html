@@ -40,7 +40,7 @@
 {{ if $has_section_pages }}{{ $more_url = url + '/resources' }}{{ else }}{{ $more_url = area_resources_url }}{{ /if }}
 
 {{# UAMS-Web/uams-statamic-archive#919: narrow the provider relationship to clinical-provider-eligible, searchable people before it drives the gate and the list. #}}
-{{ eligible_providers = clinical_providers | clinical_provider_eligible | without_editors_only:title }}
+{{ eligible_providers = clinical_providers | clinical_provider_eligible | without_editors_only:name }}
 {{# Hand-picked relations, without their "Editors Only" entries. #}}
 {{ $listed_locations = clinical_locations | without_editors_only:title }}
 {{ $listed_areas = clinical_expertise_related | without_editors_only:title }}

@@ -6,13 +6,13 @@ namespace UAMSWeb\Aether\Clinical\Tags;
 
 use Illuminate\Support\Collection;
 use Statamic\Entries\Entry;
-use Statamic\Facades\Compare;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Value;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Tags\Tags;
 use UAMSWeb\Aether\Clinical\Locations\LocationListFilter;
 use UAMSWeb\Aether\Clinical\Modifiers\ClinicalTitlesCarried;
+use UAMSWeb\Aether\Clinical\Support\Providers\NameOrder;
 use UAMSWeb\Aether\Clinical\Support\Providers\ProviderList;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
 
@@ -93,9 +93,9 @@ final class ClinicalLocationProviders extends Tags
     }
 
     /**
-     * The listed providers in title order, read from the indexes.
+     * The listed providers in order of last name, read from the indexes.
      *
-     * @return list<array{id: string, title: string, clinical_specializations: mixed}>
+     * @return list<array{id: string, order: array{string, string, string}, clinical_specializations: mixed}>
      */
     private function providers(): array
     {
@@ -112,12 +112,14 @@ final class ClinicalLocationProviders extends Tags
 
         /** @var Collection<array-key, mixed> $titles */
         $titles = $query->pluck('title', 'id');
+        /** @var Collection<array-key, mixed> $personNames */
+        $personNames = $query->pluck('data->person_name', 'id');
         /** @var Collection<array-key, mixed> $names */
         $names = $query->pluck('display_name_full_with_clinical_credentials', 'id');
         /** @var Collection<array-key, mixed> $specializations */
         $specializations = $query->pluck('data->clinical_specializations', 'id');
 
-        // From the linked ids, so two people with one title keep the order an editor gave them
+        // From the linked ids, so two people with one name and title keep the order an editor gave them
         $providers = [];
         foreach ($ids as $id) {
             // A person the query left out has no name here either
@@ -129,12 +131,12 @@ final class ClinicalLocationProviders extends Tags
             $title = $titles->get($id);
             $providers[] = [
                 'id' => $id,
-                'title' => \is_scalar($title) ? (string) $title : '',
+                'order' => NameOrder::parts($personNames->get($id), \is_scalar($title) ? (string) $title : ''),
                 'clinical_specializations' => $specializations->get($id),
             ];
         }
 
-        \usort($providers, static fn (array $a, array $b): int => Compare::values($a['title'], $b['title']));
+        \usort($providers, static fn (array $a, array $b): int => NameOrder::compare($a['order'], $b['order']));
 
         return $providers;
     }

@@ -200,6 +200,35 @@ const FAD_CHOICES_LOCATIONS = ['Alder', 'Birch', 'Cedar', 'Dogwood'];
 
 const FAD_CHOICES_PROVIDERS = ['Pat Ash', 'Pat Birch', 'Pat Cedar', 'Pat Dogwood'];
 
+it('puts the providers in order of last name, whatever their titles say', function (string $layout): void {
+    // Title, last name and first name; the last two share both and are told apart by the title
+    $people = [
+        'ash' => ['Pat Ash', 'Yarrow', 'Pat'],
+        'birch' => ['Pat Birch', 'Birch', 'Sam'],
+        'cedar' => ['Pat Cedar', 'Birch', 'Pat'],
+        'dogwood' => ['Pat Dogwood', 'Birch', 'Pat'],
+    ];
+    foreach ($people as $slug => [, $last, $first]) {
+        $person = mustBe(Entry::class, EntryFacade::find('person-'.$slug), 'the provider');
+        $person->set('person_name', ['last_name' => ['text' => $last], 'first_name' => ['text' => $first]]);
+        $person->saveQuietly();
+    }
+
+    $html = (string) Antlers::parse('{{ partial:page_builder/uamsweb_block_fad_providers }}', [
+        'block_heading' => 'The block', 'background_color' => 'bg-white', 'layout' => $layout,
+        'table_columns' => [], 'table_paginate' => false, 'more_query' => false,
+    ], true);
+
+    $places = [];
+    foreach ($people as [$title]) {
+        $places[$title] = strpos($html, $title);
+    }
+    asort($places);
+
+    expect($places)->not->toContain(false)
+        ->and(array_keys($places))->toBe(['Pat Cedar', 'Pat Dogwood', 'Pat Birch', 'Pat Ash']);
+})->with(['cards' => ['cards'], 'table' => ['table']]);
+
 it('lists every location when the block names no choice', function (string $layout): void {
     expect(fadChoicesListed('uamsweb_block_fad_locations', [], FAD_CHOICES_LOCATIONS, $layout))->toBe(FAD_CHOICES_LOCATIONS);
 })->with(['cards' => ['cards'], 'table' => ['table']]);

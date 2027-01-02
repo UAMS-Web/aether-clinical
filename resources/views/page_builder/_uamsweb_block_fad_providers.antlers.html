@@ -51,10 +51,12 @@
 	    choice, and lists nothing rather than everyone (UAMS-Web/aether-clinical#548). #}}
 	{{# `people` entries are stored on the canonical site only. Without `site` the tag asks for the current
 	    site, so a page on any other site would list nobody (UAMS-Web/aether-clinical#452). #}}
+	{{# By name and not by title first: a title is a Control Panel label, and not every one is
+	    "Last, First" (UAMS-Web/aether-clinical#608). #}}
 	{{ collection:people
 		site="default"
 		as="items"
-		sort="title"
+		sort="person_name->last_name->text:asc|person_name->first_name->text:asc|title:asc"
 		query_scope="fad_block_choices|recognition_list_membership"
 		fad_collection="people"
 		fad_ids="{fad_chosen:providers}"
