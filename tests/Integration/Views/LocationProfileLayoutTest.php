@@ -261,10 +261,12 @@ it('lists conditions and treatments in title order, without the Editors Only one
     $html = locationProfile([
         'prepend_the' => true,
         'listed_conditions' => [['title' => 'Vertigo <b>'], ['title' => 'Asthma'], ['title' => 'Drafted', 'editors_only' => true]],
-        'listed_treatments' => [['title' => 'Vaccines', 'url' => '/treatment/vaccines']],
+        'listed_treatments' => [['title' => 'Vaccines', 'url' => '/treatment/vaccines'], ['title' => 'Dialysis']],
     ]);
 
     expect($html)->toMatch('/<section class="uams-module conditions-treatments bg-auto" id="conditions".*?Asthma.*?Vertigo &lt;b&gt;.*?<section class="uams-module conditions-treatments bg-auto" id="treatments".*?href="\/treatment\/vaccines"/')
+        // A name without an address is text, not a link to the location's own page
+        ->toContain('<li>Dialysis</li>', '<li>Asthma</li>', '<li><a href="/treatment/vaccines" aria-label="Go to Treatment page for Vaccines" class="btn btn-outline-primary">Vaccines</a></li>')
         ->toContain('Conditions Diagnosed or Treated at the Heart Clinic</span>')
         ->not->toContain('Drafted');
 });

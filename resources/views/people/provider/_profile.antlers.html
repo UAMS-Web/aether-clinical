@@ -344,11 +344,9 @@
 
     Areas of Expertise additionally honors the Find-a-Doc **Remove Medical Ontology**
     rules (UAMS-Web/uams-statamic-archive#1687) via the `hide_medical_ontology` computed. Only this section does:
-    `clinical_expertise` is the one routable ontology collection, so it is the only one
-    whose suppression removes links rather than plain text. `conditions` and `treatments`
-    render unconditionally, and the flag is honored on this profile render only - a
-    suppressed provider still appears in Find-a-Doc listings and on the Areas of
-    Expertise pages themselves.
+    `conditions` and `treatments` are shown whatever the rules say, and the flag is honored
+    on this profile render only - a suppressed provider still appears in Find-a-Doc
+    listings and on the Areas of Expertise pages themselves.
 
     The gate is a wrapper rather than a `:when` on the partial: `uamsweb_block`'s own
     `:when` already carries the "does this relation resolve to anything" test, and
@@ -358,27 +356,10 @@
 {{ $areas_heading = {fad_name:heading fallback="[Provider Short Name's] Areas of Expertise" raw='true'} }}
 {{ $listed_locations = clinical_locations | without_editors_only }}
 
-{{ jump_heading label="Conditions" }}
-	{{
-		partial:people/provider/ontology_list
-		heading="{fad_name:heading fallback='Conditions Diagnosed or Treated by [Provider Short Name]' raw='true'}"
-		note="UAMS Health providers care for a broad range of conditions, some of which may not be listed below."
-		block_id="provider-conditions"
-		block_class="profile-conditions"
-		:entries_list="conditions"
-	}}
-{{ /jump_heading }}
-
-{{ jump_heading label="Treatments & Procedures" }}
-	{{
-		partial:people/provider/ontology_list
-		heading="{fad_name:heading fallback='Medical Treatments and Procedures Performed or Prescribed by [Provider Short Name]' raw='true'}"
-		note="UAMS Health providers perform and prescribe a broad range of treatments and procedures, some of which may not be listed below."
-		block_id="provider-treatments"
-		block_class="profile-treatments"
-		:entries_list="treatments"
-	}}
-{{ /jump_heading }}
+{{# The markup of the other clinical pages: a name is a button when its entry has an address, and
+    plain text when it has none (UAMS-Web/aether-clinical#647). #}}
+{{ include:find_a_doc/condition_treatment_list :entries="conditions" kind="Condition" section_id="conditions" heading="{fad_name:heading fallback='Conditions Diagnosed or Treated by [Provider Short Name]'}" jump_link="Conditions" note="UAMS Health providers care for a broad range of conditions, some of which may not be listed below." }}
+{{ include:find_a_doc/condition_treatment_list :entries="treatments" kind="Treatment" section_id="treatments" heading="{fad_name:heading fallback='Medical Treatments and Procedures Performed or Prescribed by [Provider Short Name]'}" jump_link="Treatments & Procedures" note="UAMS Health providers perform and prescribe a broad range of treatments and procedures, some of which may not be listed below." }}
 
 {{ if !hide_medical_ontology }}
 	{{ jump_heading label="Areas of Expertise" }}

@@ -356,20 +356,34 @@ it('renders each clinical ontology section as linked, escaped entry titles', fun
         ->toContain('provider-expertise')
         ->toContain('/health/expertise/emergency-medicine')
         ->toContain('Emergency Medicine')
-        ->toContain('provider-conditions')
+        ->toContain('id="conditions"')
         ->toContain('Vulcan Neuropressure')
-        ->toContain('provider-treatments')
+        ->toContain('id="treatments"')
         ->toContain('Cordrazine Therapy')
         // Locations are no longer an ontology list: they render as real location
         // cards (UAMS-Web/uams-statamic-archive#1676), so the section is keyed off its own block class and the
         // `#locations` anchor the appointment CTA targets. The card markup is
         // asserted too - without it, reverting the whole locations change back to
-        // `people/provider/ontology_list` keeps this test green.
+        // a plain list of names keeps this test green.
         ->toContain('profile-locations')
         ->toContain('id="locations"')
         ->toContain('Sickbay')
         // The host's location card is a stand-in here, so its own markup stays in the site's test
         ->toContain('class="location-card"');
+});
+
+it('prints a condition or treatment as WordPress does, a link only where its entry has an address', function (): void {
+    $html = renderProviderLensBody(providerIdentityScope() + [
+        'url' => '/provider/leonard-mccoy',
+        'conditions' => [['title' => 'Vulcan Neuropressure'], ['title' => 'Asthma', 'url' => '/condition/asthma/']],
+        'treatments' => [['title' => 'Cordrazine Therapy', 'url' => '/treatment/cordrazine-therapy/'], ['title' => 'Dialysis']],
+    ]);
+
+    expect((string) preg_replace(['/\s+/', '/> </'], [' ', '><'], $html))
+        ->toContain('<h2 class="module-title" data-jump-link="Conditions"><span class="title">Conditions Diagnosed or Treated by Dr. McCoy</span></h2>')
+        ->toContain('<ul class="list"><li><a href="/condition/asthma/" aria-label="Go to Condition page for Asthma" class="btn btn-outline-primary">Asthma</a></li><li>Vulcan Neuropressure</li></ul>')
+        ->toContain('<h2 class="module-title" data-jump-link="Treatments &amp; Procedures"><span class="title">Medical Treatments and Procedures Performed or Prescribed by Dr. McCoy</span></h2>')
+        ->toContain('<ul class="list"><li><a href="/treatment/cordrazine-therapy/" aria-label="Go to Treatment page for Cordrazine Therapy" class="btn btn-outline-primary">Cordrazine Therapy</a></li><li>Dialysis</li></ul>');
 });
 
 it('escapes an editor-controlled ontology title and href', function (): void {
@@ -391,8 +405,8 @@ it('omits an ontology section the provider has nothing in', function (): void {
     ]);
 
     expect($html)->toContain('provider-expertise')
-        ->and($html)->not->toContain('provider-conditions')
-        ->and($html)->not->toContain('provider-treatments')
+        ->and($html)->not->toContain('id="conditions"')
+        ->and($html)->not->toContain('id="treatments"')
         ->and($html)->not->toContain('profile-locations');
 });
 
@@ -415,9 +429,7 @@ it('hides Areas of Expertise for a provider a removal rule matches', function ()
 });
 
 it('keeps conditions and treatments visible for a suppressed provider', function (): void {
-    // Only the routable Areas of Expertise is suppressed. `clinical_conditions` and
-    // `clinical_services` have no `route`, so those sections render unlinked text and
-    // there is nothing for a removal rule to remove. Without this case, widening the
+    // Only the Areas of Expertise are suppressed. Without this case, widening the
     // gate to all three sections would pass every other test in the file.
     $html = renderProviderLensBody(providerIdentityScope() + [
         'hide_medical_ontology' => true,
@@ -427,9 +439,9 @@ it('keeps conditions and treatments visible for a suppressed provider', function
     ]);
 
     expect($html)->not->toContain('provider-expertise')
-        ->and($html)->toContain('provider-conditions')
+        ->and($html)->toContain('id="conditions"')
         ->and($html)->toContain('Vulcan Neuropressure')
-        ->and($html)->toContain('provider-treatments')
+        ->and($html)->toContain('id="treatments"')
         ->and($html)->toContain('Cordrazine Therapy');
 });
 
@@ -467,8 +479,8 @@ it('omits an ontology section whose augmented relation resolves to nothing', fun
         'conditions' => augmentedPeopleFieldValue('conditions', []),
     ]);
 
-    expect($html)->not->toContain('provider-conditions')
-        ->and($html)->not->toContain('provider-ontology-item')
+    expect($html)->not->toContain('id="conditions"')
+        ->and($html)->not->toContain('<ul class="list">')
         // The self-link is the exact symptom: the loop emitting once against the parent.
         ->and($html)->not->toContain('Leonard McCoy, M.D.</a>');
 });
