@@ -7,10 +7,11 @@
 	Pass `profile_url="…"` to point the "View Profile" CTA somewhere other than the provider's own permalink, such as the clinical lens URL (`/provider/{slug}`, UAMS-Web/uams-statamic-archive#571). Falls back to `{{ url }}` when absent or empty, which is what the Find-a-Doc Providers block (UAMS-Web/uams-statamic-archive#64) still relies on.
 
 	Pass `card_class="…"` to add a class to the card's `div.card`, after `card`, so the card's layout can be styled from the card instead of from the list that holds it (UAMS-Web/aether-people#179). The Providers block passes `provider-card`. Absent or empty, the card renders exactly as before. The value is caller-supplied, not editor text, and is `sanitize`d anyway.
+	The card's HTML is stored, by `provider_card_cache`, under a key made from what it prints (UAMS-Web/aether-clinical#591). A value added to this card has to be added to that key.
 	@set page.page_builder.uamsweb_block_fad_providers
 #}}
 
-<div class="card{{ if card_class }} {{ card_class | sanitize }}{{ /if }}"{{ if fad_facet }} data-fad-card data-expertise="{{ fad_slugs:expertise }}" data-specialty="{{ fad_slugs:clinical_specializations }}" data-region="{{ regions | region_slugs | join:' ' | sanitize }}"{{ /if }}>
+{{ provider_card_cache }}<div class="card{{ if card_class }} {{ card_class | sanitize }}{{ /if }}"{{ if fad_facet }} data-fad-card data-expertise="{{ fad_slugs:expertise }}" data-specialty="{{ fad_slugs:clinical_specializations }}" data-region="{{ regions | region_slugs | join:' ' | sanitize }}"{{ /if }}>
 	{{ if portrait:url }}
 		{{# Provider portrait: 3:4 crop_focal renditions with a 2x density source, a
 		    larger crop on wide viewports, and the smaller crop as the default. #}}
@@ -76,4 +77,4 @@
 				data-itemtitle="{{ display_name_full_with_clinical_credentials.text | strip_tags | sanitize }}">View Profile</a>
 		</div>
 	</div>
-</div>
+</div>{{ /provider_card_cache }}

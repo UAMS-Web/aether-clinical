@@ -11,4 +11,8 @@ return [
     // Off, an area is one page, its section addresses answer 404 and nothing links to them.
     'expertise_section_pages' => false,
 
+    // How many days a provider card's stored HTML is kept. `0` stores none. A card is rendered
+    // again whenever anything it prints changes, so this only bounds the size of the store.
+    'provider_card_cache_days' => 30,
+
 ];
