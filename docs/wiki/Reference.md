@@ -99,6 +99,7 @@ It acts only on a request that would otherwise be a 404, so a live page at the a
 | `fad_name:<kind>` | tag | The configured name of a kind of item, or the `fallback` text; see Item names. |
 | `fad_section_pages` | tag | Whether `expertise_section_pages` is on. |
 | `ap_style_time` | modifier | Formats a time in AP style. |
+| `deferred_entries` | modifier | Passes a list of entries on so that a loop with `scope` works out only the fields the template reads: `{{ $locations = clinical_locations | deferred_entries }}`. |
 | `clinical_provider_eligible` | modifier | Filters a list of `people` entries to those eligible for a clinical profile, currently searchable, and not marked "Editors Only". |
 | `without_editors_only` | modifier | Filters a list of related entries to those not marked "Editors Only". `without_editors_only:title` also puts them in title order, and `without_editors_only:name` puts people in order of last name and then first name. |
 | `provider_regions` | modifier | The region slugs of the listed providers who have a card, with spaces between them, for the "Any Region" filter. |
