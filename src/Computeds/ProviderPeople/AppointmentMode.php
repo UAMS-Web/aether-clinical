@@ -32,7 +32,15 @@ enum AppointmentMode: string
      */
     public static function hasNoBooking(Entry $person): bool
     {
-        return in_array(self::of($person), [self::WorkflowReferred, self::NotBookable], true);
+        return self::of($person)?->offersNoBooking() === true;
+    }
+
+    /**
+     * Whether this mode has no booking link.
+     */
+    public function offersNoBooking(): bool
+    {
+        return $this === self::WorkflowReferred || $this === self::NotBookable;
     }
 
     /**
