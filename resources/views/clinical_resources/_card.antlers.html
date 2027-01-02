@@ -25,7 +25,8 @@
 	the show-page `h1` keeps the full title. #}}
 {{ $card_title = title_short ? title_short : title }}
 
-{{# A short description varies by type: articles/videos carry `intro`; documents
+{{# The card prints the entry's `excerpt`, as Find-a-Doc's card does (UAMS-Web/aether-clinical#626).
+	Without one the description varies by type: articles/videos carry `intro`; documents
 	and infographics carry their own description field; spotlights fall back to
 	the auto summary derived from the featured provider. #}}
 {{ $card_excerpt = intro ? intro : ( documents_description ? documents_description : ( infographic_description ? infographic_description : ( spotlight_auto_excerpt ? spotlight_auto_excerpt : null ) ) ) }}
@@ -70,11 +71,14 @@
 		{{ /if }}
 		<div class="card-body">
 			{{# Title/short-title are editor/import free-text → escape (Antlers is raw by
-			    default). `$card_excerpt` is a Bard field (intended HTML) and stays raw. #}}
+			    default), and so is the excerpt, which `excerpt_text` escapes. `$card_excerpt` is a
+			    Bard field (intended HTML) and stays raw. #}}
 			{{# A caller that nests the card under its own h2 passes `card_heading_level="h3"`. #}}
 			{{ $card_heading = card_heading_level == 'h3' ? 'h3' : 'h2' }}
 			<{{ $card_heading }} class="card-title h5"><span itemprop="https://schema.org/name">{{ $card_title | sanitize }}</span>{{ if $type_label }} <span class="subtitle"><span class="sr-only">(</span>{{ $type_label }}<span class="sr-only">)</span></span>{{ /if }}</{{ $card_heading }}>
-			{{ if $card_excerpt }}
+			{{ if excerpt }}
+				{{ partial:clinical_resources/excerpt_text :text="excerpt" in_card="true" }}
+			{{ elseif $card_excerpt }}
 				<div class="card-text" itemprop="https://schema.org/description">{{ $card_excerpt }}</div>
 			{{ /if }}
 			<a href="{{ $resource_url }}" class="btn btn-primary stretched-link" itemprop="https://schema.org/url" aria-label="{{ $card_cta | sanitize }}, {{ $card_title | striptags | sanitize }}" data-itemtitle="{{ $card_title | striptags | sanitize }}">{{ $card_cta | sanitize }}</a>

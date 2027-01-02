@@ -1,0 +1,18 @@
+{{#
+	@name Clinical Resource Excerpt Text
+	@desc A description as Find-a-Doc's `resource-card.php` and `resource-list-item.php` print it:
+	      plain text, and over 160 characters its first 23 words with an ellipsis
+	      (UAMS-Web/aether-clinical#543, UAMS-Web/aether-clinical#626).
+	@param text     The description.
+	@param in_card  Whether it stands on a card. In a list it is a paragraph.
+#}}
+{{ $summary = text | strip_tags | decode | collapse_whitespace }}
+{{ if ($summary | length) > 160 }}
+	{{ $words = $summary | explode:' ' }}
+	{{ if ($words | count) > 23 }}{{ $summary = ($words | limit:23 | join:' ') + ' …' }}{{ /if }}
+{{ /if }}
+{{ if $summary && in_card }}
+	<div class="card-text" itemprop="https://schema.org/description">{{ $summary | sanitize }}</div>
+{{ elseif $summary }}
+	<p>{{ $summary | sanitize }}</p>
+{{ /if }}
