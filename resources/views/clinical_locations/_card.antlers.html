@@ -117,13 +117,14 @@
 					{{ /if }}
 				{{ /if }}
 			{{ /if }}
+			{{ $alert_is_closure = $alert ? true : false }}
 			{{ if ! $alert }}
 				{{ $alert = {location_modified_hours_notice:card :special_hours="special_hours"} }}
 			{{ /if }}
 			{{ if $alert }}
 				<div class="alert alert-warning" role="note">
 					{{ $alert }}
-					<p><a href="{{ $location_url }}" class="alert-link" aria-label="Learn more about {{ $location_name | striptags | sanitize }}" data-categorytitle="Alert" data-itemtitle="{{ $item_title }}">Learn more</a></p>
+					<p><a href="{{ $location_url }}" class="alert-link" aria-label="Learn more about the {{ if $alert_is_closure }}closure of {{ $location_name | striptags | sanitize }}{{ else }}modified hours{{ /if }}." data-categorytitle="Alert" data-itemtitle="{{ $item_title }}">Learn more</a></p>
 				</div>
 			{{ /if }}
 			{{ if (resolved_city || resolved_street_address) && ! is_mobile_unit }}

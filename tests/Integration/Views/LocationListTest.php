@@ -263,9 +263,11 @@ dataset('card alerts', [
 it('alerts for a closure or a temporary change of hours', function (array $data, string $sentence): void {
     $html = locationListCard($data);
 
+    $subject = isset($data['closing_query']) ? 'closure of Ash Clinic' : 'modified hours';
+
     expect($html)->toContain('<div class="alert alert-warning" role="note">')
         ->toContain($sentence)
-        ->toContain('class="alert-link" aria-label="Learn more about Ash Clinic" data-categorytitle="Alert" data-itemtitle="Ash Clinic">Learn more</a>');
+        ->toContain('class="alert-link" aria-label="Learn more about the '.$subject.'." data-categorytitle="Alert" data-itemtitle="Ash Clinic">Learn more</a>');
 })->with('card alerts');
 
 dataset('no card alert', [

@@ -45,7 +45,7 @@
 			{{# Omitted unless a destination is configured, so the default is no link rather
 			    than a link to a page that does not exist. #}}
 			{{ if uams_fad_settings:health_talk_more_url }}
-				<a class="btn btn-primary provider-podcast-more" href="{{ uams_fad_settings:health_talk_more_url | sanitize_url }}">Listen to More Episodes</a>
+				<a class="btn btn-primary provider-podcast-more" href="{{ uams_fad_settings:health_talk_more_url | sanitize_url }}" aria-label="Listen to more episodes of the UAMS Health Talk podcast">Listen to More Episodes</a>
 			{{ /if }}
 		</div>
 	{{ /partial:page_builder/components/container_row }}

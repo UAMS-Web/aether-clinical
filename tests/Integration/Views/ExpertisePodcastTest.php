@@ -82,7 +82,7 @@ it('renders nothing when the setting is off, and renders when it was never saved
 
 it('omits the more-episodes link until a destination is configured', function (): void {
     expect(areaPodcastHtml())->not->toContain('Listen to More Episodes')
-        ->and(areaPodcastHtml(settings: ['health_talk_more_url' => '/health/podcast']))->toContain('href="/health/podcast">Listen to More Episodes</a>');
+        ->and(areaPodcastHtml(settings: ['health_talk_more_url' => '/health/podcast']))->toContain('href="/health/podcast" aria-label="Listen to more episodes of the UAMS Health Talk podcast">Listen to More Episodes</a>');
 });
 
 it('escapes the area and the episode', function (): void {
