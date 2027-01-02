@@ -24,13 +24,14 @@ beforeEach(function (): void {
  * Render the provider card partial with the given arguments.
  *
  * @param  string  $arguments  Extra partial arguments, as written in a template.
+ * @param  array<string, mixed>  $data  Fields of the provider, over the defaults.
  * @return string The rendered card.
  */
-function renderProviderCard(string $arguments = ''): string
+function renderProviderCard(string $arguments = '', array $data = []): string
 {
     return (string) Antlers::parse(
         '{{ partial:page_builder/components/fad_provider_card '.$arguments.' }}',
-        ['url' => '/people/jane-doe', 'clinical_locations' => []],
+        ['url' => '/people/jane-doe', 'clinical_locations' => [], ...$data],
         true,
     );
 }
@@ -96,4 +97,11 @@ it('lists no locations on a card that hides them, and does on the providers list
         ->toContain('partial:page_builder/components/fad_provider_card')
         ->not->toContain('hide_locations')
         ->and(substr_count(providerCardCaller('resources/views/page_builder/_uamsweb_block_fad_providers.antlers.html'), 'hide_locations="true"'))->toBe(2);
+});
+
+it('names the profile link with the full name and credentials', function (): void {
+    expect(renderProviderCard('', [
+        'display_name_short_with_prefix' => ['text' => 'Dr. Kirk'],
+        'display_name_full_with_clinical_credentials' => ['text' => 'James T. Kirk, M.D.'],
+    ]))->toMatch('#<a href="/people/jane-doe"[^>]*\saria-label="View profile for James T\. Kirk, M\.D\."\s[^>]*>View Profile</a>#');
 });

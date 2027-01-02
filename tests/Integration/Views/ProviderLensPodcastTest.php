@@ -120,7 +120,7 @@ it('omits the more-episodes link until a destination is configured', function ()
     $withDestination = renderProviderLensPodcast([], ['health_talk_more_url' => '/health/podcast']);
 
     expect(renderProviderLensPodcast([]))->not->toContain('Listen to More Episodes')
-        ->and($withDestination)->toContain('Listen to More Episodes')
+        ->and($withDestination)->toContain('aria-label="Listen to more episodes of the UAMS Health Talk podcast">Listen to More Episodes</a>')
         ->and($withDestination)->toContain('href="/health/podcast"');
 });
 
