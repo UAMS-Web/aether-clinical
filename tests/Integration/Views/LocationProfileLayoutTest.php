@@ -144,13 +144,18 @@ it('shows areas of expertise and clinical resources as cards under their heading
 });
 
 it('prints the headings and jump links of the WordPress page, whatever the settings hold', function (): void {
+    // Saved before the collection has a blueprint of its own, which changes the clinic's default one
+    $providers = profileProviders(1);
+
     // A location card shows an image, and a clinic within this one is a saved entry whose parent it is
     $images = mustBe(AssetContainerInstance::class, AssetContainer::make('images'), 'the asset container');
     $images->disk('local');
     $images->save();
+
     $blueprint = Blueprint::make('location');
     $blueprint->setNamespace('collections.clinical_locations');
     $blueprint->save();
+
     $locations = mustBe(CollectionInstance::class, Collection::findByHandle('clinical_locations'), 'the locations');
     $locations->routes('location/{slug}');
     $locations->structureContents(['root' => false]);
@@ -172,7 +177,7 @@ it('prints the headings and jump links of the WordPress page, whatever the setti
     $entry = [['title' => 'One', 'url' => '/one']];
     $context = [
         'id' => 'heart',
-        'physician_locations' => profileProviders(1),
+        'physician_locations' => $providers,
         'implied_conditions' => $entry,
         'implied_services' => $entry,
         'expertise' => $entry,
